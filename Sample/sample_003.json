@@ -1,0 +1,592 @@
+{
+  "id": "sample_003",
+  "domain": "online food delivery",
+  "size": "medium",
+  "language": "en",
+  "style": "user stories",
+  "requirements": "As a customer, I want to browse restaurants and their menus so that I can choose what to eat.\nAs a customer, I want to place an order with several menu items and pay online so that my food is prepared.\nAs a customer, I want to apply a promotion code while placing an order so that I get a discount.\nAs a customer, I want to track the status of my order (placed, accepted, preparing, delivering, delivered, cancelled) so that I know when it arrives.\nAs a customer, I want to rate an order after it is delivered so that I can share feedback.\nAs a restaurant owner, I want to manage my restaurant's menu (add, edit, disable items) so that customers see current offerings.\nAs a restaurant owner, I want to accept or reject incoming orders so that I control my kitchen load.\nAs a delivery driver, I want to update the delivery status of an order assigned to me so that the customer is informed.\nPayments are processed by an external payment gateway. Customers, restaurant owners and drivers are all users of the platform with a shared account model.",
+  "usecase": {
+    "system": {
+      "name": "Food Delivery Platform"
+    },
+    "actors": [
+      {
+        "id": "a1",
+        "name": "Customer",
+        "kind": "primary"
+      },
+      {
+        "id": "a2",
+        "name": "Restaurant Owner",
+        "kind": "primary"
+      },
+      {
+        "id": "a3",
+        "name": "Delivery Driver",
+        "kind": "primary"
+      },
+      {
+        "id": "a4",
+        "name": "Payment Gateway",
+        "kind": "secondary"
+      }
+    ],
+    "useCases": [
+      {
+        "id": "uc1",
+        "name": "Browse Restaurants",
+        "description": "View restaurants and their menus."
+      },
+      {
+        "id": "uc2",
+        "name": "Place Order",
+        "description": "Create an order containing menu items from one restaurant."
+      },
+      {
+        "id": "uc3",
+        "name": "Pay for Order",
+        "description": "Pay the order total online."
+      },
+      {
+        "id": "uc4",
+        "name": "Apply Promotion",
+        "description": "Apply a promotion code to the order."
+      },
+      {
+        "id": "uc5",
+        "name": "Track Order",
+        "description": "Follow the order status in real time."
+      },
+      {
+        "id": "uc6",
+        "name": "Rate Order",
+        "description": "Leave a rating after delivery."
+      },
+      {
+        "id": "uc7",
+        "name": "Manage Menu",
+        "description": "Add, edit or disable menu items."
+      },
+      {
+        "id": "uc8",
+        "name": "Accept Order",
+        "description": "Accept or reject an incoming order."
+      },
+      {
+        "id": "uc9",
+        "name": "Update Delivery Status",
+        "description": "Report pickup and delivery progress."
+      }
+    ],
+    "relations": [
+      {
+        "type": "association",
+        "from": "a1",
+        "to": "uc1"
+      },
+      {
+        "type": "association",
+        "from": "a1",
+        "to": "uc2"
+      },
+      {
+        "type": "association",
+        "from": "a1",
+        "to": "uc5"
+      },
+      {
+        "type": "association",
+        "from": "a1",
+        "to": "uc6"
+      },
+      {
+        "type": "association",
+        "from": "a2",
+        "to": "uc7"
+      },
+      {
+        "type": "association",
+        "from": "a2",
+        "to": "uc8"
+      },
+      {
+        "type": "association",
+        "from": "a3",
+        "to": "uc9"
+      },
+      {
+        "type": "association",
+        "from": "a4",
+        "to": "uc3"
+      },
+      {
+        "type": "include",
+        "from": "uc2",
+        "to": "uc3"
+      },
+      {
+        "type": "extend",
+        "from": "uc4",
+        "to": "uc2",
+        "condition": "customer has a promotion code"
+      }
+    ]
+  },
+  "class": {
+    "classes": [
+      {
+        "id": "c1",
+        "name": "User",
+        "kind": "class",
+        "isAbstract": true,
+        "attributes": [
+          {
+            "name": "id",
+            "type": "UUID",
+            "visibility": "private"
+          },
+          {
+            "name": "name",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "email",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "phone",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "passwordHash",
+            "type": "String",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "login",
+            "returnType": "boolean",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "password",
+                "type": "String"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "c2",
+        "name": "Customer",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "defaultAddress",
+            "type": "String",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c3",
+        "name": "RestaurantOwner",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "businessLicense",
+            "type": "String",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c4",
+        "name": "Driver",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "vehiclePlate",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "isAvailable",
+            "type": "boolean",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c5",
+        "name": "Restaurant",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "id",
+            "type": "UUID",
+            "visibility": "private"
+          },
+          {
+            "name": "name",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "address",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "isOpen",
+            "type": "boolean",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c6",
+        "name": "MenuItem",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "id",
+            "type": "UUID",
+            "visibility": "private"
+          },
+          {
+            "name": "name",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "price",
+            "type": "decimal",
+            "visibility": "private"
+          },
+          {
+            "name": "isAvailable",
+            "type": "boolean",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c7",
+        "name": "Order",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "id",
+            "type": "UUID",
+            "visibility": "private"
+          },
+          {
+            "name": "createdAt",
+            "type": "DateTime",
+            "visibility": "private"
+          },
+          {
+            "name": "status",
+            "type": "OrderStatus",
+            "visibility": "private"
+          },
+          {
+            "name": "totalAmount",
+            "type": "decimal",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "calculateTotal",
+            "returnType": "decimal",
+            "visibility": "public",
+            "params": []
+          },
+          {
+            "name": "cancel",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          }
+        ]
+      },
+      {
+        "id": "c8",
+        "name": "OrderItem",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "quantity",
+            "type": "int",
+            "visibility": "private"
+          },
+          {
+            "name": "unitPrice",
+            "type": "decimal",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "subtotal",
+            "returnType": "decimal",
+            "visibility": "public",
+            "params": []
+          }
+        ]
+      },
+      {
+        "id": "c9",
+        "name": "Payment",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "id",
+            "type": "UUID",
+            "visibility": "private"
+          },
+          {
+            "name": "amount",
+            "type": "decimal",
+            "visibility": "private"
+          },
+          {
+            "name": "isSuccessful",
+            "type": "boolean",
+            "visibility": "private"
+          },
+          {
+            "name": "gatewayRef",
+            "type": "String",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c10",
+        "name": "Delivery",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "id",
+            "type": "UUID",
+            "visibility": "private"
+          },
+          {
+            "name": "pickedUpAt",
+            "type": "DateTime",
+            "visibility": "private"
+          },
+          {
+            "name": "deliveredAt",
+            "type": "DateTime",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c11",
+        "name": "Promotion",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "code",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "discountPercent",
+            "type": "int",
+            "visibility": "private"
+          },
+          {
+            "name": "expiresAt",
+            "type": "Date",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "isValid",
+            "returnType": "boolean",
+            "visibility": "public",
+            "params": []
+          }
+        ]
+      },
+      {
+        "id": "c12",
+        "name": "Rating",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "stars",
+            "type": "int",
+            "visibility": "private"
+          },
+          {
+            "name": "comment",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "createdAt",
+            "type": "DateTime",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c13",
+        "name": "OrderStatus",
+        "kind": "enum",
+        "isAbstract": false,
+        "attributes": [],
+        "methods": [],
+        "literals": [
+          "PLACED",
+          "ACCEPTED",
+          "PREPARING",
+          "DELIVERING",
+          "DELIVERED",
+          "CANCELLED"
+        ]
+      }
+    ],
+    "relations": [
+      {
+        "type": "inheritance",
+        "from": "c2",
+        "to": "c1"
+      },
+      {
+        "type": "inheritance",
+        "from": "c3",
+        "to": "c1"
+      },
+      {
+        "type": "inheritance",
+        "from": "c4",
+        "to": "c1"
+      },
+      {
+        "type": "association",
+        "from": "c3",
+        "to": "c5",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "1..*",
+        "label": "owns"
+      },
+      {
+        "type": "composition",
+        "from": "c5",
+        "to": "c6",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..*",
+        "label": "menu"
+      },
+      {
+        "type": "association",
+        "from": "c2",
+        "to": "c7",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..*",
+        "label": "places"
+      },
+      {
+        "type": "association",
+        "from": "c7",
+        "to": "c5",
+        "fromMultiplicity": "0..*",
+        "toMultiplicity": "1",
+        "label": "restaurant"
+      },
+      {
+        "type": "composition",
+        "from": "c7",
+        "to": "c8",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "1..*",
+        "label": "items"
+      },
+      {
+        "type": "association",
+        "from": "c8",
+        "to": "c6",
+        "fromMultiplicity": "0..*",
+        "toMultiplicity": "1",
+        "label": "item"
+      },
+      {
+        "type": "association",
+        "from": "c7",
+        "to": "c9",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "1",
+        "label": "payment"
+      },
+      {
+        "type": "association",
+        "from": "c7",
+        "to": "c10",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..1",
+        "label": "delivery"
+      },
+      {
+        "type": "association",
+        "from": "c10",
+        "to": "c4",
+        "fromMultiplicity": "0..*",
+        "toMultiplicity": "1",
+        "label": "driver"
+      },
+      {
+        "type": "association",
+        "from": "c7",
+        "to": "c11",
+        "fromMultiplicity": "0..*",
+        "toMultiplicity": "0..1",
+        "label": "promotion"
+      },
+      {
+        "type": "composition",
+        "from": "c7",
+        "to": "c12",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..1",
+        "label": "rating"
+      },
+      {
+        "type": "dependency",
+        "from": "c7",
+        "to": "c13"
+      }
+    ]
+  }
+}

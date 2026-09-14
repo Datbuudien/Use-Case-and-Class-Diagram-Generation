@@ -1,0 +1,753 @@
+{
+  "id": "sample_009",
+  "domain": "ride hailing",
+  "size": "large",
+  "language": "en",
+  "style": "bullet list",
+  "requirements": "Ride-hailing app requirements:\n- Users are riders, drivers or admins and share a common account (name, phone, email).\n- A driver registers with exactly one vehicle (plate, model, color) and uploads documents (license, insurance, registration). Each document has a status pending, approved or rejected; an admin verifies the documents.\n- A rider requests a ride by entering a pickup location and a drop-off location; the system estimates the fare using an external map service before the request is confirmed.\n- Nearby drivers receive the request; one driver accepts it, which creates a trip. The rider can track the driver's location on the map (provided by the map service) until pickup.\n- Either the rider or the driver can cancel the ride before pickup.\n- When the driver completes the trip the final fare (base + distance + time) is computed and the rider pays it through the payment gateway using a chosen payment method (cash, card, wallet). A promo code can be applied to the payment.\n- After the trip both rider and driver can rate each other (1-5 stars with a comment).\n- Riders and drivers can view their trip history.\n- Trip statuses: requested, accepted, in_progress, completed, cancelled.",
+  "usecase": {
+    "system": {
+      "name": "Ride-Hailing System"
+    },
+    "actors": [
+      {
+        "id": "a1",
+        "name": "Rider",
+        "kind": "primary"
+      },
+      {
+        "id": "a2",
+        "name": "Driver",
+        "kind": "primary"
+      },
+      {
+        "id": "a3",
+        "name": "Admin",
+        "kind": "primary"
+      },
+      {
+        "id": "a4",
+        "name": "Map Service",
+        "kind": "secondary"
+      },
+      {
+        "id": "a5",
+        "name": "Payment Gateway",
+        "kind": "secondary"
+      }
+    ],
+    "useCases": [
+      {
+        "id": "uc1",
+        "name": "Request Ride",
+        "description": "Enter pickup and drop-off to request a ride."
+      },
+      {
+        "id": "uc2",
+        "name": "Estimate Fare",
+        "description": "Compute an estimated fare from route data."
+      },
+      {
+        "id": "uc3",
+        "name": "Accept Ride",
+        "description": "Accept a pending ride request."
+      },
+      {
+        "id": "uc4",
+        "name": "Track Driver Location",
+        "description": "See the driver's live position."
+      },
+      {
+        "id": "uc5",
+        "name": "Cancel Ride",
+        "description": "Cancel before pickup."
+      },
+      {
+        "id": "uc6",
+        "name": "Complete Ride",
+        "description": "Finish the trip and compute the final fare."
+      },
+      {
+        "id": "uc7",
+        "name": "Pay Fare",
+        "description": "Pay the final fare with a payment method."
+      },
+      {
+        "id": "uc8",
+        "name": "Apply Promo Code",
+        "description": "Apply a discount to the payment."
+      },
+      {
+        "id": "uc9",
+        "name": "Rate Trip",
+        "description": "Rate the other party after the trip."
+      },
+      {
+        "id": "uc10",
+        "name": "View Trip History",
+        "description": "List past trips."
+      },
+      {
+        "id": "uc11",
+        "name": "Register as Driver",
+        "description": "Sign up with a vehicle and upload documents."
+      },
+      {
+        "id": "uc12",
+        "name": "Verify Driver Documents",
+        "description": "Approve or reject uploaded documents."
+      }
+    ],
+    "relations": [
+      {
+        "type": "association",
+        "from": "a1",
+        "to": "uc1"
+      },
+      {
+        "type": "association",
+        "from": "a1",
+        "to": "uc4"
+      },
+      {
+        "type": "association",
+        "from": "a1",
+        "to": "uc5"
+      },
+      {
+        "type": "association",
+        "from": "a1",
+        "to": "uc9"
+      },
+      {
+        "type": "association",
+        "from": "a1",
+        "to": "uc10"
+      },
+      {
+        "type": "association",
+        "from": "a2",
+        "to": "uc3"
+      },
+      {
+        "type": "association",
+        "from": "a2",
+        "to": "uc5"
+      },
+      {
+        "type": "association",
+        "from": "a2",
+        "to": "uc6"
+      },
+      {
+        "type": "association",
+        "from": "a2",
+        "to": "uc9"
+      },
+      {
+        "type": "association",
+        "from": "a2",
+        "to": "uc10"
+      },
+      {
+        "type": "association",
+        "from": "a2",
+        "to": "uc11"
+      },
+      {
+        "type": "association",
+        "from": "a3",
+        "to": "uc12"
+      },
+      {
+        "type": "association",
+        "from": "a4",
+        "to": "uc2"
+      },
+      {
+        "type": "association",
+        "from": "a4",
+        "to": "uc4"
+      },
+      {
+        "type": "association",
+        "from": "a5",
+        "to": "uc7"
+      },
+      {
+        "type": "include",
+        "from": "uc1",
+        "to": "uc2"
+      },
+      {
+        "type": "include",
+        "from": "uc6",
+        "to": "uc7"
+      },
+      {
+        "type": "extend",
+        "from": "uc8",
+        "to": "uc7",
+        "condition": "rider enters a valid promo code"
+      }
+    ]
+  },
+  "class": {
+    "classes": [
+      {
+        "id": "c1",
+        "name": "User",
+        "kind": "class",
+        "isAbstract": true,
+        "attributes": [
+          {
+            "name": "id",
+            "type": "UUID",
+            "visibility": "private"
+          },
+          {
+            "name": "name",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "phone",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "email",
+            "type": "String",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c2",
+        "name": "Rider",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "defaultPaymentMethod",
+            "type": "PaymentMethod",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c3",
+        "name": "Driver",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "licenseNumber",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "isOnline",
+            "type": "boolean",
+            "visibility": "private"
+          },
+          {
+            "name": "currentLocation",
+            "type": "Location",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "goOnline",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          },
+          {
+            "name": "goOffline",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          }
+        ]
+      },
+      {
+        "id": "c4",
+        "name": "Admin",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [],
+        "methods": [
+          {
+            "name": "verifyDocument",
+            "returnType": "void",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "document",
+                "type": "DriverDocument"
+              },
+              {
+                "name": "approved",
+                "type": "boolean"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "c5",
+        "name": "Vehicle",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "plate",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "model",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "color",
+            "type": "String",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c6",
+        "name": "DriverDocument",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "id",
+            "type": "UUID",
+            "visibility": "private"
+          },
+          {
+            "name": "type",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "fileUrl",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "status",
+            "type": "DocumentStatus",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c7",
+        "name": "Location",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "latitude",
+            "type": "double",
+            "visibility": "private"
+          },
+          {
+            "name": "longitude",
+            "type": "double",
+            "visibility": "private"
+          },
+          {
+            "name": "address",
+            "type": "String",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c8",
+        "name": "RideRequest",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "id",
+            "type": "UUID",
+            "visibility": "private"
+          },
+          {
+            "name": "requestedAt",
+            "type": "DateTime",
+            "visibility": "private"
+          },
+          {
+            "name": "estimatedFare",
+            "type": "decimal",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "cancel",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          }
+        ]
+      },
+      {
+        "id": "c9",
+        "name": "Trip",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "id",
+            "type": "UUID",
+            "visibility": "private"
+          },
+          {
+            "name": "startedAt",
+            "type": "DateTime",
+            "visibility": "private"
+          },
+          {
+            "name": "completedAt",
+            "type": "DateTime",
+            "visibility": "private"
+          },
+          {
+            "name": "distanceKm",
+            "type": "double",
+            "visibility": "private"
+          },
+          {
+            "name": "status",
+            "type": "TripStatus",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "start",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          },
+          {
+            "name": "complete",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          },
+          {
+            "name": "cancel",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          }
+        ]
+      },
+      {
+        "id": "c10",
+        "name": "Fare",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "baseAmount",
+            "type": "decimal",
+            "visibility": "private"
+          },
+          {
+            "name": "distanceAmount",
+            "type": "decimal",
+            "visibility": "private"
+          },
+          {
+            "name": "timeAmount",
+            "type": "decimal",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "total",
+            "returnType": "decimal",
+            "visibility": "public",
+            "params": []
+          }
+        ]
+      },
+      {
+        "id": "c11",
+        "name": "Payment",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "id",
+            "type": "UUID",
+            "visibility": "private"
+          },
+          {
+            "name": "amount",
+            "type": "decimal",
+            "visibility": "private"
+          },
+          {
+            "name": "method",
+            "type": "PaymentMethod",
+            "visibility": "private"
+          },
+          {
+            "name": "paidAt",
+            "type": "DateTime",
+            "visibility": "private"
+          },
+          {
+            "name": "gatewayRef",
+            "type": "String",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c12",
+        "name": "PromoCode",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "code",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "discountPercent",
+            "type": "int",
+            "visibility": "private"
+          },
+          {
+            "name": "expiresAt",
+            "type": "Date",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "isValid",
+            "returnType": "boolean",
+            "visibility": "public",
+            "params": []
+          }
+        ]
+      },
+      {
+        "id": "c13",
+        "name": "Rating",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "stars",
+            "type": "int",
+            "visibility": "private"
+          },
+          {
+            "name": "comment",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "createdAt",
+            "type": "DateTime",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c14",
+        "name": "TripStatus",
+        "kind": "enum",
+        "isAbstract": false,
+        "attributes": [],
+        "methods": [],
+        "literals": [
+          "REQUESTED",
+          "ACCEPTED",
+          "IN_PROGRESS",
+          "COMPLETED",
+          "CANCELLED"
+        ]
+      },
+      {
+        "id": "c15",
+        "name": "PaymentMethod",
+        "kind": "enum",
+        "isAbstract": false,
+        "attributes": [],
+        "methods": [],
+        "literals": [
+          "CASH",
+          "CARD",
+          "WALLET"
+        ]
+      },
+      {
+        "id": "c16",
+        "name": "DocumentStatus",
+        "kind": "enum",
+        "isAbstract": false,
+        "attributes": [],
+        "methods": [],
+        "literals": [
+          "PENDING",
+          "APPROVED",
+          "REJECTED"
+        ]
+      }
+    ],
+    "relations": [
+      {
+        "type": "inheritance",
+        "from": "c2",
+        "to": "c1"
+      },
+      {
+        "type": "inheritance",
+        "from": "c3",
+        "to": "c1"
+      },
+      {
+        "type": "inheritance",
+        "from": "c4",
+        "to": "c1"
+      },
+      {
+        "type": "association",
+        "from": "c3",
+        "to": "c5",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "1",
+        "label": "vehicle"
+      },
+      {
+        "type": "composition",
+        "from": "c3",
+        "to": "c6",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "1..*",
+        "label": "documents"
+      },
+      {
+        "type": "association",
+        "from": "c8",
+        "to": "c2",
+        "fromMultiplicity": "0..*",
+        "toMultiplicity": "1",
+        "label": "rider"
+      },
+      {
+        "type": "association",
+        "from": "c8",
+        "to": "c7",
+        "fromMultiplicity": "0..*",
+        "toMultiplicity": "1",
+        "label": "pickup"
+      },
+      {
+        "type": "association",
+        "from": "c8",
+        "to": "c7",
+        "fromMultiplicity": "0..*",
+        "toMultiplicity": "1",
+        "label": "dropoff"
+      },
+      {
+        "type": "association",
+        "from": "c9",
+        "to": "c8",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "1",
+        "label": "request"
+      },
+      {
+        "type": "association",
+        "from": "c9",
+        "to": "c3",
+        "fromMultiplicity": "0..*",
+        "toMultiplicity": "1",
+        "label": "driver"
+      },
+      {
+        "type": "composition",
+        "from": "c9",
+        "to": "c10",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "1",
+        "label": "fare"
+      },
+      {
+        "type": "association",
+        "from": "c10",
+        "to": "c11",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..1",
+        "label": "payment"
+      },
+      {
+        "type": "association",
+        "from": "c11",
+        "to": "c12",
+        "fromMultiplicity": "0..*",
+        "toMultiplicity": "0..1",
+        "label": "promo"
+      },
+      {
+        "type": "composition",
+        "from": "c9",
+        "to": "c13",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..2",
+        "label": "ratings"
+      },
+      {
+        "type": "association",
+        "from": "c13",
+        "to": "c1",
+        "fromMultiplicity": "0..*",
+        "toMultiplicity": "1",
+        "label": "ratedBy"
+      },
+      {
+        "type": "dependency",
+        "from": "c9",
+        "to": "c14"
+      },
+      {
+        "type": "dependency",
+        "from": "c11",
+        "to": "c15"
+      },
+      {
+        "type": "dependency",
+        "from": "c6",
+        "to": "c16"
+      }
+    ]
+  }
+}

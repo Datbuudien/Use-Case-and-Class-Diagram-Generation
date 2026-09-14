@@ -1,0 +1,338 @@
+{
+  "id": "sample_006",
+  "domain": "smart home IoT",
+  "size": "small",
+  "language": "en",
+  "style": "bullet list",
+  "requirements": "Smart home controller requirements:\n- The homeowner controls devices (smart lights and thermostats) from a mobile app: turn on/off, set brightness for lights, set target temperature for thermostats.\n- The homeowner can schedule a device action at a specific time; scheduling always relies on the basic device control.\n- The homeowner can create automation rules such as \"if outdoor temperature drops below 15°C, set the thermostat to 22°C\"; rules can target several devices, and weather conditions come from an external weather service.\n- Every device reports energy readings periodically; the homeowner views a monthly energy report.\n- Every device has a status: online, offline or error.\n- All devices expose the same control operations through a common interface.",
+  "usecase": {
+    "system": {
+      "name": "Smart Home Controller"
+    },
+    "actors": [
+      {
+        "id": "a1",
+        "name": "Homeowner",
+        "kind": "primary"
+      },
+      {
+        "id": "a2",
+        "name": "Weather Service",
+        "kind": "secondary"
+      }
+    ],
+    "useCases": [
+      {
+        "id": "uc1",
+        "name": "Control Device",
+        "description": "Turn a device on/off or change its setting."
+      },
+      {
+        "id": "uc2",
+        "name": "Schedule Device Action",
+        "description": "Run a device action at a given time."
+      },
+      {
+        "id": "uc3",
+        "name": "Create Automation Rule",
+        "description": "Define a condition-action rule across devices."
+      },
+      {
+        "id": "uc4",
+        "name": "View Energy Report",
+        "description": "See monthly energy consumption per device."
+      }
+    ],
+    "relations": [
+      {
+        "type": "association",
+        "from": "a1",
+        "to": "uc1"
+      },
+      {
+        "type": "association",
+        "from": "a1",
+        "to": "uc2"
+      },
+      {
+        "type": "association",
+        "from": "a1",
+        "to": "uc3"
+      },
+      {
+        "type": "association",
+        "from": "a1",
+        "to": "uc4"
+      },
+      {
+        "type": "association",
+        "from": "a2",
+        "to": "uc3"
+      },
+      {
+        "type": "include",
+        "from": "uc2",
+        "to": "uc1"
+      }
+    ]
+  },
+  "class": {
+    "classes": [
+      {
+        "id": "c1",
+        "name": "Controllable",
+        "kind": "interface",
+        "isAbstract": true,
+        "attributes": [],
+        "methods": [
+          {
+            "name": "turnOn",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          },
+          {
+            "name": "turnOff",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          },
+          {
+            "name": "isOn",
+            "returnType": "boolean",
+            "visibility": "public",
+            "params": []
+          }
+        ]
+      },
+      {
+        "id": "c2",
+        "name": "Device",
+        "kind": "class",
+        "isAbstract": true,
+        "attributes": [
+          {
+            "name": "id",
+            "type": "UUID",
+            "visibility": "private"
+          },
+          {
+            "name": "name",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "status",
+            "type": "DeviceStatus",
+            "visibility": "private"
+          },
+          {
+            "name": "isOn",
+            "type": "boolean",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "turnOn",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          },
+          {
+            "name": "turnOff",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          },
+          {
+            "name": "isOn",
+            "returnType": "boolean",
+            "visibility": "public",
+            "params": []
+          },
+          {
+            "name": "reportEnergy",
+            "returnType": "EnergyReading",
+            "visibility": "public",
+            "params": []
+          }
+        ]
+      },
+      {
+        "id": "c3",
+        "name": "SmartLight",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "brightness",
+            "type": "int",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "setBrightness",
+            "returnType": "void",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "level",
+                "type": "int"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "c4",
+        "name": "Thermostat",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "targetTemperature",
+            "type": "float",
+            "visibility": "private"
+          },
+          {
+            "name": "currentTemperature",
+            "type": "float",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "setTarget",
+            "returnType": "void",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "celsius",
+                "type": "float"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "c5",
+        "name": "AutomationRule",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "id",
+            "type": "UUID",
+            "visibility": "private"
+          },
+          {
+            "name": "name",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "condition",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "action",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "isEnabled",
+            "type": "boolean",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "evaluate",
+            "returnType": "boolean",
+            "visibility": "public",
+            "params": []
+          },
+          {
+            "name": "execute",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          }
+        ]
+      },
+      {
+        "id": "c6",
+        "name": "EnergyReading",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "timestamp",
+            "type": "DateTime",
+            "visibility": "private"
+          },
+          {
+            "name": "kilowattHours",
+            "type": "float",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c7",
+        "name": "DeviceStatus",
+        "kind": "enum",
+        "isAbstract": false,
+        "attributes": [],
+        "methods": [],
+        "literals": [
+          "ONLINE",
+          "OFFLINE",
+          "ERROR"
+        ]
+      }
+    ],
+    "relations": [
+      {
+        "type": "realization",
+        "from": "c2",
+        "to": "c1"
+      },
+      {
+        "type": "inheritance",
+        "from": "c3",
+        "to": "c2"
+      },
+      {
+        "type": "inheritance",
+        "from": "c4",
+        "to": "c2"
+      },
+      {
+        "type": "association",
+        "from": "c5",
+        "to": "c2",
+        "fromMultiplicity": "0..*",
+        "toMultiplicity": "1..*",
+        "label": "targets"
+      },
+      {
+        "type": "composition",
+        "from": "c2",
+        "to": "c6",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..*",
+        "label": "readings"
+      },
+      {
+        "type": "dependency",
+        "from": "c2",
+        "to": "c7"
+      }
+    ]
+  }
+}

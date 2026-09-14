@@ -1,0 +1,598 @@
+{
+  "id": "sample_005",
+  "domain": "hotel reservation",
+  "size": "medium",
+  "language": "en",
+  "style": "prose",
+  "requirements": "A boutique hotel needs a reservation and front-desk system. The hotel has rooms of different room types (single, double, suite), each type with a nightly rate that receptionists can update. Guests search available rooms for a date range and make a reservation; a reservation is for one room and has a status of pending, confirmed, cancelled or completed. Guests or receptionists can cancel a reservation. On arrival the receptionist checks the guest in, which opens a stay and an invoice. During the stay the guest can request room service, and each request is added as a line on the invoice. At check-out the receptionist closes the stay and the guest pays the invoice through the payment gateway; if the guest belongs to the loyalty program a discount is applied to the bill. Housekeeping staff update the room status (available, occupied, cleaning, maintenance) after cleaning.",
+  "usecase": {
+    "system": {
+      "name": "Hotel Reservation System"
+    },
+    "actors": [
+      {
+        "id": "a1",
+        "name": "Guest",
+        "kind": "primary"
+      },
+      {
+        "id": "a2",
+        "name": "Receptionist",
+        "kind": "primary"
+      },
+      {
+        "id": "a3",
+        "name": "Housekeeping Staff",
+        "kind": "primary"
+      },
+      {
+        "id": "a4",
+        "name": "Payment Gateway",
+        "kind": "secondary"
+      }
+    ],
+    "useCases": [
+      {
+        "id": "uc1",
+        "name": "Search Rooms",
+        "description": "Find available rooms for a date range."
+      },
+      {
+        "id": "uc2",
+        "name": "Make Reservation",
+        "description": "Reserve a room for a date range."
+      },
+      {
+        "id": "uc3",
+        "name": "Cancel Reservation",
+        "description": "Cancel an existing reservation."
+      },
+      {
+        "id": "uc4",
+        "name": "Check In",
+        "description": "Open a stay and an invoice for a reservation."
+      },
+      {
+        "id": "uc5",
+        "name": "Check Out",
+        "description": "Close the stay and settle the invoice."
+      },
+      {
+        "id": "uc6",
+        "name": "Pay Bill",
+        "description": "Pay the invoice total."
+      },
+      {
+        "id": "uc7",
+        "name": "Apply Loyalty Discount",
+        "description": "Reduce the bill for loyalty members."
+      },
+      {
+        "id": "uc8",
+        "name": "Request Room Service",
+        "description": "Order a service added to the invoice."
+      },
+      {
+        "id": "uc9",
+        "name": "Update Room Status",
+        "description": "Set the housekeeping status of a room."
+      },
+      {
+        "id": "uc10",
+        "name": "Manage Room Rates",
+        "description": "Update nightly rates per room type."
+      }
+    ],
+    "relations": [
+      {
+        "type": "association",
+        "from": "a1",
+        "to": "uc1"
+      },
+      {
+        "type": "association",
+        "from": "a1",
+        "to": "uc2"
+      },
+      {
+        "type": "association",
+        "from": "a1",
+        "to": "uc3"
+      },
+      {
+        "type": "association",
+        "from": "a1",
+        "to": "uc8"
+      },
+      {
+        "type": "association",
+        "from": "a2",
+        "to": "uc2"
+      },
+      {
+        "type": "association",
+        "from": "a2",
+        "to": "uc3"
+      },
+      {
+        "type": "association",
+        "from": "a2",
+        "to": "uc4"
+      },
+      {
+        "type": "association",
+        "from": "a2",
+        "to": "uc5"
+      },
+      {
+        "type": "association",
+        "from": "a2",
+        "to": "uc10"
+      },
+      {
+        "type": "association",
+        "from": "a3",
+        "to": "uc9"
+      },
+      {
+        "type": "association",
+        "from": "a4",
+        "to": "uc6"
+      },
+      {
+        "type": "include",
+        "from": "uc2",
+        "to": "uc1"
+      },
+      {
+        "type": "include",
+        "from": "uc5",
+        "to": "uc6"
+      },
+      {
+        "type": "extend",
+        "from": "uc7",
+        "to": "uc6",
+        "condition": "guest is a loyalty program member"
+      }
+    ]
+  },
+  "class": {
+    "classes": [
+      {
+        "id": "c1",
+        "name": "Hotel",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "name",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "address",
+            "type": "String",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "findAvailableRooms",
+            "returnType": "List<Room>",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "from",
+                "type": "Date"
+              },
+              {
+                "name": "to",
+                "type": "Date"
+              },
+              {
+                "name": "type",
+                "type": "RoomType"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "c2",
+        "name": "Room",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "number",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "floor",
+            "type": "int",
+            "visibility": "private"
+          },
+          {
+            "name": "status",
+            "type": "RoomStatus",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c3",
+        "name": "RoomType",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "name",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "nightlyRate",
+            "type": "decimal",
+            "visibility": "private"
+          },
+          {
+            "name": "capacity",
+            "type": "int",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c4",
+        "name": "Guest",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "id",
+            "type": "UUID",
+            "visibility": "private"
+          },
+          {
+            "name": "fullName",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "email",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "isLoyaltyMember",
+            "type": "boolean",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c5",
+        "name": "Reservation",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "id",
+            "type": "UUID",
+            "visibility": "private"
+          },
+          {
+            "name": "checkInDate",
+            "type": "Date",
+            "visibility": "private"
+          },
+          {
+            "name": "checkOutDate",
+            "type": "Date",
+            "visibility": "private"
+          },
+          {
+            "name": "status",
+            "type": "ReservationStatus",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "cancel",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          },
+          {
+            "name": "nights",
+            "returnType": "int",
+            "visibility": "public",
+            "params": []
+          }
+        ]
+      },
+      {
+        "id": "c6",
+        "name": "Stay",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "id",
+            "type": "UUID",
+            "visibility": "private"
+          },
+          {
+            "name": "actualCheckIn",
+            "type": "DateTime",
+            "visibility": "private"
+          },
+          {
+            "name": "actualCheckOut",
+            "type": "DateTime",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "close",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          }
+        ]
+      },
+      {
+        "id": "c7",
+        "name": "Invoice",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "id",
+            "type": "UUID",
+            "visibility": "private"
+          },
+          {
+            "name": "subtotal",
+            "type": "decimal",
+            "visibility": "private"
+          },
+          {
+            "name": "discount",
+            "type": "decimal",
+            "visibility": "private"
+          },
+          {
+            "name": "total",
+            "type": "decimal",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "addLine",
+            "returnType": "void",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "description",
+                "type": "String"
+              },
+              {
+                "name": "amount",
+                "type": "decimal"
+              }
+            ]
+          },
+          {
+            "name": "applyLoyaltyDiscount",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          }
+        ]
+      },
+      {
+        "id": "c8",
+        "name": "InvoiceLine",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "description",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "amount",
+            "type": "decimal",
+            "visibility": "private"
+          },
+          {
+            "name": "createdAt",
+            "type": "DateTime",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c9",
+        "name": "ServiceRequest",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "id",
+            "type": "UUID",
+            "visibility": "private"
+          },
+          {
+            "name": "description",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "price",
+            "type": "decimal",
+            "visibility": "private"
+          },
+          {
+            "name": "requestedAt",
+            "type": "DateTime",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c10",
+        "name": "Payment",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "id",
+            "type": "UUID",
+            "visibility": "private"
+          },
+          {
+            "name": "amount",
+            "type": "decimal",
+            "visibility": "private"
+          },
+          {
+            "name": "paidAt",
+            "type": "DateTime",
+            "visibility": "private"
+          },
+          {
+            "name": "gatewayRef",
+            "type": "String",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c11",
+        "name": "RoomStatus",
+        "kind": "enum",
+        "isAbstract": false,
+        "attributes": [],
+        "methods": [],
+        "literals": [
+          "AVAILABLE",
+          "OCCUPIED",
+          "CLEANING",
+          "MAINTENANCE"
+        ]
+      },
+      {
+        "id": "c12",
+        "name": "ReservationStatus",
+        "kind": "enum",
+        "isAbstract": false,
+        "attributes": [],
+        "methods": [],
+        "literals": [
+          "PENDING",
+          "CONFIRMED",
+          "CANCELLED",
+          "COMPLETED"
+        ]
+      }
+    ],
+    "relations": [
+      {
+        "type": "composition",
+        "from": "c1",
+        "to": "c2",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "1..*",
+        "label": "rooms"
+      },
+      {
+        "type": "association",
+        "from": "c2",
+        "to": "c3",
+        "fromMultiplicity": "0..*",
+        "toMultiplicity": "1",
+        "label": "type"
+      },
+      {
+        "type": "association",
+        "from": "c5",
+        "to": "c4",
+        "fromMultiplicity": "0..*",
+        "toMultiplicity": "1",
+        "label": "guest"
+      },
+      {
+        "type": "association",
+        "from": "c5",
+        "to": "c2",
+        "fromMultiplicity": "0..*",
+        "toMultiplicity": "1",
+        "label": "room"
+      },
+      {
+        "type": "association",
+        "from": "c6",
+        "to": "c5",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "1",
+        "label": "reservation"
+      },
+      {
+        "type": "composition",
+        "from": "c6",
+        "to": "c7",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "1",
+        "label": "invoice"
+      },
+      {
+        "type": "composition",
+        "from": "c7",
+        "to": "c8",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..*",
+        "label": "lines"
+      },
+      {
+        "type": "association",
+        "from": "c9",
+        "to": "c6",
+        "fromMultiplicity": "0..*",
+        "toMultiplicity": "1",
+        "label": "stay"
+      },
+      {
+        "type": "association",
+        "from": "c7",
+        "to": "c10",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..*",
+        "label": "payments"
+      },
+      {
+        "type": "dependency",
+        "from": "c2",
+        "to": "c11"
+      },
+      {
+        "type": "dependency",
+        "from": "c5",
+        "to": "c12"
+      }
+    ]
+  }
+}

@@ -1,0 +1,369 @@
+{
+  "id": "sample_001",
+  "domain": "library management",
+  "size": "small",
+  "language": "en",
+  "style": "prose",
+  "requirements": "The city library needs a system to manage book lending. Members can search the catalog by title, author or ISBN, and borrow physical copies of books. A member may borrow a copy for 14 days and return it at the front desk. Each book title can have several physical copies, and every copy has its own barcode. When a copy is returned after its due date, the member must pay a late fee before the return is completed. Librarians maintain the catalog: they add new titles, register new copies and remove damaged ones. Librarians also process returns on behalf of members. The system must track every loan with its borrow date, due date, return date and status (active, returned or overdue).",
+  "usecase": {
+    "system": {
+      "name": "Library Management System"
+    },
+    "actors": [
+      {
+        "id": "a1",
+        "name": "Member",
+        "kind": "primary"
+      },
+      {
+        "id": "a2",
+        "name": "Librarian",
+        "kind": "primary"
+      }
+    ],
+    "useCases": [
+      {
+        "id": "uc1",
+        "name": "Search Catalog",
+        "description": "Find books by title, author or ISBN."
+      },
+      {
+        "id": "uc2",
+        "name": "Borrow Book",
+        "description": "Check out an available copy for 14 days."
+      },
+      {
+        "id": "uc3",
+        "name": "Return Book",
+        "description": "Record the return of a borrowed copy."
+      },
+      {
+        "id": "uc4",
+        "name": "Pay Late Fee",
+        "description": "Pay the fine for an overdue copy."
+      },
+      {
+        "id": "uc5",
+        "name": "Manage Catalog",
+        "description": "Add, update or remove titles and copies."
+      }
+    ],
+    "relations": [
+      {
+        "type": "association",
+        "from": "a1",
+        "to": "uc1"
+      },
+      {
+        "type": "association",
+        "from": "a1",
+        "to": "uc2"
+      },
+      {
+        "type": "association",
+        "from": "a1",
+        "to": "uc3"
+      },
+      {
+        "type": "association",
+        "from": "a2",
+        "to": "uc3"
+      },
+      {
+        "type": "association",
+        "from": "a2",
+        "to": "uc5"
+      },
+      {
+        "type": "include",
+        "from": "uc2",
+        "to": "uc1"
+      },
+      {
+        "type": "extend",
+        "from": "uc4",
+        "to": "uc3",
+        "condition": "copy is returned after its due date"
+      }
+    ]
+  },
+  "class": {
+    "classes": [
+      {
+        "id": "c1",
+        "name": "Member",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "id",
+            "type": "UUID",
+            "visibility": "private"
+          },
+          {
+            "name": "name",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "email",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "joinedAt",
+            "type": "Date",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "canBorrow",
+            "returnType": "boolean",
+            "visibility": "public",
+            "params": []
+          }
+        ]
+      },
+      {
+        "id": "c2",
+        "name": "Book",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "isbn",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "title",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "author",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "publishedYear",
+            "type": "int",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "availableCopies",
+            "returnType": "int",
+            "visibility": "public",
+            "params": []
+          }
+        ]
+      },
+      {
+        "id": "c3",
+        "name": "BookCopy",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "barcode",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "isAvailable",
+            "type": "boolean",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "markBorrowed",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          },
+          {
+            "name": "markReturned",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          }
+        ]
+      },
+      {
+        "id": "c4",
+        "name": "Loan",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "id",
+            "type": "UUID",
+            "visibility": "private"
+          },
+          {
+            "name": "borrowDate",
+            "type": "Date",
+            "visibility": "private"
+          },
+          {
+            "name": "dueDate",
+            "type": "Date",
+            "visibility": "private"
+          },
+          {
+            "name": "returnDate",
+            "type": "Date",
+            "visibility": "private"
+          },
+          {
+            "name": "status",
+            "type": "LoanStatus",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "isOverdue",
+            "returnType": "boolean",
+            "visibility": "public",
+            "params": []
+          },
+          {
+            "name": "close",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          }
+        ]
+      },
+      {
+        "id": "c5",
+        "name": "Fine",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "amount",
+            "type": "decimal",
+            "visibility": "private"
+          },
+          {
+            "name": "isPaid",
+            "type": "boolean",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "pay",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          }
+        ]
+      },
+      {
+        "id": "c6",
+        "name": "Librarian",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "id",
+            "type": "UUID",
+            "visibility": "private"
+          },
+          {
+            "name": "name",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "staffCode",
+            "type": "String",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "addCopy",
+            "returnType": "BookCopy",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "book",
+                "type": "Book"
+              },
+              {
+                "name": "barcode",
+                "type": "String"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "c7",
+        "name": "LoanStatus",
+        "kind": "enum",
+        "isAbstract": false,
+        "attributes": [],
+        "methods": [],
+        "literals": [
+          "ACTIVE",
+          "RETURNED",
+          "OVERDUE"
+        ]
+      }
+    ],
+    "relations": [
+      {
+        "type": "composition",
+        "from": "c2",
+        "to": "c3",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "1..*",
+        "label": "copies"
+      },
+      {
+        "type": "association",
+        "from": "c1",
+        "to": "c4",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..*",
+        "label": "borrows"
+      },
+      {
+        "type": "association",
+        "from": "c4",
+        "to": "c3",
+        "fromMultiplicity": "0..*",
+        "toMultiplicity": "1",
+        "label": "copy"
+      },
+      {
+        "type": "composition",
+        "from": "c4",
+        "to": "c5",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..1",
+        "label": "fine"
+      },
+      {
+        "type": "dependency",
+        "from": "c6",
+        "to": "c2",
+        "label": "manages"
+      },
+      {
+        "type": "dependency",
+        "from": "c4",
+        "to": "c7"
+      }
+    ]
+  }
+}

@@ -1,0 +1,311 @@
+{
+  "id": "sample_004",
+  "domain": "parking lot",
+  "size": "small",
+  "language": "en",
+  "style": "prose",
+  "requirements": "A shopping mall wants software for its parking lot. The lot has a fixed number of parking spots, each of a given type: compact, large or motorbike. When a driver enters, the system finds a free spot matching the vehicle type (car or motorbike), assigns it and issues a parking ticket with the entry time and the vehicle's license plate. Drivers can check how many spots are available on a display board before entering. When the driver exits, the fee is calculated from the parking duration and the driver pays it; paying the fee is a mandatory part of exiting. A parking attendant can also view available spots and generates a daily revenue report at closing time.",
+  "usecase": {
+    "system": {
+      "name": "Parking Lot System"
+    },
+    "actors": [
+      {
+        "id": "a1",
+        "name": "Driver",
+        "kind": "primary"
+      },
+      {
+        "id": "a2",
+        "name": "Parking Attendant",
+        "kind": "primary"
+      }
+    ],
+    "useCases": [
+      {
+        "id": "uc1",
+        "name": "Enter Parking Lot",
+        "description": "Get a spot assigned and receive a ticket."
+      },
+      {
+        "id": "uc2",
+        "name": "Exit Parking Lot",
+        "description": "Return the ticket and leave."
+      },
+      {
+        "id": "uc3",
+        "name": "Pay Parking Fee",
+        "description": "Pay the fee calculated from the parking duration."
+      },
+      {
+        "id": "uc4",
+        "name": "View Available Spots",
+        "description": "See the number of free spots."
+      },
+      {
+        "id": "uc5",
+        "name": "Generate Daily Report",
+        "description": "Produce the daily revenue report."
+      }
+    ],
+    "relations": [
+      {
+        "type": "association",
+        "from": "a1",
+        "to": "uc1"
+      },
+      {
+        "type": "association",
+        "from": "a1",
+        "to": "uc2"
+      },
+      {
+        "type": "association",
+        "from": "a1",
+        "to": "uc4"
+      },
+      {
+        "type": "association",
+        "from": "a2",
+        "to": "uc4"
+      },
+      {
+        "type": "association",
+        "from": "a2",
+        "to": "uc5"
+      },
+      {
+        "type": "include",
+        "from": "uc2",
+        "to": "uc3"
+      }
+    ]
+  },
+  "class": {
+    "classes": [
+      {
+        "id": "c1",
+        "name": "ParkingLot",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "name",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "hourlyRate",
+            "type": "decimal",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "findFreeSpot",
+            "returnType": "ParkingSpot",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "type",
+                "type": "SpotType"
+              }
+            ]
+          },
+          {
+            "name": "availableCount",
+            "returnType": "int",
+            "visibility": "public",
+            "params": []
+          },
+          {
+            "name": "dailyRevenue",
+            "returnType": "decimal",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "date",
+                "type": "Date"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "c2",
+        "name": "ParkingSpot",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "number",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "type",
+            "type": "SpotType",
+            "visibility": "private"
+          },
+          {
+            "name": "isOccupied",
+            "type": "boolean",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "occupy",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          },
+          {
+            "name": "release",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          }
+        ]
+      },
+      {
+        "id": "c3",
+        "name": "Vehicle",
+        "kind": "class",
+        "isAbstract": true,
+        "attributes": [
+          {
+            "name": "licensePlate",
+            "type": "String",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "requiredSpotType",
+            "returnType": "SpotType",
+            "visibility": "public",
+            "params": []
+          }
+        ]
+      },
+      {
+        "id": "c4",
+        "name": "Car",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "isCompact",
+            "type": "boolean",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c5",
+        "name": "Motorbike",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [],
+        "methods": []
+      },
+      {
+        "id": "c6",
+        "name": "ParkingTicket",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "id",
+            "type": "UUID",
+            "visibility": "private"
+          },
+          {
+            "name": "entryTime",
+            "type": "DateTime",
+            "visibility": "private"
+          },
+          {
+            "name": "exitTime",
+            "type": "DateTime",
+            "visibility": "private"
+          },
+          {
+            "name": "fee",
+            "type": "decimal",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "calculateFee",
+            "returnType": "decimal",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "hourlyRate",
+                "type": "decimal"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "c7",
+        "name": "SpotType",
+        "kind": "enum",
+        "isAbstract": false,
+        "attributes": [],
+        "methods": [],
+        "literals": [
+          "COMPACT",
+          "LARGE",
+          "MOTORBIKE"
+        ]
+      }
+    ],
+    "relations": [
+      {
+        "type": "composition",
+        "from": "c1",
+        "to": "c2",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "1..*",
+        "label": "spots"
+      },
+      {
+        "type": "inheritance",
+        "from": "c4",
+        "to": "c3"
+      },
+      {
+        "type": "inheritance",
+        "from": "c5",
+        "to": "c3"
+      },
+      {
+        "type": "association",
+        "from": "c6",
+        "to": "c3",
+        "fromMultiplicity": "0..*",
+        "toMultiplicity": "1",
+        "label": "vehicle"
+      },
+      {
+        "type": "association",
+        "from": "c6",
+        "to": "c2",
+        "fromMultiplicity": "0..*",
+        "toMultiplicity": "1",
+        "label": "spot"
+      },
+      {
+        "type": "dependency",
+        "from": "c2",
+        "to": "c7"
+      }
+    ]
+  }
+}

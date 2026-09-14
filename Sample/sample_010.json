@@ -1,0 +1,357 @@
+{
+  "id": "sample_010",
+  "domain": "gym membership",
+  "size": "small",
+  "language": "en",
+  "style": "prose",
+  "requirements": "A fitness center wants to replace its paper records. People become members by purchasing a membership plan (monthly, quarterly or yearly) at the front desk or online; a membership has a start date, an end date and a status of active, expired or frozen. Members check in at the entrance by scanning their card; if the membership has expired, the front desk staff renews it before the member is allowed in. Trainers run group classes (yoga, spinning, boxing) with a fixed capacity and a schedule that trainers manage themselves. Members book a place in a class and can cancel the booking up to one hour before it starts.",
+  "usecase": {
+    "system": {
+      "name": "Gym Membership System"
+    },
+    "actors": [
+      {
+        "id": "a1",
+        "name": "Member",
+        "kind": "primary"
+      },
+      {
+        "id": "a2",
+        "name": "Front Desk Staff",
+        "kind": "primary"
+      },
+      {
+        "id": "a3",
+        "name": "Trainer",
+        "kind": "primary"
+      }
+    ],
+    "useCases": [
+      {
+        "id": "uc1",
+        "name": "Purchase Membership",
+        "description": "Buy a membership plan."
+      },
+      {
+        "id": "uc2",
+        "name": "Check In",
+        "description": "Enter the gym by scanning the member card."
+      },
+      {
+        "id": "uc3",
+        "name": "Renew Membership",
+        "description": "Extend an expired membership."
+      },
+      {
+        "id": "uc4",
+        "name": "Book Class",
+        "description": "Reserve a place in a group class."
+      },
+      {
+        "id": "uc5",
+        "name": "Manage Class Schedule",
+        "description": "Create and update group classes."
+      }
+    ],
+    "relations": [
+      {
+        "type": "association",
+        "from": "a1",
+        "to": "uc1"
+      },
+      {
+        "type": "association",
+        "from": "a1",
+        "to": "uc2"
+      },
+      {
+        "type": "association",
+        "from": "a1",
+        "to": "uc4"
+      },
+      {
+        "type": "association",
+        "from": "a2",
+        "to": "uc1"
+      },
+      {
+        "type": "association",
+        "from": "a2",
+        "to": "uc3"
+      },
+      {
+        "type": "association",
+        "from": "a3",
+        "to": "uc5"
+      },
+      {
+        "type": "extend",
+        "from": "uc3",
+        "to": "uc2",
+        "condition": "membership has expired"
+      }
+    ]
+  },
+  "class": {
+    "classes": [
+      {
+        "id": "c1",
+        "name": "Member",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "id",
+            "type": "UUID",
+            "visibility": "private"
+          },
+          {
+            "name": "fullName",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "cardNumber",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "phone",
+            "type": "String",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "hasActiveMembership",
+            "returnType": "boolean",
+            "visibility": "public",
+            "params": []
+          }
+        ]
+      },
+      {
+        "id": "c2",
+        "name": "MembershipPlan",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "name",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "durationMonths",
+            "type": "int",
+            "visibility": "private"
+          },
+          {
+            "name": "price",
+            "type": "decimal",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c3",
+        "name": "Membership",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "id",
+            "type": "UUID",
+            "visibility": "private"
+          },
+          {
+            "name": "startDate",
+            "type": "Date",
+            "visibility": "private"
+          },
+          {
+            "name": "endDate",
+            "type": "Date",
+            "visibility": "private"
+          },
+          {
+            "name": "status",
+            "type": "MembershipStatus",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "renew",
+            "returnType": "void",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "plan",
+                "type": "MembershipPlan"
+              }
+            ]
+          },
+          {
+            "name": "isExpired",
+            "returnType": "boolean",
+            "visibility": "public",
+            "params": []
+          }
+        ]
+      },
+      {
+        "id": "c4",
+        "name": "Trainer",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "id",
+            "type": "UUID",
+            "visibility": "private"
+          },
+          {
+            "name": "fullName",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "specialty",
+            "type": "String",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c5",
+        "name": "GymClass",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "id",
+            "type": "UUID",
+            "visibility": "private"
+          },
+          {
+            "name": "name",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "startTime",
+            "type": "DateTime",
+            "visibility": "private"
+          },
+          {
+            "name": "capacity",
+            "type": "int",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "hasFreePlace",
+            "returnType": "boolean",
+            "visibility": "public",
+            "params": []
+          }
+        ]
+      },
+      {
+        "id": "c6",
+        "name": "ClassBooking",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "id",
+            "type": "UUID",
+            "visibility": "private"
+          },
+          {
+            "name": "bookedAt",
+            "type": "DateTime",
+            "visibility": "private"
+          },
+          {
+            "name": "isCancelled",
+            "type": "boolean",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "cancel",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          }
+        ]
+      },
+      {
+        "id": "c7",
+        "name": "MembershipStatus",
+        "kind": "enum",
+        "isAbstract": false,
+        "attributes": [],
+        "methods": [],
+        "literals": [
+          "ACTIVE",
+          "EXPIRED",
+          "FROZEN"
+        ]
+      }
+    ],
+    "relations": [
+      {
+        "type": "association",
+        "from": "c3",
+        "to": "c1",
+        "fromMultiplicity": "0..*",
+        "toMultiplicity": "1",
+        "label": "member"
+      },
+      {
+        "type": "association",
+        "from": "c3",
+        "to": "c2",
+        "fromMultiplicity": "0..*",
+        "toMultiplicity": "1",
+        "label": "plan"
+      },
+      {
+        "type": "association",
+        "from": "c5",
+        "to": "c4",
+        "fromMultiplicity": "0..*",
+        "toMultiplicity": "1",
+        "label": "trainer"
+      },
+      {
+        "type": "association",
+        "from": "c6",
+        "to": "c1",
+        "fromMultiplicity": "0..*",
+        "toMultiplicity": "1",
+        "label": "member"
+      },
+      {
+        "type": "association",
+        "from": "c6",
+        "to": "c5",
+        "fromMultiplicity": "0..*",
+        "toMultiplicity": "1",
+        "label": "class"
+      },
+      {
+        "type": "dependency",
+        "from": "c3",
+        "to": "c7"
+      }
+    ]
+  }
+}

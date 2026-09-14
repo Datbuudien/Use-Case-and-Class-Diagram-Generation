@@ -1,0 +1,557 @@
+{
+  "id": "sample_002",
+  "domain": "cinema ticket booking",
+  "size": "medium",
+  "language": "en",
+  "style": "bullet list",
+  "requirements": "Requirements for an online cinema ticket booking platform:\n- A cinema chain has several cinemas; each cinema has multiple auditoriums and each auditorium has a fixed layout of seats.\n- Admins manage movies (title, duration, rating, poster) and showtimes (movie, auditorium, start time, base price).\n- Any customer can browse showtimes by movie, cinema and date.\n- To book tickets, a customer selects one or more seats for a showtime and pays online through an external payment gateway. A booking always contains at least one ticket.\n- During payment the customer may enter a discount code; if it is valid the discount is applied to the total.\n- Registered members can view their booking history and cancel a booking up to two hours before the showtime; a cancelled booking triggers a refund.\n- Bookings have a status: pending, confirmed, cancelled. Payments have a status: initiated, succeeded, failed, refunded.",
+  "usecase": {
+    "system": {
+      "name": "Cinema Ticket Booking System"
+    },
+    "actors": [
+      {
+        "id": "a1",
+        "name": "Customer",
+        "kind": "primary"
+      },
+      {
+        "id": "a2",
+        "name": "Registered Member",
+        "kind": "primary"
+      },
+      {
+        "id": "a3",
+        "name": "Admin",
+        "kind": "primary"
+      },
+      {
+        "id": "a4",
+        "name": "Payment Gateway",
+        "kind": "secondary"
+      }
+    ],
+    "useCases": [
+      {
+        "id": "uc1",
+        "name": "Browse Showtimes",
+        "description": "View showtimes filtered by movie, cinema and date."
+      },
+      {
+        "id": "uc2",
+        "name": "Select Seats",
+        "description": "Pick available seats for a showtime."
+      },
+      {
+        "id": "uc3",
+        "name": "Book Tickets",
+        "description": "Create a booking containing one or more tickets."
+      },
+      {
+        "id": "uc4",
+        "name": "Make Payment",
+        "description": "Pay the booking total via the payment gateway."
+      },
+      {
+        "id": "uc5",
+        "name": "Apply Discount Code",
+        "description": "Apply a valid discount code to the total."
+      },
+      {
+        "id": "uc6",
+        "name": "Cancel Booking",
+        "description": "Cancel a booking before the showtime and receive a refund."
+      },
+      {
+        "id": "uc7",
+        "name": "View Booking History",
+        "description": "List past and upcoming bookings."
+      },
+      {
+        "id": "uc8",
+        "name": "Manage Movies",
+        "description": "Create, update and remove movies."
+      },
+      {
+        "id": "uc9",
+        "name": "Manage Showtimes",
+        "description": "Schedule showtimes in auditoriums."
+      }
+    ],
+    "relations": [
+      {
+        "type": "generalization",
+        "from": "a2",
+        "to": "a1"
+      },
+      {
+        "type": "association",
+        "from": "a1",
+        "to": "uc1"
+      },
+      {
+        "type": "association",
+        "from": "a1",
+        "to": "uc3"
+      },
+      {
+        "type": "association",
+        "from": "a2",
+        "to": "uc6"
+      },
+      {
+        "type": "association",
+        "from": "a2",
+        "to": "uc7"
+      },
+      {
+        "type": "association",
+        "from": "a3",
+        "to": "uc8"
+      },
+      {
+        "type": "association",
+        "from": "a3",
+        "to": "uc9"
+      },
+      {
+        "type": "association",
+        "from": "a4",
+        "to": "uc4"
+      },
+      {
+        "type": "include",
+        "from": "uc3",
+        "to": "uc2"
+      },
+      {
+        "type": "include",
+        "from": "uc3",
+        "to": "uc4"
+      },
+      {
+        "type": "extend",
+        "from": "uc5",
+        "to": "uc4",
+        "condition": "customer enters a valid discount code"
+      }
+    ]
+  },
+  "class": {
+    "classes": [
+      {
+        "id": "c1",
+        "name": "Movie",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "id",
+            "type": "UUID",
+            "visibility": "private"
+          },
+          {
+            "name": "title",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "durationMinutes",
+            "type": "int",
+            "visibility": "private"
+          },
+          {
+            "name": "rating",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "posterUrl",
+            "type": "String",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c2",
+        "name": "Cinema",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "id",
+            "type": "UUID",
+            "visibility": "private"
+          },
+          {
+            "name": "name",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "address",
+            "type": "String",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c3",
+        "name": "Auditorium",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "id",
+            "type": "UUID",
+            "visibility": "private"
+          },
+          {
+            "name": "name",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "capacity",
+            "type": "int",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c4",
+        "name": "Seat",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "id",
+            "type": "UUID",
+            "visibility": "private"
+          },
+          {
+            "name": "row",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "number",
+            "type": "int",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c5",
+        "name": "Showtime",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "id",
+            "type": "UUID",
+            "visibility": "private"
+          },
+          {
+            "name": "startTime",
+            "type": "DateTime",
+            "visibility": "private"
+          },
+          {
+            "name": "basePrice",
+            "type": "decimal",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "availableSeats",
+            "returnType": "List<Seat>",
+            "visibility": "public",
+            "params": []
+          }
+        ]
+      },
+      {
+        "id": "c6",
+        "name": "Customer",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "id",
+            "type": "UUID",
+            "visibility": "private"
+          },
+          {
+            "name": "email",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "isRegistered",
+            "type": "boolean",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c7",
+        "name": "Booking",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "id",
+            "type": "UUID",
+            "visibility": "private"
+          },
+          {
+            "name": "createdAt",
+            "type": "DateTime",
+            "visibility": "private"
+          },
+          {
+            "name": "totalAmount",
+            "type": "decimal",
+            "visibility": "private"
+          },
+          {
+            "name": "status",
+            "type": "BookingStatus",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "calculateTotal",
+            "returnType": "decimal",
+            "visibility": "public",
+            "params": []
+          },
+          {
+            "name": "cancel",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          }
+        ]
+      },
+      {
+        "id": "c8",
+        "name": "Ticket",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "id",
+            "type": "UUID",
+            "visibility": "private"
+          },
+          {
+            "name": "price",
+            "type": "decimal",
+            "visibility": "private"
+          },
+          {
+            "name": "qrCode",
+            "type": "String",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c9",
+        "name": "Payment",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "id",
+            "type": "UUID",
+            "visibility": "private"
+          },
+          {
+            "name": "amount",
+            "type": "decimal",
+            "visibility": "private"
+          },
+          {
+            "name": "status",
+            "type": "PaymentStatus",
+            "visibility": "private"
+          },
+          {
+            "name": "gatewayRef",
+            "type": "String",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "refund",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          }
+        ]
+      },
+      {
+        "id": "c10",
+        "name": "DiscountCode",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "code",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "percentage",
+            "type": "int",
+            "visibility": "private"
+          },
+          {
+            "name": "validUntil",
+            "type": "Date",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "isValid",
+            "returnType": "boolean",
+            "visibility": "public",
+            "params": []
+          }
+        ]
+      },
+      {
+        "id": "c11",
+        "name": "BookingStatus",
+        "kind": "enum",
+        "isAbstract": false,
+        "attributes": [],
+        "methods": [],
+        "literals": [
+          "PENDING",
+          "CONFIRMED",
+          "CANCELLED"
+        ]
+      },
+      {
+        "id": "c12",
+        "name": "PaymentStatus",
+        "kind": "enum",
+        "isAbstract": false,
+        "attributes": [],
+        "methods": [],
+        "literals": [
+          "INITIATED",
+          "SUCCEEDED",
+          "FAILED",
+          "REFUNDED"
+        ]
+      }
+    ],
+    "relations": [
+      {
+        "type": "composition",
+        "from": "c2",
+        "to": "c3",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "1..*",
+        "label": "auditoriums"
+      },
+      {
+        "type": "composition",
+        "from": "c3",
+        "to": "c4",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "1..*",
+        "label": "seats"
+      },
+      {
+        "type": "association",
+        "from": "c5",
+        "to": "c1",
+        "fromMultiplicity": "0..*",
+        "toMultiplicity": "1",
+        "label": "movie"
+      },
+      {
+        "type": "association",
+        "from": "c5",
+        "to": "c3",
+        "fromMultiplicity": "0..*",
+        "toMultiplicity": "1",
+        "label": "auditorium"
+      },
+      {
+        "type": "association",
+        "from": "c7",
+        "to": "c6",
+        "fromMultiplicity": "0..*",
+        "toMultiplicity": "1",
+        "label": "customer"
+      },
+      {
+        "type": "composition",
+        "from": "c7",
+        "to": "c8",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "1..*",
+        "label": "tickets"
+      },
+      {
+        "type": "association",
+        "from": "c8",
+        "to": "c4",
+        "fromMultiplicity": "0..*",
+        "toMultiplicity": "1",
+        "label": "seat"
+      },
+      {
+        "type": "association",
+        "from": "c8",
+        "to": "c5",
+        "fromMultiplicity": "0..*",
+        "toMultiplicity": "1",
+        "label": "showtime"
+      },
+      {
+        "type": "association",
+        "from": "c7",
+        "to": "c9",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "1",
+        "label": "payment"
+      },
+      {
+        "type": "association",
+        "from": "c7",
+        "to": "c10",
+        "fromMultiplicity": "0..*",
+        "toMultiplicity": "0..1",
+        "label": "discount"
+      },
+      {
+        "type": "dependency",
+        "from": "c7",
+        "to": "c11"
+      },
+      {
+        "type": "dependency",
+        "from": "c9",
+        "to": "c12"
+      }
+    ]
+  }
+}

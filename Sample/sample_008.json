@@ -1,0 +1,598 @@
+{
+  "id": "sample_008",
+  "domain": "hospital appointment",
+  "size": "medium",
+  "language": "en",
+  "style": "user stories",
+  "requirements": "As a patient, I want to register with my personal details so that I can use the clinic's services.\nAs a patient, I want to book an appointment with a doctor in a department by choosing a free time slot so that I get a consultation.\nAs a patient, I want to reschedule or cancel my appointment so that I can adapt to my schedule.\nAs a receptionist, I want to book, reschedule and cancel appointments on behalf of patients who call the clinic.\nAs a receptionist, I want to manage each doctor's weekly schedule of time slots so that patients can only book real availability.\nAs the system, I want to send an SMS reminder 24 hours before each appointment through an external SMS gateway.\nAs a doctor, I want to view a patient's medical record and add a consultation note after the appointment so that the history is complete.\nAs a doctor, I want to add a prescription to a consultation when medication is needed, listing each medication with dosage and duration.\nAppointments have a status: scheduled, rescheduled, cancelled, completed. Booking or rescheduling always checks the doctor's availability first.",
+  "usecase": {
+    "system": {
+      "name": "Hospital Appointment System"
+    },
+    "actors": [
+      {
+        "id": "a1",
+        "name": "Patient",
+        "kind": "primary"
+      },
+      {
+        "id": "a2",
+        "name": "Receptionist",
+        "kind": "primary"
+      },
+      {
+        "id": "a3",
+        "name": "Doctor",
+        "kind": "primary"
+      },
+      {
+        "id": "a4",
+        "name": "SMS Gateway",
+        "kind": "secondary"
+      }
+    ],
+    "useCases": [
+      {
+        "id": "uc1",
+        "name": "Register Patient",
+        "description": "Create a patient profile."
+      },
+      {
+        "id": "uc2",
+        "name": "Book Appointment",
+        "description": "Reserve a free time slot with a doctor."
+      },
+      {
+        "id": "uc3",
+        "name": "Reschedule Appointment",
+        "description": "Move an appointment to another free slot."
+      },
+      {
+        "id": "uc4",
+        "name": "Cancel Appointment",
+        "description": "Cancel a scheduled appointment."
+      },
+      {
+        "id": "uc5",
+        "name": "Check Doctor Availability",
+        "description": "Look up free time slots of a doctor."
+      },
+      {
+        "id": "uc6",
+        "name": "Manage Doctor Schedule",
+        "description": "Define a doctor's weekly time slots."
+      },
+      {
+        "id": "uc7",
+        "name": "Send Reminder",
+        "description": "Send an SMS 24 hours before the appointment."
+      },
+      {
+        "id": "uc8",
+        "name": "View Medical Record",
+        "description": "Read a patient's consultation history."
+      },
+      {
+        "id": "uc9",
+        "name": "Update Medical Record",
+        "description": "Add a consultation note."
+      },
+      {
+        "id": "uc10",
+        "name": "Prescribe Medication",
+        "description": "Attach a prescription to a consultation."
+      }
+    ],
+    "relations": [
+      {
+        "type": "association",
+        "from": "a1",
+        "to": "uc1"
+      },
+      {
+        "type": "association",
+        "from": "a1",
+        "to": "uc2"
+      },
+      {
+        "type": "association",
+        "from": "a1",
+        "to": "uc3"
+      },
+      {
+        "type": "association",
+        "from": "a1",
+        "to": "uc4"
+      },
+      {
+        "type": "association",
+        "from": "a2",
+        "to": "uc2"
+      },
+      {
+        "type": "association",
+        "from": "a2",
+        "to": "uc3"
+      },
+      {
+        "type": "association",
+        "from": "a2",
+        "to": "uc4"
+      },
+      {
+        "type": "association",
+        "from": "a2",
+        "to": "uc6"
+      },
+      {
+        "type": "association",
+        "from": "a3",
+        "to": "uc8"
+      },
+      {
+        "type": "association",
+        "from": "a3",
+        "to": "uc9"
+      },
+      {
+        "type": "association",
+        "from": "a4",
+        "to": "uc7"
+      },
+      {
+        "type": "include",
+        "from": "uc2",
+        "to": "uc5"
+      },
+      {
+        "type": "include",
+        "from": "uc3",
+        "to": "uc5"
+      },
+      {
+        "type": "extend",
+        "from": "uc10",
+        "to": "uc9",
+        "condition": "treatment requires medication"
+      }
+    ]
+  },
+  "class": {
+    "classes": [
+      {
+        "id": "c1",
+        "name": "Patient",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "id",
+            "type": "UUID",
+            "visibility": "private"
+          },
+          {
+            "name": "fullName",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "dateOfBirth",
+            "type": "Date",
+            "visibility": "private"
+          },
+          {
+            "name": "phone",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "address",
+            "type": "String",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c2",
+        "name": "Doctor",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "id",
+            "type": "UUID",
+            "visibility": "private"
+          },
+          {
+            "name": "fullName",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "specialty",
+            "type": "String",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "freeSlots",
+            "returnType": "List<TimeSlot>",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "date",
+                "type": "Date"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "c3",
+        "name": "Department",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "id",
+            "type": "UUID",
+            "visibility": "private"
+          },
+          {
+            "name": "name",
+            "type": "String",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c4",
+        "name": "TimeSlot",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "id",
+            "type": "UUID",
+            "visibility": "private"
+          },
+          {
+            "name": "startTime",
+            "type": "DateTime",
+            "visibility": "private"
+          },
+          {
+            "name": "endTime",
+            "type": "DateTime",
+            "visibility": "private"
+          },
+          {
+            "name": "isBooked",
+            "type": "boolean",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c5",
+        "name": "Appointment",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "id",
+            "type": "UUID",
+            "visibility": "private"
+          },
+          {
+            "name": "status",
+            "type": "AppointmentStatus",
+            "visibility": "private"
+          },
+          {
+            "name": "createdAt",
+            "type": "DateTime",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "reschedule",
+            "returnType": "void",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "newSlot",
+                "type": "TimeSlot"
+              }
+            ]
+          },
+          {
+            "name": "cancel",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          },
+          {
+            "name": "complete",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          }
+        ]
+      },
+      {
+        "id": "c6",
+        "name": "Reminder",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "id",
+            "type": "UUID",
+            "visibility": "private"
+          },
+          {
+            "name": "sendAt",
+            "type": "DateTime",
+            "visibility": "private"
+          },
+          {
+            "name": "isSent",
+            "type": "boolean",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "send",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          }
+        ]
+      },
+      {
+        "id": "c7",
+        "name": "MedicalRecord",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "id",
+            "type": "UUID",
+            "visibility": "private"
+          },
+          {
+            "name": "bloodType",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "allergies",
+            "type": "String",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c8",
+        "name": "Consultation",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "id",
+            "type": "UUID",
+            "visibility": "private"
+          },
+          {
+            "name": "date",
+            "type": "Date",
+            "visibility": "private"
+          },
+          {
+            "name": "diagnosis",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "notes",
+            "type": "String",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c9",
+        "name": "Prescription",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "id",
+            "type": "UUID",
+            "visibility": "private"
+          },
+          {
+            "name": "issuedAt",
+            "type": "Date",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c10",
+        "name": "PrescriptionItem",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "dosage",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "durationDays",
+            "type": "int",
+            "visibility": "private"
+          },
+          {
+            "name": "instructions",
+            "type": "String",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c11",
+        "name": "Medication",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "id",
+            "type": "UUID",
+            "visibility": "private"
+          },
+          {
+            "name": "name",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "unit",
+            "type": "String",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c12",
+        "name": "AppointmentStatus",
+        "kind": "enum",
+        "isAbstract": false,
+        "attributes": [],
+        "methods": [],
+        "literals": [
+          "SCHEDULED",
+          "RESCHEDULED",
+          "CANCELLED",
+          "COMPLETED"
+        ]
+      }
+    ],
+    "relations": [
+      {
+        "type": "association",
+        "from": "c2",
+        "to": "c3",
+        "fromMultiplicity": "1..*",
+        "toMultiplicity": "1",
+        "label": "department"
+      },
+      {
+        "type": "composition",
+        "from": "c2",
+        "to": "c4",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..*",
+        "label": "schedule"
+      },
+      {
+        "type": "association",
+        "from": "c5",
+        "to": "c1",
+        "fromMultiplicity": "0..*",
+        "toMultiplicity": "1",
+        "label": "patient"
+      },
+      {
+        "type": "association",
+        "from": "c5",
+        "to": "c2",
+        "fromMultiplicity": "0..*",
+        "toMultiplicity": "1",
+        "label": "doctor"
+      },
+      {
+        "type": "association",
+        "from": "c5",
+        "to": "c4",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "1",
+        "label": "slot"
+      },
+      {
+        "type": "composition",
+        "from": "c5",
+        "to": "c6",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..*",
+        "label": "reminders"
+      },
+      {
+        "type": "composition",
+        "from": "c1",
+        "to": "c7",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "1",
+        "label": "record"
+      },
+      {
+        "type": "composition",
+        "from": "c7",
+        "to": "c8",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..*",
+        "label": "consultations"
+      },
+      {
+        "type": "association",
+        "from": "c8",
+        "to": "c5",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "1",
+        "label": "appointment"
+      },
+      {
+        "type": "composition",
+        "from": "c8",
+        "to": "c9",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..1",
+        "label": "prescription"
+      },
+      {
+        "type": "composition",
+        "from": "c9",
+        "to": "c10",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "1..*",
+        "label": "items"
+      },
+      {
+        "type": "association",
+        "from": "c10",
+        "to": "c11",
+        "fromMultiplicity": "0..*",
+        "toMultiplicity": "1",
+        "label": "medication"
+      },
+      {
+        "type": "dependency",
+        "from": "c5",
+        "to": "c12"
+      }
+    ]
+  }
+}
