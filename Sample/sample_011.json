@@ -1,0 +1,576 @@
+{
+  "schemaVersion": "1.2",
+  "id": "sample_011",
+  "domain": "bike rental station",
+  "size": "small",
+  "language": "en",
+  "style": "prose",
+  "requirements": "A city runs self-service bike rental stations. Each station has a number of docks and holds bikes; every bike has a serial number and a status: available, rented, under maintenance or in transit. A rider registers with a name, email and payment card, then rents an available bike at a station by tapping the card; a rental records the bike, the rider, the start time and the start station. The rider returns the bike at any station with a free dock, which ends the rental, records the end time and end station, and charges the rider's card 1.00 per started 30 minutes; every charge attempt is recorded as succeeded or failed, and a rental is charged at most once successfully. While returning, the rider may report the bike as damaged, which puts the bike under maintenance at the station where it was returned; damaged bikes are repaired in place and the station operator then puts them back into service. Station operators restock stations by undocking an available bike at one station and docking it at another station with a free dock; while it is being moved the bike is in transit. Charges are executed by an external card processor. Every station has at least one dock and every bike has a unique serial number.",
+  "usecase": {
+    "schemaVersion": "1.2",
+    "system": {
+      "name": "Bike Rental System"
+    },
+    "actors": [
+      {
+        "id": "a1",
+        "name": "Rider",
+        "kind": "primary"
+      },
+      {
+        "id": "a2",
+        "name": "Station Operator",
+        "kind": "primary"
+      },
+      {
+        "id": "a3",
+        "name": "Card Processor",
+        "kind": "secondary"
+      }
+    ],
+    "useCases": [
+      {
+        "id": "uc1",
+        "name": "Register Rider",
+        "description": "Create a rider account with a payment card."
+      },
+      {
+        "id": "uc2",
+        "name": "Rent Bike",
+        "description": "Unlock an available bike at a station."
+      },
+      {
+        "id": "uc3",
+        "name": "Return Bike",
+        "description": "Dock the bike at a station and end the rental."
+      },
+      {
+        "id": "uc4",
+        "name": "Charge Rental Fee",
+        "description": "Charge the rider's card for the rental duration and record the result."
+      },
+      {
+        "id": "uc5",
+        "name": "Report Damage",
+        "description": "Flag the returned bike for maintenance."
+      },
+      {
+        "id": "uc6",
+        "name": "Restock Station",
+        "description": "Undock an available bike at one station and dock it at another."
+      },
+      {
+        "id": "uc7",
+        "name": "Return Bike to Service",
+        "description": "Put a repaired bike back into service at its station."
+      }
+    ],
+    "relations": [
+      {
+        "id": "r1",
+        "type": "association",
+        "from": "a1",
+        "to": "uc1"
+      },
+      {
+        "id": "r2",
+        "type": "association",
+        "from": "a1",
+        "to": "uc2"
+      },
+      {
+        "id": "r3",
+        "type": "association",
+        "from": "a1",
+        "to": "uc3"
+      },
+      {
+        "id": "r4",
+        "type": "association",
+        "from": "a2",
+        "to": "uc6"
+      },
+      {
+        "id": "r5",
+        "type": "association",
+        "from": "a2",
+        "to": "uc7"
+      },
+      {
+        "id": "r6",
+        "type": "association",
+        "from": "a3",
+        "to": "uc4"
+      },
+      {
+        "id": "r7",
+        "type": "include",
+        "from": "uc3",
+        "to": "uc4"
+      },
+      {
+        "id": "r8",
+        "type": "extend",
+        "from": "uc5",
+        "to": "uc3",
+        "condition": "rider reports the bike as damaged"
+      }
+    ],
+    "constraints": [
+      {
+        "id": "k1",
+        "target": "uc2",
+        "category": "precondition",
+        "text": "Allowed only if the bike status is AVAILABLE and the rider has no open rental."
+      },
+      {
+        "id": "k2",
+        "target": "uc3",
+        "category": "precondition",
+        "text": "Allowed only at a station with at least one free dock."
+      },
+      {
+        "id": "k3",
+        "target": "uc4",
+        "category": "postcondition",
+        "text": "A charge record with status succeeded or failed is stored; a rental is charged successfully at most once."
+      },
+      {
+        "id": "k4",
+        "target": "uc6",
+        "category": "precondition",
+        "text": "The bike must be available at the source station and the destination station must have a free dock; the bike is in transit in between."
+      },
+      {
+        "id": "k5",
+        "target": "uc7",
+        "category": "precondition",
+        "text": "The bike must be under maintenance and docked."
+      }
+    ]
+  },
+  "class": {
+    "schemaVersion": "1.2",
+    "classes": [
+      {
+        "id": "c1",
+        "name": "Station",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "id",
+            "type": "UUID",
+            "visibility": "private"
+          },
+          {
+            "name": "name",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "dockCount",
+            "type": "int",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "freeDocks",
+            "returnType": "int",
+            "visibility": "public",
+            "params": []
+          },
+          {
+            "name": "dockBike",
+            "returnType": "void",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "bike",
+                "type": "Bike"
+              }
+            ]
+          },
+          {
+            "name": "undockBike",
+            "returnType": "void",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "bike",
+                "type": "Bike"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "c2",
+        "name": "Bike",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "serialNumber",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "status",
+            "type": "BikeStatus",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "returnToService",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          }
+        ]
+      },
+      {
+        "id": "c3",
+        "name": "Rider",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "id",
+            "type": "UUID",
+            "visibility": "private"
+          },
+          {
+            "name": "name",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "email",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "cardToken",
+            "type": "String",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "hasOpenRental",
+            "returnType": "boolean",
+            "visibility": "public",
+            "params": []
+          },
+          {
+            "name": "rentBike",
+            "returnType": "Rental",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "bike",
+                "type": "Bike"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "c4",
+        "name": "Rental",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "RATE_PER_30_MIN",
+            "type": "decimal",
+            "visibility": "public",
+            "isStatic": true,
+            "defaultValue": "1.00"
+          },
+          {
+            "name": "id",
+            "type": "UUID",
+            "visibility": "private"
+          },
+          {
+            "name": "startTime",
+            "type": "DateTime",
+            "visibility": "private"
+          },
+          {
+            "name": "endTime",
+            "type": "DateTime",
+            "visibility": "private",
+            "isNullable": true
+          },
+          {
+            "name": "fee",
+            "type": "decimal",
+            "visibility": "private",
+            "isNullable": true,
+            "isDerived": true
+          },
+          {
+            "name": "damageReported",
+            "type": "boolean",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "end",
+            "returnType": "void",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "station",
+                "type": "Station"
+              },
+              {
+                "name": "damaged",
+                "type": "boolean"
+              }
+            ]
+          },
+          {
+            "name": "charge",
+            "returnType": "Charge",
+            "visibility": "public",
+            "params": []
+          }
+        ]
+      },
+      {
+        "id": "c5",
+        "name": "Charge",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "id",
+            "type": "UUID",
+            "visibility": "private"
+          },
+          {
+            "name": "amount",
+            "type": "decimal",
+            "visibility": "private"
+          },
+          {
+            "name": "chargedAt",
+            "type": "DateTime",
+            "visibility": "private"
+          },
+          {
+            "name": "status",
+            "type": "ChargeStatus",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c6",
+        "name": "BikeStatus",
+        "kind": "enum",
+        "isAbstract": false,
+        "attributes": [],
+        "methods": [],
+        "literals": [
+          "AVAILABLE",
+          "RENTED",
+          "MAINTENANCE",
+          "IN_TRANSIT"
+        ]
+      },
+      {
+        "id": "c7",
+        "name": "ChargeStatus",
+        "kind": "enum",
+        "isAbstract": false,
+        "attributes": [],
+        "methods": [],
+        "literals": [
+          "SUCCEEDED",
+          "FAILED"
+        ]
+      }
+    ],
+    "relations": [
+      {
+        "id": "e1",
+        "type": "aggregation",
+        "from": "c1",
+        "to": "c2",
+        "fromMultiplicity": "0..1",
+        "toMultiplicity": "0..*",
+        "label": "dockedBikes"
+      },
+      {
+        "id": "e2",
+        "type": "association",
+        "from": "c4",
+        "to": "c2",
+        "fromMultiplicity": "0..*",
+        "toMultiplicity": "1",
+        "label": "bike"
+      },
+      {
+        "id": "e3",
+        "type": "association",
+        "from": "c4",
+        "to": "c3",
+        "fromMultiplicity": "0..*",
+        "toMultiplicity": "1",
+        "label": "rider"
+      },
+      {
+        "id": "e4",
+        "type": "association",
+        "from": "c4",
+        "to": "c1",
+        "fromMultiplicity": "0..*",
+        "toMultiplicity": "1",
+        "label": "startStation"
+      },
+      {
+        "id": "e5",
+        "type": "association",
+        "from": "c4",
+        "to": "c1",
+        "fromMultiplicity": "0..*",
+        "toMultiplicity": "0..1",
+        "label": "endStation"
+      },
+      {
+        "id": "e6",
+        "type": "composition",
+        "from": "c4",
+        "to": "c5",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..*",
+        "label": "charges"
+      },
+      {
+        "id": "e7",
+        "type": "dependency",
+        "from": "c2",
+        "to": "c6"
+      },
+      {
+        "id": "e8",
+        "type": "dependency",
+        "from": "c5",
+        "to": "c7"
+      }
+    ],
+    "constraints": [
+      {
+        "id": "k1",
+        "target": "c1",
+        "category": "invariant",
+        "text": "dockCount > 0; number of docked bikes <= dockCount."
+      },
+      {
+        "id": "k2",
+        "target": "c1",
+        "category": "derivation",
+        "text": "freeDocks() = dockCount - number of docked bikes."
+      },
+      {
+        "id": "k3",
+        "target": "c1",
+        "category": "precondition",
+        "text": "undockBike(bike) requires bike docked at this station and bike.status = AVAILABLE; dockBike(bike) requires freeDocks() > 0 and bike.status = IN_TRANSIT."
+      },
+      {
+        "id": "k4",
+        "target": "c1",
+        "category": "postcondition",
+        "text": "undockBike(bike) removes bike from dockedBikes and sets bike.status = IN_TRANSIT; dockBike(bike) adds bike to dockedBikes and sets bike.status = AVAILABLE. Restocking = undockBike at the source station followed by dockBike at the destination station."
+      },
+      {
+        "id": "k5",
+        "target": "c2",
+        "category": "uniqueness",
+        "text": "serialNumber is unique across all bikes."
+      },
+      {
+        "id": "k6",
+        "target": "c2",
+        "category": "invariant",
+        "text": "status is AVAILABLE or MAINTENANCE iff the bike is docked at exactly one station; status is RENTED or IN_TRANSIT iff it is docked nowhere; status is RENTED iff a Rental of this bike has endTime null."
+      },
+      {
+        "id": "k7",
+        "target": "c2",
+        "category": "precondition",
+        "text": "returnToService() requires status MAINTENANCE (the bike is therefore docked)."
+      },
+      {
+        "id": "k8",
+        "target": "c2",
+        "category": "postcondition",
+        "text": "returnToService() sets status AVAILABLE; MAINTENANCE bikes are never undocked before repair."
+      },
+      {
+        "id": "k9",
+        "target": "c3",
+        "category": "derivation",
+        "text": "hasOpenRental() = some Rental of this rider has endTime null."
+      },
+      {
+        "id": "k10",
+        "target": "c3",
+        "category": "uniqueness",
+        "text": "A Rider has at most one Rental with endTime null."
+      },
+      {
+        "id": "k11",
+        "target": "c3",
+        "category": "precondition",
+        "text": "rentBike(bike) requires bike.status = AVAILABLE, bike docked at a station and not hasOpenRental()."
+      },
+      {
+        "id": "k12",
+        "target": "c3",
+        "category": "postcondition",
+        "text": "rentBike(bike) is one atomic transaction: it removes bike from its station's dockedBikes, creates a Rental with rider = this, bike = bike, startTime = now, startStation = that station, endTime = null, endStation = null, fee = null, damageReported = false, and sets bike.status = RENTED."
+      },
+      {
+        "id": "k13",
+        "target": "c4",
+        "category": "precondition",
+        "text": "end(station, damaged) requires endTime null and station.freeDocks() > 0; charge() requires endTime not null and no Charge with status SUCCEEDED."
+      },
+      {
+        "id": "k14",
+        "target": "c4",
+        "category": "postcondition",
+        "text": "end(station, damaged) is one atomic transaction: it sets endTime = now, endStation = station, fee, damageReported = damaged, adds bike to station.dockedBikes and sets bike.status = MAINTENANCE if damaged else AVAILABLE; then it calls charge()."
+      },
+      {
+        "id": "k15",
+        "target": "c4",
+        "category": "postcondition",
+        "text": "charge() creates a Charge with amount = fee, chargedAt = now and status SUCCEEDED or FAILED as returned by the card processor; a failed charge may be retried."
+      },
+      {
+        "id": "k16",
+        "target": "c4",
+        "category": "uniqueness",
+        "text": "A Rental has at most one Charge with status SUCCEEDED."
+      },
+      {
+        "id": "k17",
+        "target": "c4",
+        "category": "derivation",
+        "text": "fee = RATE_PER_30_MIN * ceil((endTime - startTime) / 30 minutes); computed once by end() and never recomputed; null before that."
+      }
+    ]
+  }
+}

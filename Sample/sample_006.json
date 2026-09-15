@@ -1,13 +1,13 @@
 {
-  "schemaVersion": "1.1",
+  "schemaVersion": "1.2",
   "id": "sample_006",
   "domain": "smart home IoT",
   "size": "medium",
   "language": "en",
   "style": "bullet list",
-  "requirements": "Smart home controller requirements:\n- The homeowner controls devices (smart lights and thermostats) from a mobile app: turn on/off, set brightness for lights, set target temperature for thermostats. Every control command is sent by the controller to the physical device.\n- The homeowner can schedule a device command at a specific time; the controller executes it at that time using the normal device control.\n- The homeowner creates automation rules such as \"if outdoor temperature drops below 15 degrees, set the thermostat to 22 degrees\". A rule has a condition (a metric, a comparison operator and a threshold) and one or more actions, each sending a command to a device. The controller evaluates every enabled rule periodically; only when the condition is true are the rule's actions executed. When a condition refers to the weather, the current weather is retrieved from an external weather service.\n- Every device sends energy readings to the controller periodically; the homeowner views a monthly energy report.\n- Every device has a status: online, offline or error.\n- All devices expose the same control operations through a common interface.",
+  "requirements": "Smart home controller requirements:\n- The homeowner controls devices (smart lights and thermostats) from a mobile app: turn on/off, set brightness for lights, set target temperature for thermostats. Every control command is sent by the controller to the physical device.\n- The homeowner can schedule a device command at a specific time; the controller executes it at that time using the normal device control.\n- The homeowner creates automation rules such as \"if outdoor temperature drops below 15 degrees, set the thermostat to 22 degrees\". A rule has a condition (a metric, a comparison operator and a threshold) and one or more actions, each sending a command to a device. The controller evaluates every enabled rule periodically; only when the condition is true are the rule's actions executed. When a condition refers to an outdoor weather metric, the current weather is retrieved from an external weather service.\n- Every device sends energy readings to the controller periodically; the homeowner views a monthly energy report.\n- Every device has a status: online, offline or error.\n- All devices expose the same control operations through a common interface.",
   "usecase": {
-    "schemaVersion": "1.1",
+    "schemaVersion": "1.2",
     "system": {
       "name": "Smart Home Controller"
     },
@@ -137,7 +137,7 @@
         "type": "extend",
         "from": "uc6",
         "to": "uc4",
-        "condition": "rule condition refers to the weather"
+        "condition": "rule condition refers to an outdoor weather metric"
       }
     ],
     "constraints": [
@@ -156,7 +156,7 @@
     ]
   },
   "class": {
-    "schemaVersion": "1.1",
+    "schemaVersion": "1.2",
     "classes": [
       {
         "id": "c1",
@@ -242,7 +242,8 @@
               },
               {
                 "name": "value",
-                "type": "float"
+                "type": "float",
+                "isNullable": true
               }
             ]
           },
@@ -392,7 +393,8 @@
           {
             "name": "usesWeather",
             "type": "boolean",
-            "visibility": "private"
+            "visibility": "private",
+            "isDerived": true
           }
         ],
         "methods": [
@@ -656,13 +658,13 @@
         "id": "k5",
         "target": "c7",
         "category": "invariant",
-        "text": "SET_BRIGHTNESS requires target to be a SmartLight; SET_TARGET_TEMPERATURE requires a Thermostat; value is null exactly for TURN_ON/TURN_OFF."
+        "text": "SET_BRIGHTNESS requires target to be a SmartLight; SET_TARGET_TEMPERATURE requires a Thermostat; value is null exactly for TURN_ON/TURN_OFF (same rule for ScheduledCommand and for Device.execute)."
       },
       {
         "id": "k6",
         "target": "c6",
         "category": "derivation",
-        "text": "usesWeather = true when metric is an outdoor weather metric; then currentValue comes from the weather service."
+        "text": "usesWeather = true iff metric is an outdoor weather metric; recomputed whenever metric changes. When usesWeather is true, currentValue passed to isSatisfied() comes from the weather service."
       }
     ]
   }

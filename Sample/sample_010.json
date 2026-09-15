@@ -1,13 +1,13 @@
 {
-  "schemaVersion": "1.1",
+  "schemaVersion": "1.2",
   "id": "sample_010",
   "domain": "gym membership",
   "size": "medium",
   "language": "en",
   "style": "prose",
-  "requirements": "A fitness center wants to replace its paper records. People become members by purchasing a membership plan (monthly, quarterly or yearly) at the front desk or online; a membership has a start date, an end date and a status of active, expired or frozen. Front desk staff can freeze an active membership at a member's request (for example during travel) and unfreeze it later; the end date is pushed back by the number of days the membership was frozen. Members check in at the entrance by scanning their card, and every successful check-in is recorded with its time; if the membership has expired, the front desk staff renews it before the member is allowed in, which extends the end date by the plan duration and makes the membership active again. Trainers run group classes (yoga, spinning, boxing) with a positive fixed capacity and a schedule that trainers manage themselves. Members book a place in a class, may not hold two bookings for the same class, and can cancel a booking up to one hour before the class starts; a cancelled booking frees its place.",
+  "requirements": "A fitness center wants to replace its paper records. People become members by purchasing a membership plan (monthly, quarterly or yearly) at the front desk or online; the new membership is active from the purchase date until the plan duration has elapsed. Payment for memberships is handled by the existing point-of-sale system and is out of scope. A membership has a start date, an end date and a status of active, expired or frozen. Front desk staff can freeze an active membership at a member's request (for example during travel) and unfreeze it later; a frozen membership never expires, and on unfreezing the end date is pushed back by the number of days the membership was frozen. Members check in at the entrance by scanning their card, and every successful check-in is recorded with its time; if the membership has expired, the front desk staff renews it with a plan chosen by the member (the same or a different one) before the member is allowed in, which extends the end date by that plan's duration and makes the membership active again. Trainers run group classes (yoga, spinning, boxing) with a positive fixed capacity and a schedule that trainers manage themselves. Members book a place in a class, may not hold two bookings for the same class, and can cancel a booking up to one hour before the class starts; a cancelled booking frees its place.",
   "usecase": {
-    "schemaVersion": "1.1",
+    "schemaVersion": "1.2",
     "system": {
       "name": "Gym Membership System"
     },
@@ -167,7 +167,7 @@
     ]
   },
   "class": {
-    "schemaVersion": "1.1",
+    "schemaVersion": "1.2",
     "classes": [
       {
         "id": "c1",
@@ -208,6 +208,28 @@
             "returnType": "CheckInRecord",
             "visibility": "public",
             "params": []
+          },
+          {
+            "name": "purchaseMembership",
+            "returnType": "Membership",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "plan",
+                "type": "MembershipPlan"
+              }
+            ]
+          },
+          {
+            "name": "bookClass",
+            "returnType": "ClassBooking",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "gymClass",
+                "type": "GymClass"
+              }
+            ]
           }
         ]
       },
@@ -513,48 +535,78 @@
       },
       {
         "id": "k3",
-        "target": "c3",
-        "category": "derivation",
-        "text": "isExpired() = today > endDate; a membership with status ACTIVE becomes EXPIRED when isExpired() is true; a FROZEN membership never expires."
+        "target": "c1",
+        "category": "postcondition",
+        "text": "checkIn() creates a CheckInRecord with checkedInAt = now."
       },
       {
         "id": "k4",
+        "target": "c1",
+        "category": "postcondition",
+        "text": "purchaseMembership(plan) creates a Membership with startDate = today, endDate = today + plan.durationMonths, status ACTIVE, frozenAt null, linked to plan."
+      },
+      {
+        "id": "k5",
+        "target": "c1",
+        "category": "precondition",
+        "text": "bookClass(gymClass) requires gymClass.hasFreePlace() and no ClassBooking of this member for gymClass with isCancelled = false."
+      },
+      {
+        "id": "k6",
+        "target": "c1",
+        "category": "postcondition",
+        "text": "bookClass(gymClass) creates a ClassBooking with bookedAt = now, isCancelled = false, cancelledAt = null."
+      },
+      {
+        "id": "k7",
+        "target": "c3",
+        "category": "derivation",
+        "text": "isExpired() = status != FROZEN and today > endDate."
+      },
+      {
+        "id": "k8",
+        "target": "c3",
+        "category": "invariant",
+        "text": "status = EXPIRED iff isExpired(); status = FROZEN iff frozenAt is not null; otherwise status = ACTIVE."
+      },
+      {
+        "id": "k9",
         "target": "c3",
         "category": "precondition",
         "text": "renew() requires status EXPIRED; freeze() requires ACTIVE; unfreeze() requires FROZEN."
       },
       {
-        "id": "k5",
+        "id": "k10",
         "target": "c3",
         "category": "postcondition",
-        "text": "renew(plan) sets endDate = max(endDate, today) + plan.durationMonths and status ACTIVE; freeze() sets status FROZEN and frozenAt = today; unfreeze() sets endDate = endDate + (today - frozenAt), frozenAt = null and status ACTIVE."
+        "text": "renew(plan) sets this.plan = plan (the chosen plan, same or different), endDate = today + plan.durationMonths and status ACTIVE; freeze() sets status FROZEN and frozenAt = today; unfreeze() sets endDate = endDate + (today - frozenAt) days, frozenAt = null and status ACTIVE."
       },
       {
-        "id": "k6",
+        "id": "k11",
         "target": "c6",
         "category": "invariant",
         "text": "capacity > 0."
       },
       {
-        "id": "k7",
+        "id": "k12",
         "target": "c6",
         "category": "derivation",
         "text": "activeBookings() = count of bookings with isCancelled = false; hasFreePlace() = activeBookings() < capacity."
       },
       {
-        "id": "k8",
+        "id": "k13",
         "target": "c7",
         "category": "precondition",
         "text": "cancel() is allowed only if isCancelled = false and now <= class.startTime - 1 hour."
       },
       {
-        "id": "k9",
+        "id": "k14",
         "target": "c7",
         "category": "postcondition",
         "text": "cancel() sets isCancelled = true and cancelledAt = now."
       },
       {
-        "id": "k10",
+        "id": "k15",
         "target": "c7",
         "category": "uniqueness",
         "text": "A Member has at most one ClassBooking with isCancelled = false per GymClass."

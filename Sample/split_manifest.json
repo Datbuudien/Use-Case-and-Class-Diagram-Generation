@@ -1,8 +1,8 @@
 {
-  "schemaVersion": "1.1",
-  "datasetVersion": "samples-v1.1",
-  "rule": "A sample id may appear in exactly one split. few_shot ids are used only inside teacher/inference prompts. test_seed ids are never used in prompts or training and are the seed of the held-out test set. train is empty for this hand-written batch.",
+  "schemaVersion": "1.2",
+  "datasetVersion": "samples-v1.5",
+  "rule": "Each sample id appears in exactly one split. few_shot ids may be used only as demonstrations inside teacher/inference prompts. test_seed ids are never used as demonstrations or training examples (their requirements are of course fed to the model under evaluation). train is empty for this hand-written batch. Loaders must read this file, never samples.jsonl as a whole.",
   "few_shot": ["sample_001", "sample_003", "sample_007"],
-  "test_seed": ["sample_002", "sample_004", "sample_005", "sample_006", "sample_008", "sample_009", "sample_010"],
+  "test_seed": ["sample_002", "sample_004", "sample_005", "sample_006", "sample_008", "sample_009", "sample_010", "sample_011"],
   "train": []
 }

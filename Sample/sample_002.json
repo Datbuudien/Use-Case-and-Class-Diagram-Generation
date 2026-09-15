@@ -1,13 +1,13 @@
 {
-  "schemaVersion": "1.1",
+  "schemaVersion": "1.2",
   "id": "sample_002",
   "domain": "cinema ticket booking",
   "size": "medium",
   "language": "en",
   "style": "bullet list",
-  "requirements": "Requirements for an online cinema ticket booking platform:\n- A cinema chain has several cinemas; each cinema has multiple auditoriums and each auditorium has a fixed layout of seats.\n- Admins manage movies (title, duration, rating, poster) and showtimes (movie, auditorium, start time, base price).\n- Any customer can browse showtimes by movie, cinema and date.\n- To book tickets, a customer selects one or more seats for a showtime and pays online through an external payment gateway. A booking always contains at least one ticket, and a seat cannot be sold twice for the same showtime.\n- During payment the customer may enter a discount code; if it is valid the discount is applied to the total.\n- Registered members can view their booking history and cancel a booking up to two hours before the showtime; if the booking had been paid, the payment is refunded through the payment gateway.\n- Bookings have a status: pending, confirmed, cancelled. Every payment attempt is recorded with a status: initiated, succeeded, failed, refunded; a booking is charged at most once.",
+  "requirements": "Requirements for an online cinema ticket booking platform:\n- A cinema chain has several cinemas; each cinema has multiple auditoriums and each auditorium has a fixed layout of seats.\n- Admins manage movies (title, duration, rating, poster) and showtimes (movie, auditorium, start time, base price).\n- Any customer can browse showtimes by movie, cinema and date.\n- To book tickets, a customer selects one or more seats for a showtime and pays online through an external payment gateway. Every ticket is priced at the showtime's base price at the time of booking. A booking always contains at least one ticket, and a seat cannot be sold twice for the same showtime.\n- The seats of a pending booking are held for 10 minutes; if no payment succeeds within that time the booking expires and its seats are released. A payment that succeeds after the booking has expired is refunded immediately and the booking stays expired.\n- During payment the customer may enter a discount code; if it is valid the percentage discount is applied to the total.\n- Registered members can view their booking history and cancel a booking up to two hours before the showtime; if the booking had been paid, the payment is refunded through the payment gateway.\n- Bookings have a status: pending, confirmed, expired, cancelled. Every payment attempt is recorded with a status: initiated, succeeded, failed, refunded; a booking is charged at most once and always for its total amount.",
   "usecase": {
-    "schemaVersion": "1.1",
+    "schemaVersion": "1.2",
     "system": {
       "name": "Cinema Ticket Booking System"
     },
@@ -178,12 +178,18 @@
         "id": "k2",
         "target": "uc2",
         "category": "precondition",
-        "text": "Only seats without a ticket in a CONFIRMED or PENDING booking for the showtime can be selected."
+        "text": "Only seats without a ticket in a CONFIRMED or non-expired PENDING booking for the showtime can be selected."
+      },
+      {
+        "id": "k3",
+        "target": "uc3",
+        "category": "postcondition",
+        "text": "The booking is created with status PENDING and its seats are held for 10 minutes."
       }
     ]
   },
   "class": {
-    "schemaVersion": "1.1",
+    "schemaVersion": "1.2",
     "classes": [
       {
         "id": "c1",
@@ -372,6 +378,13 @@
         "isAbstract": false,
         "attributes": [
           {
+            "name": "HOLD_MINUTES",
+            "type": "int",
+            "visibility": "public",
+            "isStatic": true,
+            "defaultValue": "10"
+          },
+          {
             "name": "id",
             "type": "UUID",
             "visibility": "private"
@@ -407,6 +420,12 @@
             "params": []
           },
           {
+            "name": "expire",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          },
+          {
             "name": "cancel",
             "returnType": "void",
             "visibility": "public",
@@ -428,7 +447,8 @@
           {
             "name": "price",
             "type": "decimal",
-            "visibility": "private"
+            "visibility": "private",
+            "isDerived": true
           },
           {
             "name": "qrCode",
@@ -521,6 +541,7 @@
         "literals": [
           "PENDING",
           "CONFIRMED",
+          "EXPIRED",
           "CANCELLED"
         ]
       },
@@ -656,44 +677,62 @@
       {
         "id": "k1",
         "target": "c9",
+        "category": "derivation",
+        "text": "price = showtime.basePrice at the time the Booking is created; never recomputed."
+      },
+      {
+        "id": "k2",
+        "target": "c9",
         "category": "uniqueness",
         "text": "No two Tickets whose Booking status is PENDING or CONFIRMED share the same (showtime, seat)."
       },
       {
-        "id": "k2",
+        "id": "k3",
         "target": "c8",
         "category": "uniqueness",
         "text": "A Booking has at most one Payment with status SUCCEEDED."
       },
       {
-        "id": "k3",
-        "target": "c8",
-        "category": "invariant",
-        "text": "status is CONFIRMED if and only if one Payment has status SUCCEEDED and the booking is not cancelled."
-      },
-      {
         "id": "k4",
         "target": "c8",
-        "category": "derivation",
-        "text": "totalAmount = sum of ticket prices minus the discount percentage; stored as a snapshot at confirmation."
+        "category": "invariant",
+        "text": "status is CONFIRMED iff one Payment has status SUCCEEDED and the booking was PENDING when that payment succeeded; a new Booking has status PENDING."
       },
       {
         "id": "k5",
         "target": "c8",
-        "category": "precondition",
-        "text": "cancel() is allowed only if status is PENDING or CONFIRMED and now <= showtime.startTime - 2 hours."
+        "category": "postcondition",
+        "text": "A Payment that reaches SUCCEEDED while status is EXPIRED or CANCELLED is refunded at once (status REFUNDED) and the booking status is unchanged."
       },
       {
         "id": "k6",
         "target": "c8",
-        "category": "postcondition",
-        "text": "cancel() sets status = CANCELLED and, if a SUCCEEDED Payment exists, calls refund() on it (status becomes REFUNDED)."
+        "category": "derivation",
+        "text": "totalAmount = subtotal * (1 - discount.percentage / 100) if a discount is attached, else subtotal, where subtotal = sum of ticket prices; stored when the booking is created and fixed once a Payment is created."
       },
       {
         "id": "k7",
         "target": "c8",
+        "category": "precondition",
+        "text": "expire() requires status PENDING and now > createdAt + HOLD_MINUTES minutes without a SUCCEEDED payment; cancel() requires status PENDING or CONFIRMED and now <= showtime.startTime - 2 hours."
+      },
+      {
+        "id": "k8",
+        "target": "c8",
+        "category": "postcondition",
+        "text": "expire() sets status = EXPIRED and releases the seats; cancel() sets status = CANCELLED and, if a SUCCEEDED Payment exists, calls refund() on it (status becomes REFUNDED)."
+      },
+      {
+        "id": "k9",
+        "target": "c8",
         "category": "invariant",
         "text": "All Tickets of a Booking belong to the same Showtime."
+      },
+      {
+        "id": "k10",
+        "target": "c10",
+        "category": "invariant",
+        "text": "amount = booking.totalAmount at the time the Payment is created."
       }
     ]
   }

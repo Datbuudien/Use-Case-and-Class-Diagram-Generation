@@ -1,13 +1,13 @@
 {
-  "schemaVersion": "1.1",
+  "schemaVersion": "1.2",
   "id": "sample_007",
   "domain": "e-learning platform",
   "size": "large",
   "language": "en",
   "style": "prose",
-  "requirements": "We are building an online learning platform. Visitors register an account; every registered user has exactly one role at a time (student, instructor or admin), and an admin can change a user's role, suspend a user or delete a user's account. Instructors create courses, organize them into modules, and upload lessons (video or text) into modules at any time after the course is created. A course also contains quizzes made of multiple-choice questions, one of which may be marked as the final quiz, and assignments with a due date. Students browse the course catalog and enroll in a course; a student can enroll in a given course only once. If the course is paid, enrolling requires paying the course fee through a payment gateway, and a coupon code can be applied during payment. Only students with an active enrollment can watch lessons, take quizzes (each attempt records the selected answers and is scored automatically) and submit assignment files. Instructors grade submissions with a score and feedback. When a student passes the final quiz of a course, the enrollment is marked completed and the system issues a certificate for that enrollment. Students and instructors post messages in the course discussion forum. Enrollments have a status: active, completed or cancelled.",
+  "requirements": "We are building an online learning platform. Visitors register an account; every registered user has exactly one role at a time (student, instructor or admin), and an admin can change a user's role, suspend a user or delete a user's account. A user's role is checked when they take an action; a user cannot change role while they still own courses as an instructor or hold an active enrollment as a student. Instructors create courses, organize them into modules, and upload lessons (video or text) into modules at any time after the course is created; an instructor publishes a course when it is ready, and only published courses appear in the catalog and can be enrolled in. A course also contains quizzes made of multiple-choice questions with at least two options each, one quiz of which may be marked as the final quiz, and assignments with a due date. Students browse the course catalog and enroll in a course; a student can enroll in a given course only once. If the course is paid, enrolling requires paying the course fee through a payment gateway, and a coupon code can be applied during payment. A new enrollment is active; a student may cancel an active enrollment at any time (no refund). Only students with an active enrollment can watch lessons, take quizzes (each attempt records the selected answers and is scored automatically) and submit assignment files. Instructors grade submissions with a score between 0 and the assignment's maximum score, plus feedback. A course is paid when its price is greater than zero; a valid coupon reduces the fee by its percentage. Lessons are either video or text. A suspended user cannot perform any action until unsuspended. When a student passes the final quiz of a course, the enrollment is marked completed and the system issues a certificate for that enrollment. Students and instructors post messages in the course discussion forum. Enrollments have a status: active, completed or cancelled.",
   "usecase": {
-    "schemaVersion": "1.1",
+    "schemaVersion": "1.2",
     "system": {
       "name": "E-Learning Platform"
     },
@@ -90,6 +90,11 @@
         "description": "Set up a course with modules."
       },
       {
+        "id": "uc16",
+        "name": "Publish Course",
+        "description": "Make a course visible in the catalog and open for enrollment."
+      },
+      {
         "id": "uc11",
         "name": "Upload Lesson",
         "description": "Add a video or text lesson to a module."
@@ -108,6 +113,11 @@
         "id": "uc14",
         "name": "Manage Users",
         "description": "Suspend, delete or change the role of accounts."
+      },
+      {
+        "id": "uc15",
+        "name": "Cancel Enrollment",
+        "description": "Leave a course; no refund."
       }
     ],
     "relations": [
@@ -156,55 +166,67 @@
       {
         "id": "r8",
         "type": "association",
-        "from": "a3",
-        "to": "uc9"
+        "from": "a2",
+        "to": "uc15"
       },
       {
         "id": "r9",
         "type": "association",
         "from": "a3",
-        "to": "uc10"
+        "to": "uc9"
       },
       {
         "id": "r10",
         "type": "association",
         "from": "a3",
-        "to": "uc11"
+        "to": "uc10"
       },
       {
         "id": "r11",
         "type": "association",
         "from": "a3",
-        "to": "uc13"
+        "to": "uc11"
       },
       {
         "id": "r12",
+        "type": "association",
+        "from": "a3",
+        "to": "uc13"
+      },
+      {
+        "id": "r13",
+        "type": "association",
+        "from": "a3",
+        "to": "uc16"
+      },
+      {
+        "id": "r14",
         "type": "association",
         "from": "a4",
         "to": "uc14"
       },
       {
-        "id": "r13",
+        "id": "r15",
         "type": "association",
         "from": "a5",
         "to": "uc4"
       },
       {
-        "id": "r14",
+        "id": "r16",
         "type": "extend",
         "from": "uc4",
         "to": "uc3",
         "condition": "course is paid"
       },
       {
-        "id": "r15",
+        "id": "r17",
         "type": "extend",
         "from": "uc5",
         "to": "uc4",
         "condition": "student enters a coupon code"
       },
       {
-        "id": "r16",
+        "id": "r18",
         "type": "extend",
         "from": "uc12",
         "to": "uc7",
@@ -253,11 +275,41 @@
         "target": "uc14",
         "category": "authorization",
         "text": "Only users with role ADMIN."
+      },
+      {
+        "id": "k8",
+        "target": "uc14",
+        "category": "precondition",
+        "text": "Changing a role is allowed only if the user owns no Course as instructor and has no ACTIVE Enrollment."
+      },
+      {
+        "id": "k9",
+        "target": "uc15",
+        "category": "precondition",
+        "text": "Requires an ACTIVE enrollment of the student."
+      },
+      {
+        "id": "k10",
+        "target": "uc3",
+        "category": "postcondition",
+        "text": "The enrollment is created with status ACTIVE."
+      },
+      {
+        "id": "k11",
+        "target": "uc3",
+        "category": "precondition",
+        "text": "The course must be published."
+      },
+      {
+        "id": "k12",
+        "target": "uc2",
+        "category": "invariant",
+        "text": "Only published courses are listed."
       }
     ]
   },
   "class": {
-    "schemaVersion": "1.1",
+    "schemaVersion": "1.2",
     "classes": [
       {
         "id": "c1",
@@ -305,6 +357,12 @@
         "methods": [
           {
             "name": "suspend",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          },
+          {
+            "name": "unsuspend",
             "returnType": "void",
             "visibility": "public",
             "params": []
@@ -409,7 +467,7 @@
               },
               {
                 "name": "contentType",
-                "type": "String"
+                "type": "ContentType"
               },
               {
                 "name": "contentUrl",
@@ -437,7 +495,7 @@
           },
           {
             "name": "contentType",
-            "type": "String",
+            "type": "ContentType",
             "visibility": "private"
           },
           {
@@ -702,7 +760,8 @@
           {
             "name": "amount",
             "type": "decimal",
-            "visibility": "private"
+            "visibility": "private",
+            "isDerived": true
           },
           {
             "name": "paidAt",
@@ -820,6 +879,18 @@
           "ACTIVE",
           "COMPLETED",
           "CANCELLED"
+        ]
+      },
+      {
+        "id": "c18",
+        "name": "ContentType",
+        "kind": "enum",
+        "isAbstract": false,
+        "attributes": [],
+        "methods": [],
+        "literals": [
+          "VIDEO",
+          "TEXT"
         ]
       }
     ],
@@ -1006,6 +1077,12 @@
         "type": "dependency",
         "from": "c11",
         "to": "c17"
+      },
+      {
+        "id": "e22",
+        "type": "dependency",
+        "from": "c4",
+        "to": "c18"
       }
     ],
     "constraints": [
@@ -1013,85 +1090,169 @@
         "id": "k1",
         "target": "c1",
         "category": "authorization",
-        "text": "suspend(), delete() and changeRole() may be invoked only by a User with role ADMIN."
+        "text": "suspend(), unsuspend(), delete() and changeRole() may be invoked only by a User with role ADMIN."
       },
       {
         "id": "k2",
         "target": "c1",
-        "category": "postcondition",
-        "text": "delete() sets deletedAt = now (soft delete); a deleted user cannot log in."
+        "category": "precondition",
+        "text": "changeRole() requires that the user is instructor of no Course and student of no Enrollment with status ACTIVE."
       },
       {
         "id": "k3",
-        "target": "c2",
-        "category": "invariant",
-        "text": "instructor.role must be INSTRUCTOR."
+        "target": "c1",
+        "category": "postcondition",
+        "text": "suspend() sets isSuspended = true; unsuspend() sets isSuspended = false; changeRole(role) sets this.role = role; delete() sets deletedAt = now (soft delete)."
       },
       {
         "id": "k4",
-        "target": "c11",
-        "category": "invariant",
-        "text": "student.role must be STUDENT; (student, course) is unique."
+        "target": "c1",
+        "category": "authorization",
+        "text": "A User with isSuspended = true or deletedAt not null cannot perform any action (create courses, enroll, attempt quizzes, submit, post, pay)."
       },
       {
         "id": "k5",
-        "target": "c11",
-        "category": "invariant",
-        "text": "payment is not null if and only if course.isPaid() is true."
+        "target": "c2",
+        "category": "derivation",
+        "text": "isPaid() = price > 0."
       },
       {
         "id": "k6",
-        "target": "c11",
+        "target": "c2",
         "category": "postcondition",
-        "text": "complete() sets status COMPLETED; it is called when a QuizAttempt on the course's final quiz is passed."
+        "text": "A new Course has isPublished = false; publish() sets isPublished = true (callable only by its instructor)."
       },
       {
         "id": "k7",
+        "target": "c2",
+        "category": "invariant",
+        "text": "Enrollments and catalog listing require isPublished = true."
+      },
+      {
+        "id": "k8",
+        "target": "c2",
+        "category": "precondition",
+        "text": "When a Course is created, instructor.role must be INSTRUCTOR (checked at creation)."
+      },
+      {
+        "id": "k9",
+        "target": "c11",
+        "category": "precondition",
+        "text": "When an Enrollment is created, student.role must be STUDENT (checked at creation)."
+      },
+      {
+        "id": "k10",
+        "target": "c11",
+        "category": "uniqueness",
+        "text": "(student, course) is unique."
+      },
+      {
+        "id": "k11",
+        "target": "c11",
+        "category": "invariant",
+        "text": "payment is not null iff course.isPaid() is true."
+      },
+      {
+        "id": "k12",
+        "target": "c11",
+        "category": "postcondition",
+        "text": "A new Enrollment has status ACTIVE."
+      },
+      {
+        "id": "k13",
+        "target": "c11",
+        "category": "precondition",
+        "text": "cancel() requires status ACTIVE; complete() requires status ACTIVE."
+      },
+      {
+        "id": "k14",
+        "target": "c11",
+        "category": "postcondition",
+        "text": "complete() sets status COMPLETED; it is called when a QuizAttempt on the course's final quiz is passed. cancel() sets status CANCELLED."
+      },
+      {
+        "id": "k15",
+        "target": "c12",
+        "category": "derivation",
+        "text": "amount = course.price * (1 - coupon.discountPercent / 100) if a coupon is attached, else course.price; fixed when the Payment is created."
+      },
+      {
+        "id": "k16",
+        "target": "c12",
+        "category": "precondition",
+        "text": "A coupon may be attached only if coupon.isValid() is true (expiresAt >= today)."
+      },
+      {
+        "id": "k17",
+        "target": "c10",
+        "category": "precondition",
+        "text": "grade(score, feedback) requires 0 <= score <= assignment.maxScore."
+      },
+      {
+        "id": "k18",
+        "target": "c6",
+        "category": "invariant",
+        "text": "options.size >= 2 and 0 <= correctOptionIndex < options.size."
+      },
+      {
+        "id": "k19",
+        "target": "c8",
+        "category": "invariant",
+        "text": "0 <= selectedOptionIndex < question.options.size."
+      },
+      {
+        "id": "k20",
         "target": "c7",
         "category": "precondition",
         "text": "Creating a QuizAttempt requires enrollment.status = ACTIVE and quiz belonging to enrollment.course."
       },
       {
-        "id": "k8",
+        "id": "k21",
         "target": "c7",
         "category": "invariant",
         "text": "One AttemptAnswer per Question of the quiz."
       },
       {
-        "id": "k9",
+        "id": "k22",
         "target": "c7",
         "category": "derivation",
-        "text": "calculateScore() sets each answer.isCorrect = (selectedOptionIndex = question.correctOptionIndex) and score = count of correct answers; both are stored as an immutable snapshot at submission."
+        "text": "calculateScore() sets each answer.isCorrect = (selectedOptionIndex = question.correctOptionIndex) and score = count of correct answers; computed once at submission and never recomputed."
       },
       {
-        "id": "k10",
+        "id": "k23",
+        "target": "c8",
+        "category": "derivation",
+        "text": "isCorrect = (selectedOptionIndex = question.correctOptionIndex); set by QuizAttempt.calculateScore() once at submission."
+      },
+      {
+        "id": "k24",
         "target": "c7",
         "category": "derivation",
         "text": "isPassed() = score >= quiz.passingScore."
       },
       {
-        "id": "k11",
+        "id": "k25",
         "target": "c10",
         "category": "precondition",
         "text": "Creating a Submission requires enrollment.status = ACTIVE and assignment belonging to enrollment.course."
       },
       {
-        "id": "k12",
+        "id": "k26",
         "target": "c14",
         "category": "precondition",
         "text": "A Certificate is created only after enrollment.complete(), which itself requires a passed QuizAttempt on the course's final quiz (isFinal = true)."
       },
       {
-        "id": "k13",
+        "id": "k27",
         "target": "c5",
         "category": "uniqueness",
         "text": "At most one Quiz per Course has isFinal = true."
       },
       {
-        "id": "k14",
+        "id": "k28",
         "target": "c15",
-        "category": "authorization",
-        "text": "author.role must be STUDENT or INSTRUCTOR."
+        "category": "precondition",
+        "text": "When a ForumPost is created, author.role must be STUDENT or INSTRUCTOR (checked at creation)."
       }
     ]
   }

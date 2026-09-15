@@ -1,13 +1,13 @@
 {
-  "schemaVersion": "1.1",
+  "schemaVersion": "1.2",
   "id": "sample_008",
   "domain": "hospital appointment",
   "size": "medium",
   "language": "en",
   "style": "user stories",
-  "requirements": "As a patient, I want to register with my personal details so that I can use the clinic's services.\nAs a patient, I want to book an appointment with a doctor in a department by choosing a free time slot so that I get a consultation.\nAs a patient, I want to reschedule or cancel my appointment so that I can adapt to my schedule; a cancelled appointment frees its time slot for other patients.\nAs a receptionist, I want to book, reschedule and cancel appointments on behalf of patients who call the clinic.\nAs a receptionist, I want to manage each doctor's weekly schedule of time slots so that patients can only book real availability.\nAs the system, I want to schedule one SMS reminder for every appointment when it is booked, sent 24 hours before the appointment through an external SMS gateway, and moved when the appointment is rescheduled.\nAs a doctor, I want to view a patient's medical record and add a consultation note after the appointment so that the history is complete.\nAs a doctor, I want to add a prescription to a consultation when medication is needed, listing each medication with dosage and duration.\nEach doctor belongs to one department; a department may temporarily have no doctors. Appointments have a status: scheduled, rescheduled, cancelled, completed. Booking or rescheduling always checks the doctor's availability first.",
+  "requirements": "As a patient, I want to register with my personal details so that I can use the clinic's services.\nAs a patient, I want to book an appointment with a doctor in a department by choosing a free time slot so that I get a consultation.\nAs a patient, I want to reschedule or cancel my appointment so that I can adapt to my schedule; a cancelled appointment frees its time slot for other patients.\nAs a receptionist, I want to book, reschedule and cancel appointments on behalf of patients who call the clinic.\nAs a receptionist, I want to manage each doctor's weekly schedule of time slots so that patients can only book real availability.\nAs the system, I want to schedule one SMS reminder for every appointment when it is booked, sent exactly once 24 hours before the appointment through an external SMS gateway; if the appointment is booked or rescheduled less than 24 hours before its start, the reminder is sent immediately. If the appointment is rescheduled, the reminder is moved to the new time and sent again for it.\nAs a doctor, I want to view a patient's medical record and add a consultation note after the appointment so that the history is complete.\nAs a doctor, I want to add a prescription to a consultation when medication is needed, listing each medication with dosage and duration.\nEach doctor belongs to one department; a department may temporarily have no doctors. Appointments have a status: scheduled, rescheduled, cancelled, completed. Booking or rescheduling always checks the doctor's availability first.",
   "usecase": {
-    "schemaVersion": "1.1",
+    "schemaVersion": "1.2",
     "system": {
       "name": "Hospital Appointment System"
     },
@@ -177,7 +177,7 @@
         "id": "k1",
         "target": "uc7",
         "category": "invariant",
-        "text": "Exactly one reminder per appointment; it is created at booking and rescheduled with the appointment."
+        "text": "Exactly one reminder per appointment; it is created at booking, sent once per scheduled time, and re-sent after a reschedule."
       },
       {
         "id": "k2",
@@ -194,7 +194,7 @@
     ]
   },
   "class": {
-    "schemaVersion": "1.1",
+    "schemaVersion": "1.2",
     "classes": [
       {
         "id": "c1",
@@ -719,36 +719,54 @@
       },
       {
         "id": "k3",
+        "target": "c4",
+        "category": "invariant",
+        "text": "startTime < endTime."
+      },
+      {
+        "id": "k4",
         "target": "c5",
         "category": "invariant",
         "text": "slot.doctor must equal doctor."
       },
       {
-        "id": "k4",
-        "target": "c5",
-        "category": "precondition",
-        "text": "reschedule() requires status SCHEDULED or RESCHEDULED and newSlot.isFree(); cancel() requires SCHEDULED or RESCHEDULED; complete() requires SCHEDULED or RESCHEDULED and slot.startTime <= now."
-      },
-      {
         "id": "k5",
         "target": "c5",
         "category": "postcondition",
-        "text": "reschedule() sets slot = newSlot, status = RESCHEDULED and recomputes reminder.sendAt; cancel() sets CANCELLED; complete() sets COMPLETED."
+        "text": "A newly booked Appointment has status SCHEDULED and a Reminder with isSent = false."
       },
       {
         "id": "k6",
-        "target": "c6",
-        "category": "derivation",
-        "text": "sendAt = appointment.slot.startTime - HOURS_BEFORE hours; recomputed whenever the slot changes."
+        "target": "c5",
+        "category": "precondition",
+        "text": "reschedule() requires status SCHEDULED or RESCHEDULED and newSlot.isFree(); cancel() requires SCHEDULED or RESCHEDULED; complete() requires SCHEDULED or RESCHEDULED and slot.endTime <= now."
       },
       {
         "id": "k7",
-        "target": "c6",
-        "category": "precondition",
-        "text": "send() is allowed only if isSent = false and appointment.status is SCHEDULED or RESCHEDULED."
+        "target": "c5",
+        "category": "postcondition",
+        "text": "reschedule() sets slot = newSlot, status = RESCHEDULED, and resets reminder.isSent = false (sendAt is recomputed); cancel() sets CANCELLED; complete() sets COMPLETED."
       },
       {
         "id": "k8",
+        "target": "c6",
+        "category": "derivation",
+        "text": "sendAt = max(now, appointment.slot.startTime - HOURS_BEFORE hours), evaluated when the Reminder is created and again whenever appointment.slot changes; a reminder whose ideal time is already past is therefore due immediately."
+      },
+      {
+        "id": "k9",
+        "target": "c6",
+        "category": "precondition",
+        "text": "send() is allowed only if isSent = false, now >= sendAt and appointment.status is SCHEDULED or RESCHEDULED."
+      },
+      {
+        "id": "k10",
+        "target": "c6",
+        "category": "postcondition",
+        "text": "send() sets isSent = true."
+      },
+      {
+        "id": "k11",
         "target": "c8",
         "category": "precondition",
         "text": "appointment.status must be COMPLETED and appointment.patient must own this MedicalRecord."

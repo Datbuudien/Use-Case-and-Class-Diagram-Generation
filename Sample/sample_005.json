@@ -1,13 +1,13 @@
 {
-  "schemaVersion": "1.1",
+  "schemaVersion": "1.2",
   "id": "sample_005",
   "domain": "hotel reservation",
   "size": "medium",
   "language": "en",
   "style": "prose",
-  "requirements": "A boutique hotel needs a reservation and front-desk system. The hotel has rooms of different room types (single, double, suite), each type with a nightly rate that receptionists can update. Guests search available rooms for a date range and make a reservation; making a reservation always starts with a room search for the date range. A reservation is for one room and has a status of pending, confirmed, cancelled or completed: it is pending when created and a receptionist confirms it. Guests or receptionists can cancel a reservation as long as the guest has not checked in. On arrival the receptionist checks the guest in, which opens a stay and an invoice for that reservation; the invoice starts with the room charges. During the stay the guest can request room service, and each request is added as a line on the invoice. At check-out the receptionist closes the stay, which completes the reservation, and the guest pays the invoice through the payment gateway; if the guest belongs to the loyalty program a discount is applied to the bill. Housekeeping staff update the room status (available, occupied, cleaning, maintenance) after cleaning.",
+  "requirements": "A boutique hotel needs a reservation and front-desk system. The hotel has rooms of different room types (single, double, suite), each type with a nightly rate that receptionists can update. Guests search available rooms for a date range and make a reservation; making a reservation always starts with a room search for the date range. A room is available for a date range when no non-cancelled reservation of that room overlaps it; nights are counted from check-in date to check-out date exclusive, so a guest may check in on the day another guest checks out. A reservation is for one room and has a status of pending, confirmed, cancelled or completed: it is pending when created and a receptionist confirms it. Guests or receptionists can cancel a reservation as long as the guest has not checked in. On arrival the receptionist checks the guest in, which opens a stay and an invoice for that reservation; the invoice starts with the room charges. During the stay the guest can request room service, and each request is added as a line on the invoice. At check-out the guest pays the invoice total through the payment gateway (each attempt is recorded as succeeded or failed, and an invoice is paid at most once); if the guest belongs to the loyalty program a discount is applied to the bill first. Once the invoice is paid the receptionist closes the stay, which completes the reservation. Housekeeping staff update the room status (available, occupied, cleaning, maintenance) after cleaning.",
   "usecase": {
-    "schemaVersion": "1.1",
+    "schemaVersion": "1.2",
     "system": {
       "name": "Hotel Reservation System"
     },
@@ -62,7 +62,7 @@
       {
         "id": "uc6",
         "name": "Check Out",
-        "description": "Close the stay, complete the reservation and settle the invoice."
+        "description": "Settle the invoice, then close the stay and complete the reservation."
       },
       {
         "id": "uc7",
@@ -207,11 +207,23 @@
         "target": "uc3",
         "category": "precondition",
         "text": "Allowed only for a reservation with status PENDING."
+      },
+      {
+        "id": "k4",
+        "target": "uc2",
+        "category": "postcondition",
+        "text": "The reservation is created with status PENDING."
+      },
+      {
+        "id": "k5",
+        "target": "uc1",
+        "category": "precondition",
+        "text": "from < to."
       }
     ]
   },
   "class": {
-    "schemaVersion": "1.1",
+    "schemaVersion": "1.2",
     "classes": [
       {
         "id": "c1",
@@ -398,6 +410,21 @@
             "returnType": "int",
             "visibility": "public",
             "params": []
+          },
+          {
+            "name": "overlaps",
+            "returnType": "boolean",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "from",
+                "type": "Date"
+              },
+              {
+                "name": "to",
+                "type": "Date"
+              }
+            ]
           }
         ]
       },
@@ -505,6 +532,12 @@
             "returnType": "void",
             "visibility": "package",
             "params": []
+          },
+          {
+            "name": "isPaid",
+            "returnType": "boolean",
+            "visibility": "public",
+            "params": []
           }
         ]
       },
@@ -578,14 +611,20 @@
             "visibility": "private"
           },
           {
-            "name": "paidAt",
+            "name": "status",
+            "type": "PaymentStatus",
+            "visibility": "private"
+          },
+          {
+            "name": "createdAt",
             "type": "DateTime",
             "visibility": "private"
           },
           {
             "name": "gatewayRef",
             "type": "String",
-            "visibility": "private"
+            "visibility": "private",
+            "isNullable": true
           }
         ],
         "methods": []
@@ -616,6 +655,18 @@
           "CONFIRMED",
           "CANCELLED",
           "COMPLETED"
+        ]
+      },
+      {
+        "id": "c13",
+        "name": "PaymentStatus",
+        "kind": "enum",
+        "isAbstract": false,
+        "attributes": [],
+        "methods": [],
+        "literals": [
+          "SUCCEEDED",
+          "FAILED"
         ]
       }
     ],
@@ -721,56 +772,128 @@
         "type": "dependency",
         "from": "c5",
         "to": "c12"
+      },
+      {
+        "id": "e13",
+        "type": "dependency",
+        "from": "c10",
+        "to": "c13"
       }
     ],
     "constraints": [
       {
         "id": "k1",
-        "target": "c5",
-        "category": "precondition",
-        "text": "confirm() requires status PENDING; cancel() requires status PENDING, or CONFIRMED with no Stay."
+        "target": "c1",
+        "category": "derivation",
+        "text": "findAvailableRooms(from, to, type) = rooms of the given type with no Reservation r such that r.status != CANCELLED and r.overlaps(from, to)."
       },
       {
         "id": "k2",
-        "target": "c5",
-        "category": "postcondition",
-        "text": "confirm() sets status CONFIRMED; cancel() sets CANCELLED; Stay.close() sets the reservation COMPLETED."
+        "target": "c1",
+        "category": "precondition",
+        "text": "findAvailableRooms() requires from < to."
       },
       {
         "id": "k3",
         "target": "c5",
         "category": "invariant",
-        "text": "A Reservation has a Stay only if its status is CONFIRMED or COMPLETED."
+        "text": "checkInDate < checkOutDate."
       },
       {
         "id": "k4",
+        "target": "c5",
+        "category": "derivation",
+        "text": "overlaps(from, to) = checkInDate < to and from < checkOutDate (interval [checkInDate, checkOutDate) )."
+      },
+      {
+        "id": "k5",
+        "target": "c5",
+        "category": "uniqueness",
+        "text": "Two Reservations of the same Room with status != CANCELLED never overlap."
+      },
+      {
+        "id": "k6",
+        "target": "c5",
+        "category": "postcondition",
+        "text": "A newly created Reservation has status PENDING."
+      },
+      {
+        "id": "k7",
+        "target": "c5",
+        "category": "precondition",
+        "text": "confirm() requires status PENDING; cancel() requires status PENDING, or CONFIRMED with no Stay."
+      },
+      {
+        "id": "k8",
+        "target": "c5",
+        "category": "postcondition",
+        "text": "confirm() sets status CONFIRMED; cancel() sets CANCELLED; Stay.close() sets the reservation COMPLETED."
+      },
+      {
+        "id": "k9",
+        "target": "c5",
+        "category": "invariant",
+        "text": "A Reservation has a Stay only if its status is CONFIRMED or COMPLETED."
+      },
+      {
+        "id": "k10",
         "target": "c6",
         "category": "invariant",
         "text": "actualCheckOut is null exactly while the stay is open."
       },
       {
-        "id": "k5",
+        "id": "k11",
         "target": "c6",
         "category": "postcondition",
         "text": "Opening a Stay creates its Invoice with one InvoiceLine per night at the room type's nightly rate."
       },
       {
-        "id": "k6",
-        "target": "c9",
+        "id": "k12",
+        "target": "c6",
         "category": "postcondition",
-        "text": "addServiceRequest() creates exactly one InvoiceLine with amount = price on the Stay's Invoice."
+        "text": "addServiceRequest() creates a ServiceRequest and exactly one InvoiceLine with amount = price on the Stay's Invoice."
       },
       {
-        "id": "k7",
+        "id": "k13",
+        "target": "c6",
+        "category": "precondition",
+        "text": "close() requires actualCheckOut null and invoice.isPaid() = true."
+      },
+      {
+        "id": "k14",
+        "target": "c6",
+        "category": "postcondition",
+        "text": "close() sets actualCheckOut = now and reservation.status = COMPLETED."
+      },
+      {
+        "id": "k15",
         "target": "c7",
         "category": "derivation",
-        "text": "subtotal = sum of line amounts; discount = loyalty discount if applied, else 0; total = subtotal - discount; recalculated by recalculateTotal() after every change and stored as a snapshot."
+        "text": "subtotal = sum of line amounts; discount = loyalty discount if applied, else 0; total = subtotal - discount; all three are recalculated by recalculateTotal() after every change to lines or discount."
       },
       {
-        "id": "k8",
+        "id": "k16",
+        "target": "c7",
+        "category": "derivation",
+        "text": "isPaid() = some Payment of this invoice has status SUCCEEDED."
+      },
+      {
+        "id": "k17",
         "target": "c7",
         "category": "precondition",
-        "text": "applyLoyaltyDiscount() is allowed only if the Guest.isLoyaltyMember is true."
+        "text": "applyLoyaltyDiscount() is allowed only if the Guest.isLoyaltyMember is true and isPaid() = false."
+      },
+      {
+        "id": "k18",
+        "target": "c7",
+        "category": "uniqueness",
+        "text": "An Invoice has at most one Payment with status SUCCEEDED."
+      },
+      {
+        "id": "k19",
+        "target": "c10",
+        "category": "invariant",
+        "text": "amount = invoice.total at the time the Payment is created; a Payment is created only while invoice.isPaid() = false."
       }
     ]
   }

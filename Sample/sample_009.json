@@ -1,13 +1,13 @@
 {
-  "schemaVersion": "1.1",
+  "schemaVersion": "1.2",
   "id": "sample_009",
   "domain": "ride hailing",
   "size": "large",
   "language": "en",
   "style": "bullet list",
-  "requirements": "Ride-hailing app requirements:\n- Users are riders, drivers or admins and share a common account (name, phone, email).\n- A driver registers with exactly one vehicle (plate, model, color) and uploads exactly one document of each required type: driving license, insurance and vehicle registration. Each document has a status pending, approved or rejected; an admin verifies the documents. Only drivers whose three documents are approved may go online and accept requests.\n- A rider requests a ride by entering a pickup location and a drop-off location; the system estimates the fare using an external map service before the request is confirmed. The request is then dispatched to nearby online drivers.\n- One driver accepts the request, which marks the request accepted and creates a trip in one step. Requests have a status: pending, accepted, cancelled, expired. The rider can track the driver's location on the map (provided by the map service) until pickup.\n- The rider can cancel a pending request. Either the rider or the driver can cancel an accepted trip before pickup; cancelling the trip also cancels the request.\n- When the driver completes the trip the final fare (base + distance + time) is computed; the rider then pays it with a chosen payment method. Card and wallet payments are processed through the payment gateway; a cash payment is confirmed by the driver in the app. A promo code can be applied to the payment.\n- After the trip is completed both rider and driver can rate each other (1-5 stars with an optional comment).\n- Riders and drivers can view their trip history.\n- Trip statuses: accepted, in_progress, completed, cancelled.",
+  "requirements": "Ride-hailing app requirements:\n- Users are riders, drivers or admins and share a common account (name, phone, email).\n- A driver registers with exactly one vehicle (plate, model, color) and uploads exactly one document of each required type: driving license, insurance and vehicle registration. Each document has a status pending, approved or rejected; an admin verifies the documents. Only drivers whose three documents are approved may go online and accept requests.\n- A rider requests a ride by entering a pickup location and a drop-off location; the system asks an external map service for an estimated fare and stores it on the request before the request is confirmed. The request is then dispatched to nearby online drivers; if no driver accepts within 5 minutes the request expires.\n- One driver accepts the request, which marks the request accepted and creates a trip in one step. Requests have a status: pending, accepted, cancelled, expired. The rider can track the driver's location on the map (provided by the map service) until pickup.\n- The rider can cancel a pending request. Either the rider or the driver can cancel an accepted trip before pickup; cancelling the trip also cancels the request.\n- The driver starts the trip at pickup and completes it at drop-off; the final fare is then computed as a base amount plus 0.80 per kilometre plus 0.20 per minute of trip time. The rider then pays it with a chosen payment method. A valid promo code applied before paying reduces the amount by its percentage. Card and wallet payments are completed through the payment gateway; a cash payment is completed when the driver confirms it in the app. The trip is paid once.\n- After the trip is completed both rider and driver can rate each other (1-5 stars with an optional comment).\n- Riders and drivers can view their trip history.\n- Trip statuses: accepted, in_progress, completed, cancelled.",
   "usecase": {
-    "schemaVersion": "1.1",
+    "schemaVersion": "1.2",
     "system": {
       "name": "Ride-Hailing System"
     },
@@ -47,7 +47,7 @@
       {
         "id": "uc2",
         "name": "Estimate Fare",
-        "description": "Compute an estimated fare from route data."
+        "description": "Obtain an estimated fare from the map service."
       },
       {
         "id": "uc3",
@@ -71,51 +71,56 @@
       },
       {
         "id": "uc7",
-        "name": "Complete Ride",
-        "description": "Finish the trip."
+        "name": "Start Trip",
+        "description": "Begin the trip at pickup."
       },
       {
         "id": "uc8",
+        "name": "Complete Trip",
+        "description": "Finish the trip at drop-off."
+      },
+      {
+        "id": "uc9",
         "name": "Calculate Final Fare",
         "description": "Compute base + distance + time fare."
       },
       {
-        "id": "uc9",
+        "id": "uc10",
         "name": "Pay Fare",
         "description": "Pay the final fare with a payment method."
       },
       {
-        "id": "uc10",
+        "id": "uc11",
         "name": "Process Gateway Payment",
         "description": "Charge a card or wallet through the payment gateway."
       },
       {
-        "id": "uc11",
+        "id": "uc12",
         "name": "Confirm Cash Payment",
         "description": "Driver confirms cash received."
       },
       {
-        "id": "uc12",
+        "id": "uc13",
         "name": "Apply Promo Code",
-        "description": "Apply a discount to the payment."
+        "description": "Apply a percentage discount to the payment."
       },
       {
-        "id": "uc13",
+        "id": "uc14",
         "name": "Rate Trip",
         "description": "Rate the other party after the trip."
       },
       {
-        "id": "uc14",
+        "id": "uc15",
         "name": "View Trip History",
         "description": "List past trips."
       },
       {
-        "id": "uc15",
+        "id": "uc16",
         "name": "Register as Driver",
         "description": "Sign up with a vehicle and upload documents."
       },
       {
-        "id": "uc16",
+        "id": "uc17",
         "name": "Verify Driver Documents",
         "description": "Approve or reject uploaded documents."
       }
@@ -143,19 +148,19 @@
         "id": "r4",
         "type": "association",
         "from": "a1",
-        "to": "uc9"
+        "to": "uc10"
       },
       {
         "id": "r5",
         "type": "association",
         "from": "a1",
-        "to": "uc13"
+        "to": "uc14"
       },
       {
         "id": "r6",
         "type": "association",
         "from": "a1",
-        "to": "uc14"
+        "to": "uc15"
       },
       {
         "id": "r7",
@@ -185,13 +190,13 @@
         "id": "r11",
         "type": "association",
         "from": "a2",
-        "to": "uc11"
+        "to": "uc8"
       },
       {
         "id": "r12",
         "type": "association",
         "from": "a2",
-        "to": "uc13"
+        "to": "uc12"
       },
       {
         "id": "r13",
@@ -208,71 +213,77 @@
       {
         "id": "r15",
         "type": "association",
-        "from": "a3",
+        "from": "a2",
         "to": "uc16"
       },
       {
         "id": "r16",
         "type": "association",
-        "from": "a4",
-        "to": "uc2"
+        "from": "a3",
+        "to": "uc17"
       },
       {
         "id": "r17",
         "type": "association",
         "from": "a4",
-        "to": "uc5"
+        "to": "uc2"
       },
       {
         "id": "r18",
         "type": "association",
-        "from": "a5",
-        "to": "uc10"
+        "from": "a4",
+        "to": "uc5"
       },
       {
         "id": "r19",
-        "type": "include",
-        "from": "uc1",
-        "to": "uc2"
+        "type": "association",
+        "from": "a5",
+        "to": "uc11"
       },
       {
         "id": "r20",
         "type": "include",
         "from": "uc1",
-        "to": "uc3"
+        "to": "uc2"
       },
       {
         "id": "r21",
         "type": "include",
-        "from": "uc7",
-        "to": "uc8"
+        "from": "uc1",
+        "to": "uc3"
       },
       {
         "id": "r22",
-        "type": "extend",
-        "from": "uc10",
-        "to": "uc9",
-        "condition": "payment method is card or wallet"
+        "type": "include",
+        "from": "uc8",
+        "to": "uc9"
       },
       {
         "id": "r23",
         "type": "extend",
         "from": "uc11",
-        "to": "uc9",
-        "condition": "payment method is cash"
+        "to": "uc10",
+        "condition": "payment method is card or wallet"
       },
       {
         "id": "r24",
         "type": "extend",
         "from": "uc12",
-        "to": "uc9",
+        "to": "uc10",
+        "condition": "payment method is cash"
+      },
+      {
+        "id": "r25",
+        "type": "extend",
+        "from": "uc13",
+        "to": "uc10",
         "condition": "rider enters a valid promo code"
       }
     ],
     "constraints": [
       {
         "id": "k1",
-        "target": "uc9",
+        "target": "uc10",
         "category": "precondition",
         "text": "Allowed only after the trip status is COMPLETED."
       },
@@ -284,7 +295,7 @@
       },
       {
         "id": "k3",
-        "target": "uc13",
+        "target": "uc14",
         "category": "precondition",
         "text": "Allowed only when the trip status is COMPLETED; each party rates the other at most once per trip."
       },
@@ -299,11 +310,23 @@
         "target": "uc4",
         "category": "postcondition",
         "text": "Request status becomes ACCEPTED and a Trip with status ACCEPTED is created atomically."
+      },
+      {
+        "id": "k6",
+        "target": "uc7",
+        "category": "precondition",
+        "text": "Trip status is ACCEPTED."
+      },
+      {
+        "id": "k7",
+        "target": "uc8",
+        "category": "precondition",
+        "text": "Trip status is IN_PROGRESS."
       }
     ]
   },
   "class": {
-    "schemaVersion": "1.1",
+    "schemaVersion": "1.2",
     "classes": [
       {
         "id": "c1",
@@ -393,6 +416,17 @@
               {
                 "name": "request",
                 "type": "RideRequest"
+              }
+            ]
+          },
+          {
+            "name": "confirmCash",
+            "returnType": "void",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "payment",
+                "type": "Payment"
               }
             ]
           }
@@ -507,6 +541,13 @@
         "isAbstract": false,
         "attributes": [
           {
+            "name": "TIMEOUT_MINUTES",
+            "type": "int",
+            "visibility": "public",
+            "isStatic": true,
+            "defaultValue": "5"
+          },
+          {
             "name": "id",
             "type": "UUID",
             "visibility": "private"
@@ -519,7 +560,8 @@
           {
             "name": "estimatedFare",
             "type": "decimal",
-            "visibility": "private"
+            "visibility": "private",
+            "isDerived": true
           },
           {
             "name": "status",
@@ -659,7 +701,8 @@
           {
             "name": "amount",
             "type": "decimal",
-            "visibility": "private"
+            "visibility": "private",
+            "isDerived": true
           },
           {
             "name": "method",
@@ -669,7 +712,8 @@
           {
             "name": "paidAt",
             "type": "DateTime",
-            "visibility": "private"
+            "visibility": "private",
+            "isNullable": true
           },
           {
             "name": "gatewayRef",
@@ -678,7 +722,36 @@
             "isNullable": true
           }
         ],
-        "methods": []
+        "methods": [
+          {
+            "name": "applyPromo",
+            "returnType": "void",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "promo",
+                "type": "PromoCode"
+              }
+            ]
+          },
+          {
+            "name": "completeViaGateway",
+            "returnType": "void",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "gatewayRef",
+                "type": "String"
+              }
+            ]
+          },
+          {
+            "name": "completeCash",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          }
+        ]
       },
       {
         "id": "c12",
@@ -1000,52 +1073,100 @@
         "id": "k4",
         "target": "c3",
         "category": "postcondition",
-        "text": "acceptRequest() atomically sets request.status = ACCEPTED and creates a Trip with status ACCEPTED for this driver."
+        "text": "acceptRequest() atomically sets request.status = ACCEPTED and creates a Trip with status ACCEPTED for this driver; goOnline() sets isOnline = true; goOffline() sets isOnline = false; confirmCash(payment) calls payment.completeCash() and requires payment.trip.driver = this."
       },
       {
         "id": "k5",
-        "target": "c8",
-        "category": "precondition",
-        "text": "cancel() is allowed only while status is PENDING; expire() only while PENDING."
+        "target": "c4",
+        "category": "postcondition",
+        "text": "verifyDocument(document, approved) sets document.status = APPROVED if approved, else REJECTED; requires document.status = PENDING."
       },
       {
         "id": "k6",
+        "target": "c8",
+        "category": "derivation",
+        "text": "estimatedFare = the estimate returned by the map service when the request is created; stored once and never recomputed."
+      },
+      {
+        "id": "k7",
+        "target": "c8",
+        "category": "postcondition",
+        "text": "A new RideRequest has status PENDING."
+      },
+      {
+        "id": "k8",
+        "target": "c8",
+        "category": "precondition",
+        "text": "cancel() is allowed only while status is PENDING; expire() is allowed only while status is PENDING and now > requestedAt + TIMEOUT_MINUTES minutes."
+      },
+      {
+        "id": "k9",
+        "target": "c8",
+        "category": "postcondition",
+        "text": "cancel() sets status CANCELLED; expire() sets status EXPIRED."
+      },
+      {
+        "id": "k10",
         "target": "c9",
         "category": "precondition",
         "text": "start() requires ACCEPTED; cancel() requires ACCEPTED (before start()); complete() requires IN_PROGRESS."
       },
       {
-        "id": "k7",
+        "id": "k11",
         "target": "c9",
         "category": "postcondition",
-        "text": "cancel() sets status CANCELLED and request.status CANCELLED; complete() sets completedAt, distanceKm and creates the Fare."
+        "text": "start() sets status IN_PROGRESS and startedAt = now; complete() sets status COMPLETED, completedAt = now, distanceKm and creates the Fare; cancel() sets status CANCELLED and request.status CANCELLED."
       },
       {
-        "id": "k8",
+        "id": "k12",
         "target": "c9",
         "category": "invariant",
         "text": "A Trip exists only if request.status is ACCEPTED or CANCELLED; a RideRequest has at most one Trip."
       },
       {
-        "id": "k9",
+        "id": "k13",
         "target": "c10",
         "category": "derivation",
-        "text": "distanceAmount = PER_KM_RATE * trip.distanceKm; timeAmount = PER_MINUTE_RATE * minutes between startedAt and completedAt; total() = baseAmount + distanceAmount + timeAmount; amounts are stored as a snapshot at completion."
+        "text": "distanceAmount = PER_KM_RATE * trip.distanceKm; timeAmount = PER_MINUTE_RATE * minutes between startedAt and completedAt; total() = baseAmount + distanceAmount + timeAmount; computed once when the Fare is created."
       },
       {
-        "id": "k10",
+        "id": "k14",
+        "target": "c11",
+        "category": "postcondition",
+        "text": "A new Payment has paidAt = null and gatewayRef = null; a Trip has at most one Payment."
+      },
+      {
+        "id": "k15",
         "target": "c11",
         "category": "precondition",
-        "text": "Creating a Payment requires trip.status = COMPLETED; gatewayRef is not null exactly when method is CARD or WALLET."
+        "text": "Creating a Payment requires trip.status = COMPLETED; applyPromo(promo) requires promo.isValid(), no promo attached yet and paidAt null; completeViaGateway() requires method CARD or WALLET and paidAt null; completeCash() requires method CASH and paidAt null."
       },
       {
-        "id": "k11",
+        "id": "k16",
+        "target": "c11",
+        "category": "postcondition",
+        "text": "completeViaGateway(gatewayRef) sets gatewayRef and paidAt = now; completeCash() sets paidAt = now."
+      },
+      {
+        "id": "k17",
+        "target": "c11",
+        "category": "derivation",
+        "text": "amount = fare.total() * (1 - promo.discountPercent / 100) if a promo is attached, else fare.total(); recomputed when a promo is attached and fixed once paidAt is set."
+      },
+      {
+        "id": "k18",
+        "target": "c11",
+        "category": "invariant",
+        "text": "gatewayRef is not null iff method is CARD or WALLET and paidAt is not null."
+      },
+      {
+        "id": "k19",
         "target": "c13",
         "category": "precondition",
         "text": "Creating a Rating requires trip.status = COMPLETED."
       },
       {
-        "id": "k12",
+        "id": "k20",
         "target": "c13",
         "category": "invariant",
         "text": "1 <= stars <= 5; rater != ratedUser; {rater, ratedUser} = {trip.request.rider, trip.driver}; at most one Rating per rater per Trip."

@@ -1,13 +1,13 @@
 {
-  "schemaVersion": "1.1",
+  "schemaVersion": "1.2",
   "id": "sample_003",
   "domain": "online food delivery",
   "size": "medium",
   "language": "en",
   "style": "user stories",
-  "requirements": "As a customer, I want to browse restaurants and their menus so that I can choose what to eat.\nAs a customer, I want to place an order with several menu items from a single restaurant, enter the delivery address for that order and pay online so that my food is prepared and delivered where I want.\nAs a customer, I want to apply a promotion code while placing an order so that I get a discount.\nAs a customer, I want to cancel my order as long as the restaurant has not accepted it yet.\nAs a customer, I want to track the status of my order (placed, accepted, rejected, preparing, delivering, delivered, cancelled) so that I know when it arrives.\nAs a customer, I want to rate a delivered order from one to five stars with an optional comment so that I can share feedback.\nAs a restaurant owner, I want to manage my restaurant's menu (add, edit, disable items) so that customers see current offerings.\nAs a restaurant owner, I want to accept or reject incoming orders, and mark an accepted order as preparing when the kitchen starts, so that I control my kitchen load.\nAs a delivery driver, I want to update the delivery status of an order assigned to me (picked up, delivered) so that the customer is informed.\nPayments are processed by an external payment gateway. Customers, restaurant owners and drivers are all users of the platform with a shared account model.",
+  "requirements": "As a customer, I want to browse restaurants and their menus so that I can choose what to eat.\nAs a customer, I want to place an order with several menu items from a single restaurant, enter the delivery address for that order and pay online so that my food is prepared and delivered where I want. The payment is authorized on my card when I place the order, captured only when the restaurant accepts it, and voided if the order is cancelled or rejected.\nAs a customer, I want to apply a promotion code (a percentage discount) before paying so that I get a discount.\nAs a customer, I want to cancel my order as long as the restaurant has not accepted it yet.\nAs a customer, I want to track the status of my order (placed, accepted, rejected, preparing, delivering, delivered, cancelled) so that I know when it arrives.\nAs a customer, I want to rate a delivered order from one to five stars with an optional comment so that I can share feedback.\nAs a restaurant owner, I want to manage my restaurant's menu (add, edit, disable items) so that customers see current offerings.\nAs a restaurant owner, I want to accept or reject incoming orders, and mark an accepted order as preparing when the kitchen starts, so that I control my kitchen load.\nAs a delivery driver, I want to update the delivery status of an order assigned to me (picked up, delivered) so that the customer is informed.\nPayments are processed by an external payment gateway. Customers, restaurant owners and drivers are all users of the platform with a shared account model.",
   "usecase": {
-    "schemaVersion": "1.1",
+    "schemaVersion": "1.2",
     "system": {
       "name": "Food Delivery Platform"
     },
@@ -46,13 +46,13 @@
       },
       {
         "id": "uc3",
-        "name": "Pay for Order",
-        "description": "Pay the order total online."
+        "name": "Authorize Payment",
+        "description": "Authorize the order total on the customer's payment method."
       },
       {
         "id": "uc4",
         "name": "Apply Promotion",
-        "description": "Apply a promotion code to the order."
+        "description": "Apply a percentage promotion code before paying."
       },
       {
         "id": "uc5",
@@ -77,7 +77,7 @@
       {
         "id": "uc9",
         "name": "Accept or Reject Order",
-        "description": "Decide on an incoming order."
+        "description": "Decide on an incoming order; accepting captures the payment, rejecting voids it."
       },
       {
         "id": "uc10",
@@ -88,6 +88,16 @@
         "id": "uc11",
         "name": "Update Delivery Status",
         "description": "Report pickup and delivery."
+      },
+      {
+        "id": "uc12",
+        "name": "Capture Payment",
+        "description": "Charge the authorized amount."
+      },
+      {
+        "id": "uc13",
+        "name": "Void Payment",
+        "description": "Release the authorized amount."
       }
     ],
     "relations": [
@@ -153,16 +163,48 @@
       },
       {
         "id": "r11",
+        "type": "association",
+        "from": "a4",
+        "to": "uc12"
+      },
+      {
+        "id": "r12",
+        "type": "association",
+        "from": "a4",
+        "to": "uc13"
+      },
+      {
+        "id": "r13",
         "type": "include",
         "from": "uc2",
         "to": "uc3"
       },
       {
-        "id": "r12",
+        "id": "r14",
+        "type": "include",
+        "from": "uc5",
+        "to": "uc13"
+      },
+      {
+        "id": "r15",
         "type": "extend",
         "from": "uc4",
         "to": "uc2",
         "condition": "customer has a promotion code"
+      },
+      {
+        "id": "r16",
+        "type": "extend",
+        "from": "uc12",
+        "to": "uc9",
+        "condition": "owner accepts the order"
+      },
+      {
+        "id": "r17",
+        "type": "extend",
+        "from": "uc13",
+        "to": "uc9",
+        "condition": "owner rejects the order"
       }
     ],
     "constraints": [
@@ -180,6 +222,12 @@
       },
       {
         "id": "k3",
+        "target": "uc4",
+        "category": "precondition",
+        "text": "Allowed only before the payment is authorized."
+      },
+      {
+        "id": "k4",
         "target": "uc2",
         "category": "invariant",
         "text": "All items in an order belong to the same restaurant."
@@ -187,7 +235,7 @@
     ]
   },
   "class": {
-    "schemaVersion": "1.1",
+    "schemaVersion": "1.2",
     "classes": [
       {
         "id": "c1",
@@ -453,7 +501,8 @@
               },
               {
                 "name": "comment",
-                "type": "String"
+                "type": "String",
+                "isNullable": true
               }
             ]
           }
@@ -502,8 +551,8 @@
             "visibility": "private"
           },
           {
-            "name": "isSuccessful",
-            "type": "boolean",
+            "name": "status",
+            "type": "PaymentStatus",
             "visibility": "private"
           },
           {
@@ -513,7 +562,20 @@
             "isNullable": true
           }
         ],
-        "methods": []
+        "methods": [
+          {
+            "name": "capture",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          },
+          {
+            "name": "void",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          }
+        ]
       },
       {
         "id": "c10",
@@ -625,6 +687,20 @@
           "DELIVERING",
           "DELIVERED",
           "CANCELLED"
+        ]
+      },
+      {
+        "id": "c14",
+        "name": "PaymentStatus",
+        "kind": "enum",
+        "isAbstract": false,
+        "attributes": [],
+        "methods": [],
+        "literals": [
+          "AUTHORIZED",
+          "CAPTURED",
+          "VOIDED",
+          "FAILED"
         ]
       }
     ],
@@ -751,6 +827,12 @@
         "type": "dependency",
         "from": "c7",
         "to": "c13"
+      },
+      {
+        "id": "e16",
+        "type": "dependency",
+        "from": "c9",
+        "to": "c14"
       }
     ],
     "constraints": [
@@ -764,34 +846,52 @@
         "id": "k2",
         "target": "c7",
         "category": "derivation",
-        "text": "totalAmount = sum of OrderItem.subtotal() minus promotion discount; stored as a snapshot when the order is placed."
+        "text": "totalAmount = sum of OrderItem.subtotal() * (1 - promotion.discountPercent / 100) if a promotion is attached, else sum of OrderItem.subtotal(); fixed when the Payment is authorized."
       },
       {
         "id": "k3",
         "target": "c7",
         "category": "precondition",
-        "text": "accept()/reject() require status PLACED; startPreparing() requires ACCEPTED; cancel() requires PLACED; rate() requires DELIVERED."
+        "text": "applyPromotion() requires promotion.isValid() and no Payment yet; accept()/reject() require status PLACED; startPreparing() requires ACCEPTED; cancel() requires PLACED; rate() requires DELIVERED."
       },
       {
         "id": "k4",
         "target": "c7",
         "category": "postcondition",
-        "text": "accept() -> ACCEPTED; reject() -> REJECTED; startPreparing() -> PREPARING; cancel() -> CANCELLED; applyPromotion() requires promotion.isValid()."
+        "text": "accept() sets ACCEPTED and calls payment.capture(); reject() sets REJECTED and calls payment.void(); startPreparing() sets PREPARING; cancel() sets CANCELLED and calls payment.void()."
       },
       {
         "id": "k5",
+        "target": "c9",
+        "category": "invariant",
+        "text": "amount = order.totalAmount at the time the Payment is created (status AUTHORIZED)."
+      },
+      {
+        "id": "k6",
+        "target": "c9",
+        "category": "precondition",
+        "text": "capture() and void() require status AUTHORIZED."
+      },
+      {
+        "id": "k7",
+        "target": "c9",
+        "category": "postcondition",
+        "text": "capture() sets status CAPTURED; void() sets status VOIDED."
+      },
+      {
+        "id": "k8",
         "target": "c10",
         "category": "precondition",
         "text": "markPickedUp() requires order status PREPARING; markDelivered() requires DELIVERING."
       },
       {
-        "id": "k6",
+        "id": "k9",
         "target": "c10",
         "category": "postcondition",
         "text": "markPickedUp() sets pickedUpAt and order status DELIVERING; markDelivered() sets deliveredAt and order status DELIVERED."
       },
       {
-        "id": "k7",
+        "id": "k10",
         "target": "c12",
         "category": "invariant",
         "text": "1 <= stars <= 5."
