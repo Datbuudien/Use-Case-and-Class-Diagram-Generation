@@ -1,0 +1,20 @@
+@startuml
+left to right direction
+skinparam shadowing false
+skinparam packageStyle rectangle
+actor "Driver" as a1
+actor "Parking Attendant" as a2
+rectangle "Parking Lot System" {
+  usecase "Enter Parking Lot" as uc1
+  usecase "Exit Parking Lot" as uc2
+  usecase "Pay Parking Fee" as uc3
+  usecase "View Available Spots" as uc4
+  usecase "Generate Daily Report" as uc5
+}
+a1 -- uc1
+a1 -- uc2
+a1 -- uc4
+a2 -- uc4
+a2 -- uc5
+uc2 ..> uc3 : <<include>>
+@enduml

@@ -1,11 +1,13 @@
 {
+  "schemaVersion": "1.1",
   "id": "sample_001",
   "domain": "library management",
   "size": "small",
   "language": "en",
   "style": "prose",
-  "requirements": "The city library needs a system to manage book lending. Members can search the catalog by title, author or ISBN, and borrow physical copies of books. A member may borrow a copy for 14 days and return it at the front desk. Each book title can have several physical copies, and every copy has its own barcode. When a copy is returned after its due date, the member must pay a late fee before the return is completed. Librarians maintain the catalog: they add new titles, register new copies and remove damaged ones. Librarians also process returns on behalf of members. The system must track every loan with its borrow date, due date, return date and status (active, returned or overdue).",
+  "requirements": "The city library needs a system to manage book lending. Members can search the catalog by title, author or ISBN, and borrow physical copies of books. Before a loan is created the system verifies that the chosen copy is available. A member may borrow a copy for 14 days and return it at the front desk. Each book title can have several physical copies, and every copy has its own barcode; a librarian may register a title before any copy exists. When a copy is returned after its due date, the member must pay a late fee before the return is completed; the fee is a fixed daily rate multiplied by the number of overdue days. Librarians maintain the catalog: they add new titles, register new copies and remove damaged copies. Librarians also process returns on behalf of members. The system tracks every loan with its borrow date, due date, return date and status (active, returned or overdue); a loan becomes overdue as soon as the due date has passed without a return.",
   "usecase": {
+    "schemaVersion": "1.1",
     "system": {
       "name": "Library Management System"
     },
@@ -30,64 +32,91 @@
       {
         "id": "uc2",
         "name": "Borrow Book",
-        "description": "Check out an available copy for 14 days."
+        "description": "Check out a copy for 14 days."
       },
       {
         "id": "uc3",
+        "name": "Check Copy Availability",
+        "description": "Verify that a copy is not currently on loan."
+      },
+      {
+        "id": "uc4",
         "name": "Return Book",
         "description": "Record the return of a borrowed copy."
       },
       {
-        "id": "uc4",
+        "id": "uc5",
         "name": "Pay Late Fee",
         "description": "Pay the fine for an overdue copy."
       },
       {
-        "id": "uc5",
+        "id": "uc6",
         "name": "Manage Catalog",
-        "description": "Add, update or remove titles and copies."
+        "description": "Add titles, register copies and remove damaged copies."
       }
     ],
     "relations": [
       {
+        "id": "r1",
         "type": "association",
         "from": "a1",
         "to": "uc1"
       },
       {
+        "id": "r2",
         "type": "association",
         "from": "a1",
         "to": "uc2"
       },
       {
+        "id": "r3",
         "type": "association",
         "from": "a1",
-        "to": "uc3"
+        "to": "uc4"
       },
       {
+        "id": "r4",
         "type": "association",
         "from": "a2",
-        "to": "uc3"
+        "to": "uc4"
       },
       {
+        "id": "r5",
         "type": "association",
         "from": "a2",
-        "to": "uc5"
+        "to": "uc6"
       },
       {
+        "id": "r6",
         "type": "include",
         "from": "uc2",
-        "to": "uc1"
+        "to": "uc3"
       },
       {
+        "id": "r7",
         "type": "extend",
-        "from": "uc4",
-        "to": "uc3",
+        "from": "uc5",
+        "to": "uc4",
         "condition": "copy is returned after its due date"
+      }
+    ],
+    "constraints": [
+      {
+        "id": "k1",
+        "target": "uc4",
+        "category": "precondition",
+        "text": "If the copy is overdue, the late fee must be paid before the return is completed."
+      },
+      {
+        "id": "k2",
+        "target": "uc2",
+        "category": "postcondition",
+        "text": "A loan is created with dueDate = borrowDate + 14 days."
       }
     ]
   },
   "class": {
+    "schemaVersion": "1.1",
     "classes": [
       {
         "id": "c1",
@@ -116,14 +145,7 @@
             "visibility": "private"
           }
         ],
-        "methods": [
-          {
-            "name": "canBorrow",
-            "returnType": "boolean",
-            "visibility": "public",
-            "params": []
-          }
-        ]
+        "methods": []
       },
       {
         "id": "c2",
@@ -154,6 +176,28 @@
         ],
         "methods": [
           {
+            "name": "addCopy",
+            "returnType": "BookCopy",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "barcode",
+                "type": "String"
+              }
+            ]
+          },
+          {
+            "name": "removeCopy",
+            "returnType": "void",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "copy",
+                "type": "BookCopy"
+              }
+            ]
+          },
+          {
             "name": "availableCopies",
             "returnType": "int",
             "visibility": "public",
@@ -171,23 +215,12 @@
             "name": "barcode",
             "type": "String",
             "visibility": "private"
-          },
-          {
-            "name": "isAvailable",
-            "type": "boolean",
-            "visibility": "private"
           }
         ],
         "methods": [
           {
-            "name": "markBorrowed",
-            "returnType": "void",
-            "visibility": "public",
-            "params": []
-          },
-          {
-            "name": "markReturned",
-            "returnType": "void",
+            "name": "isAvailable",
+            "returnType": "boolean",
             "visibility": "public",
             "params": []
           }
@@ -217,7 +250,8 @@
           {
             "name": "returnDate",
             "type": "Date",
-            "visibility": "private"
+            "visibility": "private",
+            "isNullable": true
           },
           {
             "name": "status",
@@ -229,6 +263,12 @@
           {
             "name": "isOverdue",
             "returnType": "boolean",
+            "visibility": "public",
+            "params": []
+          },
+          {
+            "name": "overdueDays",
+            "returnType": "int",
             "visibility": "public",
             "params": []
           },
@@ -247,6 +287,13 @@
         "isAbstract": false,
         "attributes": [
           {
+            "name": "DAILY_RATE",
+            "type": "decimal",
+            "visibility": "public",
+            "isStatic": true,
+            "defaultValue": "0.50"
+          },
+          {
             "name": "amount",
             "type": "decimal",
             "visibility": "private"
@@ -255,6 +302,12 @@
             "name": "isPaid",
             "type": "boolean",
             "visibility": "private"
+          },
+          {
+            "name": "paidAt",
+            "type": "DateTime",
+            "visibility": "private",
+            "isNullable": true
           }
         ],
         "methods": [
@@ -268,46 +321,6 @@
       },
       {
         "id": "c6",
-        "name": "Librarian",
-        "kind": "class",
-        "isAbstract": false,
-        "attributes": [
-          {
-            "name": "id",
-            "type": "UUID",
-            "visibility": "private"
-          },
-          {
-            "name": "name",
-            "type": "String",
-            "visibility": "private"
-          },
-          {
-            "name": "staffCode",
-            "type": "String",
-            "visibility": "private"
-          }
-        ],
-        "methods": [
-          {
-            "name": "addCopy",
-            "returnType": "BookCopy",
-            "visibility": "public",
-            "params": [
-              {
-                "name": "book",
-                "type": "Book"
-              },
-              {
-                "name": "barcode",
-                "type": "String"
-              }
-            ]
-          }
-        ]
-      },
-      {
-        "id": "c7",
         "name": "LoanStatus",
         "kind": "enum",
         "isAbstract": false,
@@ -322,14 +335,16 @@
     ],
     "relations": [
       {
+        "id": "e1",
         "type": "composition",
         "from": "c2",
         "to": "c3",
         "fromMultiplicity": "1",
-        "toMultiplicity": "1..*",
+        "toMultiplicity": "0..*",
         "label": "copies"
       },
       {
+        "id": "e2",
         "type": "association",
         "from": "c1",
         "to": "c4",
@@ -338,6 +353,7 @@
         "label": "borrows"
       },
       {
+        "id": "e3",
         "type": "association",
         "from": "c4",
         "to": "c3",
@@ -346,6 +362,7 @@
         "label": "copy"
       },
       {
+        "id": "e4",
         "type": "composition",
         "from": "c4",
         "to": "c5",
@@ -354,15 +371,54 @@
         "label": "fine"
       },
       {
-        "type": "dependency",
-        "from": "c6",
-        "to": "c2",
-        "label": "manages"
-      },
-      {
+        "id": "e5",
         "type": "dependency",
         "from": "c4",
-        "to": "c7"
+        "to": "c6"
+      }
+    ],
+    "constraints": [
+      {
+        "id": "k1",
+        "target": "c4",
+        "category": "derivation",
+        "text": "isOverdue() = returnDate is null and today > dueDate; status is OVERDUE whenever isOverdue() is true."
+      },
+      {
+        "id": "k2",
+        "target": "c4",
+        "category": "precondition",
+        "text": "close() succeeds only if not isOverdue() or the associated Fine has isPaid = true."
+      },
+      {
+        "id": "k3",
+        "target": "c4",
+        "category": "postcondition",
+        "text": "close() sets returnDate = today and status = RETURNED."
+      },
+      {
+        "id": "k4",
+        "target": "c4",
+        "category": "invariant",
+        "text": "returnDate is null exactly while status is ACTIVE or OVERDUE."
+      },
+      {
+        "id": "k5",
+        "target": "c3",
+        "category": "derivation",
+        "text": "isAvailable() = no Loan of this copy has returnDate null."
+      },
+      {
+        "id": "k6",
+        "target": "c3",
+        "category": "uniqueness",
+        "text": "A BookCopy has at most one Loan whose returnDate is null."
+      },
+      {
+        "id": "k7",
+        "target": "c5",
+        "category": "derivation",
+        "text": "amount = DAILY_RATE * overdueDays of the owning Loan."
       }
     ]
   }

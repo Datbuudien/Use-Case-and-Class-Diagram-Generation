@@ -1,0 +1,86 @@
+@startuml
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+class "Movie" as c1 {
+  - id: UUID
+  - title: String
+  - durationMinutes: int
+  - rating: String
+  - posterUrl: String
+}
+class "Cinema" as c2 {
+  - id: UUID
+  - name: String
+  - address: String
+}
+class "Auditorium" as c3 {
+  - id: UUID
+  - name: String
+  - capacity: int
+}
+class "Seat" as c4 {
+  - id: UUID
+  - row: String
+  - number: int
+}
+class "Showtime" as c5 {
+  - id: UUID
+  - startTime: DateTime
+  - basePrice: decimal
+  + availableSeats(): List<Seat>
+}
+class "Customer" as c6 {
+  - id: UUID
+  - email: String
+  - isRegistered: boolean
+}
+class "Booking" as c7 {
+  - id: UUID
+  - createdAt: DateTime
+  - totalAmount: decimal
+  - status: BookingStatus
+  + calculateTotal(): decimal
+  + cancel(): void
+}
+class "Ticket" as c8 {
+  - id: UUID
+  - price: decimal
+  - qrCode: String
+}
+class "Payment" as c9 {
+  - id: UUID
+  - amount: decimal
+  - status: PaymentStatus
+  - gatewayRef: String
+  + refund(): void
+}
+class "DiscountCode" as c10 {
+  - code: String
+  - percentage: int
+  - validUntil: Date
+  + isValid(): boolean
+}
+enum "BookingStatus" as c11 {
+  PENDING
+  CONFIRMED
+  CANCELLED
+}
+enum "PaymentStatus" as c12 {
+  INITIATED
+  SUCCEEDED
+  FAILED
+  REFUNDED
+}
+c2 "1" *-- "1..*" c3 : auditoriums
+c3 "1" *-- "1..*" c4 : seats
+c5 "0..*" -- "1" c1 : movie
+c5 "0..*" -- "1" c3 : auditorium
+c7 "0..*" -- "1" c6 : customer
+c7 "1" *-- "1..*" c8 : tickets
+c8 "0..*" -- "1" c4 : seat
+c8 "0..*" -- "1" c5 : showtime
+c7 "1" -- "1" c9 : payment
+c7 "0..*" -- "0..1" c10 : discount
+c7 ..> c11
+c9 ..> c12
+@enduml

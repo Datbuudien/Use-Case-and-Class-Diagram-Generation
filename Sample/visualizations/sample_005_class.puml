@@ -1,0 +1,87 @@
+@startuml
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+class "Hotel" as c1 {
+  - name: String
+  - address: String
+  + findAvailableRooms(from: Date, to: Date, type: RoomType): List<Room>
+}
+class "Room" as c2 {
+  - number: String
+  - floor: int
+  - status: RoomStatus
+}
+class "RoomType" as c3 {
+  - name: String
+  - nightlyRate: decimal
+  - capacity: int
+}
+class "Guest" as c4 {
+  - id: UUID
+  - fullName: String
+  - email: String
+  - isLoyaltyMember: boolean
+}
+class "Reservation" as c5 {
+  - id: UUID
+  - checkInDate: Date
+  - checkOutDate: Date
+  - status: ReservationStatus
+  + cancel(): void
+  + nights(): int
+}
+class "Stay" as c6 {
+  - id: UUID
+  - actualCheckIn: DateTime
+  - actualCheckOut: DateTime
+  + close(): void
+}
+class "Invoice" as c7 {
+  - id: UUID
+  - subtotal: decimal
+  - discount: decimal
+  - total: decimal
+  + addLine(description: String, amount: decimal): void
+  + applyLoyaltyDiscount(): void
+}
+class "InvoiceLine" as c8 {
+  - description: String
+  - amount: decimal
+  - createdAt: DateTime
+}
+class "ServiceRequest" as c9 {
+  - id: UUID
+  - description: String
+  - price: decimal
+  - requestedAt: DateTime
+}
+class "Payment" as c10 {
+  - id: UUID
+  - amount: decimal
+  - paidAt: DateTime
+  - gatewayRef: String
+}
+enum "RoomStatus" as c11 {
+  AVAILABLE
+  OCCUPIED
+  CLEANING
+  MAINTENANCE
+}
+enum "ReservationStatus" as c12 {
+  PENDING
+  CONFIRMED
+  CANCELLED
+  COMPLETED
+}
+c1 "1" *-- "1..*" c2 : rooms
+c2 "0..*" -- "1" c3 : type
+c5 "0..*" -- "1" c4 : guest
+c5 "0..*" -- "1" c2 : room
+c6 "1" -- "1" c5 : reservation
+c6 "1" *-- "1" c7 : invoice
+c7 "1" *-- "0..*" c8 : lines
+c9 "0..*" -- "1" c6 : stay
+c7 "1" -- "0..*" c10 : payments
+c2 ..> c11
+c5 ..> c12
+@enduml

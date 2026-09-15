@@ -1,0 +1,22 @@
+@startuml
+left to right direction
+skinparam shadowing false
+skinparam packageStyle rectangle
+actor "Member" as a1
+actor "Front Desk Staff" as a2
+actor "Trainer" as a3
+rectangle "Gym Membership System" {
+  usecase "Purchase Membership" as uc1
+  usecase "Check In" as uc2
+  usecase "Renew Membership" as uc3
+  usecase "Book Class" as uc4
+  usecase "Manage Class Schedule" as uc5
+}
+a1 -- uc1
+a1 -- uc2
+a1 -- uc4
+a2 -- uc1
+a2 -- uc3
+a3 -- uc5
+uc3 ..> uc2 : <<extend>>\n[membership has expired]
+@enduml

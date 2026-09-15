@@ -1,0 +1,92 @@
+@startuml
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+abstract class "User" as c1 {
+  - id: UUID
+  - name: String
+  - email: String
+  - phone: String
+  - passwordHash: String
+  + login(password: String): boolean
+}
+class "Customer" as c2 {
+  - defaultAddress: String
+}
+class "RestaurantOwner" as c3 {
+  - businessLicense: String
+}
+class "Driver" as c4 {
+  - vehiclePlate: String
+  - isAvailable: boolean
+}
+class "Restaurant" as c5 {
+  - id: UUID
+  - name: String
+  - address: String
+  - isOpen: boolean
+}
+class "MenuItem" as c6 {
+  - id: UUID
+  - name: String
+  - price: decimal
+  - isAvailable: boolean
+}
+class "Order" as c7 {
+  - id: UUID
+  - createdAt: DateTime
+  - status: OrderStatus
+  - totalAmount: decimal
+  + calculateTotal(): decimal
+  + cancel(): void
+}
+class "OrderItem" as c8 {
+  - quantity: int
+  - unitPrice: decimal
+  + subtotal(): decimal
+}
+class "Payment" as c9 {
+  - id: UUID
+  - amount: decimal
+  - isSuccessful: boolean
+  - gatewayRef: String
+}
+class "Delivery" as c10 {
+  - id: UUID
+  - pickedUpAt: DateTime
+  - deliveredAt: DateTime
+}
+class "Promotion" as c11 {
+  - code: String
+  - discountPercent: int
+  - expiresAt: Date
+  + isValid(): boolean
+}
+class "Rating" as c12 {
+  - stars: int
+  - comment: String
+  - createdAt: DateTime
+}
+enum "OrderStatus" as c13 {
+  PLACED
+  ACCEPTED
+  PREPARING
+  DELIVERING
+  DELIVERED
+  CANCELLED
+}
+c2 --|> c1
+c3 --|> c1
+c4 --|> c1
+c3 "1" -- "1..*" c5 : owns
+c5 "1" *-- "0..*" c6 : menu
+c2 "1" -- "0..*" c7 : places
+c7 "0..*" -- "1" c5 : restaurant
+c7 "1" *-- "1..*" c8 : items
+c8 "0..*" -- "1" c6 : item
+c7 "1" -- "1" c9 : payment
+c7 "1" -- "0..1" c10 : delivery
+c10 "0..*" -- "1" c4 : driver
+c7 "0..*" -- "0..1" c11 : promotion
+c7 "1" *-- "0..1" c12 : rating
+c7 ..> c13
+@enduml

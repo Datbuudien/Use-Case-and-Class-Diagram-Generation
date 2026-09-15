@@ -1,0 +1,35 @@
+@startuml
+left to right direction
+skinparam shadowing false
+skinparam packageStyle rectangle
+actor "Patient" as a1
+actor "Receptionist" as a2
+actor "Doctor" as a3
+actor "SMS Gateway" as a4
+rectangle "Hospital Appointment System" {
+  usecase "Register Patient" as uc1
+  usecase "Book Appointment" as uc2
+  usecase "Reschedule Appointment" as uc3
+  usecase "Cancel Appointment" as uc4
+  usecase "Check Doctor Availability" as uc5
+  usecase "Manage Doctor Schedule" as uc6
+  usecase "Send Reminder" as uc7
+  usecase "View Medical Record" as uc8
+  usecase "Update Medical Record" as uc9
+  usecase "Prescribe Medication" as uc10
+}
+a1 -- uc1
+a1 -- uc2
+a1 -- uc3
+a1 -- uc4
+a2 -- uc2
+a2 -- uc3
+a2 -- uc4
+a2 -- uc6
+a3 -- uc8
+a3 -- uc9
+a4 -- uc7
+uc2 ..> uc5 : <<include>>
+uc3 ..> uc5 : <<include>>
+uc10 ..> uc9 : <<extend>>\n[treatment requires medication]
+@enduml

@@ -1,0 +1,19 @@
+@startuml
+left to right direction
+skinparam shadowing false
+skinparam packageStyle rectangle
+actor "Homeowner" as a1
+actor "Weather Service" as a2
+rectangle "Smart Home Controller" {
+  usecase "Control Device" as uc1
+  usecase "Schedule Device Action" as uc2
+  usecase "Create Automation Rule" as uc3
+  usecase "View Energy Report" as uc4
+}
+a1 -- uc1
+a1 -- uc2
+a1 -- uc3
+a1 -- uc4
+a2 -- uc3
+uc2 ..> uc1 : <<include>>
+@enduml

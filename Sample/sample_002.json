@@ -1,11 +1,13 @@
 {
+  "schemaVersion": "1.1",
   "id": "sample_002",
   "domain": "cinema ticket booking",
   "size": "medium",
   "language": "en",
   "style": "bullet list",
-  "requirements": "Requirements for an online cinema ticket booking platform:\n- A cinema chain has several cinemas; each cinema has multiple auditoriums and each auditorium has a fixed layout of seats.\n- Admins manage movies (title, duration, rating, poster) and showtimes (movie, auditorium, start time, base price).\n- Any customer can browse showtimes by movie, cinema and date.\n- To book tickets, a customer selects one or more seats for a showtime and pays online through an external payment gateway. A booking always contains at least one ticket.\n- During payment the customer may enter a discount code; if it is valid the discount is applied to the total.\n- Registered members can view their booking history and cancel a booking up to two hours before the showtime; a cancelled booking triggers a refund.\n- Bookings have a status: pending, confirmed, cancelled. Payments have a status: initiated, succeeded, failed, refunded.",
+  "requirements": "Requirements for an online cinema ticket booking platform:\n- A cinema chain has several cinemas; each cinema has multiple auditoriums and each auditorium has a fixed layout of seats.\n- Admins manage movies (title, duration, rating, poster) and showtimes (movie, auditorium, start time, base price).\n- Any customer can browse showtimes by movie, cinema and date.\n- To book tickets, a customer selects one or more seats for a showtime and pays online through an external payment gateway. A booking always contains at least one ticket, and a seat cannot be sold twice for the same showtime.\n- During payment the customer may enter a discount code; if it is valid the discount is applied to the total.\n- Registered members can view their booking history and cancel a booking up to two hours before the showtime; if the booking had been paid, the payment is refunded through the payment gateway.\n- Bookings have a status: pending, confirmed, cancelled. Every payment attempt is recorded with a status: initiated, succeeded, failed, refunded; a booking is charged at most once.",
   "usecase": {
+    "schemaVersion": "1.1",
     "system": {
       "name": "Cinema Ticket Booking System"
     },
@@ -60,88 +62,132 @@
       {
         "id": "uc6",
         "name": "Cancel Booking",
-        "description": "Cancel a booking before the showtime and receive a refund."
+        "description": "Cancel a booking at least two hours before the showtime."
       },
       {
         "id": "uc7",
+        "name": "Refund Payment",
+        "description": "Return the paid amount through the payment gateway."
+      },
+      {
+        "id": "uc8",
         "name": "View Booking History",
         "description": "List past and upcoming bookings."
       },
       {
-        "id": "uc8",
+        "id": "uc9",
         "name": "Manage Movies",
         "description": "Create, update and remove movies."
       },
       {
-        "id": "uc9",
+        "id": "uc10",
         "name": "Manage Showtimes",
         "description": "Schedule showtimes in auditoriums."
       }
     ],
     "relations": [
       {
+        "id": "r1",
         "type": "generalization",
         "from": "a2",
         "to": "a1"
       },
       {
+        "id": "r2",
         "type": "association",
         "from": "a1",
         "to": "uc1"
       },
       {
+        "id": "r3",
         "type": "association",
         "from": "a1",
         "to": "uc3"
       },
       {
+        "id": "r4",
         "type": "association",
         "from": "a2",
         "to": "uc6"
       },
       {
+        "id": "r5",
         "type": "association",
         "from": "a2",
-        "to": "uc7"
-      },
-      {
-        "type": "association",
-        "from": "a3",
         "to": "uc8"
       },
       {
+        "id": "r6",
         "type": "association",
         "from": "a3",
         "to": "uc9"
       },
       {
+        "id": "r7",
+        "type": "association",
+        "from": "a3",
+        "to": "uc10"
+      },
+      {
+        "id": "r8",
         "type": "association",
         "from": "a4",
         "to": "uc4"
       },
       {
+        "id": "r9",
+        "type": "association",
+        "from": "a4",
+        "to": "uc7"
+      },
+      {
+        "id": "r10",
         "type": "include",
         "from": "uc3",
         "to": "uc2"
       },
       {
+        "id": "r11",
         "type": "include",
         "from": "uc3",
         "to": "uc4"
       },
       {
+        "id": "r12",
         "type": "extend",
         "from": "uc5",
         "to": "uc4",
         "condition": "customer enters a valid discount code"
+      },
+      {
+        "id": "r13",
+        "type": "extend",
+        "from": "uc7",
+        "to": "uc6",
+        "condition": "booking has a succeeded payment"
+      }
+    ],
+    "constraints": [
+      {
+        "id": "k1",
+        "target": "uc6",
+        "category": "precondition",
+        "text": "Allowed only if the booking status is PENDING or CONFIRMED and now <= showtime start time - 2 hours."
+      },
+      {
+        "id": "k2",
+        "target": "uc2",
+        "category": "precondition",
+        "text": "Only seats without a ticket in a CONFIRMED or PENDING booking for the showtime can be selected."
       }
     ]
   },
   "class": {
+    "schemaVersion": "1.1",
     "classes": [
       {
         "id": "c1",
-        "name": "Movie",
+        "name": "CinemaChain",
         "kind": "class",
         "isAbstract": false,
         "attributes": [
@@ -151,22 +197,7 @@
             "visibility": "private"
           },
           {
-            "name": "title",
-            "type": "String",
-            "visibility": "private"
-          },
-          {
-            "name": "durationMinutes",
-            "type": "int",
-            "visibility": "private"
-          },
-          {
-            "name": "rating",
-            "type": "String",
-            "visibility": "private"
-          },
-          {
-            "name": "posterUrl",
+            "name": "name",
             "type": "String",
             "visibility": "private"
           }
@@ -247,6 +278,40 @@
       },
       {
         "id": "c5",
+        "name": "Movie",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "id",
+            "type": "UUID",
+            "visibility": "private"
+          },
+          {
+            "name": "title",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "durationMinutes",
+            "type": "int",
+            "visibility": "private"
+          },
+          {
+            "name": "rating",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "posterUrl",
+            "type": "String",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c6",
         "name": "Showtime",
         "kind": "class",
         "isAbstract": false,
@@ -277,7 +342,7 @@
         ]
       },
       {
-        "id": "c6",
+        "id": "c7",
         "name": "Customer",
         "kind": "class",
         "isAbstract": false,
@@ -301,7 +366,7 @@
         "methods": []
       },
       {
-        "id": "c7",
+        "id": "c8",
         "name": "Booking",
         "kind": "class",
         "isAbstract": false,
@@ -319,7 +384,8 @@
           {
             "name": "totalAmount",
             "type": "decimal",
-            "visibility": "private"
+            "visibility": "private",
+            "isDerived": true
           },
           {
             "name": "status",
@@ -335,6 +401,12 @@
             "params": []
           },
           {
+            "name": "confirm",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          },
+          {
             "name": "cancel",
             "returnType": "void",
             "visibility": "public",
@@ -343,7 +415,7 @@
         ]
       },
       {
-        "id": "c8",
+        "id": "c9",
         "name": "Ticket",
         "kind": "class",
         "isAbstract": false,
@@ -367,7 +439,7 @@
         "methods": []
       },
       {
-        "id": "c9",
+        "id": "c10",
         "name": "Payment",
         "kind": "class",
         "isAbstract": false,
@@ -390,6 +462,12 @@
           {
             "name": "gatewayRef",
             "type": "String",
+            "visibility": "private",
+            "isNullable": true
+          },
+          {
+            "name": "createdAt",
+            "type": "DateTime",
             "visibility": "private"
           }
         ],
@@ -403,7 +481,7 @@
         ]
       },
       {
-        "id": "c10",
+        "id": "c11",
         "name": "DiscountCode",
         "kind": "class",
         "isAbstract": false,
@@ -434,7 +512,7 @@
         ]
       },
       {
-        "id": "c11",
+        "id": "c12",
         "name": "BookingStatus",
         "kind": "enum",
         "isAbstract": false,
@@ -447,7 +525,7 @@
         ]
       },
       {
-        "id": "c12",
+        "id": "c13",
         "name": "PaymentStatus",
         "kind": "enum",
         "isAbstract": false,
@@ -463,6 +541,16 @@
     ],
     "relations": [
       {
+        "id": "e1",
+        "type": "aggregation",
+        "from": "c1",
+        "to": "c2",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "1..*",
+        "label": "cinemas"
+      },
+      {
+        "id": "e2",
         "type": "composition",
         "from": "c2",
         "to": "c3",
@@ -471,6 +559,7 @@
         "label": "auditoriums"
       },
       {
+        "id": "e3",
         "type": "composition",
         "from": "c3",
         "to": "c4",
@@ -479,78 +568,132 @@
         "label": "seats"
       },
       {
+        "id": "e4",
         "type": "association",
-        "from": "c5",
-        "to": "c1",
+        "from": "c6",
+        "to": "c5",
         "fromMultiplicity": "0..*",
         "toMultiplicity": "1",
         "label": "movie"
       },
       {
+        "id": "e5",
         "type": "association",
-        "from": "c5",
+        "from": "c6",
         "to": "c3",
         "fromMultiplicity": "0..*",
         "toMultiplicity": "1",
         "label": "auditorium"
       },
       {
+        "id": "e6",
         "type": "association",
-        "from": "c7",
-        "to": "c6",
+        "from": "c8",
+        "to": "c7",
         "fromMultiplicity": "0..*",
         "toMultiplicity": "1",
         "label": "customer"
       },
       {
+        "id": "e7",
         "type": "composition",
-        "from": "c7",
-        "to": "c8",
+        "from": "c8",
+        "to": "c9",
         "fromMultiplicity": "1",
         "toMultiplicity": "1..*",
         "label": "tickets"
       },
       {
+        "id": "e8",
         "type": "association",
-        "from": "c8",
+        "from": "c9",
         "to": "c4",
         "fromMultiplicity": "0..*",
         "toMultiplicity": "1",
         "label": "seat"
       },
       {
+        "id": "e9",
         "type": "association",
-        "from": "c8",
-        "to": "c5",
+        "from": "c9",
+        "to": "c6",
         "fromMultiplicity": "0..*",
         "toMultiplicity": "1",
         "label": "showtime"
       },
       {
+        "id": "e10",
         "type": "association",
-        "from": "c7",
-        "to": "c9",
+        "from": "c8",
+        "to": "c10",
         "fromMultiplicity": "1",
-        "toMultiplicity": "1",
-        "label": "payment"
+        "toMultiplicity": "0..*",
+        "label": "payments"
       },
       {
+        "id": "e11",
         "type": "association",
-        "from": "c7",
-        "to": "c10",
+        "from": "c8",
+        "to": "c11",
         "fromMultiplicity": "0..*",
         "toMultiplicity": "0..1",
         "label": "discount"
       },
       {
+        "id": "e12",
         "type": "dependency",
-        "from": "c7",
-        "to": "c11"
+        "from": "c8",
+        "to": "c12"
       },
       {
+        "id": "e13",
         "type": "dependency",
-        "from": "c9",
-        "to": "c12"
+        "from": "c10",
+        "to": "c13"
+      }
+    ],
+    "constraints": [
+      {
+        "id": "k1",
+        "target": "c9",
+        "category": "uniqueness",
+        "text": "No two Tickets whose Booking status is PENDING or CONFIRMED share the same (showtime, seat)."
+      },
+      {
+        "id": "k2",
+        "target": "c8",
+        "category": "uniqueness",
+        "text": "A Booking has at most one Payment with status SUCCEEDED."
+      },
+      {
+        "id": "k3",
+        "target": "c8",
+        "category": "invariant",
+        "text": "status is CONFIRMED if and only if one Payment has status SUCCEEDED and the booking is not cancelled."
+      },
+      {
+        "id": "k4",
+        "target": "c8",
+        "category": "derivation",
+        "text": "totalAmount = sum of ticket prices minus the discount percentage; stored as a snapshot at confirmation."
+      },
+      {
+        "id": "k5",
+        "target": "c8",
+        "category": "precondition",
+        "text": "cancel() is allowed only if status is PENDING or CONFIRMED and now <= showtime.startTime - 2 hours."
+      },
+      {
+        "id": "k6",
+        "target": "c8",
+        "category": "postcondition",
+        "text": "cancel() sets status = CANCELLED and, if a SUCCEEDED Payment exists, calls refund() on it (status becomes REFUNDED)."
+      },
+      {
+        "id": "k7",
+        "target": "c8",
+        "category": "invariant",
+        "text": "All Tickets of a Booking belong to the same Showtime."
       }
     ]
   }

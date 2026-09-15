@@ -1,0 +1,21 @@
+@startuml
+left to right direction
+skinparam shadowing false
+skinparam packageStyle rectangle
+actor "Member" as a1
+actor "Librarian" as a2
+rectangle "Library Management System" {
+  usecase "Search Catalog" as uc1
+  usecase "Borrow Book" as uc2
+  usecase "Return Book" as uc3
+  usecase "Pay Late Fee" as uc4
+  usecase "Manage Catalog" as uc5
+}
+a1 -- uc1
+a1 -- uc2
+a1 -- uc3
+a2 -- uc3
+a2 -- uc5
+uc2 ..> uc1 : <<include>>
+uc4 ..> uc3 : <<extend>>\n[copy is returned after its due date]
+@enduml

@@ -1,0 +1,42 @@
+@startuml
+left to right direction
+skinparam shadowing false
+skinparam packageStyle rectangle
+actor "Rider" as a1
+actor "Driver" as a2
+actor "Admin" as a3
+actor "Map Service" as a4
+actor "Payment Gateway" as a5
+rectangle "Ride-Hailing System" {
+  usecase "Request Ride" as uc1
+  usecase "Estimate Fare" as uc2
+  usecase "Accept Ride" as uc3
+  usecase "Track Driver Location" as uc4
+  usecase "Cancel Ride" as uc5
+  usecase "Complete Ride" as uc6
+  usecase "Pay Fare" as uc7
+  usecase "Apply Promo Code" as uc8
+  usecase "Rate Trip" as uc9
+  usecase "View Trip History" as uc10
+  usecase "Register as Driver" as uc11
+  usecase "Verify Driver Documents" as uc12
+}
+a1 -- uc1
+a1 -- uc4
+a1 -- uc5
+a1 -- uc9
+a1 -- uc10
+a2 -- uc3
+a2 -- uc5
+a2 -- uc6
+a2 -- uc9
+a2 -- uc10
+a2 -- uc11
+a3 -- uc12
+a4 -- uc2
+a4 -- uc4
+a5 -- uc7
+uc1 ..> uc2 : <<include>>
+uc6 ..> uc7 : <<include>>
+uc8 ..> uc7 : <<extend>>\n[rider enters a valid promo code]
+@enduml

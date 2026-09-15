@@ -1,0 +1,35 @@
+@startuml
+left to right direction
+skinparam shadowing false
+skinparam packageStyle rectangle
+actor "Guest" as a1
+actor "Receptionist" as a2
+actor "Housekeeping Staff" as a3
+actor "Payment Gateway" as a4
+rectangle "Hotel Reservation System" {
+  usecase "Search Rooms" as uc1
+  usecase "Make Reservation" as uc2
+  usecase "Cancel Reservation" as uc3
+  usecase "Check In" as uc4
+  usecase "Check Out" as uc5
+  usecase "Pay Bill" as uc6
+  usecase "Apply Loyalty Discount" as uc7
+  usecase "Request Room Service" as uc8
+  usecase "Update Room Status" as uc9
+  usecase "Manage Room Rates" as uc10
+}
+a1 -- uc1
+a1 -- uc2
+a1 -- uc3
+a1 -- uc8
+a2 -- uc2
+a2 -- uc3
+a2 -- uc4
+a2 -- uc5
+a2 -- uc10
+a3 -- uc9
+a4 -- uc6
+uc2 ..> uc1 : <<include>>
+uc5 ..> uc6 : <<include>>
+uc7 ..> uc6 : <<extend>>\n[guest is a loyalty program member]
+@enduml

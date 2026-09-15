@@ -1,0 +1,31 @@
+@startuml
+left to right direction
+skinparam shadowing false
+skinparam packageStyle rectangle
+actor "Customer" as a1
+actor "Registered Member" as a2
+actor "Admin" as a3
+actor "Payment Gateway" as a4
+rectangle "Cinema Ticket Booking System" {
+  usecase "Browse Showtimes" as uc1
+  usecase "Select Seats" as uc2
+  usecase "Book Tickets" as uc3
+  usecase "Make Payment" as uc4
+  usecase "Apply Discount Code" as uc5
+  usecase "Cancel Booking" as uc6
+  usecase "View Booking History" as uc7
+  usecase "Manage Movies" as uc8
+  usecase "Manage Showtimes" as uc9
+}
+a2 --|> a1
+a1 -- uc1
+a1 -- uc3
+a2 -- uc6
+a2 -- uc7
+a3 -- uc8
+a3 -- uc9
+a4 -- uc4
+uc3 ..> uc2 : <<include>>
+uc3 ..> uc4 : <<include>>
+uc5 ..> uc4 : <<extend>>\n[customer enters a valid discount code]
+@enduml

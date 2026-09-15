@@ -1,0 +1,45 @@
+@startuml
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+class "ParkingLot" as c1 {
+  - name: String
+  - hourlyRate: decimal
+  + findFreeSpot(type: SpotType): ParkingSpot
+  + availableCount(): int
+  + dailyRevenue(date: Date): decimal
+}
+class "ParkingSpot" as c2 {
+  - number: String
+  - type: SpotType
+  - isOccupied: boolean
+  + occupy(): void
+  + release(): void
+}
+abstract class "Vehicle" as c3 {
+  - licensePlate: String
+  + requiredSpotType(): SpotType
+}
+class "Car" as c4 {
+  - isCompact: boolean
+}
+class "Motorbike" as c5 {
+}
+class "ParkingTicket" as c6 {
+  - id: UUID
+  - entryTime: DateTime
+  - exitTime: DateTime
+  - fee: decimal
+  + calculateFee(hourlyRate: decimal): decimal
+}
+enum "SpotType" as c7 {
+  COMPACT
+  LARGE
+  MOTORBIKE
+}
+c1 "1" *-- "1..*" c2 : spots
+c4 --|> c3
+c5 --|> c3
+c6 "0..*" -- "1" c3 : vehicle
+c6 "0..*" -- "1" c2 : spot
+c2 ..> c7
+@enduml

@@ -1,0 +1,114 @@
+@startuml
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+abstract class "User" as c1 {
+  - id: UUID
+  - name: String
+  - phone: String
+  - email: String
+}
+class "Rider" as c2 {
+  - defaultPaymentMethod: PaymentMethod
+}
+class "Driver" as c3 {
+  - licenseNumber: String
+  - isOnline: boolean
+  - currentLocation: Location
+  + goOnline(): void
+  + goOffline(): void
+}
+class "Admin" as c4 {
+  + verifyDocument(document: DriverDocument, approved: boolean): void
+}
+class "Vehicle" as c5 {
+  - plate: String
+  - model: String
+  - color: String
+}
+class "DriverDocument" as c6 {
+  - id: UUID
+  - type: String
+  - fileUrl: String
+  - status: DocumentStatus
+}
+class "Location" as c7 {
+  - latitude: double
+  - longitude: double
+  - address: String
+}
+class "RideRequest" as c8 {
+  - id: UUID
+  - requestedAt: DateTime
+  - estimatedFare: decimal
+  + cancel(): void
+}
+class "Trip" as c9 {
+  - id: UUID
+  - startedAt: DateTime
+  - completedAt: DateTime
+  - distanceKm: double
+  - status: TripStatus
+  + start(): void
+  + complete(): void
+  + cancel(): void
+}
+class "Fare" as c10 {
+  - baseAmount: decimal
+  - distanceAmount: decimal
+  - timeAmount: decimal
+  + total(): decimal
+}
+class "Payment" as c11 {
+  - id: UUID
+  - amount: decimal
+  - method: PaymentMethod
+  - paidAt: DateTime
+  - gatewayRef: String
+}
+class "PromoCode" as c12 {
+  - code: String
+  - discountPercent: int
+  - expiresAt: Date
+  + isValid(): boolean
+}
+class "Rating" as c13 {
+  - stars: int
+  - comment: String
+  - createdAt: DateTime
+}
+enum "TripStatus" as c14 {
+  REQUESTED
+  ACCEPTED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+enum "PaymentMethod" as c15 {
+  CASH
+  CARD
+  WALLET
+}
+enum "DocumentStatus" as c16 {
+  PENDING
+  APPROVED
+  REJECTED
+}
+c2 --|> c1
+c3 --|> c1
+c4 --|> c1
+c3 "1" -- "1" c5 : vehicle
+c3 "1" *-- "1..*" c6 : documents
+c8 "0..*" -- "1" c2 : rider
+c8 "0..*" -- "1" c7 : pickup
+c8 "0..*" -- "1" c7 : dropoff
+c9 "1" -- "1" c8 : request
+c9 "0..*" -- "1" c3 : driver
+c9 "1" *-- "1" c10 : fare
+c10 "1" -- "0..1" c11 : payment
+c11 "0..*" -- "0..1" c12 : promo
+c9 "1" *-- "0..2" c13 : ratings
+c13 "0..*" -- "1" c1 : ratedBy
+c9 ..> c14
+c11 ..> c15
+c6 ..> c16
+@enduml

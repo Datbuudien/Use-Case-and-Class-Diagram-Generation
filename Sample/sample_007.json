@@ -1,18 +1,20 @@
 {
+  "schemaVersion": "1.1",
   "id": "sample_007",
   "domain": "e-learning platform",
   "size": "large",
   "language": "en",
   "style": "prose",
-  "requirements": "We are building an online learning platform. Visitors register an account; every registered user is either a student, an instructor or an admin. Instructors create courses, organize them into modules, and upload lessons (video or text) into modules. A course also contains quizzes made of multiple-choice questions, and assignments with a due date. Students browse the course catalog and enroll in a course; enrolling in a paid course requires paying the course fee through a payment gateway, and a coupon code can be applied during payment. Enrolled students watch lessons, take quizzes (each attempt is scored automatically), and submit assignment files. Instructors grade submissions with a score and feedback. When a student passes the final quiz of a course the system issues a certificate for that enrollment. Students and instructors post messages in the course discussion forum. Admins manage user accounts (suspend, delete, change role). Enrollments have a status: active, completed or cancelled.",
+  "requirements": "We are building an online learning platform. Visitors register an account; every registered user has exactly one role at a time (student, instructor or admin), and an admin can change a user's role, suspend a user or delete a user's account. Instructors create courses, organize them into modules, and upload lessons (video or text) into modules at any time after the course is created. A course also contains quizzes made of multiple-choice questions, one of which may be marked as the final quiz, and assignments with a due date. Students browse the course catalog and enroll in a course; a student can enroll in a given course only once. If the course is paid, enrolling requires paying the course fee through a payment gateway, and a coupon code can be applied during payment. Only students with an active enrollment can watch lessons, take quizzes (each attempt records the selected answers and is scored automatically) and submit assignment files. Instructors grade submissions with a score and feedback. When a student passes the final quiz of a course, the enrollment is marked completed and the system issues a certificate for that enrollment. Students and instructors post messages in the course discussion forum. Enrollments have a status: active, completed or cancelled.",
   "usecase": {
+    "schemaVersion": "1.1",
     "system": {
       "name": "E-Learning Platform"
     },
     "actors": [
       {
         "id": "a1",
-        "name": "Registered User",
+        "name": "Visitor",
         "kind": "primary"
       },
       {
@@ -95,7 +97,7 @@
       {
         "id": "uc12",
         "name": "Issue Certificate",
-        "description": "Generate a certificate for a completed enrollment."
+        "description": "Complete the enrollment and generate its certificate."
       },
       {
         "id": "uc13",
@@ -110,106 +112,158 @@
     ],
     "relations": [
       {
-        "type": "generalization",
-        "from": "a2",
-        "to": "a1"
-      },
-      {
-        "type": "generalization",
-        "from": "a3",
-        "to": "a1"
-      },
-      {
+        "id": "r1",
         "type": "association",
         "from": "a1",
         "to": "uc1"
       },
       {
+        "id": "r2",
         "type": "association",
-        "from": "a1",
+        "from": "a2",
         "to": "uc2"
       },
       {
-        "type": "association",
-        "from": "a1",
-        "to": "uc13"
-      },
-      {
+        "id": "r3",
         "type": "association",
         "from": "a2",
         "to": "uc3"
       },
       {
+        "id": "r4",
         "type": "association",
         "from": "a2",
         "to": "uc6"
       },
       {
+        "id": "r5",
         "type": "association",
         "from": "a2",
         "to": "uc7"
       },
       {
+        "id": "r6",
         "type": "association",
         "from": "a2",
         "to": "uc8"
       },
       {
+        "id": "r7",
+        "type": "association",
+        "from": "a2",
+        "to": "uc13"
+      },
+      {
+        "id": "r8",
         "type": "association",
         "from": "a3",
         "to": "uc9"
       },
       {
+        "id": "r9",
         "type": "association",
         "from": "a3",
         "to": "uc10"
       },
       {
+        "id": "r10",
         "type": "association",
         "from": "a3",
         "to": "uc11"
       },
       {
+        "id": "r11",
+        "type": "association",
+        "from": "a3",
+        "to": "uc13"
+      },
+      {
+        "id": "r12",
         "type": "association",
         "from": "a4",
         "to": "uc14"
       },
       {
+        "id": "r13",
         "type": "association",
         "from": "a5",
         "to": "uc4"
       },
       {
-        "type": "include",
-        "from": "uc3",
-        "to": "uc4"
+        "id": "r14",
+        "type": "extend",
+        "from": "uc4",
+        "to": "uc3",
+        "condition": "course is paid"
       },
       {
-        "type": "include",
-        "from": "uc10",
-        "to": "uc11"
-      },
-      {
+        "id": "r15",
         "type": "extend",
         "from": "uc5",
         "to": "uc4",
         "condition": "student enters a coupon code"
       },
       {
+        "id": "r16",
         "type": "extend",
         "from": "uc12",
         "to": "uc7",
         "condition": "student passes the final quiz of the course"
       }
+    ],
+    "constraints": [
+      {
+        "id": "k1",
+        "target": "uc3",
+        "category": "uniqueness",
+        "text": "A student can enroll in a given course only once."
+      },
+      {
+        "id": "k2",
+        "target": "uc6",
+        "category": "precondition",
+        "text": "Requires an ACTIVE enrollment of the student in the lesson's course."
+      },
+      {
+        "id": "k3",
+        "target": "uc7",
+        "category": "precondition",
+        "text": "Requires an ACTIVE enrollment of the student in the quiz's course."
+      },
+      {
+        "id": "k4",
+        "target": "uc8",
+        "category": "precondition",
+        "text": "Requires an ACTIVE enrollment of the student in the assignment's course."
+      },
+      {
+        "id": "k5",
+        "target": "uc12",
+        "category": "postcondition",
+        "text": "The enrollment status becomes COMPLETED, then the certificate is issued."
+      },
+      {
+        "id": "k6",
+        "target": "uc11",
+        "category": "precondition",
+        "text": "Allowed at any time after the course exists; not part of course creation."
+      },
+      {
+        "id": "k7",
+        "target": "uc14",
+        "category": "authorization",
+        "text": "Only users with role ADMIN."
+      }
     ]
   },
   "class": {
+    "schemaVersion": "1.1",
     "classes": [
       {
         "id": "c1",
         "name": "User",
         "kind": "class",
-        "isAbstract": true,
+        "isAbstract": false,
         "attributes": [
           {
             "name": "id",
@@ -232,20 +286,43 @@
             "visibility": "private"
           },
           {
+            "name": "role",
+            "type": "UserRole",
+            "visibility": "private"
+          },
+          {
             "name": "isSuspended",
             "type": "boolean",
             "visibility": "private"
+          },
+          {
+            "name": "deletedAt",
+            "type": "DateTime",
+            "visibility": "private",
+            "isNullable": true
           }
         ],
         "methods": [
           {
-            "name": "changePassword",
+            "name": "suspend",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          },
+          {
+            "name": "delete",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          },
+          {
+            "name": "changeRole",
             "returnType": "void",
             "visibility": "public",
             "params": [
               {
-                "name": "newPassword",
-                "type": "String"
+                "name": "role",
+                "type": "UserRole"
               }
             ]
           }
@@ -253,48 +330,6 @@
       },
       {
         "id": "c2",
-        "name": "Student",
-        "kind": "class",
-        "isAbstract": false,
-        "attributes": [],
-        "methods": []
-      },
-      {
-        "id": "c3",
-        "name": "Instructor",
-        "kind": "class",
-        "isAbstract": false,
-        "attributes": [
-          {
-            "name": "bio",
-            "type": "String",
-            "visibility": "private"
-          }
-        ],
-        "methods": []
-      },
-      {
-        "id": "c4",
-        "name": "Admin",
-        "kind": "class",
-        "isAbstract": false,
-        "attributes": [],
-        "methods": [
-          {
-            "name": "suspendUser",
-            "returnType": "void",
-            "visibility": "public",
-            "params": [
-              {
-                "name": "user",
-                "type": "User"
-              }
-            ]
-          }
-        ]
-      },
-      {
-        "id": "c5",
         "name": "Course",
         "kind": "class",
         "isAbstract": false,
@@ -327,6 +362,12 @@
         ],
         "methods": [
           {
+            "name": "isPaid",
+            "returnType": "boolean",
+            "visibility": "public",
+            "params": []
+          },
+          {
             "name": "publish",
             "returnType": "void",
             "visibility": "public",
@@ -335,7 +376,7 @@
         ]
       },
       {
-        "id": "c6",
+        "id": "c3",
         "name": "Module",
         "kind": "class",
         "isAbstract": false,
@@ -356,10 +397,30 @@
             "visibility": "private"
           }
         ],
-        "methods": []
+        "methods": [
+          {
+            "name": "addLesson",
+            "returnType": "Lesson",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "title",
+                "type": "String"
+              },
+              {
+                "name": "contentType",
+                "type": "String"
+              },
+              {
+                "name": "contentUrl",
+                "type": "String"
+              }
+            ]
+          }
+        ]
       },
       {
-        "id": "c7",
+        "id": "c4",
         "name": "Lesson",
         "kind": "class",
         "isAbstract": false,
@@ -387,13 +448,14 @@
           {
             "name": "durationMinutes",
             "type": "int",
-            "visibility": "private"
+            "visibility": "private",
+            "isNullable": true
           }
         ],
         "methods": []
       },
       {
-        "id": "c8",
+        "id": "c5",
         "name": "Quiz",
         "kind": "class",
         "isAbstract": false,
@@ -422,11 +484,16 @@
         "methods": []
       },
       {
-        "id": "c9",
+        "id": "c6",
         "name": "Question",
         "kind": "class",
         "isAbstract": false,
         "attributes": [
+          {
+            "name": "id",
+            "type": "UUID",
+            "visibility": "private"
+          },
           {
             "name": "text",
             "type": "String",
@@ -446,7 +513,7 @@
         "methods": []
       },
       {
-        "id": "c10",
+        "id": "c7",
         "name": "QuizAttempt",
         "kind": "class",
         "isAbstract": false,
@@ -459,7 +526,8 @@
           {
             "name": "score",
             "type": "int",
-            "visibility": "private"
+            "visibility": "private",
+            "isDerived": true
           },
           {
             "name": "submittedAt",
@@ -469,6 +537,12 @@
         ],
         "methods": [
           {
+            "name": "calculateScore",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          },
+          {
             "name": "isPassed",
             "returnType": "boolean",
             "visibility": "public",
@@ -477,7 +551,27 @@
         ]
       },
       {
-        "id": "c11",
+        "id": "c8",
+        "name": "AttemptAnswer",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "selectedOptionIndex",
+            "type": "int",
+            "visibility": "private"
+          },
+          {
+            "name": "isCorrect",
+            "type": "boolean",
+            "visibility": "private",
+            "isDerived": true
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c9",
         "name": "Assignment",
         "kind": "class",
         "isAbstract": false,
@@ -506,7 +600,7 @@
         "methods": []
       },
       {
-        "id": "c12",
+        "id": "c10",
         "name": "Submission",
         "kind": "class",
         "isAbstract": false,
@@ -529,12 +623,14 @@
           {
             "name": "score",
             "type": "int",
-            "visibility": "private"
+            "visibility": "private",
+            "isNullable": true
           },
           {
             "name": "feedback",
             "type": "String",
-            "visibility": "private"
+            "visibility": "private",
+            "isNullable": true
           }
         ],
         "methods": [
@@ -556,7 +652,7 @@
         ]
       },
       {
-        "id": "c13",
+        "id": "c11",
         "name": "Enrollment",
         "kind": "class",
         "isAbstract": false,
@@ -583,11 +679,17 @@
             "returnType": "void",
             "visibility": "public",
             "params": []
+          },
+          {
+            "name": "cancel",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
           }
         ]
       },
       {
-        "id": "c14",
+        "id": "c12",
         "name": "Payment",
         "kind": "class",
         "isAbstract": false,
@@ -616,7 +718,7 @@
         "methods": []
       },
       {
-        "id": "c15",
+        "id": "c13",
         "name": "Coupon",
         "kind": "class",
         "isAbstract": false,
@@ -647,7 +749,7 @@
         ]
       },
       {
-        "id": "c16",
+        "id": "c14",
         "name": "Certificate",
         "kind": "class",
         "isAbstract": false,
@@ -671,7 +773,7 @@
         "methods": []
       },
       {
-        "id": "c17",
+        "id": "c15",
         "name": "ForumPost",
         "kind": "class",
         "isAbstract": false,
@@ -695,7 +797,20 @@
         "methods": []
       },
       {
-        "id": "c18",
+        "id": "c16",
+        "name": "UserRole",
+        "kind": "enum",
+        "isAbstract": false,
+        "attributes": [],
+        "methods": [],
+        "literals": [
+          "STUDENT",
+          "INSTRUCTOR",
+          "ADMIN"
+        ]
+      },
+      {
+        "id": "c17",
         "name": "EnrollmentStatus",
         "kind": "enum",
         "isAbstract": false,
@@ -710,160 +825,273 @@
     ],
     "relations": [
       {
-        "type": "inheritance",
-        "from": "c2",
-        "to": "c1"
-      },
-      {
-        "type": "inheritance",
-        "from": "c3",
-        "to": "c1"
-      },
-      {
-        "type": "inheritance",
-        "from": "c4",
-        "to": "c1"
-      },
-      {
+        "id": "e1",
         "type": "association",
-        "from": "c3",
-        "to": "c5",
-        "fromMultiplicity": "1",
-        "toMultiplicity": "0..*",
-        "label": "teaches"
+        "from": "c2",
+        "to": "c1",
+        "fromMultiplicity": "0..*",
+        "toMultiplicity": "1",
+        "label": "instructor"
       },
       {
+        "id": "e2",
         "type": "composition",
-        "from": "c5",
-        "to": "c6",
+        "from": "c2",
+        "to": "c3",
         "fromMultiplicity": "1",
         "toMultiplicity": "1..*",
         "label": "modules"
       },
       {
+        "id": "e3",
         "type": "composition",
-        "from": "c6",
-        "to": "c7",
+        "from": "c3",
+        "to": "c4",
         "fromMultiplicity": "1",
         "toMultiplicity": "0..*",
         "label": "lessons"
       },
       {
+        "id": "e4",
         "type": "composition",
-        "from": "c5",
-        "to": "c8",
+        "from": "c2",
+        "to": "c5",
         "fromMultiplicity": "1",
         "toMultiplicity": "0..*",
         "label": "quizzes"
       },
       {
+        "id": "e5",
         "type": "composition",
-        "from": "c8",
-        "to": "c9",
+        "from": "c5",
+        "to": "c6",
         "fromMultiplicity": "1",
         "toMultiplicity": "1..*",
         "label": "questions"
       },
       {
+        "id": "e6",
         "type": "association",
-        "from": "c10",
-        "to": "c8",
+        "from": "c7",
+        "to": "c5",
         "fromMultiplicity": "0..*",
         "toMultiplicity": "1",
         "label": "quiz"
       },
       {
+        "id": "e7",
         "type": "association",
-        "from": "c10",
-        "to": "c2",
+        "from": "c7",
+        "to": "c11",
         "fromMultiplicity": "0..*",
         "toMultiplicity": "1",
-        "label": "student"
+        "label": "enrollment"
       },
       {
+        "id": "e8",
         "type": "composition",
-        "from": "c5",
-        "to": "c11",
+        "from": "c7",
+        "to": "c8",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "1..*",
+        "label": "answers"
+      },
+      {
+        "id": "e9",
+        "type": "association",
+        "from": "c8",
+        "to": "c6",
+        "fromMultiplicity": "0..*",
+        "toMultiplicity": "1",
+        "label": "question"
+      },
+      {
+        "id": "e10",
+        "type": "composition",
+        "from": "c2",
+        "to": "c9",
         "fromMultiplicity": "1",
         "toMultiplicity": "0..*",
         "label": "assignments"
       },
       {
+        "id": "e11",
         "type": "association",
-        "from": "c12",
-        "to": "c11",
+        "from": "c10",
+        "to": "c9",
         "fromMultiplicity": "0..*",
         "toMultiplicity": "1",
         "label": "assignment"
       },
       {
+        "id": "e12",
         "type": "association",
-        "from": "c12",
-        "to": "c2",
+        "from": "c10",
+        "to": "c11",
+        "fromMultiplicity": "0..*",
+        "toMultiplicity": "1",
+        "label": "enrollment"
+      },
+      {
+        "id": "e13",
+        "type": "association",
+        "from": "c11",
+        "to": "c1",
         "fromMultiplicity": "0..*",
         "toMultiplicity": "1",
         "label": "student"
       },
       {
+        "id": "e14",
         "type": "association",
-        "from": "c13",
+        "from": "c11",
         "to": "c2",
-        "fromMultiplicity": "0..*",
-        "toMultiplicity": "1",
-        "label": "student"
-      },
-      {
-        "type": "association",
-        "from": "c13",
-        "to": "c5",
         "fromMultiplicity": "0..*",
         "toMultiplicity": "1",
         "label": "course"
       },
       {
+        "id": "e15",
         "type": "association",
-        "from": "c13",
-        "to": "c14",
+        "from": "c11",
+        "to": "c12",
         "fromMultiplicity": "1",
         "toMultiplicity": "0..1",
         "label": "payment"
       },
       {
+        "id": "e16",
         "type": "association",
-        "from": "c14",
-        "to": "c15",
+        "from": "c12",
+        "to": "c13",
         "fromMultiplicity": "0..*",
         "toMultiplicity": "0..1",
         "label": "coupon"
       },
       {
+        "id": "e17",
         "type": "composition",
-        "from": "c13",
-        "to": "c16",
+        "from": "c11",
+        "to": "c14",
         "fromMultiplicity": "1",
         "toMultiplicity": "0..1",
         "label": "certificate"
       },
       {
+        "id": "e18",
         "type": "association",
-        "from": "c17",
-        "to": "c5",
+        "from": "c15",
+        "to": "c2",
         "fromMultiplicity": "0..*",
         "toMultiplicity": "1",
         "label": "course"
       },
       {
+        "id": "e19",
         "type": "association",
-        "from": "c17",
+        "from": "c15",
         "to": "c1",
         "fromMultiplicity": "0..*",
         "toMultiplicity": "1",
         "label": "author"
       },
       {
+        "id": "e20",
         "type": "dependency",
-        "from": "c13",
-        "to": "c18"
+        "from": "c1",
+        "to": "c16"
+      },
+      {
+        "id": "e21",
+        "type": "dependency",
+        "from": "c11",
+        "to": "c17"
+      }
+    ],
+    "constraints": [
+      {
+        "id": "k1",
+        "target": "c1",
+        "category": "authorization",
+        "text": "suspend(), delete() and changeRole() may be invoked only by a User with role ADMIN."
+      },
+      {
+        "id": "k2",
+        "target": "c1",
+        "category": "postcondition",
+        "text": "delete() sets deletedAt = now (soft delete); a deleted user cannot log in."
+      },
+      {
+        "id": "k3",
+        "target": "c2",
+        "category": "invariant",
+        "text": "instructor.role must be INSTRUCTOR."
+      },
+      {
+        "id": "k4",
+        "target": "c11",
+        "category": "invariant",
+        "text": "student.role must be STUDENT; (student, course) is unique."
+      },
+      {
+        "id": "k5",
+        "target": "c11",
+        "category": "invariant",
+        "text": "payment is not null if and only if course.isPaid() is true."
+      },
+      {
+        "id": "k6",
+        "target": "c11",
+        "category": "postcondition",
+        "text": "complete() sets status COMPLETED; it is called when a QuizAttempt on the course's final quiz is passed."
+      },
+      {
+        "id": "k7",
+        "target": "c7",
+        "category": "precondition",
+        "text": "Creating a QuizAttempt requires enrollment.status = ACTIVE and quiz belonging to enrollment.course."
+      },
+      {
+        "id": "k8",
+        "target": "c7",
+        "category": "invariant",
+        "text": "One AttemptAnswer per Question of the quiz."
+      },
+      {
+        "id": "k9",
+        "target": "c7",
+        "category": "derivation",
+        "text": "calculateScore() sets each answer.isCorrect = (selectedOptionIndex = question.correctOptionIndex) and score = count of correct answers; both are stored as an immutable snapshot at submission."
+      },
+      {
+        "id": "k10",
+        "target": "c7",
+        "category": "derivation",
+        "text": "isPassed() = score >= quiz.passingScore."
+      },
+      {
+        "id": "k11",
+        "target": "c10",
+        "category": "precondition",
+        "text": "Creating a Submission requires enrollment.status = ACTIVE and assignment belonging to enrollment.course."
+      },
+      {
+        "id": "k12",
+        "target": "c14",
+        "category": "precondition",
+        "text": "A Certificate is created only after enrollment.complete(), which itself requires a passed QuizAttempt on the course's final quiz (isFinal = true)."
+      },
+      {
+        "id": "k13",
+        "target": "c5",
+        "category": "uniqueness",
+        "text": "At most one Quiz per Course has isFinal = true."
+      },
+      {
+        "id": "k14",
+        "target": "c15",
+        "category": "authorization",
+        "text": "author.role must be STUDENT or INSTRUCTOR."
       }
     ]
   }

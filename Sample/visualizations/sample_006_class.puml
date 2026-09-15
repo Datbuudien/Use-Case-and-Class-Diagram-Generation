@@ -1,0 +1,52 @@
+@startuml
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+interface "Controllable" as c1 {
+  + turnOn(): void
+  + turnOff(): void
+  + isOn(): boolean
+}
+abstract class "Device" as c2 {
+  - id: UUID
+  - name: String
+  - status: DeviceStatus
+  - isOn: boolean
+  + turnOn(): void
+  + turnOff(): void
+  + isOn(): boolean
+  + reportEnergy(): EnergyReading
+}
+class "SmartLight" as c3 {
+  - brightness: int
+  + setBrightness(level: int): void
+}
+class "Thermostat" as c4 {
+  - targetTemperature: float
+  - currentTemperature: float
+  + setTarget(celsius: float): void
+}
+class "AutomationRule" as c5 {
+  - id: UUID
+  - name: String
+  - condition: String
+  - action: String
+  - isEnabled: boolean
+  + evaluate(): boolean
+  + execute(): void
+}
+class "EnergyReading" as c6 {
+  - timestamp: DateTime
+  - kilowattHours: float
+}
+enum "DeviceStatus" as c7 {
+  ONLINE
+  OFFLINE
+  ERROR
+}
+c2 ..|> c1
+c3 --|> c2
+c4 --|> c2
+c5 "0..*" -- "1..*" c2 : targets
+c2 "1" *-- "0..*" c6 : readings
+c2 ..> c7
+@enduml

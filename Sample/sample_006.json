@@ -1,11 +1,13 @@
 {
+  "schemaVersion": "1.1",
   "id": "sample_006",
   "domain": "smart home IoT",
-  "size": "small",
+  "size": "medium",
   "language": "en",
   "style": "bullet list",
-  "requirements": "Smart home controller requirements:\n- The homeowner controls devices (smart lights and thermostats) from a mobile app: turn on/off, set brightness for lights, set target temperature for thermostats.\n- The homeowner can schedule a device action at a specific time; scheduling always relies on the basic device control.\n- The homeowner can create automation rules such as \"if outdoor temperature drops below 15°C, set the thermostat to 22°C\"; rules can target several devices, and weather conditions come from an external weather service.\n- Every device reports energy readings periodically; the homeowner views a monthly energy report.\n- Every device has a status: online, offline or error.\n- All devices expose the same control operations through a common interface.",
+  "requirements": "Smart home controller requirements:\n- The homeowner controls devices (smart lights and thermostats) from a mobile app: turn on/off, set brightness for lights, set target temperature for thermostats. Every control command is sent by the controller to the physical device.\n- The homeowner can schedule a device command at a specific time; the controller executes it at that time using the normal device control.\n- The homeowner creates automation rules such as \"if outdoor temperature drops below 15 degrees, set the thermostat to 22 degrees\". A rule has a condition (a metric, a comparison operator and a threshold) and one or more actions, each sending a command to a device. The controller evaluates every enabled rule periodically; only when the condition is true are the rule's actions executed. When a condition refers to the weather, the current weather is retrieved from an external weather service.\n- Every device sends energy readings to the controller periodically; the homeowner views a monthly energy report.\n- Every device has a status: online, offline or error.\n- All devices expose the same control operations through a common interface.",
   "usecase": {
+    "schemaVersion": "1.1",
     "system": {
       "name": "Smart Home Controller"
     },
@@ -19,64 +21,142 @@
         "id": "a2",
         "name": "Weather Service",
         "kind": "secondary"
+      },
+      {
+        "id": "a3",
+        "name": "Smart Device",
+        "kind": "secondary"
       }
     ],
     "useCases": [
       {
         "id": "uc1",
         "name": "Control Device",
-        "description": "Turn a device on/off or change its setting."
+        "description": "Send an on/off or setting command to a device."
       },
       {
         "id": "uc2",
-        "name": "Schedule Device Action",
-        "description": "Run a device action at a given time."
+        "name": "Schedule Device Command",
+        "description": "Register a device command to run at a given time."
       },
       {
         "id": "uc3",
         "name": "Create Automation Rule",
-        "description": "Define a condition-action rule across devices."
+        "description": "Define a condition and actions across devices."
       },
       {
         "id": "uc4",
+        "name": "Evaluate Automation Rule",
+        "description": "Check an enabled rule's condition."
+      },
+      {
+        "id": "uc5",
+        "name": "Execute Rule Actions",
+        "description": "Run the actions of a rule whose condition is true."
+      },
+      {
+        "id": "uc6",
+        "name": "Retrieve Weather Data",
+        "description": "Fetch current outdoor conditions."
+      },
+      {
+        "id": "uc7",
+        "name": "Report Energy Reading",
+        "description": "Receive a periodic energy reading from a device."
+      },
+      {
+        "id": "uc8",
         "name": "View Energy Report",
         "description": "See monthly energy consumption per device."
       }
     ],
     "relations": [
       {
+        "id": "r1",
         "type": "association",
         "from": "a1",
         "to": "uc1"
       },
       {
+        "id": "r2",
         "type": "association",
         "from": "a1",
         "to": "uc2"
       },
       {
+        "id": "r3",
         "type": "association",
         "from": "a1",
         "to": "uc3"
       },
       {
+        "id": "r4",
         "type": "association",
         "from": "a1",
-        "to": "uc4"
+        "to": "uc8"
       },
       {
+        "id": "r5",
+        "type": "association",
+        "from": "a3",
+        "to": "uc1"
+      },
+      {
+        "id": "r6",
+        "type": "association",
+        "from": "a3",
+        "to": "uc7"
+      },
+      {
+        "id": "r7",
         "type": "association",
         "from": "a2",
-        "to": "uc3"
+        "to": "uc6"
       },
       {
+        "id": "r8",
         "type": "include",
         "from": "uc2",
         "to": "uc1"
+      },
+      {
+        "id": "r9",
+        "type": "include",
+        "from": "uc5",
+        "to": "uc1"
+      },
+      {
+        "id": "r10",
+        "type": "extend",
+        "from": "uc5",
+        "to": "uc4",
+        "condition": "rule is enabled and its condition is true"
+      },
+      {
+        "id": "r11",
+        "type": "extend",
+        "from": "uc6",
+        "to": "uc4",
+        "condition": "rule condition refers to the weather"
+      }
+    ],
+    "constraints": [
+      {
+        "id": "k1",
+        "target": "uc4",
+        "category": "precondition",
+        "text": "Only rules with isEnabled = true are evaluated."
+      },
+      {
+        "id": "k2",
+        "target": "uc2",
+        "category": "postcondition",
+        "text": "At the scheduled time the command is executed once through Control Device."
       }
     ]
   },
   "class": {
+    "schemaVersion": "1.1",
     "classes": [
       {
         "id": "c1",
@@ -114,22 +194,22 @@
           {
             "name": "id",
             "type": "UUID",
-            "visibility": "private"
+            "visibility": "protected"
           },
           {
             "name": "name",
             "type": "String",
-            "visibility": "private"
+            "visibility": "protected"
           },
           {
             "name": "status",
             "type": "DeviceStatus",
-            "visibility": "private"
+            "visibility": "protected"
           },
           {
             "name": "isOn",
             "type": "boolean",
-            "visibility": "private"
+            "visibility": "protected"
           }
         ],
         "methods": [
@@ -152,10 +232,45 @@
             "params": []
           },
           {
-            "name": "reportEnergy",
-            "returnType": "EnergyReading",
+            "name": "execute",
+            "returnType": "void",
             "visibility": "public",
-            "params": []
+            "params": [
+              {
+                "name": "command",
+                "type": "DeviceCommand"
+              },
+              {
+                "name": "value",
+                "type": "float"
+              }
+            ]
+          },
+          {
+            "name": "recordReading",
+            "returnType": "void",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "reading",
+                "type": "EnergyReading"
+              }
+            ]
+          },
+          {
+            "name": "monthlyConsumption",
+            "returnType": "float",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "month",
+                "type": "int"
+              },
+              {
+                "name": "year",
+                "type": "int"
+              }
+            ]
           }
         ]
       },
@@ -233,16 +348,6 @@
             "visibility": "private"
           },
           {
-            "name": "condition",
-            "type": "String",
-            "visibility": "private"
-          },
-          {
-            "name": "action",
-            "type": "String",
-            "visibility": "private"
-          },
-          {
             "name": "isEnabled",
             "type": "boolean",
             "visibility": "private"
@@ -256,7 +361,7 @@
             "params": []
           },
           {
-            "name": "execute",
+            "name": "executeActions",
             "returnType": "void",
             "visibility": "public",
             "params": []
@@ -265,6 +370,116 @@
       },
       {
         "id": "c6",
+        "name": "RuleCondition",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "metric",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "operator",
+            "type": "ComparisonOperator",
+            "visibility": "private"
+          },
+          {
+            "name": "threshold",
+            "type": "float",
+            "visibility": "private"
+          },
+          {
+            "name": "usesWeather",
+            "type": "boolean",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "isSatisfied",
+            "returnType": "boolean",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "currentValue",
+                "type": "float"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "c7",
+        "name": "RuleAction",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "command",
+            "type": "DeviceCommand",
+            "visibility": "private"
+          },
+          {
+            "name": "value",
+            "type": "float",
+            "visibility": "private",
+            "isNullable": true
+          }
+        ],
+        "methods": [
+          {
+            "name": "apply",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          }
+        ]
+      },
+      {
+        "id": "c8",
+        "name": "ScheduledCommand",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "id",
+            "type": "UUID",
+            "visibility": "private"
+          },
+          {
+            "name": "runAt",
+            "type": "DateTime",
+            "visibility": "private"
+          },
+          {
+            "name": "command",
+            "type": "DeviceCommand",
+            "visibility": "private"
+          },
+          {
+            "name": "value",
+            "type": "float",
+            "visibility": "private",
+            "isNullable": true
+          },
+          {
+            "name": "isExecuted",
+            "type": "boolean",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "execute",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          }
+        ]
+      },
+      {
+        "id": "c9",
         "name": "EnergyReading",
         "kind": "class",
         "isAbstract": false,
@@ -283,7 +498,7 @@
         "methods": []
       },
       {
-        "id": "c7",
+        "id": "c10",
         "name": "DeviceStatus",
         "kind": "enum",
         "isAbstract": false,
@@ -294,44 +509,160 @@
           "OFFLINE",
           "ERROR"
         ]
+      },
+      {
+        "id": "c11",
+        "name": "ComparisonOperator",
+        "kind": "enum",
+        "isAbstract": false,
+        "attributes": [],
+        "methods": [],
+        "literals": [
+          "LESS_THAN",
+          "GREATER_THAN",
+          "EQUALS"
+        ]
+      },
+      {
+        "id": "c12",
+        "name": "DeviceCommand",
+        "kind": "enum",
+        "isAbstract": false,
+        "attributes": [],
+        "methods": [],
+        "literals": [
+          "TURN_ON",
+          "TURN_OFF",
+          "SET_BRIGHTNESS",
+          "SET_TARGET_TEMPERATURE"
+        ]
       }
     ],
     "relations": [
       {
+        "id": "e1",
         "type": "realization",
         "from": "c2",
         "to": "c1"
       },
       {
+        "id": "e2",
         "type": "inheritance",
         "from": "c3",
         "to": "c2"
       },
       {
+        "id": "e3",
         "type": "inheritance",
         "from": "c4",
         "to": "c2"
       },
       {
-        "type": "association",
+        "id": "e4",
+        "type": "composition",
         "from": "c5",
-        "to": "c2",
-        "fromMultiplicity": "0..*",
-        "toMultiplicity": "1..*",
-        "label": "targets"
+        "to": "c6",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "1",
+        "label": "condition"
       },
       {
+        "id": "e5",
+        "type": "composition",
+        "from": "c5",
+        "to": "c7",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "1..*",
+        "label": "actions"
+      },
+      {
+        "id": "e6",
+        "type": "association",
+        "from": "c7",
+        "to": "c2",
+        "fromMultiplicity": "0..*",
+        "toMultiplicity": "1",
+        "label": "target"
+      },
+      {
+        "id": "e7",
+        "type": "association",
+        "from": "c8",
+        "to": "c2",
+        "fromMultiplicity": "0..*",
+        "toMultiplicity": "1",
+        "label": "target"
+      },
+      {
+        "id": "e8",
         "type": "composition",
         "from": "c2",
-        "to": "c6",
+        "to": "c9",
         "fromMultiplicity": "1",
         "toMultiplicity": "0..*",
         "label": "readings"
       },
       {
+        "id": "e9",
         "type": "dependency",
         "from": "c2",
-        "to": "c7"
+        "to": "c10"
+      },
+      {
+        "id": "e10",
+        "type": "dependency",
+        "from": "c6",
+        "to": "c11"
+      },
+      {
+        "id": "e11",
+        "type": "dependency",
+        "from": "c7",
+        "to": "c12"
+      },
+      {
+        "id": "e12",
+        "type": "dependency",
+        "from": "c8",
+        "to": "c12"
+      }
+    ],
+    "constraints": [
+      {
+        "id": "k1",
+        "target": "c5",
+        "category": "precondition",
+        "text": "evaluate() runs only if isEnabled = true; executeActions() runs only if evaluate() returned true."
+      },
+      {
+        "id": "k2",
+        "target": "c5",
+        "category": "postcondition",
+        "text": "executeActions() calls apply() on every RuleAction, which calls target.execute(command, value)."
+      },
+      {
+        "id": "k3",
+        "target": "c8",
+        "category": "precondition",
+        "text": "execute() is allowed once, when now >= runAt and isExecuted = false."
+      },
+      {
+        "id": "k4",
+        "target": "c8",
+        "category": "postcondition",
+        "text": "execute() calls target.execute(command, value) and sets isExecuted = true."
+      },
+      {
+        "id": "k5",
+        "target": "c7",
+        "category": "invariant",
+        "text": "SET_BRIGHTNESS requires target to be a SmartLight; SET_TARGET_TEMPERATURE requires a Thermostat; value is null exactly for TURN_ON/TURN_OFF."
+      },
+      {
+        "id": "k6",
+        "target": "c6",
+        "category": "derivation",
+        "text": "usesWeather = true when metric is an outdoor weather metric; then currentValue comes from the weather service."
       }
     ]
   }

@@ -1,0 +1,44 @@
+@startuml
+left to right direction
+skinparam shadowing false
+skinparam packageStyle rectangle
+actor "Registered User" as a1
+actor "Student" as a2
+actor "Instructor" as a3
+actor "Admin" as a4
+actor "Payment Gateway" as a5
+rectangle "E-Learning Platform" {
+  usecase "Register Account" as uc1
+  usecase "Browse Courses" as uc2
+  usecase "Enroll in Course" as uc3
+  usecase "Pay Course Fee" as uc4
+  usecase "Apply Coupon" as uc5
+  usecase "Watch Lesson" as uc6
+  usecase "Take Quiz" as uc7
+  usecase "Submit Assignment" as uc8
+  usecase "Grade Assignment" as uc9
+  usecase "Create Course" as uc10
+  usecase "Upload Lesson" as uc11
+  usecase "Issue Certificate" as uc12
+  usecase "Post in Forum" as uc13
+  usecase "Manage Users" as uc14
+}
+a2 --|> a1
+a3 --|> a1
+a1 -- uc1
+a1 -- uc2
+a1 -- uc13
+a2 -- uc3
+a2 -- uc6
+a2 -- uc7
+a2 -- uc8
+a3 -- uc9
+a3 -- uc10
+a3 -- uc11
+a4 -- uc14
+a5 -- uc4
+uc3 ..> uc4 : <<include>>
+uc10 ..> uc11 : <<include>>
+uc5 ..> uc4 : <<extend>>\n[student enters a coupon code]
+uc12 ..> uc7 : <<extend>>\n[student passes the final quiz of the course]
+@enduml

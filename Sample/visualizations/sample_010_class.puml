@@ -1,0 +1,53 @@
+@startuml
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+class "Member" as c1 {
+  - id: UUID
+  - fullName: String
+  - cardNumber: String
+  - phone: String
+  + hasActiveMembership(): boolean
+}
+class "MembershipPlan" as c2 {
+  - name: String
+  - durationMonths: int
+  - price: decimal
+}
+class "Membership" as c3 {
+  - id: UUID
+  - startDate: Date
+  - endDate: Date
+  - status: MembershipStatus
+  + renew(plan: MembershipPlan): void
+  + isExpired(): boolean
+}
+class "Trainer" as c4 {
+  - id: UUID
+  - fullName: String
+  - specialty: String
+}
+class "GymClass" as c5 {
+  - id: UUID
+  - name: String
+  - startTime: DateTime
+  - capacity: int
+  + hasFreePlace(): boolean
+}
+class "ClassBooking" as c6 {
+  - id: UUID
+  - bookedAt: DateTime
+  - isCancelled: boolean
+  + cancel(): void
+}
+enum "MembershipStatus" as c7 {
+  ACTIVE
+  EXPIRED
+  FROZEN
+}
+c3 "0..*" -- "1" c1 : member
+c3 "0..*" -- "1" c2 : plan
+c5 "0..*" -- "1" c4 : trainer
+c6 "0..*" -- "1" c1 : member
+c6 "0..*" -- "1" c5 : class
+c3 ..> c7
+@enduml

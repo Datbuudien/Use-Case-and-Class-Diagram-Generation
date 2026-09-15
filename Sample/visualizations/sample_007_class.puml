@@ -1,0 +1,125 @@
+@startuml
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+abstract class "User" as c1 {
+  - id: UUID
+  - email: String
+  - passwordHash: String
+  - fullName: String
+  - isSuspended: boolean
+  + changePassword(newPassword: String): void
+}
+class "Student" as c2 {
+}
+class "Instructor" as c3 {
+  - bio: String
+}
+class "Admin" as c4 {
+  + suspendUser(user: User): void
+}
+class "Course" as c5 {
+  - id: UUID
+  - title: String
+  - description: String
+  - price: decimal
+  - isPublished: boolean
+  + publish(): void
+}
+class "Module" as c6 {
+  - id: UUID
+  - title: String
+  - orderIndex: int
+}
+class "Lesson" as c7 {
+  - id: UUID
+  - title: String
+  - contentType: String
+  - contentUrl: String
+  - durationMinutes: int
+}
+class "Quiz" as c8 {
+  - id: UUID
+  - title: String
+  - passingScore: int
+  - isFinal: boolean
+}
+class "Question" as c9 {
+  - text: String
+  - options: List<String>
+  - correctOptionIndex: int
+}
+class "QuizAttempt" as c10 {
+  - id: UUID
+  - score: int
+  - submittedAt: DateTime
+  + isPassed(): boolean
+}
+class "Assignment" as c11 {
+  - id: UUID
+  - title: String
+  - dueDate: Date
+  - maxScore: int
+}
+class "Submission" as c12 {
+  - id: UUID
+  - fileUrl: String
+  - submittedAt: DateTime
+  - score: int
+  - feedback: String
+  + grade(score: int, feedback: String): void
+}
+class "Enrollment" as c13 {
+  - id: UUID
+  - enrolledAt: DateTime
+  - status: EnrollmentStatus
+  + complete(): void
+}
+class "Payment" as c14 {
+  - id: UUID
+  - amount: decimal
+  - paidAt: DateTime
+  - gatewayRef: String
+}
+class "Coupon" as c15 {
+  - code: String
+  - discountPercent: int
+  - expiresAt: Date
+  + isValid(): boolean
+}
+class "Certificate" as c16 {
+  - id: UUID
+  - issuedAt: Date
+  - verificationCode: String
+}
+class "ForumPost" as c17 {
+  - id: UUID
+  - content: String
+  - postedAt: DateTime
+}
+enum "EnrollmentStatus" as c18 {
+  ACTIVE
+  COMPLETED
+  CANCELLED
+}
+c2 --|> c1
+c3 --|> c1
+c4 --|> c1
+c3 "1" -- "0..*" c5 : teaches
+c5 "1" *-- "1..*" c6 : modules
+c6 "1" *-- "0..*" c7 : lessons
+c5 "1" *-- "0..*" c8 : quizzes
+c8 "1" *-- "1..*" c9 : questions
+c10 "0..*" -- "1" c8 : quiz
+c10 "0..*" -- "1" c2 : student
+c5 "1" *-- "0..*" c11 : assignments
+c12 "0..*" -- "1" c11 : assignment
+c12 "0..*" -- "1" c2 : student
+c13 "0..*" -- "1" c2 : student
+c13 "0..*" -- "1" c5 : course
+c13 "1" -- "0..1" c14 : payment
+c14 "0..*" -- "0..1" c15 : coupon
+c13 "1" *-- "0..1" c16 : certificate
+c17 "0..*" -- "1" c5 : course
+c17 "0..*" -- "1" c1 : author
+c13 ..> c18
+@enduml

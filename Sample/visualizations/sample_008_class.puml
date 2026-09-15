@@ -1,0 +1,85 @@
+@startuml
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+class "Patient" as c1 {
+  - id: UUID
+  - fullName: String
+  - dateOfBirth: Date
+  - phone: String
+  - address: String
+}
+class "Doctor" as c2 {
+  - id: UUID
+  - fullName: String
+  - specialty: String
+  + freeSlots(date: Date): List<TimeSlot>
+}
+class "Department" as c3 {
+  - id: UUID
+  - name: String
+}
+class "TimeSlot" as c4 {
+  - id: UUID
+  - startTime: DateTime
+  - endTime: DateTime
+  - isBooked: boolean
+}
+class "Appointment" as c5 {
+  - id: UUID
+  - status: AppointmentStatus
+  - createdAt: DateTime
+  + reschedule(newSlot: TimeSlot): void
+  + cancel(): void
+  + complete(): void
+}
+class "Reminder" as c6 {
+  - id: UUID
+  - sendAt: DateTime
+  - isSent: boolean
+  + send(): void
+}
+class "MedicalRecord" as c7 {
+  - id: UUID
+  - bloodType: String
+  - allergies: String
+}
+class "Consultation" as c8 {
+  - id: UUID
+  - date: Date
+  - diagnosis: String
+  - notes: String
+}
+class "Prescription" as c9 {
+  - id: UUID
+  - issuedAt: Date
+}
+class "PrescriptionItem" as c10 {
+  - dosage: String
+  - durationDays: int
+  - instructions: String
+}
+class "Medication" as c11 {
+  - id: UUID
+  - name: String
+  - unit: String
+}
+enum "AppointmentStatus" as c12 {
+  SCHEDULED
+  RESCHEDULED
+  CANCELLED
+  COMPLETED
+}
+c2 "1..*" -- "1" c3 : department
+c2 "1" *-- "0..*" c4 : schedule
+c5 "0..*" -- "1" c1 : patient
+c5 "0..*" -- "1" c2 : doctor
+c5 "1" -- "1" c4 : slot
+c5 "1" *-- "0..*" c6 : reminders
+c1 "1" *-- "1" c7 : record
+c7 "1" *-- "0..*" c8 : consultations
+c8 "1" -- "1" c5 : appointment
+c8 "1" *-- "0..1" c9 : prescription
+c9 "1" *-- "1..*" c10 : items
+c10 "0..*" -- "1" c11 : medication
+c5 ..> c12
+@enduml

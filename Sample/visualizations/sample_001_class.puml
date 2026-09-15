@@ -1,0 +1,55 @@
+@startuml
+skinparam shadowing false
+skinparam classAttributeIconSize 0
+class "Member" as c1 {
+  - id: UUID
+  - name: String
+  - email: String
+  - joinedAt: Date
+  + canBorrow(): boolean
+}
+class "Book" as c2 {
+  - isbn: String
+  - title: String
+  - author: String
+  - publishedYear: int
+  + availableCopies(): int
+}
+class "BookCopy" as c3 {
+  - barcode: String
+  - isAvailable: boolean
+  + markBorrowed(): void
+  + markReturned(): void
+}
+class "Loan" as c4 {
+  - id: UUID
+  - borrowDate: Date
+  - dueDate: Date
+  - returnDate: Date
+  - status: LoanStatus
+  + isOverdue(): boolean
+  + close(): void
+}
+class "Fine" as c5 {
+  - amount: decimal
+  - isPaid: boolean
+  + pay(): void
+}
+class "Librarian" as c6 {
+  - id: UUID
+  - name: String
+  - staffCode: String
+  + addCopy(book: Book, barcode: String): BookCopy
+}
+enum "LoanStatus" as c7 {
+  ACTIVE
+  RETURNED
+  OVERDUE
+}
+c2 "1" *-- "1..*" c3 : copies
+c1 "1" -- "0..*" c4 : borrows
+c4 "0..*" -- "1" c3 : copy
+c4 "1" *-- "0..1" c5 : fine
+c6 ..> c2 : manages
+c4 ..> c7
+@enduml

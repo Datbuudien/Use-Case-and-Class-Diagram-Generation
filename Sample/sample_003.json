@@ -1,11 +1,13 @@
 {
+  "schemaVersion": "1.1",
   "id": "sample_003",
   "domain": "online food delivery",
   "size": "medium",
   "language": "en",
   "style": "user stories",
-  "requirements": "As a customer, I want to browse restaurants and their menus so that I can choose what to eat.\nAs a customer, I want to place an order with several menu items and pay online so that my food is prepared.\nAs a customer, I want to apply a promotion code while placing an order so that I get a discount.\nAs a customer, I want to track the status of my order (placed, accepted, preparing, delivering, delivered, cancelled) so that I know when it arrives.\nAs a customer, I want to rate an order after it is delivered so that I can share feedback.\nAs a restaurant owner, I want to manage my restaurant's menu (add, edit, disable items) so that customers see current offerings.\nAs a restaurant owner, I want to accept or reject incoming orders so that I control my kitchen load.\nAs a delivery driver, I want to update the delivery status of an order assigned to me so that the customer is informed.\nPayments are processed by an external payment gateway. Customers, restaurant owners and drivers are all users of the platform with a shared account model.",
+  "requirements": "As a customer, I want to browse restaurants and their menus so that I can choose what to eat.\nAs a customer, I want to place an order with several menu items from a single restaurant, enter the delivery address for that order and pay online so that my food is prepared and delivered where I want.\nAs a customer, I want to apply a promotion code while placing an order so that I get a discount.\nAs a customer, I want to cancel my order as long as the restaurant has not accepted it yet.\nAs a customer, I want to track the status of my order (placed, accepted, rejected, preparing, delivering, delivered, cancelled) so that I know when it arrives.\nAs a customer, I want to rate a delivered order from one to five stars with an optional comment so that I can share feedback.\nAs a restaurant owner, I want to manage my restaurant's menu (add, edit, disable items) so that customers see current offerings.\nAs a restaurant owner, I want to accept or reject incoming orders, and mark an accepted order as preparing when the kitchen starts, so that I control my kitchen load.\nAs a delivery driver, I want to update the delivery status of an order assigned to me (picked up, delivered) so that the customer is informed.\nPayments are processed by an external payment gateway. Customers, restaurant owners and drivers are all users of the platform with a shared account model.",
   "usecase": {
+    "schemaVersion": "1.1",
     "system": {
       "name": "Food Delivery Platform"
     },
@@ -40,7 +42,7 @@
       {
         "id": "uc2",
         "name": "Place Order",
-        "description": "Create an order containing menu items from one restaurant."
+        "description": "Create an order with items from one restaurant and a delivery address."
       },
       {
         "id": "uc3",
@@ -54,85 +56,138 @@
       },
       {
         "id": "uc5",
+        "name": "Cancel Order",
+        "description": "Cancel an order that has not been accepted."
+      },
+      {
+        "id": "uc6",
         "name": "Track Order",
         "description": "Follow the order status in real time."
       },
       {
-        "id": "uc6",
+        "id": "uc7",
         "name": "Rate Order",
-        "description": "Leave a rating after delivery."
+        "description": "Leave a 1-5 star rating after delivery."
       },
       {
-        "id": "uc7",
+        "id": "uc8",
         "name": "Manage Menu",
         "description": "Add, edit or disable menu items."
       },
       {
-        "id": "uc8",
-        "name": "Accept Order",
-        "description": "Accept or reject an incoming order."
+        "id": "uc9",
+        "name": "Accept or Reject Order",
+        "description": "Decide on an incoming order."
       },
       {
-        "id": "uc9",
+        "id": "uc10",
+        "name": "Mark Order Preparing",
+        "description": "Signal that the kitchen has started the order."
+      },
+      {
+        "id": "uc11",
         "name": "Update Delivery Status",
-        "description": "Report pickup and delivery progress."
+        "description": "Report pickup and delivery."
       }
     ],
     "relations": [
       {
+        "id": "r1",
         "type": "association",
         "from": "a1",
         "to": "uc1"
       },
       {
+        "id": "r2",
         "type": "association",
         "from": "a1",
         "to": "uc2"
       },
       {
+        "id": "r3",
         "type": "association",
         "from": "a1",
         "to": "uc5"
       },
       {
+        "id": "r4",
         "type": "association",
         "from": "a1",
         "to": "uc6"
       },
       {
+        "id": "r5",
         "type": "association",
-        "from": "a2",
+        "from": "a1",
         "to": "uc7"
       },
       {
+        "id": "r6",
         "type": "association",
         "from": "a2",
         "to": "uc8"
       },
       {
+        "id": "r7",
         "type": "association",
-        "from": "a3",
+        "from": "a2",
         "to": "uc9"
       },
       {
+        "id": "r8",
+        "type": "association",
+        "from": "a2",
+        "to": "uc10"
+      },
+      {
+        "id": "r9",
+        "type": "association",
+        "from": "a3",
+        "to": "uc11"
+      },
+      {
+        "id": "r10",
         "type": "association",
         "from": "a4",
         "to": "uc3"
       },
       {
+        "id": "r11",
         "type": "include",
         "from": "uc2",
         "to": "uc3"
       },
       {
+        "id": "r12",
         "type": "extend",
         "from": "uc4",
         "to": "uc2",
         "condition": "customer has a promotion code"
       }
+    ],
+    "constraints": [
+      {
+        "id": "k1",
+        "target": "uc7",
+        "category": "precondition",
+        "text": "Allowed only when the order status is DELIVERED."
+      },
+      {
+        "id": "k2",
+        "target": "uc5",
+        "category": "precondition",
+        "text": "Allowed only while the order status is PLACED."
+      },
+      {
+        "id": "k3",
+        "target": "uc2",
+        "category": "invariant",
+        "text": "All items in an order belong to the same restaurant."
+      }
     ]
   },
   "class": {
+    "schemaVersion": "1.1",
     "classes": [
       {
         "id": "c1",
@@ -143,42 +198,30 @@
           {
             "name": "id",
             "type": "UUID",
-            "visibility": "private"
+            "visibility": "protected"
           },
           {
             "name": "name",
             "type": "String",
-            "visibility": "private"
+            "visibility": "protected"
           },
           {
             "name": "email",
             "type": "String",
-            "visibility": "private"
+            "visibility": "protected"
           },
           {
             "name": "phone",
             "type": "String",
-            "visibility": "private"
+            "visibility": "protected"
           },
           {
             "name": "passwordHash",
             "type": "String",
-            "visibility": "private"
+            "visibility": "protected"
           }
         ],
-        "methods": [
-          {
-            "name": "login",
-            "returnType": "boolean",
-            "visibility": "public",
-            "params": [
-              {
-                "name": "password",
-                "type": "String"
-              }
-            ]
-          }
-        ]
+        "methods": []
       },
       {
         "id": "c2",
@@ -189,7 +232,8 @@
           {
             "name": "defaultAddress",
             "type": "String",
-            "visibility": "private"
+            "visibility": "private",
+            "isNullable": true
           }
         ],
         "methods": []
@@ -254,7 +298,23 @@
             "visibility": "private"
           }
         ],
-        "methods": []
+        "methods": [
+          {
+            "name": "addMenuItem",
+            "returnType": "MenuItem",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "name",
+                "type": "String"
+              },
+              {
+                "name": "price",
+                "type": "decimal"
+              }
+            ]
+          }
+        ]
       },
       {
         "id": "c6",
@@ -283,7 +343,29 @@
             "visibility": "private"
           }
         ],
-        "methods": []
+        "methods": [
+          {
+            "name": "update",
+            "returnType": "void",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "name",
+                "type": "String"
+              },
+              {
+                "name": "price",
+                "type": "decimal"
+              }
+            ]
+          },
+          {
+            "name": "disable",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          }
+        ]
       },
       {
         "id": "c7",
@@ -302,6 +384,11 @@
             "visibility": "private"
           },
           {
+            "name": "deliveryAddress",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
             "name": "status",
             "type": "OrderStatus",
             "visibility": "private"
@@ -309,7 +396,8 @@
           {
             "name": "totalAmount",
             "type": "decimal",
-            "visibility": "private"
+            "visibility": "private",
+            "isDerived": true
           }
         ],
         "methods": [
@@ -320,10 +408,54 @@
             "params": []
           },
           {
+            "name": "applyPromotion",
+            "returnType": "void",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "promotion",
+                "type": "Promotion"
+              }
+            ]
+          },
+          {
+            "name": "accept",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          },
+          {
+            "name": "reject",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          },
+          {
+            "name": "startPreparing",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          },
+          {
             "name": "cancel",
             "returnType": "void",
             "visibility": "public",
             "params": []
+          },
+          {
+            "name": "rate",
+            "returnType": "void",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "stars",
+                "type": "int"
+              },
+              {
+                "name": "comment",
+                "type": "String"
+              }
+            ]
           }
         ]
       },
@@ -377,7 +509,8 @@
           {
             "name": "gatewayRef",
             "type": "String",
-            "visibility": "private"
+            "visibility": "private",
+            "isNullable": true
           }
         ],
         "methods": []
@@ -396,15 +529,30 @@
           {
             "name": "pickedUpAt",
             "type": "DateTime",
-            "visibility": "private"
+            "visibility": "private",
+            "isNullable": true
           },
           {
             "name": "deliveredAt",
             "type": "DateTime",
-            "visibility": "private"
+            "visibility": "private",
+            "isNullable": true
           }
         ],
-        "methods": []
+        "methods": [
+          {
+            "name": "markPickedUp",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          },
+          {
+            "name": "markDelivered",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          }
+        ]
       },
       {
         "id": "c11",
@@ -451,7 +599,8 @@
           {
             "name": "comment",
             "type": "String",
-            "visibility": "private"
+            "visibility": "private",
+            "isNullable": true
           },
           {
             "name": "createdAt",
@@ -471,6 +620,7 @@
         "literals": [
           "PLACED",
           "ACCEPTED",
+          "REJECTED",
           "PREPARING",
           "DELIVERING",
           "DELIVERED",
@@ -480,21 +630,25 @@
     ],
     "relations": [
       {
+        "id": "e1",
         "type": "inheritance",
         "from": "c2",
         "to": "c1"
       },
       {
+        "id": "e2",
         "type": "inheritance",
         "from": "c3",
         "to": "c1"
       },
       {
+        "id": "e3",
         "type": "inheritance",
         "from": "c4",
         "to": "c1"
       },
       {
+        "id": "e4",
         "type": "association",
         "from": "c3",
         "to": "c5",
@@ -503,6 +657,7 @@
         "label": "owns"
       },
       {
+        "id": "e5",
         "type": "composition",
         "from": "c5",
         "to": "c6",
@@ -511,6 +666,7 @@
         "label": "menu"
       },
       {
+        "id": "e6",
         "type": "association",
         "from": "c2",
         "to": "c7",
@@ -519,6 +675,7 @@
         "label": "places"
       },
       {
+        "id": "e7",
         "type": "association",
         "from": "c7",
         "to": "c5",
@@ -527,6 +684,7 @@
         "label": "restaurant"
       },
       {
+        "id": "e8",
         "type": "composition",
         "from": "c7",
         "to": "c8",
@@ -535,6 +693,7 @@
         "label": "items"
       },
       {
+        "id": "e9",
         "type": "association",
         "from": "c8",
         "to": "c6",
@@ -543,6 +702,7 @@
         "label": "item"
       },
       {
+        "id": "e10",
         "type": "association",
         "from": "c7",
         "to": "c9",
@@ -551,6 +711,7 @@
         "label": "payment"
       },
       {
+        "id": "e11",
         "type": "association",
         "from": "c7",
         "to": "c10",
@@ -559,6 +720,7 @@
         "label": "delivery"
       },
       {
+        "id": "e12",
         "type": "association",
         "from": "c10",
         "to": "c4",
@@ -567,6 +729,7 @@
         "label": "driver"
       },
       {
+        "id": "e13",
         "type": "association",
         "from": "c7",
         "to": "c11",
@@ -575,6 +738,7 @@
         "label": "promotion"
       },
       {
+        "id": "e14",
         "type": "composition",
         "from": "c7",
         "to": "c12",
@@ -583,9 +747,54 @@
         "label": "rating"
       },
       {
+        "id": "e15",
         "type": "dependency",
         "from": "c7",
         "to": "c13"
+      }
+    ],
+    "constraints": [
+      {
+        "id": "k1",
+        "target": "c7",
+        "category": "invariant",
+        "text": "Every OrderItem.item belongs to Order.restaurant."
+      },
+      {
+        "id": "k2",
+        "target": "c7",
+        "category": "derivation",
+        "text": "totalAmount = sum of OrderItem.subtotal() minus promotion discount; stored as a snapshot when the order is placed."
+      },
+      {
+        "id": "k3",
+        "target": "c7",
+        "category": "precondition",
+        "text": "accept()/reject() require status PLACED; startPreparing() requires ACCEPTED; cancel() requires PLACED; rate() requires DELIVERED."
+      },
+      {
+        "id": "k4",
+        "target": "c7",
+        "category": "postcondition",
+        "text": "accept() -> ACCEPTED; reject() -> REJECTED; startPreparing() -> PREPARING; cancel() -> CANCELLED; applyPromotion() requires promotion.isValid()."
+      },
+      {
+        "id": "k5",
+        "target": "c10",
+        "category": "precondition",
+        "text": "markPickedUp() requires order status PREPARING; markDelivered() requires DELIVERING."
+      },
+      {
+        "id": "k6",
+        "target": "c10",
+        "category": "postcondition",
+        "text": "markPickedUp() sets pickedUpAt and order status DELIVERING; markDelivered() sets deliveredAt and order status DELIVERED."
+      },
+      {
+        "id": "k7",
+        "target": "c12",
+        "category": "invariant",
+        "text": "1 <= stars <= 5."
       }
     ]
   }

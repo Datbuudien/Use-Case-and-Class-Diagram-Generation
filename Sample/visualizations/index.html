@@ -1,0 +1,424 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>UML sample review gallery</title>
+  <style>
+    :root { color-scheme: light; font-family: Inter, ui-sans-serif, system-ui, sans-serif; }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #e2e8f0; color: #0f172a; }
+    .toolbar { position: sticky; top: 0; z-index: 10; display: flex; gap: 1rem; align-items: center;
+      padding: .8rem 1.2rem; background: rgba(15, 23, 42, .96); color: white; box-shadow: 0 2px 8px #0003; }
+    .toolbar strong { white-space: nowrap; }
+    select { min-width: 22rem; padding: .55rem; border: 0; border-radius: .4rem; }
+    main { max-width: 1600px; margin: 1.2rem auto; padding: 0 1rem 3rem; }
+    .sample-card { margin: 0 0 2rem; padding: 1.2rem; background: white; border-radius: .8rem;
+      box-shadow: 0 2px 10px #0f172a1a; scroll-margin-top: 5rem; }
+    header, .diagram-title { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+    h2, h3 { margin: 0; }
+    .badges { display: flex; gap: .45rem; flex-wrap: wrap; }
+    .badges span { padding: .25rem .55rem; border-radius: 999px; background: #dbeafe; color: #1e3a8a; font-size: .8rem; }
+    details { margin: 1rem 0; border: 1px solid #cbd5e1; border-radius: .5rem; overflow: hidden; }
+    summary { cursor: pointer; padding: .65rem .8rem; font-weight: 700; background: #f8fafc; }
+    pre { margin: 0; padding: 1rem; white-space: pre-wrap; line-height: 1.55; font: inherit; }
+    .diagram-block { margin-top: 1.2rem; border-top: 1px solid #e2e8f0; padding-top: 1rem; }
+    .diagram-title a { color: #2563eb; }
+    img { display: block; width: 100%; max-height: 80vh; margin-top: .8rem; object-fit: contain;
+      object-position: top; border: 1px solid #cbd5e1; border-radius: .4rem; background: white; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <nav class="toolbar">
+    <strong>UML sample review</strong>
+    <label>Show sample: <select id="sample-filter"><option value="all">All samples</option><option value="sample_001">sample_001 · library management</option>
+<option value="sample_002">sample_002 · cinema ticket booking</option>
+<option value="sample_003">sample_003 · online food delivery</option>
+<option value="sample_004">sample_004 · parking lot</option>
+<option value="sample_005">sample_005 · hotel reservation</option>
+<option value="sample_006">sample_006 · smart home IoT</option>
+<option value="sample_007">sample_007 · e-learning platform</option>
+<option value="sample_008">sample_008 · hospital appointment</option>
+<option value="sample_009">sample_009 · ride hailing</option>
+<option value="sample_010">sample_010 · gym membership</option></select></label>
+  </nav>
+  <main>
+            <article id="sample_001" class="sample-card">
+              <header>
+                <h2>sample_001: library management</h2>
+                <div class="badges">
+                  <span>small</span>
+                  <span>en</span>
+                  <span>prose</span>
+                </div>
+              </header>
+              <details open>
+                <summary>Requirements</summary>
+                <pre>The city library needs a system to manage book lending. Members can search the catalog by title, author or ISBN, and borrow physical copies of books. A member may borrow a copy for 14 days and return it at the front desk. Each book title can have several physical copies, and every copy has its own barcode. When a copy is returned after its due date, the member must pay a late fee before the return is completed. Librarians maintain the catalog: they add new titles, register new copies and remove damaged ones. Librarians also process returns on behalf of members. The system must track every loan with its borrow date, due date, return date and status (active, returned or overdue).</pre>
+              </details>
+              <section class="diagram-block">
+                <div class="diagram-title">
+                  <h3>Use Case Diagram</h3>
+                  <a href="sample_001_usecase.puml">PlantUML source</a>
+                </div>
+                <a href="sample_001_usecase.svg" target="_blank" title="Open full-size SVG">
+                  <img loading="lazy" src="sample_001_usecase.svg" alt="sample_001 use case diagram">
+                </a>
+              </section>
+              <section class="diagram-block">
+                <div class="diagram-title">
+                  <h3>Class Diagram</h3>
+                  <a href="sample_001_class.puml">PlantUML source</a>
+                </div>
+                <a href="sample_001_class.svg" target="_blank" title="Open full-size SVG">
+                  <img loading="lazy" src="sample_001_class.svg" alt="sample_001 class diagram">
+                </a>
+              </section>
+            </article>
+            
+            <article id="sample_002" class="sample-card">
+              <header>
+                <h2>sample_002: cinema ticket booking</h2>
+                <div class="badges">
+                  <span>medium</span>
+                  <span>en</span>
+                  <span>bullet list</span>
+                </div>
+              </header>
+              <details open>
+                <summary>Requirements</summary>
+                <pre>Requirements for an online cinema ticket booking platform:
+- A cinema chain has several cinemas; each cinema has multiple auditoriums and each auditorium has a fixed layout of seats.
+- Admins manage movies (title, duration, rating, poster) and showtimes (movie, auditorium, start time, base price).
+- Any customer can browse showtimes by movie, cinema and date.
+- To book tickets, a customer selects one or more seats for a showtime and pays online through an external payment gateway. A booking always contains at least one ticket.
+- During payment the customer may enter a discount code; if it is valid the discount is applied to the total.
+- Registered members can view their booking history and cancel a booking up to two hours before the showtime; a cancelled booking triggers a refund.
+- Bookings have a status: pending, confirmed, cancelled. Payments have a status: initiated, succeeded, failed, refunded.</pre>
+              </details>
+              <section class="diagram-block">
+                <div class="diagram-title">
+                  <h3>Use Case Diagram</h3>
+                  <a href="sample_002_usecase.puml">PlantUML source</a>
+                </div>
+                <a href="sample_002_usecase.svg" target="_blank" title="Open full-size SVG">
+                  <img loading="lazy" src="sample_002_usecase.svg" alt="sample_002 use case diagram">
+                </a>
+              </section>
+              <section class="diagram-block">
+                <div class="diagram-title">
+                  <h3>Class Diagram</h3>
+                  <a href="sample_002_class.puml">PlantUML source</a>
+                </div>
+                <a href="sample_002_class.svg" target="_blank" title="Open full-size SVG">
+                  <img loading="lazy" src="sample_002_class.svg" alt="sample_002 class diagram">
+                </a>
+              </section>
+            </article>
+            
+            <article id="sample_003" class="sample-card">
+              <header>
+                <h2>sample_003: online food delivery</h2>
+                <div class="badges">
+                  <span>medium</span>
+                  <span>en</span>
+                  <span>user stories</span>
+                </div>
+              </header>
+              <details open>
+                <summary>Requirements</summary>
+                <pre>As a customer, I want to browse restaurants and their menus so that I can choose what to eat.
+As a customer, I want to place an order with several menu items and pay online so that my food is prepared.
+As a customer, I want to apply a promotion code while placing an order so that I get a discount.
+As a customer, I want to track the status of my order (placed, accepted, preparing, delivering, delivered, cancelled) so that I know when it arrives.
+As a customer, I want to rate an order after it is delivered so that I can share feedback.
+As a restaurant owner, I want to manage my restaurant&#x27;s menu (add, edit, disable items) so that customers see current offerings.
+As a restaurant owner, I want to accept or reject incoming orders so that I control my kitchen load.
+As a delivery driver, I want to update the delivery status of an order assigned to me so that the customer is informed.
+Payments are processed by an external payment gateway. Customers, restaurant owners and drivers are all users of the platform with a shared account model.</pre>
+              </details>
+              <section class="diagram-block">
+                <div class="diagram-title">
+                  <h3>Use Case Diagram</h3>
+                  <a href="sample_003_usecase.puml">PlantUML source</a>
+                </div>
+                <a href="sample_003_usecase.svg" target="_blank" title="Open full-size SVG">
+                  <img loading="lazy" src="sample_003_usecase.svg" alt="sample_003 use case diagram">
+                </a>
+              </section>
+              <section class="diagram-block">
+                <div class="diagram-title">
+                  <h3>Class Diagram</h3>
+                  <a href="sample_003_class.puml">PlantUML source</a>
+                </div>
+                <a href="sample_003_class.svg" target="_blank" title="Open full-size SVG">
+                  <img loading="lazy" src="sample_003_class.svg" alt="sample_003 class diagram">
+                </a>
+              </section>
+            </article>
+            
+            <article id="sample_004" class="sample-card">
+              <header>
+                <h2>sample_004: parking lot</h2>
+                <div class="badges">
+                  <span>small</span>
+                  <span>en</span>
+                  <span>prose</span>
+                </div>
+              </header>
+              <details open>
+                <summary>Requirements</summary>
+                <pre>A shopping mall wants software for its parking lot. The lot has a fixed number of parking spots, each of a given type: compact, large or motorbike. When a driver enters, the system finds a free spot matching the vehicle type (car or motorbike), assigns it and issues a parking ticket with the entry time and the vehicle&#x27;s license plate. Drivers can check how many spots are available on a display board before entering. When the driver exits, the fee is calculated from the parking duration and the driver pays it; paying the fee is a mandatory part of exiting. A parking attendant can also view available spots and generates a daily revenue report at closing time.</pre>
+              </details>
+              <section class="diagram-block">
+                <div class="diagram-title">
+                  <h3>Use Case Diagram</h3>
+                  <a href="sample_004_usecase.puml">PlantUML source</a>
+                </div>
+                <a href="sample_004_usecase.svg" target="_blank" title="Open full-size SVG">
+                  <img loading="lazy" src="sample_004_usecase.svg" alt="sample_004 use case diagram">
+                </a>
+              </section>
+              <section class="diagram-block">
+                <div class="diagram-title">
+                  <h3>Class Diagram</h3>
+                  <a href="sample_004_class.puml">PlantUML source</a>
+                </div>
+                <a href="sample_004_class.svg" target="_blank" title="Open full-size SVG">
+                  <img loading="lazy" src="sample_004_class.svg" alt="sample_004 class diagram">
+                </a>
+              </section>
+            </article>
+            
+            <article id="sample_005" class="sample-card">
+              <header>
+                <h2>sample_005: hotel reservation</h2>
+                <div class="badges">
+                  <span>medium</span>
+                  <span>en</span>
+                  <span>prose</span>
+                </div>
+              </header>
+              <details open>
+                <summary>Requirements</summary>
+                <pre>A boutique hotel needs a reservation and front-desk system. The hotel has rooms of different room types (single, double, suite), each type with a nightly rate that receptionists can update. Guests search available rooms for a date range and make a reservation; a reservation is for one room and has a status of pending, confirmed, cancelled or completed. Guests or receptionists can cancel a reservation. On arrival the receptionist checks the guest in, which opens a stay and an invoice. During the stay the guest can request room service, and each request is added as a line on the invoice. At check-out the receptionist closes the stay and the guest pays the invoice through the payment gateway; if the guest belongs to the loyalty program a discount is applied to the bill. Housekeeping staff update the room status (available, occupied, cleaning, maintenance) after cleaning.</pre>
+              </details>
+              <section class="diagram-block">
+                <div class="diagram-title">
+                  <h3>Use Case Diagram</h3>
+                  <a href="sample_005_usecase.puml">PlantUML source</a>
+                </div>
+                <a href="sample_005_usecase.svg" target="_blank" title="Open full-size SVG">
+                  <img loading="lazy" src="sample_005_usecase.svg" alt="sample_005 use case diagram">
+                </a>
+              </section>
+              <section class="diagram-block">
+                <div class="diagram-title">
+                  <h3>Class Diagram</h3>
+                  <a href="sample_005_class.puml">PlantUML source</a>
+                </div>
+                <a href="sample_005_class.svg" target="_blank" title="Open full-size SVG">
+                  <img loading="lazy" src="sample_005_class.svg" alt="sample_005 class diagram">
+                </a>
+              </section>
+            </article>
+            
+            <article id="sample_006" class="sample-card">
+              <header>
+                <h2>sample_006: smart home IoT</h2>
+                <div class="badges">
+                  <span>small</span>
+                  <span>en</span>
+                  <span>bullet list</span>
+                </div>
+              </header>
+              <details open>
+                <summary>Requirements</summary>
+                <pre>Smart home controller requirements:
+- The homeowner controls devices (smart lights and thermostats) from a mobile app: turn on/off, set brightness for lights, set target temperature for thermostats.
+- The homeowner can schedule a device action at a specific time; scheduling always relies on the basic device control.
+- The homeowner can create automation rules such as &quot;if outdoor temperature drops below 15°C, set the thermostat to 22°C&quot;; rules can target several devices, and weather conditions come from an external weather service.
+- Every device reports energy readings periodically; the homeowner views a monthly energy report.
+- Every device has a status: online, offline or error.
+- All devices expose the same control operations through a common interface.</pre>
+              </details>
+              <section class="diagram-block">
+                <div class="diagram-title">
+                  <h3>Use Case Diagram</h3>
+                  <a href="sample_006_usecase.puml">PlantUML source</a>
+                </div>
+                <a href="sample_006_usecase.svg" target="_blank" title="Open full-size SVG">
+                  <img loading="lazy" src="sample_006_usecase.svg" alt="sample_006 use case diagram">
+                </a>
+              </section>
+              <section class="diagram-block">
+                <div class="diagram-title">
+                  <h3>Class Diagram</h3>
+                  <a href="sample_006_class.puml">PlantUML source</a>
+                </div>
+                <a href="sample_006_class.svg" target="_blank" title="Open full-size SVG">
+                  <img loading="lazy" src="sample_006_class.svg" alt="sample_006 class diagram">
+                </a>
+              </section>
+            </article>
+            
+            <article id="sample_007" class="sample-card">
+              <header>
+                <h2>sample_007: e-learning platform</h2>
+                <div class="badges">
+                  <span>large</span>
+                  <span>en</span>
+                  <span>prose</span>
+                </div>
+              </header>
+              <details open>
+                <summary>Requirements</summary>
+                <pre>We are building an online learning platform. Visitors register an account; every registered user is either a student, an instructor or an admin. Instructors create courses, organize them into modules, and upload lessons (video or text) into modules. A course also contains quizzes made of multiple-choice questions, and assignments with a due date. Students browse the course catalog and enroll in a course; enrolling in a paid course requires paying the course fee through a payment gateway, and a coupon code can be applied during payment. Enrolled students watch lessons, take quizzes (each attempt is scored automatically), and submit assignment files. Instructors grade submissions with a score and feedback. When a student passes the final quiz of a course the system issues a certificate for that enrollment. Students and instructors post messages in the course discussion forum. Admins manage user accounts (suspend, delete, change role). Enrollments have a status: active, completed or cancelled.</pre>
+              </details>
+              <section class="diagram-block">
+                <div class="diagram-title">
+                  <h3>Use Case Diagram</h3>
+                  <a href="sample_007_usecase.puml">PlantUML source</a>
+                </div>
+                <a href="sample_007_usecase.svg" target="_blank" title="Open full-size SVG">
+                  <img loading="lazy" src="sample_007_usecase.svg" alt="sample_007 use case diagram">
+                </a>
+              </section>
+              <section class="diagram-block">
+                <div class="diagram-title">
+                  <h3>Class Diagram</h3>
+                  <a href="sample_007_class.puml">PlantUML source</a>
+                </div>
+                <a href="sample_007_class.svg" target="_blank" title="Open full-size SVG">
+                  <img loading="lazy" src="sample_007_class.svg" alt="sample_007 class diagram">
+                </a>
+              </section>
+            </article>
+            
+            <article id="sample_008" class="sample-card">
+              <header>
+                <h2>sample_008: hospital appointment</h2>
+                <div class="badges">
+                  <span>medium</span>
+                  <span>en</span>
+                  <span>user stories</span>
+                </div>
+              </header>
+              <details open>
+                <summary>Requirements</summary>
+                <pre>As a patient, I want to register with my personal details so that I can use the clinic&#x27;s services.
+As a patient, I want to book an appointment with a doctor in a department by choosing a free time slot so that I get a consultation.
+As a patient, I want to reschedule or cancel my appointment so that I can adapt to my schedule.
+As a receptionist, I want to book, reschedule and cancel appointments on behalf of patients who call the clinic.
+As a receptionist, I want to manage each doctor&#x27;s weekly schedule of time slots so that patients can only book real availability.
+As the system, I want to send an SMS reminder 24 hours before each appointment through an external SMS gateway.
+As a doctor, I want to view a patient&#x27;s medical record and add a consultation note after the appointment so that the history is complete.
+As a doctor, I want to add a prescription to a consultation when medication is needed, listing each medication with dosage and duration.
+Appointments have a status: scheduled, rescheduled, cancelled, completed. Booking or rescheduling always checks the doctor&#x27;s availability first.</pre>
+              </details>
+              <section class="diagram-block">
+                <div class="diagram-title">
+                  <h3>Use Case Diagram</h3>
+                  <a href="sample_008_usecase.puml">PlantUML source</a>
+                </div>
+                <a href="sample_008_usecase.svg" target="_blank" title="Open full-size SVG">
+                  <img loading="lazy" src="sample_008_usecase.svg" alt="sample_008 use case diagram">
+                </a>
+              </section>
+              <section class="diagram-block">
+                <div class="diagram-title">
+                  <h3>Class Diagram</h3>
+                  <a href="sample_008_class.puml">PlantUML source</a>
+                </div>
+                <a href="sample_008_class.svg" target="_blank" title="Open full-size SVG">
+                  <img loading="lazy" src="sample_008_class.svg" alt="sample_008 class diagram">
+                </a>
+              </section>
+            </article>
+            
+            <article id="sample_009" class="sample-card">
+              <header>
+                <h2>sample_009: ride hailing</h2>
+                <div class="badges">
+                  <span>large</span>
+                  <span>en</span>
+                  <span>bullet list</span>
+                </div>
+              </header>
+              <details open>
+                <summary>Requirements</summary>
+                <pre>Ride-hailing app requirements:
+- Users are riders, drivers or admins and share a common account (name, phone, email).
+- A driver registers with exactly one vehicle (plate, model, color) and uploads documents (license, insurance, registration). Each document has a status pending, approved or rejected; an admin verifies the documents.
+- A rider requests a ride by entering a pickup location and a drop-off location; the system estimates the fare using an external map service before the request is confirmed.
+- Nearby drivers receive the request; one driver accepts it, which creates a trip. The rider can track the driver&#x27;s location on the map (provided by the map service) until pickup.
+- Either the rider or the driver can cancel the ride before pickup.
+- When the driver completes the trip the final fare (base + distance + time) is computed and the rider pays it through the payment gateway using a chosen payment method (cash, card, wallet). A promo code can be applied to the payment.
+- After the trip both rider and driver can rate each other (1-5 stars with a comment).
+- Riders and drivers can view their trip history.
+- Trip statuses: requested, accepted, in_progress, completed, cancelled.</pre>
+              </details>
+              <section class="diagram-block">
+                <div class="diagram-title">
+                  <h3>Use Case Diagram</h3>
+                  <a href="sample_009_usecase.puml">PlantUML source</a>
+                </div>
+                <a href="sample_009_usecase.svg" target="_blank" title="Open full-size SVG">
+                  <img loading="lazy" src="sample_009_usecase.svg" alt="sample_009 use case diagram">
+                </a>
+              </section>
+              <section class="diagram-block">
+                <div class="diagram-title">
+                  <h3>Class Diagram</h3>
+                  <a href="sample_009_class.puml">PlantUML source</a>
+                </div>
+                <a href="sample_009_class.svg" target="_blank" title="Open full-size SVG">
+                  <img loading="lazy" src="sample_009_class.svg" alt="sample_009 class diagram">
+                </a>
+              </section>
+            </article>
+            
+            <article id="sample_010" class="sample-card">
+              <header>
+                <h2>sample_010: gym membership</h2>
+                <div class="badges">
+                  <span>small</span>
+                  <span>en</span>
+                  <span>prose</span>
+                </div>
+              </header>
+              <details open>
+                <summary>Requirements</summary>
+                <pre>A fitness center wants to replace its paper records. People become members by purchasing a membership plan (monthly, quarterly or yearly) at the front desk or online; a membership has a start date, an end date and a status of active, expired or frozen. Members check in at the entrance by scanning their card; if the membership has expired, the front desk staff renews it before the member is allowed in. Trainers run group classes (yoga, spinning, boxing) with a fixed capacity and a schedule that trainers manage themselves. Members book a place in a class and can cancel the booking up to one hour before it starts.</pre>
+              </details>
+              <section class="diagram-block">
+                <div class="diagram-title">
+                  <h3>Use Case Diagram</h3>
+                  <a href="sample_010_usecase.puml">PlantUML source</a>
+                </div>
+                <a href="sample_010_usecase.svg" target="_blank" title="Open full-size SVG">
+                  <img loading="lazy" src="sample_010_usecase.svg" alt="sample_010 use case diagram">
+                </a>
+              </section>
+              <section class="diagram-block">
+                <div class="diagram-title">
+                  <h3>Class Diagram</h3>
+                  <a href="sample_010_class.puml">PlantUML source</a>
+                </div>
+                <a href="sample_010_class.svg" target="_blank" title="Open full-size SVG">
+                  <img loading="lazy" src="sample_010_class.svg" alt="sample_010 class diagram">
+                </a>
+              </section>
+            </article>
+            </main>
+  <script>
+    const select = document.querySelector('#sample-filter');
+    select.addEventListener('change', () => {
+      document.querySelectorAll('.sample-card').forEach(card =>
+        card.classList.toggle('hidden', select.value !== 'all' && card.id !== select.value));
+      if (select.value !== 'all') document.getElementById(select.value).scrollIntoView();
+    });
+  </script>
+</body>
+</html>

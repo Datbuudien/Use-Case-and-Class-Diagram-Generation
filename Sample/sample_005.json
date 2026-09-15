@@ -1,11 +1,13 @@
 {
+  "schemaVersion": "1.1",
   "id": "sample_005",
   "domain": "hotel reservation",
   "size": "medium",
   "language": "en",
   "style": "prose",
-  "requirements": "A boutique hotel needs a reservation and front-desk system. The hotel has rooms of different room types (single, double, suite), each type with a nightly rate that receptionists can update. Guests search available rooms for a date range and make a reservation; a reservation is for one room and has a status of pending, confirmed, cancelled or completed. Guests or receptionists can cancel a reservation. On arrival the receptionist checks the guest in, which opens a stay and an invoice. During the stay the guest can request room service, and each request is added as a line on the invoice. At check-out the receptionist closes the stay and the guest pays the invoice through the payment gateway; if the guest belongs to the loyalty program a discount is applied to the bill. Housekeeping staff update the room status (available, occupied, cleaning, maintenance) after cleaning.",
+  "requirements": "A boutique hotel needs a reservation and front-desk system. The hotel has rooms of different room types (single, double, suite), each type with a nightly rate that receptionists can update. Guests search available rooms for a date range and make a reservation; making a reservation always starts with a room search for the date range. A reservation is for one room and has a status of pending, confirmed, cancelled or completed: it is pending when created and a receptionist confirms it. Guests or receptionists can cancel a reservation as long as the guest has not checked in. On arrival the receptionist checks the guest in, which opens a stay and an invoice for that reservation; the invoice starts with the room charges. During the stay the guest can request room service, and each request is added as a line on the invoice. At check-out the receptionist closes the stay, which completes the reservation, and the guest pays the invoice through the payment gateway; if the guest belongs to the loyalty program a discount is applied to the bill. Housekeeping staff update the room status (available, occupied, cleaning, maintenance) after cleaning.",
   "usecase": {
+    "schemaVersion": "1.1",
     "system": {
       "name": "Hotel Reservation System"
     },
@@ -44,120 +46,172 @@
       },
       {
         "id": "uc3",
-        "name": "Cancel Reservation",
-        "description": "Cancel an existing reservation."
+        "name": "Confirm Reservation",
+        "description": "Turn a pending reservation into a confirmed one."
       },
       {
         "id": "uc4",
+        "name": "Cancel Reservation",
+        "description": "Cancel a reservation before check-in."
+      },
+      {
+        "id": "uc5",
         "name": "Check In",
         "description": "Open a stay and an invoice for a reservation."
       },
       {
-        "id": "uc5",
+        "id": "uc6",
         "name": "Check Out",
-        "description": "Close the stay and settle the invoice."
+        "description": "Close the stay, complete the reservation and settle the invoice."
       },
       {
-        "id": "uc6",
+        "id": "uc7",
         "name": "Pay Bill",
         "description": "Pay the invoice total."
       },
       {
-        "id": "uc7",
+        "id": "uc8",
         "name": "Apply Loyalty Discount",
         "description": "Reduce the bill for loyalty members."
       },
       {
-        "id": "uc8",
+        "id": "uc9",
         "name": "Request Room Service",
-        "description": "Order a service added to the invoice."
+        "description": "Order a service that is billed on the invoice."
       },
       {
-        "id": "uc9",
+        "id": "uc10",
         "name": "Update Room Status",
         "description": "Set the housekeeping status of a room."
       },
       {
-        "id": "uc10",
+        "id": "uc11",
         "name": "Manage Room Rates",
         "description": "Update nightly rates per room type."
       }
     ],
     "relations": [
       {
+        "id": "r1",
         "type": "association",
         "from": "a1",
         "to": "uc1"
       },
       {
+        "id": "r2",
         "type": "association",
         "from": "a1",
         "to": "uc2"
       },
       {
+        "id": "r3",
         "type": "association",
         "from": "a1",
-        "to": "uc3"
+        "to": "uc4"
       },
       {
+        "id": "r4",
         "type": "association",
         "from": "a1",
-        "to": "uc8"
+        "to": "uc7"
       },
       {
+        "id": "r5",
+        "type": "association",
+        "from": "a1",
+        "to": "uc9"
+      },
+      {
+        "id": "r6",
         "type": "association",
         "from": "a2",
         "to": "uc2"
       },
       {
+        "id": "r7",
         "type": "association",
         "from": "a2",
         "to": "uc3"
       },
       {
+        "id": "r8",
         "type": "association",
         "from": "a2",
         "to": "uc4"
       },
       {
+        "id": "r9",
         "type": "association",
         "from": "a2",
         "to": "uc5"
       },
       {
+        "id": "r10",
         "type": "association",
         "from": "a2",
-        "to": "uc10"
-      },
-      {
-        "type": "association",
-        "from": "a3",
-        "to": "uc9"
-      },
-      {
-        "type": "association",
-        "from": "a4",
         "to": "uc6"
       },
       {
+        "id": "r11",
+        "type": "association",
+        "from": "a2",
+        "to": "uc11"
+      },
+      {
+        "id": "r12",
+        "type": "association",
+        "from": "a3",
+        "to": "uc10"
+      },
+      {
+        "id": "r13",
+        "type": "association",
+        "from": "a4",
+        "to": "uc7"
+      },
+      {
+        "id": "r14",
         "type": "include",
         "from": "uc2",
         "to": "uc1"
       },
       {
+        "id": "r15",
         "type": "include",
-        "from": "uc5",
-        "to": "uc6"
+        "from": "uc6",
+        "to": "uc7"
       },
       {
+        "id": "r16",
         "type": "extend",
-        "from": "uc7",
-        "to": "uc6",
+        "from": "uc8",
+        "to": "uc7",
         "condition": "guest is a loyalty program member"
+      }
+    ],
+    "constraints": [
+      {
+        "id": "k1",
+        "target": "uc5",
+        "category": "precondition",
+        "text": "Allowed only for a reservation with status CONFIRMED and no existing stay."
+      },
+      {
+        "id": "k2",
+        "target": "uc4",
+        "category": "precondition",
+        "text": "Allowed only if status is PENDING, or CONFIRMED with no stay opened."
+      },
+      {
+        "id": "k3",
+        "target": "uc3",
+        "category": "precondition",
+        "text": "Allowed only for a reservation with status PENDING."
       }
     ]
   },
   "class": {
+    "schemaVersion": "1.1",
     "classes": [
       {
         "id": "c1",
@@ -220,7 +274,19 @@
             "visibility": "private"
           }
         ],
-        "methods": []
+        "methods": [
+          {
+            "name": "updateStatus",
+            "returnType": "void",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "status",
+                "type": "RoomStatus"
+              }
+            ]
+          }
+        ]
       },
       {
         "id": "c3",
@@ -244,7 +310,19 @@
             "visibility": "private"
           }
         ],
-        "methods": []
+        "methods": [
+          {
+            "name": "updateRate",
+            "returnType": "void",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "rate",
+                "type": "decimal"
+              }
+            ]
+          }
+        ]
       },
       {
         "id": "c4",
@@ -304,6 +382,12 @@
         ],
         "methods": [
           {
+            "name": "confirm",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          },
+          {
             "name": "cancel",
             "returnType": "void",
             "visibility": "public",
@@ -336,10 +420,26 @@
           {
             "name": "actualCheckOut",
             "type": "DateTime",
-            "visibility": "private"
+            "visibility": "private",
+            "isNullable": true
           }
         ],
         "methods": [
+          {
+            "name": "addServiceRequest",
+            "returnType": "ServiceRequest",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "description",
+                "type": "String"
+              },
+              {
+                "name": "price",
+                "type": "decimal"
+              }
+            ]
+          },
           {
             "name": "close",
             "returnType": "void",
@@ -362,23 +462,26 @@
           {
             "name": "subtotal",
             "type": "decimal",
-            "visibility": "private"
+            "visibility": "private",
+            "isDerived": true
           },
           {
             "name": "discount",
             "type": "decimal",
-            "visibility": "private"
+            "visibility": "private",
+            "isDerived": true
           },
           {
             "name": "total",
             "type": "decimal",
-            "visibility": "private"
+            "visibility": "private",
+            "isDerived": true
           }
         ],
         "methods": [
           {
             "name": "addLine",
-            "returnType": "void",
+            "returnType": "InvoiceLine",
             "visibility": "public",
             "params": [
               {
@@ -395,6 +498,12 @@
             "name": "applyLoyaltyDiscount",
             "returnType": "void",
             "visibility": "public",
+            "params": []
+          },
+          {
+            "name": "recalculateTotal",
+            "returnType": "void",
+            "visibility": "package",
             "params": []
           }
         ]
@@ -512,6 +621,7 @@
     ],
     "relations": [
       {
+        "id": "e1",
         "type": "composition",
         "from": "c1",
         "to": "c2",
@@ -520,6 +630,7 @@
         "label": "rooms"
       },
       {
+        "id": "e2",
         "type": "association",
         "from": "c2",
         "to": "c3",
@@ -528,6 +639,7 @@
         "label": "type"
       },
       {
+        "id": "e3",
         "type": "association",
         "from": "c5",
         "to": "c4",
@@ -536,6 +648,7 @@
         "label": "guest"
       },
       {
+        "id": "e4",
         "type": "association",
         "from": "c5",
         "to": "c2",
@@ -544,14 +657,16 @@
         "label": "room"
       },
       {
+        "id": "e5",
         "type": "association",
         "from": "c6",
         "to": "c5",
-        "fromMultiplicity": "1",
+        "fromMultiplicity": "0..1",
         "toMultiplicity": "1",
         "label": "reservation"
       },
       {
+        "id": "e6",
         "type": "composition",
         "from": "c6",
         "to": "c7",
@@ -560,14 +675,16 @@
         "label": "invoice"
       },
       {
+        "id": "e7",
         "type": "composition",
         "from": "c7",
         "to": "c8",
         "fromMultiplicity": "1",
-        "toMultiplicity": "0..*",
+        "toMultiplicity": "1..*",
         "label": "lines"
       },
       {
+        "id": "e8",
         "type": "association",
         "from": "c9",
         "to": "c6",
@@ -576,6 +693,16 @@
         "label": "stay"
       },
       {
+        "id": "e9",
+        "type": "association",
+        "from": "c9",
+        "to": "c8",
+        "fromMultiplicity": "0..1",
+        "toMultiplicity": "1",
+        "label": "billedAs"
+      },
+      {
+        "id": "e10",
         "type": "association",
         "from": "c7",
         "to": "c10",
@@ -584,14 +711,66 @@
         "label": "payments"
       },
       {
+        "id": "e11",
         "type": "dependency",
         "from": "c2",
         "to": "c11"
       },
       {
+        "id": "e12",
         "type": "dependency",
         "from": "c5",
         "to": "c12"
+      }
+    ],
+    "constraints": [
+      {
+        "id": "k1",
+        "target": "c5",
+        "category": "precondition",
+        "text": "confirm() requires status PENDING; cancel() requires status PENDING, or CONFIRMED with no Stay."
+      },
+      {
+        "id": "k2",
+        "target": "c5",
+        "category": "postcondition",
+        "text": "confirm() sets status CONFIRMED; cancel() sets CANCELLED; Stay.close() sets the reservation COMPLETED."
+      },
+      {
+        "id": "k3",
+        "target": "c5",
+        "category": "invariant",
+        "text": "A Reservation has a Stay only if its status is CONFIRMED or COMPLETED."
+      },
+      {
+        "id": "k4",
+        "target": "c6",
+        "category": "invariant",
+        "text": "actualCheckOut is null exactly while the stay is open."
+      },
+      {
+        "id": "k5",
+        "target": "c6",
+        "category": "postcondition",
+        "text": "Opening a Stay creates its Invoice with one InvoiceLine per night at the room type's nightly rate."
+      },
+      {
+        "id": "k6",
+        "target": "c9",
+        "category": "postcondition",
+        "text": "addServiceRequest() creates exactly one InvoiceLine with amount = price on the Stay's Invoice."
+      },
+      {
+        "id": "k7",
+        "target": "c7",
+        "category": "derivation",
+        "text": "subtotal = sum of line amounts; discount = loyalty discount if applied, else 0; total = subtotal - discount; recalculated by recalculateTotal() after every change and stored as a snapshot."
+      },
+      {
+        "id": "k8",
+        "target": "c7",
+        "category": "precondition",
+        "text": "applyLoyaltyDiscount() is allowed only if the Guest.isLoyaltyMember is true."
       }
     ]
   }

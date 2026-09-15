@@ -1,11 +1,13 @@
 {
+  "schemaVersion": "1.1",
   "id": "sample_010",
   "domain": "gym membership",
-  "size": "small",
+  "size": "medium",
   "language": "en",
   "style": "prose",
-  "requirements": "A fitness center wants to replace its paper records. People become members by purchasing a membership plan (monthly, quarterly or yearly) at the front desk or online; a membership has a start date, an end date and a status of active, expired or frozen. Members check in at the entrance by scanning their card; if the membership has expired, the front desk staff renews it before the member is allowed in. Trainers run group classes (yoga, spinning, boxing) with a fixed capacity and a schedule that trainers manage themselves. Members book a place in a class and can cancel the booking up to one hour before it starts.",
+  "requirements": "A fitness center wants to replace its paper records. People become members by purchasing a membership plan (monthly, quarterly or yearly) at the front desk or online; a membership has a start date, an end date and a status of active, expired or frozen. Front desk staff can freeze an active membership at a member's request (for example during travel) and unfreeze it later; the end date is pushed back by the number of days the membership was frozen. Members check in at the entrance by scanning their card, and every successful check-in is recorded with its time; if the membership has expired, the front desk staff renews it before the member is allowed in, which extends the end date by the plan duration and makes the membership active again. Trainers run group classes (yoga, spinning, boxing) with a positive fixed capacity and a schedule that trainers manage themselves. Members book a place in a class, may not hold two bookings for the same class, and can cancel a booking up to one hour before the class starts; a cancelled booking frees its place.",
   "usecase": {
+    "schemaVersion": "1.1",
     "system": {
       "name": "Gym Membership System"
     },
@@ -44,55 +46,128 @@
       },
       {
         "id": "uc4",
+        "name": "Freeze Membership",
+        "description": "Pause an active membership."
+      },
+      {
+        "id": "uc5",
+        "name": "Unfreeze Membership",
+        "description": "Resume a frozen membership."
+      },
+      {
+        "id": "uc6",
         "name": "Book Class",
         "description": "Reserve a place in a group class."
       },
       {
-        "id": "uc5",
+        "id": "uc7",
+        "name": "Cancel Class Booking",
+        "description": "Release a booked place before the class starts."
+      },
+      {
+        "id": "uc8",
         "name": "Manage Class Schedule",
         "description": "Create and update group classes."
       }
     ],
     "relations": [
       {
+        "id": "r1",
         "type": "association",
         "from": "a1",
         "to": "uc1"
       },
       {
+        "id": "r2",
         "type": "association",
         "from": "a1",
         "to": "uc2"
       },
       {
+        "id": "r3",
         "type": "association",
         "from": "a1",
-        "to": "uc4"
+        "to": "uc6"
       },
       {
+        "id": "r4",
+        "type": "association",
+        "from": "a1",
+        "to": "uc7"
+      },
+      {
+        "id": "r5",
         "type": "association",
         "from": "a2",
         "to": "uc1"
       },
       {
+        "id": "r6",
         "type": "association",
         "from": "a2",
         "to": "uc3"
       },
       {
+        "id": "r7",
         "type": "association",
-        "from": "a3",
+        "from": "a2",
+        "to": "uc4"
+      },
+      {
+        "id": "r8",
+        "type": "association",
+        "from": "a2",
         "to": "uc5"
       },
       {
+        "id": "r9",
+        "type": "association",
+        "from": "a3",
+        "to": "uc8"
+      },
+      {
+        "id": "r10",
         "type": "extend",
         "from": "uc3",
         "to": "uc2",
         "condition": "membership has expired"
       }
+    ],
+    "constraints": [
+      {
+        "id": "k1",
+        "target": "uc7",
+        "category": "precondition",
+        "text": "Allowed only if now <= class start time - 1 hour."
+      },
+      {
+        "id": "k2",
+        "target": "uc6",
+        "category": "precondition",
+        "text": "Allowed only if the class has a free place and the member has no active booking for it."
+      },
+      {
+        "id": "k3",
+        "target": "uc2",
+        "category": "precondition",
+        "text": "Entry is granted and recorded only if the membership status is ACTIVE."
+      },
+      {
+        "id": "k4",
+        "target": "uc4",
+        "category": "precondition",
+        "text": "Allowed only for a membership with status ACTIVE."
+      },
+      {
+        "id": "k5",
+        "target": "uc5",
+        "category": "precondition",
+        "text": "Allowed only for a membership with status FROZEN."
+      }
     ]
   },
   "class": {
+    "schemaVersion": "1.1",
     "classes": [
       {
         "id": "c1",
@@ -125,6 +200,12 @@
           {
             "name": "hasActiveMembership",
             "returnType": "boolean",
+            "visibility": "public",
+            "params": []
+          },
+          {
+            "name": "checkIn",
+            "returnType": "CheckInRecord",
             "visibility": "public",
             "params": []
           }
@@ -179,6 +260,12 @@
             "name": "status",
             "type": "MembershipStatus",
             "visibility": "private"
+          },
+          {
+            "name": "frozenAt",
+            "type": "Date",
+            "visibility": "private",
+            "isNullable": true
           }
         ],
         "methods": [
@@ -198,11 +285,42 @@
             "returnType": "boolean",
             "visibility": "public",
             "params": []
+          },
+          {
+            "name": "freeze",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          },
+          {
+            "name": "unfreeze",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
           }
         ]
       },
       {
         "id": "c4",
+        "name": "CheckInRecord",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "id",
+            "type": "UUID",
+            "visibility": "private"
+          },
+          {
+            "name": "checkedInAt",
+            "type": "DateTime",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c5",
         "name": "Trainer",
         "kind": "class",
         "isAbstract": false,
@@ -226,7 +344,7 @@
         "methods": []
       },
       {
-        "id": "c5",
+        "id": "c6",
         "name": "GymClass",
         "kind": "class",
         "isAbstract": false,
@@ -254,6 +372,12 @@
         ],
         "methods": [
           {
+            "name": "activeBookings",
+            "returnType": "int",
+            "visibility": "public",
+            "params": []
+          },
+          {
             "name": "hasFreePlace",
             "returnType": "boolean",
             "visibility": "public",
@@ -262,7 +386,7 @@
         ]
       },
       {
-        "id": "c6",
+        "id": "c7",
         "name": "ClassBooking",
         "kind": "class",
         "isAbstract": false,
@@ -281,6 +405,12 @@
             "name": "isCancelled",
             "type": "boolean",
             "visibility": "private"
+          },
+          {
+            "name": "cancelledAt",
+            "type": "DateTime",
+            "visibility": "private",
+            "isNullable": true
           }
         ],
         "methods": [
@@ -293,7 +423,7 @@
         ]
       },
       {
-        "id": "c7",
+        "id": "c8",
         "name": "MembershipStatus",
         "kind": "enum",
         "isAbstract": false,
@@ -308,6 +438,7 @@
     ],
     "relations": [
       {
+        "id": "e1",
         "type": "association",
         "from": "c3",
         "to": "c1",
@@ -316,6 +447,7 @@
         "label": "member"
       },
       {
+        "id": "e2",
         "type": "association",
         "from": "c3",
         "to": "c2",
@@ -324,33 +456,108 @@
         "label": "plan"
       },
       {
-        "type": "association",
-        "from": "c5",
+        "id": "e3",
+        "type": "composition",
+        "from": "c1",
         "to": "c4",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..*",
+        "label": "checkIns"
+      },
+      {
+        "id": "e4",
+        "type": "association",
+        "from": "c6",
+        "to": "c5",
         "fromMultiplicity": "0..*",
         "toMultiplicity": "1",
         "label": "trainer"
       },
       {
+        "id": "e5",
         "type": "association",
-        "from": "c6",
+        "from": "c7",
         "to": "c1",
         "fromMultiplicity": "0..*",
         "toMultiplicity": "1",
         "label": "member"
       },
       {
+        "id": "e6",
         "type": "association",
-        "from": "c6",
-        "to": "c5",
+        "from": "c7",
+        "to": "c6",
         "fromMultiplicity": "0..*",
         "toMultiplicity": "1",
         "label": "class"
       },
       {
+        "id": "e7",
         "type": "dependency",
         "from": "c3",
-        "to": "c7"
+        "to": "c8"
+      }
+    ],
+    "constraints": [
+      {
+        "id": "k1",
+        "target": "c1",
+        "category": "derivation",
+        "text": "hasActiveMembership() = some Membership of this member has status ACTIVE."
+      },
+      {
+        "id": "k2",
+        "target": "c1",
+        "category": "precondition",
+        "text": "checkIn() fails without creating a CheckInRecord unless hasActiveMembership() is true."
+      },
+      {
+        "id": "k3",
+        "target": "c3",
+        "category": "derivation",
+        "text": "isExpired() = today > endDate; a membership with status ACTIVE becomes EXPIRED when isExpired() is true; a FROZEN membership never expires."
+      },
+      {
+        "id": "k4",
+        "target": "c3",
+        "category": "precondition",
+        "text": "renew() requires status EXPIRED; freeze() requires ACTIVE; unfreeze() requires FROZEN."
+      },
+      {
+        "id": "k5",
+        "target": "c3",
+        "category": "postcondition",
+        "text": "renew(plan) sets endDate = max(endDate, today) + plan.durationMonths and status ACTIVE; freeze() sets status FROZEN and frozenAt = today; unfreeze() sets endDate = endDate + (today - frozenAt), frozenAt = null and status ACTIVE."
+      },
+      {
+        "id": "k6",
+        "target": "c6",
+        "category": "invariant",
+        "text": "capacity > 0."
+      },
+      {
+        "id": "k7",
+        "target": "c6",
+        "category": "derivation",
+        "text": "activeBookings() = count of bookings with isCancelled = false; hasFreePlace() = activeBookings() < capacity."
+      },
+      {
+        "id": "k8",
+        "target": "c7",
+        "category": "precondition",
+        "text": "cancel() is allowed only if isCancelled = false and now <= class.startTime - 1 hour."
+      },
+      {
+        "id": "k9",
+        "target": "c7",
+        "category": "postcondition",
+        "text": "cancel() sets isCancelled = true and cancelledAt = now."
+      },
+      {
+        "id": "k10",
+        "target": "c7",
+        "category": "uniqueness",
+        "text": "A Member has at most one ClassBooking with isCancelled = false per GymClass."
       }
     ]
   }
