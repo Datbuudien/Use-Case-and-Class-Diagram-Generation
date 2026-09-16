@@ -5,7 +5,8 @@
   "type": "module",
   "description": "IR schema v1.2, lint rules and shared diagram logic for the web editor and services",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./layout": "./src/layout/index.ts"
   },
   "scripts": {
     "lint": "eslint .",
@@ -16,11 +17,18 @@
     "test:coverage": "vitest run --coverage --coverage.include=src/** --coverage.thresholds.lines=90 --coverage.thresholds.functions=90 --coverage.thresholds.branches=90 --coverage.thresholds.statements=90"
   },
   "dependencies": {
+    "elkjs": "^0.12.0",
+    "fractional-indexing": "^4.0.0",
+    "nanoid": "^6.0.1",
     "zod": "^4.6.5"
+  },
+  "peerDependencies": {
+    "yjs": "^13.6.32"
   },
   "devDependencies": {
     "@types/node": "^22.20.3",
     "@vitest/coverage-v8": "^5.0.1",
-    "vitest": "^5.0.1"
+    "vitest": "^5.0.1",
+    "yjs": "^13.6.32"
   }
 }
