@@ -9,31 +9,34 @@ Status: **frozen golden seed** since 2026-09-16. All findings from rounds 1–6 
 
 | File | Role |
 |---|---|
-| `models.py` | **Executable schema.** Pydantic v2 models, `extra="forbid"`, strict types, ID/name/type/multiplicity formats. |
-| `lint.py` | `lint(sample_dict) -> [{code, path, message}]`. Runs the Pydantic parse first (errors come back with code `schema` and a path), then the cross-field UML/policy rules. Never raises. |
+| `pyproject.toml` | Installable `uml_schema` package metadata; Python ≥ 3.11, Pydantic v2, and a `dev` pytest extra. |
+| `uml_schema/models.py` | **Executable schema.** Pydantic v2 models, `extra="forbid"`, strict types, ID/name/type/multiplicity formats. |
+| `uml_schema/lint.py` | `lint(sample)`, `lint_usecase(diagram)` and `lint_class(diagram)`. Shape/type errors use code `schema`; public lint functions never raise. |
+| `uml_schema/__init__.py` | Stable public imports: `models`, `SCHEMA_VERSION`, `lint`, `lint_usecase`, and `lint_class`. |
 | `samples_src.py` | **Source of truth** for the samples. Edit here, then regenerate. |
 | `generate.py` | Safe default is check-only. It lints the complete batch, detects drift/strays and stages output before replacement; writing into this frozen release requires explicit `--write --force-frozen`. |
-| `generate_and_lint.py` | Backward-compatible wrapper for `generate.py`, `lint.py` and `samples_src.py`; the retired schema-v1.1 generator can no longer overwrite this release. |
-| `test_samples.py` | Current 74-test pytest suite: 11 positive fixtures, JSONL/drift/freeze/manifest/source checks, generator regressions and 43 negative mutations asserting the expected **error code and path**. |
-| `test_lint.py` | Backward-compatible, collection-safe runner for `test_samples.py`; retained for older commands. |
-| `split_manifest.json` | Machine-readable split; validated by `test_manifest`. |
-| `requirements.txt` | `pydantic>=2`, `pytest>=7`. |
+| `generate_and_lint.py` | Backward-compatible wrapper for `generate.py`, `uml_schema.lint` and `samples_src.py`; the retired schema-v1.1 generator can no longer overwrite this release. |
+| `tests/test_samples.py` | Pytest suite: 11 positive fixtures, full pre-move lint parity snapshots, generator/freeze/manifest regressions and 43 negative mutations. |
+| `tests/test_lint.py` | Backward-compatible, collection-safe runner for `test_samples.py`; retained for older commands. |
+| `samples/` | Eleven canonical JSON files, `samples.jsonl`, `split_manifest.json`, and `freeze_manifest.json`. |
+| `requirements.txt` | Compatibility dependency list; new environments should install `.[dev]`. |
 | `freeze_dataset.py` | Creates/verifies the normalized SHA-256 lock without depending on line endings or JSON formatting. |
-| `freeze_manifest.json` | Frozen release record: version/date/count, per-sample hashes, split/JSONL hashes and aggregate dataset fingerprint. |
+| `samples/freeze_manifest.json` | Frozen release record: version/date/count, per-sample hashes, split/JSONL hashes and aggregate dataset fingerprint. |
 | `visualize_samples.py` | Generates 22 PlantUML sources and renders them to SVG with PlantUML itself; `--check` detects missing, stale or stray artifacts. |
 | `visualizations/` | Offline review gallery plus Use Case/Class `.puml` and `.svg` artifacts for all 11 samples. |
 
 ```bash
-cd <this folder>
-python3 generate.py --check               # CI gate 1 (also the safe default)
-python3 -m pytest test_samples.py -q      # CI gate 2  (or: python3 test_samples.py)
-python3 visualize_samples.py --plantuml-jar <path/to/plantuml.jar>
-python3 visualize_samples.py --plantuml-jar <path/to/plantuml.jar> --check  # CI gate 3
-python3 freeze_dataset.py --check         # CI gate 4
+cd <repository root>
+python3 -m pip install -e "ml/schema[dev]"
+python3 ml/schema/generate.py --check                 # CI gate 1 (also the safe default)
+python3 -m pytest ml/schema/tests -q                  # CI gate 2
+python3 ml/schema/visualize_samples.py --plantuml-jar <path/to/plantuml.jar>
+python3 ml/schema/visualize_samples.py --plantuml-jar <path/to/plantuml.jar> --check  # CI gate 3
+python3 ml/schema/freeze_dataset.py --check           # CI gate 4
 ```
-All four gates exit non-zero on failure. Install Python dependencies first: `python3 -m pip install -r requirements.txt` (Windows: `py -m pip install -r requirements.txt`). Visualization additionally requires Java and a PlantUML jar; `PLANTUML_JAR` or a `plantuml` command on `PATH` may be used instead of `--plantuml-jar`.
+All four gates exit non-zero on failure. Visualization additionally requires Java and a PlantUML jar; `PLANTUML_JAR` or a `plantuml` command on `PATH` may be used instead of `--plantuml-jar`.
 
-The legacy commands `python3 generate_and_lint.py --check` and `python3 test_lint.py` remain supported, but new automation should call the four gates above directly. For a deliberately versioned dataset update, bump `datasetVersion`, run `python3 generate.py --write --force-frozen`, review all gates/artifacts, then replace the lock with `freeze_dataset.py --write --frozen-on YYYY-MM-DD --force`. The freeze tool rejects changed content under an unchanged dataset version.
+The legacy commands `python3 ml/schema/generate_and_lint.py --check` and `python3 ml/schema/tests/test_lint.py` remain supported, but new automation should call the four gates above directly. For a deliberately versioned dataset update, bump `datasetVersion`, run `python3 ml/schema/generate.py --write --force-frozen`, review all gates/artifacts, then replace the lock with `python3 ml/schema/freeze_dataset.py --write --frozen-on YYYY-MM-DD --force`. The freeze tool rejects changed content under an unchanged dataset version.
 
 The canonical SVGs were rendered with the official [`plantuml-1.2026.8.jar`](https://github.com/plantuml/plantuml/releases/download/v1.2026.8/plantuml-1.2026.8.jar), SHA-256 `5e1ecfa8ecd32c90b03bbf3b1eb6f020943f98ab0fcf4032be31a0002ee2c462`; use that pinned version for byte-for-byte `--check`. The class diagrams show nullable types with `?`, derived attributes with `/`, static members underlined, defaults after `=`, element/relation IDs, multiplicities, relation kinds and every class constraint. Use Case diagrams show actor kinds, element/relation IDs, descriptions, `include`/`extend` conditions and every use-case constraint. Open `visualizations/index.html` to review requirements and both diagrams together.
 

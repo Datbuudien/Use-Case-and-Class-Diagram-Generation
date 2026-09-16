@@ -1,25 +1,34 @@
-"""pytest suite: positive fixtures, negative mutations (asserting code + path), manifest, drift, source hygiene.
-Run: python3 -m pytest test_samples.py -q      (or: python3 test_samples.py)"""
-import copy, glob, json, os, re, sys
+"""Schema, frozen dataset, generator, and lint regression tests."""
+import copy, json, re, sys
+from pathlib import Path
+
 import pytest
-from models import Sample, SCHEMA_VERSION
-from lint import lint
+
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+SAMPLES_DIR = PROJECT_ROOT / "samples"
+sys.path.insert(0, str(PROJECT_ROOT))
+
+from uml_schema import SCHEMA_VERSION, lint, lint_class, lint_usecase, models
+from uml_schema.models import Sample
 from samples_src import samples, DATASET_VERSION
 import generate
 import freeze_dataset
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-CANON = sorted(glob.glob(os.path.join(HERE, "sample_*.json")))
+HERE = Path(__file__).resolve().parent
+CANON = sorted(SAMPLES_DIR.glob("sample_*.json"))
+PARITY = json.loads((HERE / "fixtures" / "lint_parity.json").read_text(encoding="utf-8"))
 
 # ---------------- positive fixtures ----------------
-@pytest.mark.parametrize("path", CANON, ids=[os.path.basename(p) for p in CANON])
+@pytest.mark.parametrize("path", CANON, ids=lambda path: path.name)
 def test_canonical_json_parses_and_lints(path):
     with open(path, encoding="utf-8") as fh: data = json.load(fh)
     Sample.model_validate(data)
-    assert lint(data) == []
+    assert lint(data) == PARITY["canonical"][path.stem]
+    assert lint_usecase(data["usecase"]) == []
+    assert lint_class(data["class"]) == []
 
 def test_jsonl_matches_canonical():
-    with open(os.path.join(HERE, "samples.jsonl"), encoding="utf-8") as fh:
+    with (SAMPLES_DIR / "samples.jsonl").open(encoding="utf-8") as fh:
         rows = [json.loads(l) for l in fh if l.strip()]
     files = []
     for p in CANON:
@@ -70,7 +79,7 @@ def test_generator_write_protects_frozen_output(tmp_path, monkeypatch, capsys):
 
 # ---------------- split manifest ----------------
 def test_manifest():
-    with open(os.path.join(HERE, "split_manifest.json"), encoding="utf-8") as fh: m = json.load(fh)
+    with (SAMPLES_DIR / "split_manifest.json").open(encoding="utf-8") as fh: m = json.load(fh)
     ids = [s["id"] for s in samples]
     splits = [m["few_shot"], m["test_seed"], m["train"]]
     flat = sum(splits, [])
@@ -144,7 +153,16 @@ def test_refreeze_changed_data_requires_version_bump(tmp_path, monkeypatch, caps
     assert json.loads(freeze_dataset.LOCK_PATH.read_text(encoding="utf-8")) == changed
 
 # ---------------- source hygiene ----------------
-@pytest.mark.parametrize("path", sorted(glob.glob(os.path.join(HERE, "*.py"))), ids=lambda p: os.path.basename(p))
+PYTHON_SOURCES = sorted(
+    [
+        *PROJECT_ROOT.glob("*.py"),
+        *(PROJECT_ROOT / "uml_schema").glob("*.py"),
+        *HERE.glob("*.py"),
+    ]
+)
+
+
+@pytest.mark.parametrize("path", PYTHON_SOURCES, ids=lambda path: path.name)
 def test_no_trailing_whitespace(path):
     with open(path, encoding="utf-8") as fh:
         bad = [i for i, l in enumerate(fh, 1) if re.search(r"[ \t]+$", l.rstrip("\n"))]
@@ -256,12 +274,32 @@ CASES = [
 def test_base_is_clean():
     assert lint(base()) == []
 
+
+def test_public_api_imports():
+    assert models.Sample is Sample
+    assert SCHEMA_VERSION == "1.2"
+    assert callable(lint)
+    assert callable(lint_usecase)
+    assert callable(lint_class)
+
 @pytest.mark.parametrize("mut,code,path", CASES, ids=[c[0].__name__ for c in CASES])
 def test_mutation_is_rejected_with_expected_code_and_path(mut, code, path):
     s = base(); mut(s)
     errs = lint(s)
-    assert errs, "mutation produced no error"
+    assert errs == PARITY["mutations"][mut.__name__]
     assert any(e["code"] == code and path in e["path"] for e in errs), f"expected [{code}] at *{path}*, got {errs}"
+
+    diagram_errors = []
+    if isinstance(s.get("usecase"), dict):
+        diagram_errors.extend(lint_usecase(s["usecase"]))
+    if isinstance(s.get("class"), dict):
+        diagram_errors.extend(lint_class(s["class"]))
+    expected_diagram_errors = [
+        error
+        for error in PARITY["mutations"][mut.__name__]
+        if error["path"].startswith(("usecase.", "class."))
+    ]
+    assert diagram_errors == expected_diagram_errors
 
 if __name__ == "__main__":
     sys.exit(pytest.main([__file__, "-q", "-p", "no:cacheprovider"]))

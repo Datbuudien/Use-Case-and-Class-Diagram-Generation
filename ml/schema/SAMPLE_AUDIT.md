@@ -36,10 +36,10 @@ khi `freeze_dataset.py --check` vẫn xanh.
 Chạy từ repository root:
 
 ```powershell
-py -B Sample/generate.py --check
-py -B -m pytest Sample -q -p no:cacheprovider
-py -B Sample/visualize_samples.py --plantuml-jar <path-to-plantuml-1.2026.8.jar> --check
-py -B Sample/freeze_dataset.py --check
+py -B ml/schema/generate.py --check
+py -B -m pytest ml/schema/tests -q -p no:cacheprovider
+py -B ml/schema/visualize_samples.py --plantuml-jar <path-to-plantuml-1.2026.8.jar> --check
+py -B ml/schema/freeze_dataset.py --check
 git diff --check
 ```
 
@@ -526,9 +526,8 @@ failure là CI failure.
 
 ### 6.5 Minor — README command context chưa rõ
 
-README đưa lệnh `python3 generate_and_lint.py` nhưng không nói phải `cd Sample`.
-Trong tài liệu cấp repository nên dùng `py Sample/generate_and_lint.py` hoặc ghi
-rõ working directory.
+README từng đưa lệnh `python3 generate_and_lint.py` nhưng không nói phải đổi vào
+thư mục schema. Tài liệu hiện dùng đường dẫn đầy đủ từ repository root.
 
 ### 6.6 Minor — source còn trailing whitespace
 

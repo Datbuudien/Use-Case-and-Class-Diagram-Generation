@@ -3,5 +3,6 @@ PLAN.md
 /.vscode/
 __pycache__/
 *.py[cod]
+*.egg-info/
 .pytest_cache/
-/Sample/tools/plantuml*.jar
+/ml/schema/tools/plantuml*.jar

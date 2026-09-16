@@ -6,8 +6,8 @@ an offline HTML gallery with requirements and semantic constraints.
 
 Examples (run from the repository root)::
 
-    py Sample/visualize_samples.py --plantuml-jar C:\\tools\\plantuml.jar
-    py Sample/visualize_samples.py --plantuml-jar C:\\tools\\plantuml.jar --check
+    py ml/schema/visualize_samples.py --plantuml-jar C:\\tools\\plantuml.jar
+    py ml/schema/visualize_samples.py --plantuml-jar C:\\tools\\plantuml.jar --check
 
 The jar can instead be supplied through ``PLANTUML_JAR``. If a ``plantuml``
 command is on PATH, no jar argument is needed.
@@ -30,6 +30,7 @@ from typing import Any, Iterable
 
 
 ROOT = Path(__file__).resolve().parent
+DEFAULT_INPUT = ROOT / "samples"
 DEFAULT_OUTPUT = ROOT / "visualizations"
 DIAGRAM_KINDS = ("usecase", "class")
 
@@ -540,7 +541,7 @@ def publish_artifacts(stage: Path, output_dir: Path, expected: list[str]) -> Non
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--input-dir", type=Path, default=ROOT)
+    parser.add_argument("--input-dir", type=Path, default=DEFAULT_INPUT)
     parser.add_argument("--output-dir", type=Path, default=DEFAULT_OUTPUT)
     parser.add_argument("--plantuml-jar", type=Path)
     parser.add_argument(

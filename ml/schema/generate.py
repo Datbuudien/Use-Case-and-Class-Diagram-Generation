@@ -25,11 +25,11 @@ from collections import Counter
 from pathlib import Path
 from typing import Any
 
-from lint import lint
+from uml_schema import lint
 from samples_src import samples
 
 
-HERE = Path(__file__).resolve().parent
+HERE = Path(__file__).resolve().parent / "samples"
 
 
 def dumps(value: Any) -> str:

@@ -14,7 +14,7 @@ from pathlib import Path
 from typing import Any
 
 
-HERE = Path(__file__).resolve().parent
+HERE = Path(__file__).resolve().parent / "samples"
 LOCK_PATH = HERE / "freeze_manifest.json"
 
 

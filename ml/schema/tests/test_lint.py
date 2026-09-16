@@ -17,7 +17,7 @@ def main(extra_args: Sequence[str] | None = None) -> int:
         import pytest
     except ImportError:
         print(
-            "pytest is required; install Sample/requirements.txt first.",
+            'pytest is required; install the "dev" extra from ml/schema first.',
             file=sys.stderr,
         )
         return 2

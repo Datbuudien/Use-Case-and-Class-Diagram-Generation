@@ -11,7 +11,7 @@ from __future__ import annotations
 import sys
 
 from generate import main
-from lint import lint
+from uml_schema import lint
 from samples_src import samples
 
 __all__ = ["lint", "main", "samples"]

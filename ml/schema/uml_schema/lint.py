@@ -1,12 +1,28 @@
-"""Cross-field UML/policy rules. lint(sample_dict) -> list of {code, path, message}.
-Shape/type errors come from models.py (code 'schema') and are returned the same way — lint never raises."""
+"""Schema and cross-field UML/policy validation.
+
+All public lint functions return ``{code, path, message}`` dictionaries and
+never raise for invalid input. Diagram-only entry points deliberately omit
+sample metadata rules such as the declared size check.
+"""
 from __future__ import annotations
+
 import re
 from typing import Any, Dict, List
+
 from pydantic import ValidationError
-from models import Sample, PRIMITIVES, UPPER, CAMEL, PASCAL, size_for
+
+from .models import (
+    CAMEL,
+    PRIMITIVES,
+    UPPER,
+    ClassDiagram,
+    Sample,
+    UseCaseDiagram,
+    size_for,
+)
 
 MULT_REL = {"association", "aggregation", "composition"}
+LintError = Dict[str, str]
 
 
 def _loc(loc) -> str:
@@ -16,24 +32,37 @@ def _loc(loc) -> str:
     return "".join(out)
 
 
-def lint(s: Dict[str, Any]) -> List[Dict[str, str]]:
-    try:
-        Sample.model_validate(s)
-    except ValidationError as ve:
-        return [{"code": "schema", "path": _loc(e["loc"]), "message": e["msg"]} for e in ve.errors()]
-    except Exception as ex:  # never crash
-        return [{"code": "schema", "path": "", "message": repr(ex)}]
+def _schema_errors(error: Exception, prefix: str = "") -> List[LintError]:
+    if isinstance(error, ValidationError):
+        errors = []
+        for entry in error.errors():
+            suffix = _loc(entry["loc"])
+            path = prefix + (("." + suffix) if prefix and suffix else suffix)
+            errors.append({"code": "schema", "path": path, "message": entry["msg"]})
+        return errors
+    return [{"code": "schema", "path": prefix, "message": repr(error)}]
 
-    errs: List[Dict[str, str]] = []
+
+def _cycle(node, seen, parents):
+    return node in seen or any(
+        _cycle(parent, seen | {node}, parents)
+        for parent in parents.get(node, [])
+    )
+
+
+def lint_usecase(diagram: dict) -> List[LintError]:
+    """Validate one Use Case diagram, excluding sample-level checks."""
+
+    try:
+        UseCaseDiagram.model_validate(diagram)
+    except Exception as ex:  # never crash
+        return _schema_errors(ex, "usecase")
+
+    errs: List[LintError] = []
     def E(code, path, msg): errs.append({"code": code, "path": path, "message": msg})
     def norm(n): return n.strip().lower()
 
-    # ---------------- sample level
-    if s["size"] != size_for(len(s["class"]["classes"])):
-        E("size-mismatch", "size", f"size must be {size_for(len(s['class']['classes']))} for {len(s['class']['classes'])} classes")
-
-    # ---------------- use case diagram
-    u = s["usecase"]
+    u = diagram
     ids, names = {}, {}
     for a in u["actors"]:
         p = f"usecase.actors[{a['id']}]"
@@ -76,18 +105,30 @@ def lint(s: Dict[str, Any]) -> List[Dict[str, str]]:
     gpar = {}
     for r in u["relations"]:
         if r["type"] == "generalization": gpar.setdefault(r["from"], []).append(r["to"])
-    def cyc(n, seen, par): return n in seen or any(cyc(q, seen | {n}, par) for q in par.get(n, []))
     for n in gpar:
-        if cyc(n, set(), gpar): E("cycle", f"usecase.relations", f"generalization cycle at {n}")
+        if _cycle(n, set(), gpar): E("cycle", "usecase.relations", f"generalization cycle at {n}")
     kids = set()
     for k in u["constraints"]:
         p = f"usecase.constraints[{k['id']}]"
         if k["id"] in kids: E("dup-id", p, "duplicate constraint id")
         kids.add(k["id"])
         if k["target"] not in ids and k["target"] not in rids: E("missing-target", p, k["target"])
+    return errs
 
-    # ---------------- class diagram
-    c = s["class"]
+
+def lint_class(diagram: dict) -> List[LintError]:
+    """Validate one Class diagram, excluding sample-level checks."""
+
+    try:
+        ClassDiagram.model_validate(diagram)
+    except Exception as ex:  # never crash
+        return _schema_errors(ex, "class")
+
+    errs: List[LintError] = []
+    def E(code, path, msg): errs.append({"code": code, "path": path, "message": msg})
+    def norm(n): return n.strip().lower()
+
+    c = diagram
     cids, cnames = {}, {}
     for k in c["classes"]:
         p = f"class.classes[{k['id']}]"
@@ -170,11 +211,35 @@ def lint(s: Dict[str, Any]) -> List[Dict[str, str]]:
     for r in c["relations"]:
         if r["type"] == "inheritance": ipar.setdefault(r["from"], []).append(r["to"])
     for n in ipar:
-        if cyc(n, set(), ipar): E("cycle", "class.relations", f"inheritance cycle at {n}")
+        if _cycle(n, set(), ipar): E("cycle", "class.relations", f"inheritance cycle at {n}")
     kids = set()
     for k in c["constraints"]:
         p = f"class.constraints[{k['id']}]"
         if k["id"] in kids: E("dup-id", p, "duplicate constraint id")
         kids.add(k["id"])
         if k["target"] not in cids and k["target"] not in rids: E("missing-target", p, k["target"])
+    return errs
+
+
+def lint(s: Dict[str, Any]) -> List[LintError]:
+    """Validate a complete sample, preserving the historical output contract."""
+
+    try:
+        Sample.model_validate(s)
+    except Exception as ex:  # never crash
+        return _schema_errors(ex)
+
+    errs: List[LintError] = []
+    class_count = len(s["class"]["classes"])
+    expected_size = size_for(class_count)
+    if s["size"] != expected_size:
+        errs.append(
+            {
+                "code": "size-mismatch",
+                "path": "size",
+                "message": f"size must be {expected_size} for {class_count} classes",
+            }
+        )
+    errs.extend(lint_usecase(s["usecase"]))
+    errs.extend(lint_class(s["class"]))
     return errs

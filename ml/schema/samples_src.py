@@ -3,7 +3,7 @@
 For a deliberate post-freeze update, bump ``DATASET_VERSION`` and run
 ``generate.py --write --force-frozen`` before reviewing and replacing the lock.
 """
-from models import SCHEMA_VERSION
+from uml_schema import SCHEMA_VERSION
 DATASET_VERSION = "samples-v1.5"
 
 # ---------------- helpers ----------------

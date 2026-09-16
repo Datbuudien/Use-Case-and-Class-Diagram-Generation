@@ -1,0 +1,148 @@
+{
+  "canonical": {
+    "sample_001": [],
+    "sample_002": [],
+    "sample_003": [],
+    "sample_004": [],
+    "sample_005": [],
+    "sample_006": [],
+    "sample_007": [],
+    "sample_008": [],
+    "sample_009": [],
+    "sample_010": [],
+    "sample_011": []
+  },
+  "mutations": {
+    "m_drop_enum_dependency": [
+      {"code": "enum-dependency", "path": "class.classes[c2].attributes[defaultPaymentMethod]", "message": "enum attribute needs dependency c2 -> c16"}
+    ],
+    "m_enum_realization": [
+      {"code": "realization-target", "path": "class.relations[e99]", "message": "target must be an interface"},
+      {"code": "realization-source", "path": "class.relations[e99]", "message": "source must be a class"}
+    ],
+    "m_enum_realizes_interface": [
+      {"code": "realization-source", "path": "class.relations[e99]", "message": "source must be a class"}
+    ],
+    "m_dup_constraint_id": [
+      {"code": "dup-id", "path": "class.constraints[k1]", "message": "duplicate constraint id"}
+    ],
+    "m_static_string": [
+      {"code": "schema", "path": "class.classes[9].attributes[0].isStatic", "message": "Input should be a valid boolean"}
+    ],
+    "m_nullable_string": [
+      {"code": "schema", "path": "class.classes[8].attributes[1].isNullable", "message": "Input should be a valid boolean"}
+    ],
+    "m_empty_constraint_text": [
+      {"code": "schema", "path": "usecase.constraints[0].text", "message": "Value error, must not be blank"}
+    ],
+    "m_bad_category": [
+      {"code": "schema", "path": "usecase.constraints[0].category", "message": "Input should be 'precondition', 'postcondition', 'invariant', 'derivation', 'uniqueness' or 'authorization'"}
+    ],
+    "m_dup_signature": [
+      {"code": "dup-member", "path": "class.classes[c9].methods[start]", "message": "duplicate method signature"}
+    ],
+    "m_dup_param": [
+      {"code": "dup-member", "path": "class.classes[c4].methods[verifyDocument]", "message": "duplicate param document"}
+    ],
+    "m_bad_class_name": [
+      {"code": "schema", "path": "class.classes[4].name", "message": "Value error, class name 'vehicle' not PascalCase"}
+    ],
+    "m_bad_attr_name": [
+      {"code": "naming", "path": "class.classes[c5].attributes[Plate]", "message": "attribute must be camelCase"}
+    ],
+    "m_bad_literal": [
+      {"code": "naming", "path": "class.classes[c16].literals[cash]", "message": "literal must be UPPER_SNAKE_CASE"}
+    ],
+    "m_bad_id_format": [
+      {"code": "schema", "path": "class.relations[0].id", "message": "Value error, bad clrel id format 'rel-1'"}
+    ],
+    "m_unknown_key": [
+      {"code": "schema", "path": "class.classes[0].colour", "message": "Extra inputs are not permitted"}
+    ],
+    "m_bad_size_enum": [
+      {"code": "schema", "path": "size", "message": "Input should be 'small', 'medium' or 'large'"}
+    ],
+    "m_size_mismatch": [
+      {"code": "size-mismatch", "path": "size", "message": "size must be large for 18 classes"}
+    ],
+    "m_semantic_multiplicity": [
+      {"code": "schema", "path": "class.relations[3].fromMultiplicity", "message": "Value error, bad multiplicity '3..1'"}
+    ],
+    "m_star_lower": [
+      {"code": "schema", "path": "class.relations[3].fromMultiplicity", "message": "Value error, bad multiplicity '*..1'"}
+    ],
+    "m_case_dup_name": [
+      {"code": "dup-name", "path": "class.classes[c99]", "message": "name clashes with c9"}
+    ],
+    "m_uc_self_relation": [
+      {"code": "self-relation", "path": "usecase.relations[r99]", "message": "from == to"}
+    ],
+    "m_uc_dup_actor_id": [
+      {"code": "dup-id", "path": "usecase.actors[a1]", "message": "duplicate actor id"}
+    ],
+    "m_uc_dup_relation": [
+      {"code": "dup-relation", "path": "usecase.relations[r99]", "message": "same as r1"}
+    ],
+    "m_uc_generalization_cycle": [
+      {"code": "cycle", "path": "usecase.relations", "message": "generalization cycle at a1"},
+      {"code": "cycle", "path": "usecase.relations", "message": "generalization cycle at a2"}
+    ],
+    "m_condition_on_include": [
+      {"code": "condition-misuse", "path": "usecase.relations[r20]", "message": "condition only on extend"}
+    ],
+    "m_static_without_default": [
+      {"code": "static-default", "path": "class.classes[c10].attributes[PER_KM_RATE]", "message": "static attribute needs defaultValue"}
+    ],
+    "m_static_default_number": [
+      {"code": "schema", "path": "class.classes[9].attributes[0].defaultValue", "message": "Input should be a valid string"}
+    ],
+    "m_derived_without_derivation": [
+      {"code": "derived-undefined", "path": "class.classes[c5].attributes[color]", "message": "isDerived attribute needs a derivation constraint on its class that names it"}
+    ],
+    "m_enum_in_association": [
+      {"code": "enum-relation", "path": "class.relations[e99]", "message": "enum cannot take part in association"}
+    ],
+    "m_dependency_without_attr": [
+      {"code": "enum-dependency", "path": "class.relations[e99]", "message": "dependency to an enum must be backed by an attribute of that type"}
+    ],
+    "m_composition_whole_many": [
+      {"code": "composition-whole", "path": "class.relations[e5]", "message": "whole side must be 1 or 0..1"}
+    ],
+    "m_multi_edge_same_label": [
+      {"code": "multi-edge-label", "path": "class.relations", "message": "multiple association edges c8->c7 need distinct labels"}
+    ],
+    "m_schema_version": [
+      {"code": "schema", "path": "class.schemaVersion", "message": "Input should be '1.2'"}
+    ],
+    "m_missing_required_key": [
+      {"code": "schema", "path": "usecase.actors[0].name", "message": "Field required"}
+    ],
+    "m_missing_class_block": [
+      {"code": "schema", "path": "class", "message": "Field required"}
+    ],
+    "m_wrong_container": [
+      {"code": "schema", "path": "class.classes", "message": "Input should be a valid list"}
+    ],
+    "m_empty_system_name": [
+      {"code": "schema", "path": "usecase.system.name", "message": "Value error, must not be blank"}
+    ],
+    "m_system_extra_key": [
+      {"code": "schema", "path": "usecase.system.junk", "message": "Extra inputs are not permitted"}
+    ],
+    "m_empty_domain": [
+      {"code": "schema", "path": "domain", "message": "Value error, must not be blank"}
+    ],
+    "m_unknown_type": [
+      {"code": "unknown-type", "path": "class.classes[c5].attributes[plate]", "message": "type Plate is not a primitive or a class in this diagram"}
+    ],
+    "m_bad_type_syntax": [
+      {"code": "schema", "path": "class.classes[4].attributes[0].type", "message": "Value error, type 'string[]' is not a primitive, a ClassName or List<...>"}
+    ],
+    "m_blank_label": [
+      {"code": "schema", "path": "class.relations[3].label", "message": "Value error, label must not be blank"}
+    ],
+    "m_param_nullable_string": [
+      {"code": "schema", "path": "class.classes[2].methods[3].params[0].isNullable", "message": "Input should be a valid boolean"}
+    ]
+  }
+}
