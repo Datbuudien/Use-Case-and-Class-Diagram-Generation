@@ -1,21 +1,58 @@
 @startuml
-left to right direction
+title sample_001 - Use Case Diagram - library management
 skinparam shadowing false
+skinparam backgroundColor white
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam ArrowColor #475569
+skinparam ArrowThickness 1.1
+skinparam NoteBackgroundColor #fff7ed
+skinparam NoteBorderColor #fdba74
+skinparam LegendBackgroundColor #f8fafc
+skinparam LegendBorderColor #cbd5e1
+left to right direction
 skinparam packageStyle rectangle
-actor "Member" as a1
-actor "Librarian" as a2
+skinparam ActorBorderColor #0f766e
+skinparam ActorFontColor #134e4a
+skinparam UsecaseBackgroundColor #dbeafe
+skinparam UsecaseBorderColor #2563eb
+skinparam UsecaseFontColor #172554
+actor "Member\n<size:10><color:#64748b>[a1]</color></size>" as a1 <<primary>>
+actor "Librarian\n<size:10><color:#64748b>[a2]</color></size>" as a2 <<primary>>
 rectangle "Library Management System" {
-  usecase "Search Catalog" as uc1
-  usecase "Borrow Book" as uc2
-  usecase "Return Book" as uc3
-  usecase "Pay Late Fee" as uc4
-  usecase "Manage Catalog" as uc5
+  usecase "Search Catalog\n<size:10><color:#64748b>[uc1]</color></size>" as uc1
+  usecase "Borrow Book\n<size:10><color:#64748b>[uc2]</color></size>" as uc2
+  usecase "Check Copy Availability\n<size:10><color:#64748b>[uc3]</color></size>" as uc3
+  usecase "Return Book\n<size:10><color:#64748b>[uc4]</color></size>" as uc4
+  usecase "Pay Late Fee\n<size:10><color:#64748b>[uc5]</color></size>" as uc5
+  usecase "Manage Catalog\n<size:10><color:#64748b>[uc6]</color></size>" as uc6
 }
-a1 -- uc1
-a1 -- uc2
-a1 -- uc3
-a2 -- uc3
-a2 -- uc5
-uc2 ..> uc1 : <<include>>
-uc4 ..> uc3 : <<extend>>\n[copy is returned after its due date]
+a1 -- uc1 : [r1]
+a1 -- uc2 : [r2]
+a1 -- uc4 : [r3]
+a2 -- uc4 : [r4]
+a2 -- uc6 : [r5]
+uc2 ..> uc3 : [r6]\n<<include>>
+uc5 ..> uc4 : [r7]\n<<extend>>\n[copy is returned after its due date]
+legend bottom
+<b>Use-case descriptions</b>
+<b>[uc1] Search Catalog</b>
+Find books by title, author or ISBN.
+<b>[uc2] Borrow Book</b>
+Check out a copy for 14 days.
+<b>[uc3] Check Copy Availability</b>
+Verify that a copy is not currently on loan.
+<b>[uc4] Return Book</b>
+Assess the returned copy, settle any late fee and close the loan.
+<b>[uc5] Pay Late Fee</b>
+Pay the fine for an overdue copy.
+<b>[uc6] Manage Catalog</b>
+Add titles, register copies and remove damaged copies.
+----
+<b>Use-case constraints</b>
+<b>[k1] precondition @ uc4 (Return Book)</b>
+If the copy is overdue, the late fee must be paid before the return is completed.
+<b>[k2] postcondition @ uc2 (Borrow Book)</b>
+A loan is created with status ACTIVE and dueDate = borrowDate + 14 days.
+endlegend
 @enduml

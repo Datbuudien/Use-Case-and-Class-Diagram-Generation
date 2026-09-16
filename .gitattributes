@@ -1,2 +1,12 @@
 Sample/** linguist-vendored=false
 Sample/** linguist-documentation=false
+.gitattributes text eol=lf
+.gitignore text eol=lf
+Sample/*.py text eol=lf
+Sample/*.json text eol=lf
+Sample/*.jsonl text eol=lf
+Sample/*.md text eol=lf
+Sample/*.txt text eol=lf
+Sample/visualizations/*.puml text eol=lf
+Sample/visualizations/*.svg text eol=lf
+Sample/visualizations/*.html text eol=lf

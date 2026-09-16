@@ -1,114 +1,212 @@
 @startuml
+title sample_009 - Class Diagram - ride hailing
 skinparam shadowing false
+skinparam backgroundColor white
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam ArrowColor #475569
+skinparam ArrowThickness 1.1
+skinparam NoteBackgroundColor #fff7ed
+skinparam NoteBorderColor #fdba74
+skinparam LegendBackgroundColor #f8fafc
+skinparam LegendBorderColor #cbd5e1
 skinparam classAttributeIconSize 0
-abstract class "User" as c1 {
-  - id: UUID
-  - name: String
-  - phone: String
-  - email: String
+skinparam ClassBackgroundColor #eff6ff
+skinparam ClassBorderColor #2563eb
+skinparam ClassFontColor #172554
+hide empty members
+abstract class "User\n<size:10><color:#64748b>[c1]</color></size>" as c1 {
+  # id: UUID
+  # name: String
+  # phone: String
+  # email: String
 }
-class "Rider" as c2 {
+class "Rider\n<size:10><color:#64748b>[c2]</color></size>" as c2 {
   - defaultPaymentMethod: PaymentMethod
 }
-class "Driver" as c3 {
-  - licenseNumber: String
+class "Driver\n<size:10><color:#64748b>[c3]</color></size>" as c3 {
   - isOnline: boolean
-  - currentLocation: Location
+  - currentLocation: Location?
+  --
   + goOnline(): void
   + goOffline(): void
+  + isVerified(): boolean
+  + acceptRequest(request: RideRequest): Trip
+  + confirmCash(payment: Payment): void
 }
-class "Admin" as c4 {
+class "Admin\n<size:10><color:#64748b>[c4]</color></size>" as c4 {
   + verifyDocument(document: DriverDocument, approved: boolean): void
 }
-class "Vehicle" as c5 {
+class "Vehicle\n<size:10><color:#64748b>[c5]</color></size>" as c5 {
   - plate: String
   - model: String
   - color: String
 }
-class "DriverDocument" as c6 {
+class "DriverDocument\n<size:10><color:#64748b>[c6]</color></size>" as c6 {
   - id: UUID
-  - type: String
+  - type: DocumentType
   - fileUrl: String
   - status: DocumentStatus
 }
-class "Location" as c7 {
+class "Location\n<size:10><color:#64748b>[c7]</color></size>" as c7 {
   - latitude: double
   - longitude: double
-  - address: String
+  - address: String?
 }
-class "RideRequest" as c8 {
+class "RideRequest\n<size:10><color:#64748b>[c8]</color></size>" as c8 {
+  + {static} TIMEOUT_MINUTES: int = 5
   - id: UUID
   - requestedAt: DateTime
-  - estimatedFare: decimal
+  - /estimatedFare: decimal
+  - status: RideRequestStatus
+  --
   + cancel(): void
+  + expire(): void
 }
-class "Trip" as c9 {
+class "Trip\n<size:10><color:#64748b>[c9]</color></size>" as c9 {
   - id: UUID
-  - startedAt: DateTime
-  - completedAt: DateTime
-  - distanceKm: double
+  - startedAt: DateTime?
+  - completedAt: DateTime?
+  - distanceKm: double?
   - status: TripStatus
+  --
   + start(): void
   + complete(): void
   + cancel(): void
 }
-class "Fare" as c10 {
+class "Fare\n<size:10><color:#64748b>[c10]</color></size>" as c10 {
+  + {static} PER_KM_RATE: decimal = 0.80
+  + {static} PER_MINUTE_RATE: decimal = 0.20
   - baseAmount: decimal
-  - distanceAmount: decimal
-  - timeAmount: decimal
+  - /distanceAmount: decimal
+  - /timeAmount: decimal
+  --
   + total(): decimal
 }
-class "Payment" as c11 {
+class "Payment\n<size:10><color:#64748b>[c11]</color></size>" as c11 {
   - id: UUID
-  - amount: decimal
+  - /amount: decimal
   - method: PaymentMethod
-  - paidAt: DateTime
-  - gatewayRef: String
+  - paidAt: DateTime?
+  - gatewayRef: String?
+  --
+  + applyPromo(promo: PromoCode): void
+  + completeViaGateway(gatewayRef: String): void
+  + completeCash(): void
 }
-class "PromoCode" as c12 {
+class "PromoCode\n<size:10><color:#64748b>[c12]</color></size>" as c12 {
   - code: String
   - discountPercent: int
   - expiresAt: Date
+  --
   + isValid(): boolean
 }
-class "Rating" as c13 {
+class "Rating\n<size:10><color:#64748b>[c13]</color></size>" as c13 {
   - stars: int
-  - comment: String
+  - comment: String?
   - createdAt: DateTime
 }
-enum "TripStatus" as c14 {
-  REQUESTED
+enum "RideRequestStatus\n<size:10><color:#64748b>[c14]</color></size>" as c14 {
+  PENDING
+  ACCEPTED
+  CANCELLED
+  EXPIRED
+}
+enum "TripStatus\n<size:10><color:#64748b>[c15]</color></size>" as c15 {
   ACCEPTED
   IN_PROGRESS
   COMPLETED
   CANCELLED
 }
-enum "PaymentMethod" as c15 {
+enum "PaymentMethod\n<size:10><color:#64748b>[c16]</color></size>" as c16 {
   CASH
   CARD
   WALLET
 }
-enum "DocumentStatus" as c16 {
+enum "DocumentType\n<size:10><color:#64748b>[c17]</color></size>" as c17 {
+  DRIVING_LICENSE
+  INSURANCE
+  VEHICLE_REGISTRATION
+}
+enum "DocumentStatus\n<size:10><color:#64748b>[c18]</color></size>" as c18 {
   PENDING
   APPROVED
   REJECTED
 }
-c2 --|> c1
-c3 --|> c1
-c4 --|> c1
-c3 "1" -- "1" c5 : vehicle
-c3 "1" *-- "1..*" c6 : documents
-c8 "0..*" -- "1" c2 : rider
-c8 "0..*" -- "1" c7 : pickup
-c8 "0..*" -- "1" c7 : dropoff
-c9 "1" -- "1" c8 : request
-c9 "0..*" -- "1" c3 : driver
-c9 "1" *-- "1" c10 : fare
-c10 "1" -- "0..1" c11 : payment
-c11 "0..*" -- "0..1" c12 : promo
-c9 "1" *-- "0..2" c13 : ratings
-c13 "0..*" -- "1" c1 : ratedBy
-c9 ..> c14
-c11 ..> c15
-c6 ..> c16
+c2 --|> c1 : [e1]
+c3 --|> c1 : [e2]
+c4 --|> c1 : [e3]
+c3 "1" -- "1" c5 : [e4] vehicle
+c3 "1" *-- "3" c6 : [e5] documents
+c8 "0..*" -- "1" c2 : [e6] rider
+c8 "0..*" -- "1" c7 : [e7] pickup
+c8 "0..*" -- "1" c7 : [e8] dropoff
+c9 "0..1" -- "1" c8 : [e9] request
+c9 "0..*" -- "1" c3 : [e10] driver
+c9 "1" *-- "0..1" c10 : [e11] fare
+c10 "1" -- "0..1" c11 : [e12] payment
+c11 "0..*" -- "0..1" c12 : [e13] promo
+c9 "1" *-- "0..2" c13 : [e14] ratings
+c13 "0..*" -- "1" c1 : [e15] rater
+c13 "0..*" -- "1" c1 : [e16] ratedUser
+c2 ..> c16 : [e17]
+c8 ..> c14 : [e18]
+c9 ..> c15 : [e19]
+c11 ..> c16 : [e20]
+c6 ..> c17 : [e21]
+c6 ..> c18 : [e22]
+legend bottom
+<b>Class constraints</b>
+<b>[k1] uniqueness @ c6 (DriverDocument)</b>
+A Driver has exactly one DriverDocument per DocumentType.
+<b>[k2] derivation @ c3 (Driver)</b>
+isVerified() = all three documents have status APPROVED.
+<b>[k3] precondition @ c3 (Driver)</b>
+goOnline() requires isVerified(); acceptRequest() requires isOnline, isVerified() and request.status = PENDING.
+<b>[k4] postcondition @ c3 (Driver)</b>
+acceptRequest() atomically sets request.status = ACCEPTED and creates a Trip with status ACCEPTED for this
+driver; goOnline() sets isOnline = true; goOffline() sets isOnline = false; confirmCash(payment) calls
+payment.completeCash() and requires payment.trip.driver = this.
+<b>[k5] postcondition @ c4 (Admin)</b>
+verifyDocument(document, approved) sets document.status = APPROVED if approved, else REJECTED; requires
+document.status = PENDING.
+<b>[k6] derivation @ c8 (RideRequest)</b>
+estimatedFare = the estimate returned by the map service when the request is created; stored once and never
+recomputed.
+<b>[k7] postcondition @ c8 (RideRequest)</b>
+A new RideRequest has status PENDING.
+<b>[k8] precondition @ c8 (RideRequest)</b>
+cancel() is allowed only while status is PENDING; expire() is allowed only while status is PENDING and now >
+requestedAt + TIMEOUT_MINUTES minutes.
+<b>[k9] postcondition @ c8 (RideRequest)</b>
+cancel() sets status CANCELLED; expire() sets status EXPIRED.
+<b>[k10] precondition @ c9 (Trip)</b>
+start() requires ACCEPTED; cancel() requires ACCEPTED (before start()); complete() requires IN_PROGRESS.
+<b>[k11] postcondition @ c9 (Trip)</b>
+start() sets status IN_PROGRESS and startedAt = now; complete() sets status COMPLETED, completedAt = now,
+distanceKm and creates the Fare; cancel() sets status CANCELLED and request.status CANCELLED.
+<b>[k12] invariant @ c9 (Trip)</b>
+A Trip exists only if request.status is ACCEPTED or CANCELLED; a RideRequest has at most one Trip.
+<b>[k13] derivation @ c10 (Fare)</b>
+distanceAmount = PER_KM_RATE * trip.distanceKm; timeAmount = PER_MINUTE_RATE * minutes between startedAt and
+completedAt; total() = baseAmount + distanceAmount + timeAmount; computed once when the Fare is created.
+<b>[k14] postcondition @ c11 (Payment)</b>
+A new Payment has paidAt = null and gatewayRef = null; a Trip has at most one Payment.
+<b>[k15] precondition @ c11 (Payment)</b>
+Creating a Payment requires trip.status = COMPLETED; applyPromo(promo) requires promo.isValid(), no promo
+attached yet and paidAt null; completeViaGateway() requires method CARD or WALLET and paidAt null;
+completeCash() requires method CASH and paidAt null.
+<b>[k16] postcondition @ c11 (Payment)</b>
+completeViaGateway(gatewayRef) sets gatewayRef and paidAt = now; completeCash() sets paidAt = now.
+<b>[k17] derivation @ c11 (Payment)</b>
+amount = fare.total() * (1 - promo.discountPercent / 100) if a promo is attached, else fare.total(); recomputed
+when a promo is attached and fixed once paidAt is set.
+<b>[k18] invariant @ c11 (Payment)</b>
+gatewayRef is not null iff method is CARD or WALLET and paidAt is not null.
+<b>[k19] precondition @ c13 (Rating)</b>
+Creating a Rating requires trip.status = COMPLETED.
+<b>[k20] invariant @ c13 (Rating)</b>
+1 ≤ stars ≤ 5; rater != ratedUser; {rater, ratedUser} = {trip.request.rider, trip.driver}; at most one Rating
+per rater per Trip.
+endlegend
 @enduml

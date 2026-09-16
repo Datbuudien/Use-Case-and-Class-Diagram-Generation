@@ -1,0 +1,14 @@
+**/node_modules
+**/dist
+**/coverage
+**/target
+**/.venv
+**/__pycache__
+**/.env
+**/.env.*
+!**/.env.example
+infra/secrets
+**/playwright-report
+**/test-results
+**/*.log
+.git

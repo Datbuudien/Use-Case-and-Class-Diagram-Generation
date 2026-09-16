@@ -1,53 +1,121 @@
 @startuml
+title sample_010 - Class Diagram - gym membership
 skinparam shadowing false
+skinparam backgroundColor white
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam ArrowColor #475569
+skinparam ArrowThickness 1.1
+skinparam NoteBackgroundColor #fff7ed
+skinparam NoteBorderColor #fdba74
+skinparam LegendBackgroundColor #f8fafc
+skinparam LegendBorderColor #cbd5e1
 skinparam classAttributeIconSize 0
-class "Member" as c1 {
+skinparam ClassBackgroundColor #eff6ff
+skinparam ClassBorderColor #2563eb
+skinparam ClassFontColor #172554
+hide empty members
+class "Member\n<size:10><color:#64748b>[c1]</color></size>" as c1 {
   - id: UUID
   - fullName: String
   - cardNumber: String
   - phone: String
+  --
   + hasActiveMembership(): boolean
+  + checkIn(): CheckInRecord
+  + purchaseMembership(plan: MembershipPlan): Membership
+  + bookClass(gymClass: GymClass): ClassBooking
 }
-class "MembershipPlan" as c2 {
+class "MembershipPlan\n<size:10><color:#64748b>[c2]</color></size>" as c2 {
   - name: String
   - durationMonths: int
   - price: decimal
 }
-class "Membership" as c3 {
+class "Membership\n<size:10><color:#64748b>[c3]</color></size>" as c3 {
   - id: UUID
   - startDate: Date
   - endDate: Date
   - status: MembershipStatus
+  - frozenAt: Date?
+  --
   + renew(plan: MembershipPlan): void
   + isExpired(): boolean
+  + freeze(): void
+  + unfreeze(): void
 }
-class "Trainer" as c4 {
+class "CheckInRecord\n<size:10><color:#64748b>[c4]</color></size>" as c4 {
+  - id: UUID
+  - checkedInAt: DateTime
+}
+class "Trainer\n<size:10><color:#64748b>[c5]</color></size>" as c5 {
   - id: UUID
   - fullName: String
   - specialty: String
 }
-class "GymClass" as c5 {
+class "GymClass\n<size:10><color:#64748b>[c6]</color></size>" as c6 {
   - id: UUID
   - name: String
   - startTime: DateTime
   - capacity: int
+  --
+  + activeBookings(): int
   + hasFreePlace(): boolean
 }
-class "ClassBooking" as c6 {
+class "ClassBooking\n<size:10><color:#64748b>[c7]</color></size>" as c7 {
   - id: UUID
   - bookedAt: DateTime
   - isCancelled: boolean
+  - cancelledAt: DateTime?
+  --
   + cancel(): void
 }
-enum "MembershipStatus" as c7 {
+enum "MembershipStatus\n<size:10><color:#64748b>[c8]</color></size>" as c8 {
   ACTIVE
   EXPIRED
   FROZEN
 }
-c3 "0..*" -- "1" c1 : member
-c3 "0..*" -- "1" c2 : plan
-c5 "0..*" -- "1" c4 : trainer
-c6 "0..*" -- "1" c1 : member
-c6 "0..*" -- "1" c5 : class
-c3 ..> c7
+c3 "0..*" -- "1" c1 : [e1] member
+c3 "0..*" -- "1" c2 : [e2] plan
+c1 "1" *-- "0..*" c4 : [e3] checkIns
+c6 "0..*" -- "1" c5 : [e4] trainer
+c7 "0..*" -- "1" c1 : [e5] member
+c7 "0..*" -- "1" c6 : [e6] class
+c3 ..> c8 : [e7]
+legend bottom
+<b>Class constraints</b>
+<b>[k1] derivation @ c1 (Member)</b>
+hasActiveMembership() = some Membership of this member has status ACTIVE.
+<b>[k2] precondition @ c1 (Member)</b>
+checkIn() fails without creating a CheckInRecord unless hasActiveMembership() is true.
+<b>[k3] postcondition @ c1 (Member)</b>
+checkIn() creates a CheckInRecord with checkedInAt = now.
+<b>[k4] postcondition @ c1 (Member)</b>
+purchaseMembership(plan) creates a Membership with startDate = today, endDate = today + plan.durationMonths,
+status ACTIVE, frozenAt null, linked to plan.
+<b>[k5] precondition @ c1 (Member)</b>
+bookClass(gymClass) requires gymClass.hasFreePlace() and no ClassBooking of this member for gymClass with
+isCancelled = false.
+<b>[k6] postcondition @ c1 (Member)</b>
+bookClass(gymClass) creates a ClassBooking with bookedAt = now, isCancelled = false, cancelledAt = null.
+<b>[k7] derivation @ c3 (Membership)</b>
+isExpired() = status != FROZEN and today > endDate.
+<b>[k8] invariant @ c3 (Membership)</b>
+status = EXPIRED iff isExpired(); status = FROZEN iff frozenAt is not null; otherwise status = ACTIVE.
+<b>[k9] precondition @ c3 (Membership)</b>
+renew() requires status EXPIRED; freeze() requires ACTIVE; unfreeze() requires FROZEN.
+<b>[k10] postcondition @ c3 (Membership)</b>
+renew(plan) sets this.plan = plan (the chosen plan, same or different), endDate = today + plan.durationMonths
+and status ACTIVE; freeze() sets status FROZEN and frozenAt = today; unfreeze() sets endDate = endDate + (today
+- frozenAt) days, frozenAt = null and status ACTIVE.
+<b>[k11] invariant @ c6 (GymClass)</b>
+capacity > 0.
+<b>[k12] derivation @ c6 (GymClass)</b>
+activeBookings() = count of bookings with isCancelled = false; hasFreePlace() = activeBookings() < capacity.
+<b>[k13] precondition @ c7 (ClassBooking)</b>
+cancel() is allowed only if isCancelled = false and now ≤ class.startTime - 1 hour.
+<b>[k14] postcondition @ c7 (ClassBooking)</b>
+cancel() sets isCancelled = true and cancelledAt = now.
+<b>[k15] uniqueness @ c7 (ClassBooking)</b>
+A Member has at most one ClassBooking with isCancelled = false per GymClass.
+endlegend
 @enduml

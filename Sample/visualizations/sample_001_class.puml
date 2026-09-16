@@ -1,55 +1,101 @@
 @startuml
+title sample_001 - Class Diagram - library management
 skinparam shadowing false
+skinparam backgroundColor white
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam ArrowColor #475569
+skinparam ArrowThickness 1.1
+skinparam NoteBackgroundColor #fff7ed
+skinparam NoteBorderColor #fdba74
+skinparam LegendBackgroundColor #f8fafc
+skinparam LegendBorderColor #cbd5e1
 skinparam classAttributeIconSize 0
-class "Member" as c1 {
+skinparam ClassBackgroundColor #eff6ff
+skinparam ClassBorderColor #2563eb
+skinparam ClassFontColor #172554
+hide empty members
+class "Member\n<size:10><color:#64748b>[c1]</color></size>" as c1 {
   - id: UUID
   - name: String
   - email: String
   - joinedAt: Date
-  + canBorrow(): boolean
 }
-class "Book" as c2 {
+class "Book\n<size:10><color:#64748b>[c2]</color></size>" as c2 {
   - isbn: String
   - title: String
   - author: String
   - publishedYear: int
-  + availableCopies(): int
+  --
+  + addCopy(barcode: String): BookCopy
+  + removeCopy(copy: BookCopy): void
 }
-class "BookCopy" as c3 {
+class "BookCopy\n<size:10><color:#64748b>[c3]</color></size>" as c3 {
   - barcode: String
-  - isAvailable: boolean
-  + markBorrowed(): void
-  + markReturned(): void
+  --
+  + isAvailable(): boolean
 }
-class "Loan" as c4 {
+class "Loan\n<size:10><color:#64748b>[c4]</color></size>" as c4 {
   - id: UUID
   - borrowDate: Date
   - dueDate: Date
-  - returnDate: Date
+  - returnDate: Date?
   - status: LoanStatus
+  --
   + isOverdue(): boolean
+  + overdueDays(): int
+  + assessReturn(): void
   + close(): void
 }
-class "Fine" as c5 {
-  - amount: decimal
+class "Fine\n<size:10><color:#64748b>[c5]</color></size>" as c5 {
+  + {static} DAILY_RATE: decimal = 0.50
+  - /amount: decimal
   - isPaid: boolean
+  - paidAt: DateTime?
+  --
   + pay(): void
 }
-class "Librarian" as c6 {
-  - id: UUID
-  - name: String
-  - staffCode: String
-  + addCopy(book: Book, barcode: String): BookCopy
-}
-enum "LoanStatus" as c7 {
+enum "LoanStatus\n<size:10><color:#64748b>[c6]</color></size>" as c6 {
   ACTIVE
   RETURNED
   OVERDUE
 }
-c2 "1" *-- "1..*" c3 : copies
-c1 "1" -- "0..*" c4 : borrows
-c4 "0..*" -- "1" c3 : copy
-c4 "1" *-- "0..1" c5 : fine
-c6 ..> c2 : manages
-c4 ..> c7
+c2 "1" *-- "0..*" c3 : [e1] copies
+c1 "1" -- "0..*" c4 : [e2] borrows
+c4 "0..*" -- "1" c3 : [e3] copy
+c4 "1" *-- "0..1" c5 : [e4] fine
+c4 ..> c6 : [e5]
+legend bottom
+<b>Class constraints</b>
+<b>[k1] derivation @ c4 (Loan)</b>
+isOverdue() = returnDate is null and today > dueDate. overdueDays() = max(0, (returnDate if not null else today)
+- dueDate) in days.
+<b>[k2] invariant @ c4 (Loan)</b>
+status = ACTIVE iff returnDate is null and today ≤ dueDate; status = OVERDUE iff isOverdue(); status = RETURNED
+iff returnDate is not null.
+<b>[k3] precondition @ c4 (Loan)</b>
+assessReturn() requires returnDate null; close() requires assessReturn() to have run and, if isOverdue(), the
+associated Fine to have isPaid = true.
+<b>[k4] postcondition @ c4 (Loan)</b>
+assessReturn() creates a Fine with amount = DAILY_RATE * overdueDays() if isOverdue() and no Fine exists; it
+creates nothing otherwise.
+<b>[k5] postcondition @ c4 (Loan)</b>
+close() sets returnDate = today and status = RETURNED.
+<b>[k6] invariant @ c4 (Loan)</b>
+Return flow: assessReturn() -> (Fine.pay() if a Fine exists) -> close().
+<b>[k7] derivation @ c3 (BookCopy)</b>
+isAvailable() = no Loan of this copy has returnDate null.
+<b>[k8] uniqueness @ c3 (BookCopy)</b>
+A BookCopy has at most one Loan whose returnDate is null.
+<b>[k9] precondition @ c2 (Book)</b>
+removeCopy(copy) requires copy belongs to this Book and copy.isAvailable() = true.
+<b>[k10] postcondition @ c2 (Book)</b>
+removeCopy(copy) deletes the copy; its past Loans are kept as history.
+<b>[k11] derivation @ c5 (Fine)</b>
+amount = DAILY_RATE * overdueDays() of the owning Loan, fixed when the Fine is created.
+<b>[k12] postcondition @ c5 (Fine)</b>
+pay() sets isPaid = true and paidAt = now.
+<b>[k13] invariant @ c5 (Fine)</b>
+isPaid = true iff paidAt is not null.
+endlegend
 @enduml

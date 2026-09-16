@@ -1,35 +1,90 @@
 @startuml
-left to right direction
+title sample_005 - Use Case Diagram - hotel reservation
 skinparam shadowing false
+skinparam backgroundColor white
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam ArrowColor #475569
+skinparam ArrowThickness 1.1
+skinparam NoteBackgroundColor #fff7ed
+skinparam NoteBorderColor #fdba74
+skinparam LegendBackgroundColor #f8fafc
+skinparam LegendBorderColor #cbd5e1
+left to right direction
 skinparam packageStyle rectangle
-actor "Guest" as a1
-actor "Receptionist" as a2
-actor "Housekeeping Staff" as a3
-actor "Payment Gateway" as a4
+skinparam ActorBorderColor #0f766e
+skinparam ActorFontColor #134e4a
+skinparam UsecaseBackgroundColor #dbeafe
+skinparam UsecaseBorderColor #2563eb
+skinparam UsecaseFontColor #172554
+actor "Guest\n<size:10><color:#64748b>[a1]</color></size>" as a1 <<primary>>
+actor "Receptionist\n<size:10><color:#64748b>[a2]</color></size>" as a2 <<primary>>
+actor "Housekeeping Staff\n<size:10><color:#64748b>[a3]</color></size>" as a3 <<primary>>
+actor "Payment Gateway\n<size:10><color:#64748b>[a4]</color></size>" as a4 <<secondary>>
 rectangle "Hotel Reservation System" {
-  usecase "Search Rooms" as uc1
-  usecase "Make Reservation" as uc2
-  usecase "Cancel Reservation" as uc3
-  usecase "Check In" as uc4
-  usecase "Check Out" as uc5
-  usecase "Pay Bill" as uc6
-  usecase "Apply Loyalty Discount" as uc7
-  usecase "Request Room Service" as uc8
-  usecase "Update Room Status" as uc9
-  usecase "Manage Room Rates" as uc10
+  usecase "Search Rooms\n<size:10><color:#64748b>[uc1]</color></size>" as uc1
+  usecase "Make Reservation\n<size:10><color:#64748b>[uc2]</color></size>" as uc2
+  usecase "Confirm Reservation\n<size:10><color:#64748b>[uc3]</color></size>" as uc3
+  usecase "Cancel Reservation\n<size:10><color:#64748b>[uc4]</color></size>" as uc4
+  usecase "Check In\n<size:10><color:#64748b>[uc5]</color></size>" as uc5
+  usecase "Check Out\n<size:10><color:#64748b>[uc6]</color></size>" as uc6
+  usecase "Pay Bill\n<size:10><color:#64748b>[uc7]</color></size>" as uc7
+  usecase "Apply Loyalty Discount\n<size:10><color:#64748b>[uc8]</color></size>" as uc8
+  usecase "Request Room Service\n<size:10><color:#64748b>[uc9]</color></size>" as uc9
+  usecase "Update Room Status\n<size:10><color:#64748b>[uc10]</color></size>" as uc10
+  usecase "Manage Room Rates\n<size:10><color:#64748b>[uc11]</color></size>" as uc11
 }
-a1 -- uc1
-a1 -- uc2
-a1 -- uc3
-a1 -- uc8
-a2 -- uc2
-a2 -- uc3
-a2 -- uc4
-a2 -- uc5
-a2 -- uc10
-a3 -- uc9
-a4 -- uc6
-uc2 ..> uc1 : <<include>>
-uc5 ..> uc6 : <<include>>
-uc7 ..> uc6 : <<extend>>\n[guest is a loyalty program member]
+a1 -- uc1 : [r1]
+a1 -- uc2 : [r2]
+a1 -- uc4 : [r3]
+a1 -- uc7 : [r4]
+a1 -- uc9 : [r5]
+a2 -- uc2 : [r6]
+a2 -- uc3 : [r7]
+a2 -- uc4 : [r8]
+a2 -- uc5 : [r9]
+a2 -- uc6 : [r10]
+a2 -- uc11 : [r11]
+a3 -- uc10 : [r12]
+a4 -- uc7 : [r13]
+uc2 ..> uc1 : [r14]\n<<include>>
+uc6 ..> uc7 : [r15]\n<<include>>
+uc8 ..> uc7 : [r16]\n<<extend>>\n[guest is a loyalty program member]
+legend bottom
+<b>Use-case descriptions</b>
+<b>[uc1] Search Rooms</b>
+Find available rooms for a date range.
+<b>[uc2] Make Reservation</b>
+Reserve a room for a date range.
+<b>[uc3] Confirm Reservation</b>
+Turn a pending reservation into a confirmed one.
+<b>[uc4] Cancel Reservation</b>
+Cancel a reservation before check-in.
+<b>[uc5] Check In</b>
+Open a stay and an invoice for a reservation.
+<b>[uc6] Check Out</b>
+Settle the invoice, then close the stay and complete the reservation.
+<b>[uc7] Pay Bill</b>
+Pay the invoice total.
+<b>[uc8] Apply Loyalty Discount</b>
+Reduce the bill for loyalty members.
+<b>[uc9] Request Room Service</b>
+Order a service that is billed on the invoice.
+<b>[uc10] Update Room Status</b>
+Set the housekeeping status of a room.
+<b>[uc11] Manage Room Rates</b>
+Update nightly rates per room type.
+----
+<b>Use-case constraints</b>
+<b>[k1] precondition @ uc5 (Check In)</b>
+Allowed only for a reservation with status CONFIRMED and no existing stay.
+<b>[k2] precondition @ uc4 (Cancel Reservation)</b>
+Allowed only if status is PENDING, or CONFIRMED with no stay opened.
+<b>[k3] precondition @ uc3 (Confirm Reservation)</b>
+Allowed only for a reservation with status PENDING.
+<b>[k4] postcondition @ uc2 (Make Reservation)</b>
+The reservation is created with status PENDING.
+<b>[k5] precondition @ uc1 (Search Rooms)</b>
+from < to.
+endlegend
 @enduml

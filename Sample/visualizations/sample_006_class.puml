@@ -1,52 +1,127 @@
 @startuml
+title sample_006 - Class Diagram - smart home IoT
 skinparam shadowing false
+skinparam backgroundColor white
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam ArrowColor #475569
+skinparam ArrowThickness 1.1
+skinparam NoteBackgroundColor #fff7ed
+skinparam NoteBorderColor #fdba74
+skinparam LegendBackgroundColor #f8fafc
+skinparam LegendBorderColor #cbd5e1
 skinparam classAttributeIconSize 0
-interface "Controllable" as c1 {
+skinparam ClassBackgroundColor #eff6ff
+skinparam ClassBorderColor #2563eb
+skinparam ClassFontColor #172554
+hide empty members
+interface "Controllable\n<size:10><color:#64748b>[c1]</color></size>" as c1 {
   + turnOn(): void
   + turnOff(): void
   + isOn(): boolean
 }
-abstract class "Device" as c2 {
-  - id: UUID
-  - name: String
-  - status: DeviceStatus
-  - isOn: boolean
+abstract class "Device\n<size:10><color:#64748b>[c2]</color></size>" as c2 {
+  # id: UUID
+  # name: String
+  # status: DeviceStatus
+  # isOn: boolean
+  --
   + turnOn(): void
   + turnOff(): void
   + isOn(): boolean
-  + reportEnergy(): EnergyReading
+  + execute(command: DeviceCommand, value: float?): void
+  + recordReading(reading: EnergyReading): void
+  + monthlyConsumption(month: int, year: int): float
 }
-class "SmartLight" as c3 {
+class "SmartLight\n<size:10><color:#64748b>[c3]</color></size>" as c3 {
   - brightness: int
+  --
   + setBrightness(level: int): void
 }
-class "Thermostat" as c4 {
+class "Thermostat\n<size:10><color:#64748b>[c4]</color></size>" as c4 {
   - targetTemperature: float
   - currentTemperature: float
+  --
   + setTarget(celsius: float): void
 }
-class "AutomationRule" as c5 {
+class "AutomationRule\n<size:10><color:#64748b>[c5]</color></size>" as c5 {
   - id: UUID
   - name: String
-  - condition: String
-  - action: String
   - isEnabled: boolean
+  --
   + evaluate(): boolean
+  + executeActions(): void
+}
+class "RuleCondition\n<size:10><color:#64748b>[c6]</color></size>" as c6 {
+  - metric: String
+  - operator: ComparisonOperator
+  - threshold: float
+  - /usesWeather: boolean
+  --
+  + isSatisfied(currentValue: float): boolean
+}
+class "RuleAction\n<size:10><color:#64748b>[c7]</color></size>" as c7 {
+  - command: DeviceCommand
+  - value: float?
+  --
+  + apply(): void
+}
+class "ScheduledCommand\n<size:10><color:#64748b>[c8]</color></size>" as c8 {
+  - id: UUID
+  - runAt: DateTime
+  - command: DeviceCommand
+  - value: float?
+  - isExecuted: boolean
+  --
   + execute(): void
 }
-class "EnergyReading" as c6 {
+class "EnergyReading\n<size:10><color:#64748b>[c9]</color></size>" as c9 {
   - timestamp: DateTime
   - kilowattHours: float
 }
-enum "DeviceStatus" as c7 {
+enum "DeviceStatus\n<size:10><color:#64748b>[c10]</color></size>" as c10 {
   ONLINE
   OFFLINE
   ERROR
 }
-c2 ..|> c1
-c3 --|> c2
-c4 --|> c2
-c5 "0..*" -- "1..*" c2 : targets
-c2 "1" *-- "0..*" c6 : readings
-c2 ..> c7
+enum "ComparisonOperator\n<size:10><color:#64748b>[c11]</color></size>" as c11 {
+  LESS_THAN
+  GREATER_THAN
+  EQUALS
+}
+enum "DeviceCommand\n<size:10><color:#64748b>[c12]</color></size>" as c12 {
+  TURN_ON
+  TURN_OFF
+  SET_BRIGHTNESS
+  SET_TARGET_TEMPERATURE
+}
+c2 ..|> c1 : [e1]
+c3 --|> c2 : [e2]
+c4 --|> c2 : [e3]
+c5 "1" *-- "1" c6 : [e4] condition
+c5 "1" *-- "1..*" c7 : [e5] actions
+c7 "0..*" -- "1" c2 : [e6] target
+c8 "0..*" -- "1" c2 : [e7] target
+c2 "1" *-- "0..*" c9 : [e8] readings
+c2 ..> c10 : [e9]
+c6 ..> c11 : [e10]
+c7 ..> c12 : [e11]
+c8 ..> c12 : [e12]
+legend bottom
+<b>Class constraints</b>
+<b>[k1] precondition @ c5 (AutomationRule)</b>
+evaluate() runs only if isEnabled = true; executeActions() runs only if evaluate() returned true.
+<b>[k2] postcondition @ c5 (AutomationRule)</b>
+executeActions() calls apply() on every RuleAction, which calls target.execute(command, value).
+<b>[k3] precondition @ c8 (ScheduledCommand)</b>
+execute() is allowed once, when now ≥ runAt and isExecuted = false.
+<b>[k4] postcondition @ c8 (ScheduledCommand)</b>
+execute() calls target.execute(command, value) and sets isExecuted = true.
+<b>[k5] invariant @ c7 (RuleAction)</b>
+SET_BRIGHTNESS requires target to be a SmartLight; SET_TARGET_TEMPERATURE requires a Thermostat; value is null
+exactly for TURN_ON/TURN_OFF (same rule for ScheduledCommand and for Device.execute).
+<b>[k6] derivation @ c6 (RuleCondition)</b>
+usesWeather = true iff metric is an outdoor weather metric; recomputed whenever metric changes. When usesWeather
+is true, currentValue passed to isSatisfied() comes from the weather service.
+endlegend
 @enduml

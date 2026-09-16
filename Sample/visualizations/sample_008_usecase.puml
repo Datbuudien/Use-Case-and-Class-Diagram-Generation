@@ -1,35 +1,82 @@
 @startuml
-left to right direction
+title sample_008 - Use Case Diagram - hospital appointment
 skinparam shadowing false
+skinparam backgroundColor white
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam ArrowColor #475569
+skinparam ArrowThickness 1.1
+skinparam NoteBackgroundColor #fff7ed
+skinparam NoteBorderColor #fdba74
+skinparam LegendBackgroundColor #f8fafc
+skinparam LegendBorderColor #cbd5e1
+left to right direction
 skinparam packageStyle rectangle
-actor "Patient" as a1
-actor "Receptionist" as a2
-actor "Doctor" as a3
-actor "SMS Gateway" as a4
+skinparam ActorBorderColor #0f766e
+skinparam ActorFontColor #134e4a
+skinparam UsecaseBackgroundColor #dbeafe
+skinparam UsecaseBorderColor #2563eb
+skinparam UsecaseFontColor #172554
+actor "Patient\n<size:10><color:#64748b>[a1]</color></size>" as a1 <<primary>>
+actor "Receptionist\n<size:10><color:#64748b>[a2]</color></size>" as a2 <<primary>>
+actor "Doctor\n<size:10><color:#64748b>[a3]</color></size>" as a3 <<primary>>
+actor "SMS Gateway\n<size:10><color:#64748b>[a4]</color></size>" as a4 <<secondary>>
 rectangle "Hospital Appointment System" {
-  usecase "Register Patient" as uc1
-  usecase "Book Appointment" as uc2
-  usecase "Reschedule Appointment" as uc3
-  usecase "Cancel Appointment" as uc4
-  usecase "Check Doctor Availability" as uc5
-  usecase "Manage Doctor Schedule" as uc6
-  usecase "Send Reminder" as uc7
-  usecase "View Medical Record" as uc8
-  usecase "Update Medical Record" as uc9
-  usecase "Prescribe Medication" as uc10
+  usecase "Register Patient\n<size:10><color:#64748b>[uc1]</color></size>" as uc1
+  usecase "Book Appointment\n<size:10><color:#64748b>[uc2]</color></size>" as uc2
+  usecase "Reschedule Appointment\n<size:10><color:#64748b>[uc3]</color></size>" as uc3
+  usecase "Cancel Appointment\n<size:10><color:#64748b>[uc4]</color></size>" as uc4
+  usecase "Check Doctor Availability\n<size:10><color:#64748b>[uc5]</color></size>" as uc5
+  usecase "Manage Doctor Schedule\n<size:10><color:#64748b>[uc6]</color></size>" as uc6
+  usecase "Send Reminder\n<size:10><color:#64748b>[uc7]</color></size>" as uc7
+  usecase "View Medical Record\n<size:10><color:#64748b>[uc8]</color></size>" as uc8
+  usecase "Update Medical Record\n<size:10><color:#64748b>[uc9]</color></size>" as uc9
+  usecase "Prescribe Medication\n<size:10><color:#64748b>[uc10]</color></size>" as uc10
 }
-a1 -- uc1
-a1 -- uc2
-a1 -- uc3
-a1 -- uc4
-a2 -- uc2
-a2 -- uc3
-a2 -- uc4
-a2 -- uc6
-a3 -- uc8
-a3 -- uc9
-a4 -- uc7
-uc2 ..> uc5 : <<include>>
-uc3 ..> uc5 : <<include>>
-uc10 ..> uc9 : <<extend>>\n[treatment requires medication]
+a1 -- uc1 : [r1]
+a1 -- uc2 : [r2]
+a1 -- uc3 : [r3]
+a1 -- uc4 : [r4]
+a2 -- uc2 : [r5]
+a2 -- uc3 : [r6]
+a2 -- uc4 : [r7]
+a2 -- uc6 : [r8]
+a3 -- uc8 : [r9]
+a3 -- uc9 : [r10]
+a4 -- uc7 : [r11]
+uc2 ..> uc5 : [r12]\n<<include>>
+uc3 ..> uc5 : [r13]\n<<include>>
+uc10 ..> uc9 : [r14]\n<<extend>>\n[treatment requires medication]
+legend bottom
+<b>Use-case descriptions</b>
+<b>[uc1] Register Patient</b>
+Create a patient profile.
+<b>[uc2] Book Appointment</b>
+Reserve a free time slot with a doctor.
+<b>[uc3] Reschedule Appointment</b>
+Move an appointment to another free slot.
+<b>[uc4] Cancel Appointment</b>
+Cancel a scheduled appointment and free its slot.
+<b>[uc5] Check Doctor Availability</b>
+Look up free time slots of a doctor.
+<b>[uc6] Manage Doctor Schedule</b>
+Define a doctor's weekly time slots.
+<b>[uc7] Send Reminder</b>
+Send the SMS 24 hours before the appointment.
+<b>[uc8] View Medical Record</b>
+Read a patient's consultation history.
+<b>[uc9] Update Medical Record</b>
+Add a consultation note.
+<b>[uc10] Prescribe Medication</b>
+Attach a prescription to a consultation.
+----
+<b>Use-case constraints</b>
+<b>[k1] invariant @ uc7 (Send Reminder)</b>
+Exactly one reminder per appointment; it is created at booking, sent once per scheduled time, and re-sent after
+a reschedule.
+<b>[k2] precondition @ uc3 (Reschedule Appointment)</b>
+Allowed only for appointments with status SCHEDULED or RESCHEDULED.
+<b>[k3] postcondition @ uc4 (Cancel Appointment)</b>
+The appointment status becomes CANCELLED and its time slot is free again.
+endlegend
 @enduml

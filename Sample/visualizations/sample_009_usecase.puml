@@ -1,42 +1,122 @@
 @startuml
-left to right direction
+title sample_009 - Use Case Diagram - ride hailing
 skinparam shadowing false
+skinparam backgroundColor white
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam ArrowColor #475569
+skinparam ArrowThickness 1.1
+skinparam NoteBackgroundColor #fff7ed
+skinparam NoteBorderColor #fdba74
+skinparam LegendBackgroundColor #f8fafc
+skinparam LegendBorderColor #cbd5e1
+left to right direction
 skinparam packageStyle rectangle
-actor "Rider" as a1
-actor "Driver" as a2
-actor "Admin" as a3
-actor "Map Service" as a4
-actor "Payment Gateway" as a5
+skinparam ActorBorderColor #0f766e
+skinparam ActorFontColor #134e4a
+skinparam UsecaseBackgroundColor #dbeafe
+skinparam UsecaseBorderColor #2563eb
+skinparam UsecaseFontColor #172554
+actor "Rider\n<size:10><color:#64748b>[a1]</color></size>" as a1 <<primary>>
+actor "Driver\n<size:10><color:#64748b>[a2]</color></size>" as a2 <<primary>>
+actor "Admin\n<size:10><color:#64748b>[a3]</color></size>" as a3 <<primary>>
+actor "Map Service\n<size:10><color:#64748b>[a4]</color></size>" as a4 <<secondary>>
+actor "Payment Gateway\n<size:10><color:#64748b>[a5]</color></size>" as a5 <<secondary>>
 rectangle "Ride-Hailing System" {
-  usecase "Request Ride" as uc1
-  usecase "Estimate Fare" as uc2
-  usecase "Accept Ride" as uc3
-  usecase "Track Driver Location" as uc4
-  usecase "Cancel Ride" as uc5
-  usecase "Complete Ride" as uc6
-  usecase "Pay Fare" as uc7
-  usecase "Apply Promo Code" as uc8
-  usecase "Rate Trip" as uc9
-  usecase "View Trip History" as uc10
-  usecase "Register as Driver" as uc11
-  usecase "Verify Driver Documents" as uc12
+  usecase "Request Ride\n<size:10><color:#64748b>[uc1]</color></size>" as uc1
+  usecase "Estimate Fare\n<size:10><color:#64748b>[uc2]</color></size>" as uc2
+  usecase "Notify Nearby Drivers\n<size:10><color:#64748b>[uc3]</color></size>" as uc3
+  usecase "Accept Ride\n<size:10><color:#64748b>[uc4]</color></size>" as uc4
+  usecase "Track Driver Location\n<size:10><color:#64748b>[uc5]</color></size>" as uc5
+  usecase "Cancel Ride\n<size:10><color:#64748b>[uc6]</color></size>" as uc6
+  usecase "Start Trip\n<size:10><color:#64748b>[uc7]</color></size>" as uc7
+  usecase "Complete Trip\n<size:10><color:#64748b>[uc8]</color></size>" as uc8
+  usecase "Calculate Final Fare\n<size:10><color:#64748b>[uc9]</color></size>" as uc9
+  usecase "Pay Fare\n<size:10><color:#64748b>[uc10]</color></size>" as uc10
+  usecase "Process Gateway Payment\n<size:10><color:#64748b>[uc11]</color></size>" as uc11
+  usecase "Confirm Cash Payment\n<size:10><color:#64748b>[uc12]</color></size>" as uc12
+  usecase "Apply Promo Code\n<size:10><color:#64748b>[uc13]</color></size>" as uc13
+  usecase "Rate Trip\n<size:10><color:#64748b>[uc14]</color></size>" as uc14
+  usecase "View Trip History\n<size:10><color:#64748b>[uc15]</color></size>" as uc15
+  usecase "Register as Driver\n<size:10><color:#64748b>[uc16]</color></size>" as uc16
+  usecase "Verify Driver Documents\n<size:10><color:#64748b>[uc17]</color></size>" as uc17
 }
-a1 -- uc1
-a1 -- uc4
-a1 -- uc5
-a1 -- uc9
-a1 -- uc10
-a2 -- uc3
-a2 -- uc5
-a2 -- uc6
-a2 -- uc9
-a2 -- uc10
-a2 -- uc11
-a3 -- uc12
-a4 -- uc2
-a4 -- uc4
-a5 -- uc7
-uc1 ..> uc2 : <<include>>
-uc6 ..> uc7 : <<include>>
-uc8 ..> uc7 : <<extend>>\n[rider enters a valid promo code]
+a1 -- uc1 : [r1]
+a1 -- uc5 : [r2]
+a1 -- uc6 : [r3]
+a1 -- uc10 : [r4]
+a1 -- uc14 : [r5]
+a1 -- uc15 : [r6]
+a2 -- uc3 : [r7]
+a2 -- uc4 : [r8]
+a2 -- uc6 : [r9]
+a2 -- uc7 : [r10]
+a2 -- uc8 : [r11]
+a2 -- uc12 : [r12]
+a2 -- uc14 : [r13]
+a2 -- uc15 : [r14]
+a2 -- uc16 : [r15]
+a3 -- uc17 : [r16]
+a4 -- uc2 : [r17]
+a4 -- uc5 : [r18]
+a5 -- uc11 : [r19]
+uc1 ..> uc2 : [r20]\n<<include>>
+uc1 ..> uc3 : [r21]\n<<include>>
+uc8 ..> uc9 : [r22]\n<<include>>
+uc11 ..> uc10 : [r23]\n<<extend>>\n[payment method is card or wallet]
+uc12 ..> uc10 : [r24]\n<<extend>>\n[payment method is cash]
+uc13 ..> uc10 : [r25]\n<<extend>>\n[rider enters a valid promo code]
+legend bottom
+<b>Use-case descriptions</b>
+<b>[uc1] Request Ride</b>
+Enter pickup and drop-off to request a ride.
+<b>[uc2] Estimate Fare</b>
+Obtain an estimated fare from the map service.
+<b>[uc3] Notify Nearby Drivers</b>
+Dispatch the request to online drivers close to the pickup.
+<b>[uc4] Accept Ride</b>
+Accept a pending ride request, creating a trip.
+<b>[uc5] Track Driver Location</b>
+See the driver's live position.
+<b>[uc6] Cancel Ride</b>
+Cancel a pending request or an accepted trip before pickup.
+<b>[uc7] Start Trip</b>
+Begin the trip at pickup.
+<b>[uc8] Complete Trip</b>
+Finish the trip at drop-off.
+<b>[uc9] Calculate Final Fare</b>
+Compute base + distance + time fare.
+<b>[uc10] Pay Fare</b>
+Pay the final fare with a payment method.
+<b>[uc11] Process Gateway Payment</b>
+Charge a card or wallet through the payment gateway.
+<b>[uc12] Confirm Cash Payment</b>
+Driver confirms cash received.
+<b>[uc13] Apply Promo Code</b>
+Apply a percentage discount to the payment.
+<b>[uc14] Rate Trip</b>
+Rate the other party after the trip.
+<b>[uc15] View Trip History</b>
+List past trips.
+<b>[uc16] Register as Driver</b>
+Sign up with a vehicle and upload documents.
+<b>[uc17] Verify Driver Documents</b>
+Approve or reject uploaded documents.
+----
+<b>Use-case constraints</b>
+<b>[k1] precondition @ uc10 (Pay Fare)</b>
+Allowed only after the trip status is COMPLETED.
+<b>[k2] precondition @ uc6 (Cancel Ride)</b>
+Rider: request PENDING, or trip ACCEPTED before pickup. Driver: trip ACCEPTED before pickup.
+<b>[k3] precondition @ uc14 (Rate Trip)</b>
+Allowed only when the trip status is COMPLETED; each party rates the other at most once per trip.
+<b>[k4] precondition @ uc4 (Accept Ride)</b>
+Driver is online, all three documents are APPROVED, and the request is PENDING.
+<b>[k5] postcondition @ uc4 (Accept Ride)</b>
+Request status becomes ACCEPTED and a Trip with status ACCEPTED is created atomically.
+<b>[k6] precondition @ uc7 (Start Trip)</b>
+Trip status is ACCEPTED.
+<b>[k7] precondition @ uc8 (Complete Trip)</b>
+Trip status is IN_PROGRESS.
+endlegend
 @enduml

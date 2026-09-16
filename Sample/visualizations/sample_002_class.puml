@@ -1,86 +1,142 @@
 @startuml
+title sample_002 - Class Diagram - cinema ticket booking
 skinparam shadowing false
+skinparam backgroundColor white
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam ArrowColor #475569
+skinparam ArrowThickness 1.1
+skinparam NoteBackgroundColor #fff7ed
+skinparam NoteBorderColor #fdba74
+skinparam LegendBackgroundColor #f8fafc
+skinparam LegendBorderColor #cbd5e1
 skinparam classAttributeIconSize 0
-class "Movie" as c1 {
+skinparam ClassBackgroundColor #eff6ff
+skinparam ClassBorderColor #2563eb
+skinparam ClassFontColor #172554
+hide empty members
+class "CinemaChain\n<size:10><color:#64748b>[c1]</color></size>" as c1 {
+  - id: UUID
+  - name: String
+}
+class "Cinema\n<size:10><color:#64748b>[c2]</color></size>" as c2 {
+  - id: UUID
+  - name: String
+  - address: String
+}
+class "Auditorium\n<size:10><color:#64748b>[c3]</color></size>" as c3 {
+  - id: UUID
+  - name: String
+  - capacity: int
+}
+class "Seat\n<size:10><color:#64748b>[c4]</color></size>" as c4 {
+  - id: UUID
+  - row: String
+  - number: int
+}
+class "Movie\n<size:10><color:#64748b>[c5]</color></size>" as c5 {
   - id: UUID
   - title: String
   - durationMinutes: int
   - rating: String
   - posterUrl: String
 }
-class "Cinema" as c2 {
-  - id: UUID
-  - name: String
-  - address: String
-}
-class "Auditorium" as c3 {
-  - id: UUID
-  - name: String
-  - capacity: int
-}
-class "Seat" as c4 {
-  - id: UUID
-  - row: String
-  - number: int
-}
-class "Showtime" as c5 {
+class "Showtime\n<size:10><color:#64748b>[c6]</color></size>" as c6 {
   - id: UUID
   - startTime: DateTime
   - basePrice: decimal
+  --
   + availableSeats(): List<Seat>
 }
-class "Customer" as c6 {
+class "Customer\n<size:10><color:#64748b>[c7]</color></size>" as c7 {
   - id: UUID
   - email: String
   - isRegistered: boolean
 }
-class "Booking" as c7 {
+class "Booking\n<size:10><color:#64748b>[c8]</color></size>" as c8 {
+  + {static} HOLD_MINUTES: int = 10
   - id: UUID
   - createdAt: DateTime
-  - totalAmount: decimal
+  - /totalAmount: decimal
   - status: BookingStatus
+  --
   + calculateTotal(): decimal
+  + confirm(): void
+  + expire(): void
   + cancel(): void
 }
-class "Ticket" as c8 {
+class "Ticket\n<size:10><color:#64748b>[c9]</color></size>" as c9 {
   - id: UUID
-  - price: decimal
+  - /price: decimal
   - qrCode: String
 }
-class "Payment" as c9 {
+class "Payment\n<size:10><color:#64748b>[c10]</color></size>" as c10 {
   - id: UUID
   - amount: decimal
   - status: PaymentStatus
-  - gatewayRef: String
+  - gatewayRef: String?
+  - createdAt: DateTime
+  --
   + refund(): void
 }
-class "DiscountCode" as c10 {
+class "DiscountCode\n<size:10><color:#64748b>[c11]</color></size>" as c11 {
   - code: String
   - percentage: int
   - validUntil: Date
+  --
   + isValid(): boolean
 }
-enum "BookingStatus" as c11 {
+enum "BookingStatus\n<size:10><color:#64748b>[c12]</color></size>" as c12 {
   PENDING
   CONFIRMED
+  EXPIRED
   CANCELLED
 }
-enum "PaymentStatus" as c12 {
+enum "PaymentStatus\n<size:10><color:#64748b>[c13]</color></size>" as c13 {
   INITIATED
   SUCCEEDED
   FAILED
   REFUNDED
 }
-c2 "1" *-- "1..*" c3 : auditoriums
-c3 "1" *-- "1..*" c4 : seats
-c5 "0..*" -- "1" c1 : movie
-c5 "0..*" -- "1" c3 : auditorium
-c7 "0..*" -- "1" c6 : customer
-c7 "1" *-- "1..*" c8 : tickets
-c8 "0..*" -- "1" c4 : seat
-c8 "0..*" -- "1" c5 : showtime
-c7 "1" -- "1" c9 : payment
-c7 "0..*" -- "0..1" c10 : discount
-c7 ..> c11
-c9 ..> c12
+c1 "1" o-- "1..*" c2 : [e1] cinemas
+c2 "1" *-- "1..*" c3 : [e2] auditoriums
+c3 "1" *-- "1..*" c4 : [e3] seats
+c6 "0..*" -- "1" c5 : [e4] movie
+c6 "0..*" -- "1" c3 : [e5] auditorium
+c8 "0..*" -- "1" c7 : [e6] customer
+c8 "1" *-- "1..*" c9 : [e7] tickets
+c9 "0..*" -- "1" c4 : [e8] seat
+c9 "0..*" -- "1" c6 : [e9] showtime
+c8 "1" -- "0..*" c10 : [e10] payments
+c8 "0..*" -- "0..1" c11 : [e11] discount
+c8 ..> c12 : [e12]
+c10 ..> c13 : [e13]
+legend bottom
+<b>Class constraints</b>
+<b>[k1] derivation @ c9 (Ticket)</b>
+price = showtime.basePrice at the time the Booking is created; never recomputed.
+<b>[k2] uniqueness @ c9 (Ticket)</b>
+No two Tickets whose Booking status is PENDING or CONFIRMED share the same (showtime, seat).
+<b>[k3] uniqueness @ c8 (Booking)</b>
+A Booking has at most one Payment with status SUCCEEDED.
+<b>[k4] invariant @ c8 (Booking)</b>
+status is CONFIRMED iff one Payment has status SUCCEEDED and the booking was PENDING when that payment
+succeeded; a new Booking has status PENDING.
+<b>[k5] postcondition @ c8 (Booking)</b>
+A Payment that reaches SUCCEEDED while status is EXPIRED or CANCELLED is refunded at once (status REFUNDED) and
+the booking status is unchanged.
+<b>[k6] derivation @ c8 (Booking)</b>
+totalAmount = subtotal * (1 - discount.percentage / 100) if a discount is attached, else subtotal, where
+subtotal = sum of ticket prices; stored when the booking is created and fixed once a Payment is created.
+<b>[k7] precondition @ c8 (Booking)</b>
+expire() requires status PENDING and now > createdAt + HOLD_MINUTES minutes without a SUCCEEDED payment;
+cancel() requires status PENDING or CONFIRMED and now ≤ showtime.startTime - 2 hours.
+<b>[k8] postcondition @ c8 (Booking)</b>
+expire() sets status = EXPIRED and releases the seats; cancel() sets status = CANCELLED and, if a SUCCEEDED
+Payment exists, calls refund() on it (status becomes REFUNDED).
+<b>[k9] invariant @ c8 (Booking)</b>
+All Tickets of a Booking belong to the same Showtime.
+<b>[k10] invariant @ c10 (Payment)</b>
+amount = booking.totalAmount at the time the Payment is created.
+endlegend
 @enduml

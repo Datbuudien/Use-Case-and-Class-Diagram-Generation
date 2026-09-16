@@ -8,415 +8,271 @@
     :root { color-scheme: light; font-family: Inter, ui-sans-serif, system-ui, sans-serif; }
     * { box-sizing: border-box; }
     body { margin: 0; background: #e2e8f0; color: #0f172a; }
-    .toolbar { position: sticky; top: 0; z-index: 10; display: flex; gap: 1rem; align-items: center;
-      padding: .8rem 1.2rem; background: rgba(15, 23, 42, .96); color: white; box-shadow: 0 2px 8px #0003; }
+    .toolbar { position: sticky; top: 0; z-index: 10; display: flex; gap: 1rem; align-items: center; padding: .8rem 1.2rem; background: rgba(15,23,42,.96); color: white; box-shadow: 0 2px 8px #0003; }
     .toolbar strong { white-space: nowrap; }
     select { min-width: 22rem; padding: .55rem; border: 0; border-radius: .4rem; }
-    main { max-width: 1600px; margin: 1.2rem auto; padding: 0 1rem 3rem; }
-    .sample-card { margin: 0 0 2rem; padding: 1.2rem; background: white; border-radius: .8rem;
-      box-shadow: 0 2px 10px #0f172a1a; scroll-margin-top: 5rem; }
+    main { max-width: 1800px; margin: 1.2rem auto; padding: 0 1rem 3rem; }
+    .sample-card { margin: 0 0 2rem; padding: 1.2rem; background: white; border-radius: .8rem; box-shadow: 0 2px 10px #0f172a1a; scroll-margin-top: 5rem; }
     header, .diagram-title { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
     h2, h3 { margin: 0; }
     .badges { display: flex; gap: .45rem; flex-wrap: wrap; }
     .badges span { padding: .25rem .55rem; border-radius: 999px; background: #dbeafe; color: #1e3a8a; font-size: .8rem; }
-    details { margin: 1rem 0; border: 1px solid #cbd5e1; border-radius: .5rem; overflow: hidden; }
+    details { margin: 1rem 0; border: 1px solid #cbd5e1; border-radius: .5rem; overflow: auto; }
     summary { cursor: pointer; padding: .65rem .8rem; font-weight: 700; background: #f8fafc; }
     pre { margin: 0; padding: 1rem; white-space: pre-wrap; line-height: 1.55; font: inherit; }
     .diagram-block { margin-top: 1.2rem; border-top: 1px solid #e2e8f0; padding-top: 1rem; }
     .diagram-title a { color: #2563eb; }
-    img { display: block; width: 100%; max-height: 80vh; margin-top: .8rem; object-fit: contain;
-      object-position: top; border: 1px solid #cbd5e1; border-radius: .4rem; background: white; }
+    img { display: block; width: 100%; height: auto; margin-top: .8rem; border: 1px solid #cbd5e1; border-radius: .4rem; background: white; }
+    table { width: 100%; border-collapse: collapse; font-size: .9rem; }
+    th, td { padding: .5rem .65rem; border: 1px solid #e2e8f0; text-align: left; vertical-align: top; }
+    th { background: #f8fafc; }
     .hidden { display: none; }
   </style>
 </head>
 <body>
-  <nav class="toolbar">
-    <strong>UML sample review</strong>
-    <label>Show sample: <select id="sample-filter"><option value="all">All samples</option><option value="sample_001">sample_001 · library management</option>
-<option value="sample_002">sample_002 · cinema ticket booking</option>
-<option value="sample_003">sample_003 · online food delivery</option>
-<option value="sample_004">sample_004 · parking lot</option>
-<option value="sample_005">sample_005 · hotel reservation</option>
-<option value="sample_006">sample_006 · smart home IoT</option>
-<option value="sample_007">sample_007 · e-learning platform</option>
-<option value="sample_008">sample_008 · hospital appointment</option>
-<option value="sample_009">sample_009 · ride hailing</option>
-<option value="sample_010">sample_010 · gym membership</option></select></label>
-  </nav>
+  <nav class="toolbar"><strong>UML sample review</strong><label>Show sample: <select id="sample-filter"><option value="all">All samples</option><option value="sample_001">sample_001 - library management</option>
+<option value="sample_002">sample_002 - cinema ticket booking</option>
+<option value="sample_003">sample_003 - online food delivery</option>
+<option value="sample_004">sample_004 - parking lot</option>
+<option value="sample_005">sample_005 - hotel reservation</option>
+<option value="sample_006">sample_006 - smart home IoT</option>
+<option value="sample_007">sample_007 - e-learning platform</option>
+<option value="sample_008">sample_008 - hospital appointment</option>
+<option value="sample_009">sample_009 - ride hailing</option>
+<option value="sample_010">sample_010 - gym membership</option>
+<option value="sample_011">sample_011 - bike rental station</option></select></label></nav>
   <main>
             <article id="sample_001" class="sample-card">
-              <header>
-                <h2>sample_001: library management</h2>
-                <div class="badges">
-                  <span>small</span>
-                  <span>en</span>
-                  <span>prose</span>
-                </div>
-              </header>
-              <details open>
-                <summary>Requirements</summary>
-                <pre>The city library needs a system to manage book lending. Members can search the catalog by title, author or ISBN, and borrow physical copies of books. A member may borrow a copy for 14 days and return it at the front desk. Each book title can have several physical copies, and every copy has its own barcode. When a copy is returned after its due date, the member must pay a late fee before the return is completed. Librarians maintain the catalog: they add new titles, register new copies and remove damaged ones. Librarians also process returns on behalf of members. The system must track every loan with its borrow date, due date, return date and status (active, returned or overdue).</pre>
-              </details>
+              <header><h2>sample_001: library management</h2><div class="badges"><span>small</span><span>en</span><span>prose</span></div></header>
+              <details open><summary>Requirements</summary><pre>The city library needs a system to manage book lending. Members can search the catalog by title, author or ISBN, and borrow physical copies of books. Before a loan is created the system verifies that the chosen copy is available. A member may borrow a copy for 14 days and return it at the front desk. Each book title can have several physical copies, and every copy has its own barcode; a librarian may register a title before any copy exists. A loan becomes overdue as soon as the due date has passed without a return. When an overdue copy is returned, a late fee of 0.50 (in the library&#x27;s currency) per overdue day is created and the member must pay it before the return is completed. Librarians maintain the catalog: they add new titles, register new copies and remove damaged copies; a copy can be removed only while it is not on loan. Librarians also process returns on behalf of members. The system tracks every loan with its borrow date, due date, return date and status (active, returned or overdue).</pre></details>
               <section class="diagram-block">
-                <div class="diagram-title">
-                  <h3>Use Case Diagram</h3>
-                  <a href="sample_001_usecase.puml">PlantUML source</a>
-                </div>
-                <a href="sample_001_usecase.svg" target="_blank" title="Open full-size SVG">
-                  <img loading="lazy" src="sample_001_usecase.svg" alt="sample_001 use case diagram">
-                </a>
+                <div class="diagram-title"><h3>Use Case Diagram</h3><a href="sample_001_usecase.puml">PlantUML source</a></div>
+                <a href="sample_001_usecase.svg" target="_blank"><img loading="lazy" src="sample_001_usecase.svg" alt="sample_001 use case diagram"></a>
+                <details><summary>Actors and use cases</summary><table><thead><tr><th>ID</th><th>Actor</th><th>Kind</th></tr></thead><tbody><tr><td>a1</td><td>Member</td><td>primary</td></tr><tr><td>a2</td><td>Librarian</td><td>primary</td></tr></tbody></table><table><thead><tr><th>ID</th><th>Use case</th><th>Description</th></tr></thead><tbody><tr><td>uc1</td><td>Search Catalog</td><td>Find books by title, author or ISBN.</td></tr><tr><td>uc2</td><td>Borrow Book</td><td>Check out a copy for 14 days.</td></tr><tr><td>uc3</td><td>Check Copy Availability</td><td>Verify that a copy is not currently on loan.</td></tr><tr><td>uc4</td><td>Return Book</td><td>Assess the returned copy, settle any late fee and close the loan.</td></tr><tr><td>uc5</td><td>Pay Late Fee</td><td>Pay the fine for an overdue copy.</td></tr><tr><td>uc6</td><td>Manage Catalog</td><td>Add titles, register copies and remove damaged copies.</td></tr></tbody></table></details>
+                <details><summary>Use-case constraints</summary><table><thead><tr><th>ID</th><th>Target</th><th>Category</th><th>Rule</th></tr></thead><tbody><tr><td>k1</td><td>uc4</td><td>precondition</td><td>If the copy is overdue, the late fee must be paid before the return is completed.</td></tr><tr><td>k2</td><td>uc2</td><td>postcondition</td><td>A loan is created with status ACTIVE and dueDate = borrowDate + 14 days.</td></tr></tbody></table></details>
               </section>
               <section class="diagram-block">
-                <div class="diagram-title">
-                  <h3>Class Diagram</h3>
-                  <a href="sample_001_class.puml">PlantUML source</a>
-                </div>
-                <a href="sample_001_class.svg" target="_blank" title="Open full-size SVG">
-                  <img loading="lazy" src="sample_001_class.svg" alt="sample_001 class diagram">
-                </a>
+                <div class="diagram-title"><h3>Class Diagram</h3><a href="sample_001_class.puml">PlantUML source</a></div>
+                <a href="sample_001_class.svg" target="_blank"><img loading="lazy" src="sample_001_class.svg" alt="sample_001 class diagram"></a>
+                <details><summary>Classifiers</summary><table><thead><tr><th>ID</th><th>Classifier</th><th>Kind</th></tr></thead><tbody><tr><td>c1</td><td>Member</td><td>class</td></tr><tr><td>c2</td><td>Book</td><td>class</td></tr><tr><td>c3</td><td>BookCopy</td><td>class</td></tr><tr><td>c4</td><td>Loan</td><td>class</td></tr><tr><td>c5</td><td>Fine</td><td>class</td></tr><tr><td>c6</td><td>LoanStatus</td><td>enum</td></tr></tbody></table></details>
+                <details><summary>Class constraints</summary><table><thead><tr><th>ID</th><th>Target</th><th>Category</th><th>Rule</th></tr></thead><tbody><tr><td>k1</td><td>c4</td><td>derivation</td><td>isOverdue() = returnDate is null and today &gt; dueDate. overdueDays() = max(0, (returnDate if not null else today) - dueDate) in days.</td></tr><tr><td>k2</td><td>c4</td><td>invariant</td><td>status = ACTIVE iff returnDate is null and today &lt;= dueDate; status = OVERDUE iff isOverdue(); status = RETURNED iff returnDate is not null.</td></tr><tr><td>k3</td><td>c4</td><td>precondition</td><td>assessReturn() requires returnDate null; close() requires assessReturn() to have run and, if isOverdue(), the associated Fine to have isPaid = true.</td></tr><tr><td>k4</td><td>c4</td><td>postcondition</td><td>assessReturn() creates a Fine with amount = DAILY_RATE * overdueDays() if isOverdue() and no Fine exists; it creates nothing otherwise.</td></tr><tr><td>k5</td><td>c4</td><td>postcondition</td><td>close() sets returnDate = today and status = RETURNED.</td></tr><tr><td>k6</td><td>c4</td><td>invariant</td><td>Return flow: assessReturn() -&gt; (Fine.pay() if a Fine exists) -&gt; close().</td></tr><tr><td>k7</td><td>c3</td><td>derivation</td><td>isAvailable() = no Loan of this copy has returnDate null.</td></tr><tr><td>k8</td><td>c3</td><td>uniqueness</td><td>A BookCopy has at most one Loan whose returnDate is null.</td></tr><tr><td>k9</td><td>c2</td><td>precondition</td><td>removeCopy(copy) requires copy belongs to this Book and copy.isAvailable() = true.</td></tr><tr><td>k10</td><td>c2</td><td>postcondition</td><td>removeCopy(copy) deletes the copy; its past Loans are kept as history.</td></tr><tr><td>k11</td><td>c5</td><td>derivation</td><td>amount = DAILY_RATE * overdueDays() of the owning Loan, fixed when the Fine is created.</td></tr><tr><td>k12</td><td>c5</td><td>postcondition</td><td>pay() sets isPaid = true and paidAt = now.</td></tr><tr><td>k13</td><td>c5</td><td>invariant</td><td>isPaid = true iff paidAt is not null.</td></tr></tbody></table></details>
               </section>
             </article>
-            
+
             <article id="sample_002" class="sample-card">
-              <header>
-                <h2>sample_002: cinema ticket booking</h2>
-                <div class="badges">
-                  <span>medium</span>
-                  <span>en</span>
-                  <span>bullet list</span>
-                </div>
-              </header>
-              <details open>
-                <summary>Requirements</summary>
-                <pre>Requirements for an online cinema ticket booking platform:
+              <header><h2>sample_002: cinema ticket booking</h2><div class="badges"><span>medium</span><span>en</span><span>bullet list</span></div></header>
+              <details open><summary>Requirements</summary><pre>Requirements for an online cinema ticket booking platform:
 - A cinema chain has several cinemas; each cinema has multiple auditoriums and each auditorium has a fixed layout of seats.
 - Admins manage movies (title, duration, rating, poster) and showtimes (movie, auditorium, start time, base price).
 - Any customer can browse showtimes by movie, cinema and date.
-- To book tickets, a customer selects one or more seats for a showtime and pays online through an external payment gateway. A booking always contains at least one ticket.
-- During payment the customer may enter a discount code; if it is valid the discount is applied to the total.
-- Registered members can view their booking history and cancel a booking up to two hours before the showtime; a cancelled booking triggers a refund.
-- Bookings have a status: pending, confirmed, cancelled. Payments have a status: initiated, succeeded, failed, refunded.</pre>
-              </details>
+- To book tickets, a customer selects one or more seats for a showtime and pays online through an external payment gateway. Every ticket is priced at the showtime&#x27;s base price at the time of booking. A booking always contains at least one ticket, and a seat cannot be sold twice for the same showtime.
+- The seats of a pending booking are held for 10 minutes; if no payment succeeds within that time the booking expires and its seats are released. A payment that succeeds after the booking has expired is refunded immediately and the booking stays expired.
+- During payment the customer may enter a discount code; if it is valid the percentage discount is applied to the total.
+- Registered members can view their booking history and cancel a booking up to two hours before the showtime; if the booking had been paid, the payment is refunded through the payment gateway.
+- Bookings have a status: pending, confirmed, expired, cancelled. Every payment attempt is recorded with a status: initiated, succeeded, failed, refunded; a booking is charged at most once and always for its total amount.</pre></details>
               <section class="diagram-block">
-                <div class="diagram-title">
-                  <h3>Use Case Diagram</h3>
-                  <a href="sample_002_usecase.puml">PlantUML source</a>
-                </div>
-                <a href="sample_002_usecase.svg" target="_blank" title="Open full-size SVG">
-                  <img loading="lazy" src="sample_002_usecase.svg" alt="sample_002 use case diagram">
-                </a>
+                <div class="diagram-title"><h3>Use Case Diagram</h3><a href="sample_002_usecase.puml">PlantUML source</a></div>
+                <a href="sample_002_usecase.svg" target="_blank"><img loading="lazy" src="sample_002_usecase.svg" alt="sample_002 use case diagram"></a>
+                <details><summary>Actors and use cases</summary><table><thead><tr><th>ID</th><th>Actor</th><th>Kind</th></tr></thead><tbody><tr><td>a1</td><td>Customer</td><td>primary</td></tr><tr><td>a2</td><td>Registered Member</td><td>primary</td></tr><tr><td>a3</td><td>Admin</td><td>primary</td></tr><tr><td>a4</td><td>Payment Gateway</td><td>secondary</td></tr></tbody></table><table><thead><tr><th>ID</th><th>Use case</th><th>Description</th></tr></thead><tbody><tr><td>uc1</td><td>Browse Showtimes</td><td>View showtimes filtered by movie, cinema and date.</td></tr><tr><td>uc2</td><td>Select Seats</td><td>Pick available seats for a showtime.</td></tr><tr><td>uc3</td><td>Book Tickets</td><td>Create a booking containing one or more tickets.</td></tr><tr><td>uc4</td><td>Make Payment</td><td>Pay the booking total via the payment gateway.</td></tr><tr><td>uc5</td><td>Apply Discount Code</td><td>Apply a valid discount code to the total.</td></tr><tr><td>uc6</td><td>Cancel Booking</td><td>Cancel a booking at least two hours before the showtime.</td></tr><tr><td>uc7</td><td>Refund Payment</td><td>Return the paid amount through the payment gateway.</td></tr><tr><td>uc8</td><td>View Booking History</td><td>List past and upcoming bookings.</td></tr><tr><td>uc9</td><td>Manage Movies</td><td>Create, update and remove movies.</td></tr><tr><td>uc10</td><td>Manage Showtimes</td><td>Schedule showtimes in auditoriums.</td></tr></tbody></table></details>
+                <details><summary>Use-case constraints</summary><table><thead><tr><th>ID</th><th>Target</th><th>Category</th><th>Rule</th></tr></thead><tbody><tr><td>k1</td><td>uc6</td><td>precondition</td><td>Allowed only if the booking status is PENDING or CONFIRMED and now &lt;= showtime start time - 2 hours.</td></tr><tr><td>k2</td><td>uc2</td><td>precondition</td><td>Only seats without a ticket in a CONFIRMED or non-expired PENDING booking for the showtime can be selected.</td></tr><tr><td>k3</td><td>uc3</td><td>postcondition</td><td>The booking is created with status PENDING and its seats are held for 10 minutes.</td></tr></tbody></table></details>
               </section>
               <section class="diagram-block">
-                <div class="diagram-title">
-                  <h3>Class Diagram</h3>
-                  <a href="sample_002_class.puml">PlantUML source</a>
-                </div>
-                <a href="sample_002_class.svg" target="_blank" title="Open full-size SVG">
-                  <img loading="lazy" src="sample_002_class.svg" alt="sample_002 class diagram">
-                </a>
+                <div class="diagram-title"><h3>Class Diagram</h3><a href="sample_002_class.puml">PlantUML source</a></div>
+                <a href="sample_002_class.svg" target="_blank"><img loading="lazy" src="sample_002_class.svg" alt="sample_002 class diagram"></a>
+                <details><summary>Classifiers</summary><table><thead><tr><th>ID</th><th>Classifier</th><th>Kind</th></tr></thead><tbody><tr><td>c1</td><td>CinemaChain</td><td>class</td></tr><tr><td>c2</td><td>Cinema</td><td>class</td></tr><tr><td>c3</td><td>Auditorium</td><td>class</td></tr><tr><td>c4</td><td>Seat</td><td>class</td></tr><tr><td>c5</td><td>Movie</td><td>class</td></tr><tr><td>c6</td><td>Showtime</td><td>class</td></tr><tr><td>c7</td><td>Customer</td><td>class</td></tr><tr><td>c8</td><td>Booking</td><td>class</td></tr><tr><td>c9</td><td>Ticket</td><td>class</td></tr><tr><td>c10</td><td>Payment</td><td>class</td></tr><tr><td>c11</td><td>DiscountCode</td><td>class</td></tr><tr><td>c12</td><td>BookingStatus</td><td>enum</td></tr><tr><td>c13</td><td>PaymentStatus</td><td>enum</td></tr></tbody></table></details>
+                <details><summary>Class constraints</summary><table><thead><tr><th>ID</th><th>Target</th><th>Category</th><th>Rule</th></tr></thead><tbody><tr><td>k1</td><td>c9</td><td>derivation</td><td>price = showtime.basePrice at the time the Booking is created; never recomputed.</td></tr><tr><td>k2</td><td>c9</td><td>uniqueness</td><td>No two Tickets whose Booking status is PENDING or CONFIRMED share the same (showtime, seat).</td></tr><tr><td>k3</td><td>c8</td><td>uniqueness</td><td>A Booking has at most one Payment with status SUCCEEDED.</td></tr><tr><td>k4</td><td>c8</td><td>invariant</td><td>status is CONFIRMED iff one Payment has status SUCCEEDED and the booking was PENDING when that payment succeeded; a new Booking has status PENDING.</td></tr><tr><td>k5</td><td>c8</td><td>postcondition</td><td>A Payment that reaches SUCCEEDED while status is EXPIRED or CANCELLED is refunded at once (status REFUNDED) and the booking status is unchanged.</td></tr><tr><td>k6</td><td>c8</td><td>derivation</td><td>totalAmount = subtotal * (1 - discount.percentage / 100) if a discount is attached, else subtotal, where subtotal = sum of ticket prices; stored when the booking is created and fixed once a Payment is created.</td></tr><tr><td>k7</td><td>c8</td><td>precondition</td><td>expire() requires status PENDING and now &gt; createdAt + HOLD_MINUTES minutes without a SUCCEEDED payment; cancel() requires status PENDING or CONFIRMED and now &lt;= showtime.startTime - 2 hours.</td></tr><tr><td>k8</td><td>c8</td><td>postcondition</td><td>expire() sets status = EXPIRED and releases the seats; cancel() sets status = CANCELLED and, if a SUCCEEDED Payment exists, calls refund() on it (status becomes REFUNDED).</td></tr><tr><td>k9</td><td>c8</td><td>invariant</td><td>All Tickets of a Booking belong to the same Showtime.</td></tr><tr><td>k10</td><td>c10</td><td>invariant</td><td>amount = booking.totalAmount at the time the Payment is created.</td></tr></tbody></table></details>
               </section>
             </article>
-            
+
             <article id="sample_003" class="sample-card">
-              <header>
-                <h2>sample_003: online food delivery</h2>
-                <div class="badges">
-                  <span>medium</span>
-                  <span>en</span>
-                  <span>user stories</span>
-                </div>
-              </header>
-              <details open>
-                <summary>Requirements</summary>
-                <pre>As a customer, I want to browse restaurants and their menus so that I can choose what to eat.
-As a customer, I want to place an order with several menu items and pay online so that my food is prepared.
-As a customer, I want to apply a promotion code while placing an order so that I get a discount.
-As a customer, I want to track the status of my order (placed, accepted, preparing, delivering, delivered, cancelled) so that I know when it arrives.
-As a customer, I want to rate an order after it is delivered so that I can share feedback.
+              <header><h2>sample_003: online food delivery</h2><div class="badges"><span>medium</span><span>en</span><span>user stories</span></div></header>
+              <details open><summary>Requirements</summary><pre>As a customer, I want to browse restaurants and their menus so that I can choose what to eat.
+As a customer, I want to place an order with several menu items from a single restaurant, enter the delivery address for that order and pay online so that my food is prepared and delivered where I want. The payment is authorized on my card when I place the order, captured only when the restaurant accepts it, and voided if the order is cancelled or rejected.
+As a customer, I want to apply a promotion code (a percentage discount) before paying so that I get a discount.
+As a customer, I want to cancel my order as long as the restaurant has not accepted it yet.
+As a customer, I want to track the status of my order (placed, accepted, rejected, preparing, delivering, delivered, cancelled) so that I know when it arrives.
+As a customer, I want to rate a delivered order from one to five stars with an optional comment so that I can share feedback.
 As a restaurant owner, I want to manage my restaurant&#x27;s menu (add, edit, disable items) so that customers see current offerings.
-As a restaurant owner, I want to accept or reject incoming orders so that I control my kitchen load.
-As a delivery driver, I want to update the delivery status of an order assigned to me so that the customer is informed.
-Payments are processed by an external payment gateway. Customers, restaurant owners and drivers are all users of the platform with a shared account model.</pre>
-              </details>
+As a restaurant owner, I want to accept or reject incoming orders, and mark an accepted order as preparing when the kitchen starts, so that I control my kitchen load.
+As a delivery driver, I want to update the delivery status of an order assigned to me (picked up, delivered) so that the customer is informed.
+Payments are processed by an external payment gateway. Customers, restaurant owners and drivers are all users of the platform with a shared account model.</pre></details>
               <section class="diagram-block">
-                <div class="diagram-title">
-                  <h3>Use Case Diagram</h3>
-                  <a href="sample_003_usecase.puml">PlantUML source</a>
-                </div>
-                <a href="sample_003_usecase.svg" target="_blank" title="Open full-size SVG">
-                  <img loading="lazy" src="sample_003_usecase.svg" alt="sample_003 use case diagram">
-                </a>
+                <div class="diagram-title"><h3>Use Case Diagram</h3><a href="sample_003_usecase.puml">PlantUML source</a></div>
+                <a href="sample_003_usecase.svg" target="_blank"><img loading="lazy" src="sample_003_usecase.svg" alt="sample_003 use case diagram"></a>
+                <details><summary>Actors and use cases</summary><table><thead><tr><th>ID</th><th>Actor</th><th>Kind</th></tr></thead><tbody><tr><td>a1</td><td>Customer</td><td>primary</td></tr><tr><td>a2</td><td>Restaurant Owner</td><td>primary</td></tr><tr><td>a3</td><td>Delivery Driver</td><td>primary</td></tr><tr><td>a4</td><td>Payment Gateway</td><td>secondary</td></tr></tbody></table><table><thead><tr><th>ID</th><th>Use case</th><th>Description</th></tr></thead><tbody><tr><td>uc1</td><td>Browse Restaurants</td><td>View restaurants and their menus.</td></tr><tr><td>uc2</td><td>Place Order</td><td>Create an order with items from one restaurant and a delivery address.</td></tr><tr><td>uc3</td><td>Authorize Payment</td><td>Authorize the order total on the customer&#x27;s payment method.</td></tr><tr><td>uc4</td><td>Apply Promotion</td><td>Apply a percentage promotion code before paying.</td></tr><tr><td>uc5</td><td>Cancel Order</td><td>Cancel an order that has not been accepted.</td></tr><tr><td>uc6</td><td>Track Order</td><td>Follow the order status in real time.</td></tr><tr><td>uc7</td><td>Rate Order</td><td>Leave a 1-5 star rating after delivery.</td></tr><tr><td>uc8</td><td>Manage Menu</td><td>Add, edit or disable menu items.</td></tr><tr><td>uc9</td><td>Accept or Reject Order</td><td>Decide on an incoming order; accepting captures the payment, rejecting voids it.</td></tr><tr><td>uc10</td><td>Mark Order Preparing</td><td>Signal that the kitchen has started the order.</td></tr><tr><td>uc11</td><td>Update Delivery Status</td><td>Report pickup and delivery.</td></tr><tr><td>uc12</td><td>Capture Payment</td><td>Charge the authorized amount.</td></tr><tr><td>uc13</td><td>Void Payment</td><td>Release the authorized amount.</td></tr></tbody></table></details>
+                <details><summary>Use-case constraints</summary><table><thead><tr><th>ID</th><th>Target</th><th>Category</th><th>Rule</th></tr></thead><tbody><tr><td>k1</td><td>uc7</td><td>precondition</td><td>Allowed only when the order status is DELIVERED.</td></tr><tr><td>k2</td><td>uc5</td><td>precondition</td><td>Allowed only while the order status is PLACED.</td></tr><tr><td>k3</td><td>uc4</td><td>precondition</td><td>Allowed only before the payment is authorized.</td></tr><tr><td>k4</td><td>uc2</td><td>invariant</td><td>All items in an order belong to the same restaurant.</td></tr></tbody></table></details>
               </section>
               <section class="diagram-block">
-                <div class="diagram-title">
-                  <h3>Class Diagram</h3>
-                  <a href="sample_003_class.puml">PlantUML source</a>
-                </div>
-                <a href="sample_003_class.svg" target="_blank" title="Open full-size SVG">
-                  <img loading="lazy" src="sample_003_class.svg" alt="sample_003 class diagram">
-                </a>
+                <div class="diagram-title"><h3>Class Diagram</h3><a href="sample_003_class.puml">PlantUML source</a></div>
+                <a href="sample_003_class.svg" target="_blank"><img loading="lazy" src="sample_003_class.svg" alt="sample_003 class diagram"></a>
+                <details><summary>Classifiers</summary><table><thead><tr><th>ID</th><th>Classifier</th><th>Kind</th></tr></thead><tbody><tr><td>c1</td><td>User</td><td>class</td></tr><tr><td>c2</td><td>Customer</td><td>class</td></tr><tr><td>c3</td><td>RestaurantOwner</td><td>class</td></tr><tr><td>c4</td><td>Driver</td><td>class</td></tr><tr><td>c5</td><td>Restaurant</td><td>class</td></tr><tr><td>c6</td><td>MenuItem</td><td>class</td></tr><tr><td>c7</td><td>Order</td><td>class</td></tr><tr><td>c8</td><td>OrderItem</td><td>class</td></tr><tr><td>c9</td><td>Payment</td><td>class</td></tr><tr><td>c10</td><td>Delivery</td><td>class</td></tr><tr><td>c11</td><td>Promotion</td><td>class</td></tr><tr><td>c12</td><td>Rating</td><td>class</td></tr><tr><td>c13</td><td>OrderStatus</td><td>enum</td></tr><tr><td>c14</td><td>PaymentStatus</td><td>enum</td></tr></tbody></table></details>
+                <details><summary>Class constraints</summary><table><thead><tr><th>ID</th><th>Target</th><th>Category</th><th>Rule</th></tr></thead><tbody><tr><td>k1</td><td>c7</td><td>invariant</td><td>Every OrderItem.item belongs to Order.restaurant.</td></tr><tr><td>k2</td><td>c7</td><td>derivation</td><td>totalAmount = sum of OrderItem.subtotal() * (1 - promotion.discountPercent / 100) if a promotion is attached, else sum of OrderItem.subtotal(); fixed when the Payment is authorized.</td></tr><tr><td>k3</td><td>c7</td><td>precondition</td><td>applyPromotion() requires promotion.isValid() and no Payment yet; accept()/reject() require status PLACED; startPreparing() requires ACCEPTED; cancel() requires PLACED; rate() requires DELIVERED.</td></tr><tr><td>k4</td><td>c7</td><td>postcondition</td><td>accept() sets ACCEPTED and calls payment.capture(); reject() sets REJECTED and calls payment.void(); startPreparing() sets PREPARING; cancel() sets CANCELLED and calls payment.void().</td></tr><tr><td>k5</td><td>c9</td><td>invariant</td><td>amount = order.totalAmount at the time the Payment is created (status AUTHORIZED).</td></tr><tr><td>k6</td><td>c9</td><td>precondition</td><td>capture() and void() require status AUTHORIZED.</td></tr><tr><td>k7</td><td>c9</td><td>postcondition</td><td>capture() sets status CAPTURED; void() sets status VOIDED.</td></tr><tr><td>k8</td><td>c10</td><td>precondition</td><td>markPickedUp() requires order status PREPARING; markDelivered() requires DELIVERING.</td></tr><tr><td>k9</td><td>c10</td><td>postcondition</td><td>markPickedUp() sets pickedUpAt and order status DELIVERING; markDelivered() sets deliveredAt and order status DELIVERED.</td></tr><tr><td>k10</td><td>c12</td><td>invariant</td><td>1 &lt;= stars &lt;= 5.</td></tr></tbody></table></details>
               </section>
             </article>
-            
+
             <article id="sample_004" class="sample-card">
-              <header>
-                <h2>sample_004: parking lot</h2>
-                <div class="badges">
-                  <span>small</span>
-                  <span>en</span>
-                  <span>prose</span>
-                </div>
-              </header>
-              <details open>
-                <summary>Requirements</summary>
-                <pre>A shopping mall wants software for its parking lot. The lot has a fixed number of parking spots, each of a given type: compact, large or motorbike. When a driver enters, the system finds a free spot matching the vehicle type (car or motorbike), assigns it and issues a parking ticket with the entry time and the vehicle&#x27;s license plate. Drivers can check how many spots are available on a display board before entering. When the driver exits, the fee is calculated from the parking duration and the driver pays it; paying the fee is a mandatory part of exiting. A parking attendant can also view available spots and generates a daily revenue report at closing time.</pre>
-              </details>
+              <header><h2>sample_004: parking lot</h2><div class="badges"><span>medium</span><span>en</span><span>prose</span></div></header>
+              <details open><summary>Requirements</summary><pre>A shopping mall wants software for its parking lot. The lot has a fixed number of parking spots, each of a given type: compact, large or motorbike. Vehicles are cars or motorbikes; at the entry terminal the driver declares whether the car is compact, and the system finds a free spot of the matching type (compact cars may also use a large spot if no compact spot is free), assigns it and issues a parking ticket with the entry time and the vehicle&#x27;s license plate. A spot holds only one vehicle at a time. Drivers can check how many spots are available on a display board before entering. Exiting works as follows: the driver presents the ticket at the exit terminal, the system records the exit time and calculates the fee; parking is free if the total duration is at most 15 minutes, otherwise the whole duration is charged at the hourly rate, rounded up to full hours. If the fee is greater than zero the driver pays at the exit terminal and the payment is recorded; the barrier opens only after the ticket is closed. A parking attendant can also view available spots and generates a daily revenue report at closing time, listing the number of tickets closed that day and the total collected for them.</pre></details>
               <section class="diagram-block">
-                <div class="diagram-title">
-                  <h3>Use Case Diagram</h3>
-                  <a href="sample_004_usecase.puml">PlantUML source</a>
-                </div>
-                <a href="sample_004_usecase.svg" target="_blank" title="Open full-size SVG">
-                  <img loading="lazy" src="sample_004_usecase.svg" alt="sample_004 use case diagram">
-                </a>
+                <div class="diagram-title"><h3>Use Case Diagram</h3><a href="sample_004_usecase.puml">PlantUML source</a></div>
+                <a href="sample_004_usecase.svg" target="_blank"><img loading="lazy" src="sample_004_usecase.svg" alt="sample_004 use case diagram"></a>
+                <details><summary>Actors and use cases</summary><table><thead><tr><th>ID</th><th>Actor</th><th>Kind</th></tr></thead><tbody><tr><td>a1</td><td>Driver</td><td>primary</td></tr><tr><td>a2</td><td>Parking Attendant</td><td>primary</td></tr></tbody></table><table><thead><tr><th>ID</th><th>Use case</th><th>Description</th></tr></thead><tbody><tr><td>uc1</td><td>Enter Parking Lot</td><td>Get a spot assigned and receive a ticket.</td></tr><tr><td>uc2</td><td>Exit Parking Lot</td><td>Present the ticket, settle the fee and leave.</td></tr><tr><td>uc3</td><td>Pay Parking Fee</td><td>Pay the calculated fee at the exit terminal.</td></tr><tr><td>uc4</td><td>View Available Spots</td><td>See the number of free spots.</td></tr><tr><td>uc5</td><td>Generate Daily Report</td><td>Produce the daily revenue report.</td></tr></tbody></table></details>
+                <details><summary>Use-case constraints</summary><table><thead><tr><th>ID</th><th>Target</th><th>Category</th><th>Rule</th></tr></thead><tbody><tr><td>k1</td><td>uc2</td><td>postcondition</td><td>Exit process: record exit time -&gt; calculate fee -&gt; (pay if fee &gt; 0) -&gt; close ticket -&gt; open barrier.</td></tr><tr><td>k2</td><td>uc1</td><td>precondition</td><td>A ticket is issued only if a free spot of the required type (or a large spot for a compact car) exists.</td></tr></tbody></table></details>
               </section>
               <section class="diagram-block">
-                <div class="diagram-title">
-                  <h3>Class Diagram</h3>
-                  <a href="sample_004_class.puml">PlantUML source</a>
-                </div>
-                <a href="sample_004_class.svg" target="_blank" title="Open full-size SVG">
-                  <img loading="lazy" src="sample_004_class.svg" alt="sample_004 class diagram">
-                </a>
+                <div class="diagram-title"><h3>Class Diagram</h3><a href="sample_004_class.puml">PlantUML source</a></div>
+                <a href="sample_004_class.svg" target="_blank"><img loading="lazy" src="sample_004_class.svg" alt="sample_004 class diagram"></a>
+                <details><summary>Classifiers</summary><table><thead><tr><th>ID</th><th>Classifier</th><th>Kind</th></tr></thead><tbody><tr><td>c1</td><td>ParkingLot</td><td>class</td></tr><tr><td>c2</td><td>ParkingSpot</td><td>class</td></tr><tr><td>c3</td><td>Vehicle</td><td>class</td></tr><tr><td>c4</td><td>Car</td><td>class</td></tr><tr><td>c5</td><td>Motorbike</td><td>class</td></tr><tr><td>c6</td><td>ParkingTicket</td><td>class</td></tr><tr><td>c7</td><td>ParkingPayment</td><td>class</td></tr><tr><td>c8</td><td>DailyRevenueReport</td><td>class</td></tr><tr><td>c9</td><td>SpotType</td><td>enum</td></tr></tbody></table></details>
+                <details><summary>Class constraints</summary><table><thead><tr><th>ID</th><th>Target</th><th>Category</th><th>Rule</th></tr></thead><tbody><tr><td>k1</td><td>c1</td><td>derivation</td><td>findFreeSpot(type) returns a spot with isOccupied() = false and spot.type = type; if type = COMPACT and none is free it returns a free LARGE spot; otherwise null. availableCount() = number of spots with isOccupied() = false.</td></tr><tr><td>k2</td><td>c1</td><td>postcondition</td><td>issueTicket(vehicle) creates a ParkingTicket with entryTime = now, exitTime = null, fee = null, isClosed = false, linked to findFreeSpot(vehicle.requiredSpotType()).</td></tr><tr><td>k3</td><td>c2</td><td>derivation</td><td>isOccupied() = a ParkingTicket references this spot and has isClosed = false.</td></tr><tr><td>k4</td><td>c2</td><td>uniqueness</td><td>A ParkingSpot has at most one ParkingTicket with isClosed = false.</td></tr><tr><td>k5</td><td>c3</td><td>derivation</td><td>requiredSpotType(): Motorbike -&gt; MOTORBIKE; Car with isCompact -&gt; COMPACT; other Car -&gt; LARGE.</td></tr><tr><td>k6</td><td>c6</td><td>invariant</td><td>exitTime and fee are null until beginExit() is called and not null afterwards.</td></tr><tr><td>k7</td><td>c6</td><td>precondition</td><td>beginExit() requires exitTime null and isClosed = false, so it can run at most once.</td></tr><tr><td>k8</td><td>c6</td><td>postcondition</td><td>beginExit() sets exitTime = now and fee = calculateFee(lot.hourlyRate).</td></tr><tr><td>k9</td><td>c6</td><td>derivation</td><td>fee = calculateFee(hourlyRate): durationMinutes = exitTime - entryTime; 0 if durationMinutes &lt;= FREE_MINUTES, otherwise ceil(durationMinutes / 60) * hourlyRate; computed once by beginExit() and never recomputed.</td></tr><tr><td>k10</td><td>c6</td><td>precondition</td><td>close() requires exitTime not null and (fee = 0 or a ParkingPayment with amount = fee exists).</td></tr><tr><td>k11</td><td>c6</td><td>postcondition</td><td>close() sets isClosed = true; the barrier opens only after close().</td></tr><tr><td>k12</td><td>c8</td><td>derivation</td><td>ticketCount = count of tickets with isClosed = true and exitTime on date; totalRevenue = sum of payment.amount over those tickets; both stored when the report is generated.</td></tr></tbody></table></details>
               </section>
             </article>
-            
+
             <article id="sample_005" class="sample-card">
-              <header>
-                <h2>sample_005: hotel reservation</h2>
-                <div class="badges">
-                  <span>medium</span>
-                  <span>en</span>
-                  <span>prose</span>
-                </div>
-              </header>
-              <details open>
-                <summary>Requirements</summary>
-                <pre>A boutique hotel needs a reservation and front-desk system. The hotel has rooms of different room types (single, double, suite), each type with a nightly rate that receptionists can update. Guests search available rooms for a date range and make a reservation; a reservation is for one room and has a status of pending, confirmed, cancelled or completed. Guests or receptionists can cancel a reservation. On arrival the receptionist checks the guest in, which opens a stay and an invoice. During the stay the guest can request room service, and each request is added as a line on the invoice. At check-out the receptionist closes the stay and the guest pays the invoice through the payment gateway; if the guest belongs to the loyalty program a discount is applied to the bill. Housekeeping staff update the room status (available, occupied, cleaning, maintenance) after cleaning.</pre>
-              </details>
+              <header><h2>sample_005: hotel reservation</h2><div class="badges"><span>medium</span><span>en</span><span>prose</span></div></header>
+              <details open><summary>Requirements</summary><pre>A boutique hotel needs a reservation and front-desk system. The hotel has rooms of different room types (single, double, suite), each type with a nightly rate that receptionists can update. Guests search available rooms for a date range and make a reservation; making a reservation always starts with a room search for the date range. A room is available for a date range when no non-cancelled reservation of that room overlaps it; nights are counted from check-in date to check-out date exclusive, so a guest may check in on the day another guest checks out. A reservation is for one room and has a status of pending, confirmed, cancelled or completed: it is pending when created and a receptionist confirms it. Guests or receptionists can cancel a reservation as long as the guest has not checked in. On arrival the receptionist checks the guest in, which opens a stay and an invoice for that reservation; the invoice starts with the room charges. During the stay the guest can request room service, and each request is added as a line on the invoice. At check-out the guest pays the invoice total through the payment gateway (each attempt is recorded as succeeded or failed, and an invoice is paid at most once); if the guest belongs to the loyalty program a discount is applied to the bill first. Once the invoice is paid the receptionist closes the stay, which completes the reservation. Housekeeping staff update the room status (available, occupied, cleaning, maintenance) after cleaning.</pre></details>
               <section class="diagram-block">
-                <div class="diagram-title">
-                  <h3>Use Case Diagram</h3>
-                  <a href="sample_005_usecase.puml">PlantUML source</a>
-                </div>
-                <a href="sample_005_usecase.svg" target="_blank" title="Open full-size SVG">
-                  <img loading="lazy" src="sample_005_usecase.svg" alt="sample_005 use case diagram">
-                </a>
+                <div class="diagram-title"><h3>Use Case Diagram</h3><a href="sample_005_usecase.puml">PlantUML source</a></div>
+                <a href="sample_005_usecase.svg" target="_blank"><img loading="lazy" src="sample_005_usecase.svg" alt="sample_005 use case diagram"></a>
+                <details><summary>Actors and use cases</summary><table><thead><tr><th>ID</th><th>Actor</th><th>Kind</th></tr></thead><tbody><tr><td>a1</td><td>Guest</td><td>primary</td></tr><tr><td>a2</td><td>Receptionist</td><td>primary</td></tr><tr><td>a3</td><td>Housekeeping Staff</td><td>primary</td></tr><tr><td>a4</td><td>Payment Gateway</td><td>secondary</td></tr></tbody></table><table><thead><tr><th>ID</th><th>Use case</th><th>Description</th></tr></thead><tbody><tr><td>uc1</td><td>Search Rooms</td><td>Find available rooms for a date range.</td></tr><tr><td>uc2</td><td>Make Reservation</td><td>Reserve a room for a date range.</td></tr><tr><td>uc3</td><td>Confirm Reservation</td><td>Turn a pending reservation into a confirmed one.</td></tr><tr><td>uc4</td><td>Cancel Reservation</td><td>Cancel a reservation before check-in.</td></tr><tr><td>uc5</td><td>Check In</td><td>Open a stay and an invoice for a reservation.</td></tr><tr><td>uc6</td><td>Check Out</td><td>Settle the invoice, then close the stay and complete the reservation.</td></tr><tr><td>uc7</td><td>Pay Bill</td><td>Pay the invoice total.</td></tr><tr><td>uc8</td><td>Apply Loyalty Discount</td><td>Reduce the bill for loyalty members.</td></tr><tr><td>uc9</td><td>Request Room Service</td><td>Order a service that is billed on the invoice.</td></tr><tr><td>uc10</td><td>Update Room Status</td><td>Set the housekeeping status of a room.</td></tr><tr><td>uc11</td><td>Manage Room Rates</td><td>Update nightly rates per room type.</td></tr></tbody></table></details>
+                <details><summary>Use-case constraints</summary><table><thead><tr><th>ID</th><th>Target</th><th>Category</th><th>Rule</th></tr></thead><tbody><tr><td>k1</td><td>uc5</td><td>precondition</td><td>Allowed only for a reservation with status CONFIRMED and no existing stay.</td></tr><tr><td>k2</td><td>uc4</td><td>precondition</td><td>Allowed only if status is PENDING, or CONFIRMED with no stay opened.</td></tr><tr><td>k3</td><td>uc3</td><td>precondition</td><td>Allowed only for a reservation with status PENDING.</td></tr><tr><td>k4</td><td>uc2</td><td>postcondition</td><td>The reservation is created with status PENDING.</td></tr><tr><td>k5</td><td>uc1</td><td>precondition</td><td>from &lt; to.</td></tr></tbody></table></details>
               </section>
               <section class="diagram-block">
-                <div class="diagram-title">
-                  <h3>Class Diagram</h3>
-                  <a href="sample_005_class.puml">PlantUML source</a>
-                </div>
-                <a href="sample_005_class.svg" target="_blank" title="Open full-size SVG">
-                  <img loading="lazy" src="sample_005_class.svg" alt="sample_005 class diagram">
-                </a>
+                <div class="diagram-title"><h3>Class Diagram</h3><a href="sample_005_class.puml">PlantUML source</a></div>
+                <a href="sample_005_class.svg" target="_blank"><img loading="lazy" src="sample_005_class.svg" alt="sample_005 class diagram"></a>
+                <details><summary>Classifiers</summary><table><thead><tr><th>ID</th><th>Classifier</th><th>Kind</th></tr></thead><tbody><tr><td>c1</td><td>Hotel</td><td>class</td></tr><tr><td>c2</td><td>Room</td><td>class</td></tr><tr><td>c3</td><td>RoomType</td><td>class</td></tr><tr><td>c4</td><td>Guest</td><td>class</td></tr><tr><td>c5</td><td>Reservation</td><td>class</td></tr><tr><td>c6</td><td>Stay</td><td>class</td></tr><tr><td>c7</td><td>Invoice</td><td>class</td></tr><tr><td>c8</td><td>InvoiceLine</td><td>class</td></tr><tr><td>c9</td><td>ServiceRequest</td><td>class</td></tr><tr><td>c10</td><td>Payment</td><td>class</td></tr><tr><td>c11</td><td>RoomStatus</td><td>enum</td></tr><tr><td>c12</td><td>ReservationStatus</td><td>enum</td></tr><tr><td>c13</td><td>PaymentStatus</td><td>enum</td></tr></tbody></table></details>
+                <details><summary>Class constraints</summary><table><thead><tr><th>ID</th><th>Target</th><th>Category</th><th>Rule</th></tr></thead><tbody><tr><td>k1</td><td>c1</td><td>derivation</td><td>findAvailableRooms(from, to, type) = rooms of the given type with no Reservation r such that r.status != CANCELLED and r.overlaps(from, to).</td></tr><tr><td>k2</td><td>c1</td><td>precondition</td><td>findAvailableRooms() requires from &lt; to.</td></tr><tr><td>k3</td><td>c5</td><td>invariant</td><td>checkInDate &lt; checkOutDate.</td></tr><tr><td>k4</td><td>c5</td><td>derivation</td><td>overlaps(from, to) = checkInDate &lt; to and from &lt; checkOutDate (interval [checkInDate, checkOutDate) ).</td></tr><tr><td>k5</td><td>c5</td><td>uniqueness</td><td>Two Reservations of the same Room with status != CANCELLED never overlap.</td></tr><tr><td>k6</td><td>c5</td><td>postcondition</td><td>A newly created Reservation has status PENDING.</td></tr><tr><td>k7</td><td>c5</td><td>precondition</td><td>confirm() requires status PENDING; cancel() requires status PENDING, or CONFIRMED with no Stay.</td></tr><tr><td>k8</td><td>c5</td><td>postcondition</td><td>confirm() sets status CONFIRMED; cancel() sets CANCELLED; Stay.close() sets the reservation COMPLETED.</td></tr><tr><td>k9</td><td>c5</td><td>invariant</td><td>A Reservation has a Stay only if its status is CONFIRMED or COMPLETED.</td></tr><tr><td>k10</td><td>c6</td><td>invariant</td><td>actualCheckOut is null exactly while the stay is open.</td></tr><tr><td>k11</td><td>c6</td><td>postcondition</td><td>Opening a Stay creates its Invoice with one InvoiceLine per night at the room type&#x27;s nightly rate.</td></tr><tr><td>k12</td><td>c6</td><td>postcondition</td><td>addServiceRequest() creates a ServiceRequest and exactly one InvoiceLine with amount = price on the Stay&#x27;s Invoice.</td></tr><tr><td>k13</td><td>c6</td><td>precondition</td><td>close() requires actualCheckOut null and invoice.isPaid() = true.</td></tr><tr><td>k14</td><td>c6</td><td>postcondition</td><td>close() sets actualCheckOut = now and reservation.status = COMPLETED.</td></tr><tr><td>k15</td><td>c7</td><td>derivation</td><td>subtotal = sum of line amounts; discount = loyalty discount if applied, else 0; total = subtotal - discount; all three are recalculated by recalculateTotal() after every change to lines or discount.</td></tr><tr><td>k16</td><td>c7</td><td>derivation</td><td>isPaid() = some Payment of this invoice has status SUCCEEDED.</td></tr><tr><td>k17</td><td>c7</td><td>precondition</td><td>applyLoyaltyDiscount() is allowed only if the Guest.isLoyaltyMember is true and isPaid() = false.</td></tr><tr><td>k18</td><td>c7</td><td>uniqueness</td><td>An Invoice has at most one Payment with status SUCCEEDED.</td></tr><tr><td>k19</td><td>c10</td><td>invariant</td><td>amount = invoice.total at the time the Payment is created; a Payment is created only while invoice.isPaid() = false.</td></tr></tbody></table></details>
               </section>
             </article>
-            
+
             <article id="sample_006" class="sample-card">
-              <header>
-                <h2>sample_006: smart home IoT</h2>
-                <div class="badges">
-                  <span>small</span>
-                  <span>en</span>
-                  <span>bullet list</span>
-                </div>
-              </header>
-              <details open>
-                <summary>Requirements</summary>
-                <pre>Smart home controller requirements:
-- The homeowner controls devices (smart lights and thermostats) from a mobile app: turn on/off, set brightness for lights, set target temperature for thermostats.
-- The homeowner can schedule a device action at a specific time; scheduling always relies on the basic device control.
-- The homeowner can create automation rules such as &quot;if outdoor temperature drops below 15°C, set the thermostat to 22°C&quot;; rules can target several devices, and weather conditions come from an external weather service.
-- Every device reports energy readings periodically; the homeowner views a monthly energy report.
+              <header><h2>sample_006: smart home IoT</h2><div class="badges"><span>medium</span><span>en</span><span>bullet list</span></div></header>
+              <details open><summary>Requirements</summary><pre>Smart home controller requirements:
+- The homeowner controls devices (smart lights and thermostats) from a mobile app: turn on/off, set brightness for lights, set target temperature for thermostats. Every control command is sent by the controller to the physical device.
+- The homeowner can schedule a device command at a specific time; the controller executes it at that time using the normal device control.
+- The homeowner creates automation rules such as &quot;if outdoor temperature drops below 15 degrees, set the thermostat to 22 degrees&quot;. A rule has a condition (a metric, a comparison operator and a threshold) and one or more actions, each sending a command to a device. The controller evaluates every enabled rule periodically; only when the condition is true are the rule&#x27;s actions executed. When a condition refers to an outdoor weather metric, the current weather is retrieved from an external weather service.
+- Every device sends energy readings to the controller periodically; the homeowner views a monthly energy report.
 - Every device has a status: online, offline or error.
-- All devices expose the same control operations through a common interface.</pre>
-              </details>
+- All devices expose the same control operations through a common interface.</pre></details>
               <section class="diagram-block">
-                <div class="diagram-title">
-                  <h3>Use Case Diagram</h3>
-                  <a href="sample_006_usecase.puml">PlantUML source</a>
-                </div>
-                <a href="sample_006_usecase.svg" target="_blank" title="Open full-size SVG">
-                  <img loading="lazy" src="sample_006_usecase.svg" alt="sample_006 use case diagram">
-                </a>
+                <div class="diagram-title"><h3>Use Case Diagram</h3><a href="sample_006_usecase.puml">PlantUML source</a></div>
+                <a href="sample_006_usecase.svg" target="_blank"><img loading="lazy" src="sample_006_usecase.svg" alt="sample_006 use case diagram"></a>
+                <details><summary>Actors and use cases</summary><table><thead><tr><th>ID</th><th>Actor</th><th>Kind</th></tr></thead><tbody><tr><td>a1</td><td>Homeowner</td><td>primary</td></tr><tr><td>a2</td><td>Weather Service</td><td>secondary</td></tr><tr><td>a3</td><td>Smart Device</td><td>secondary</td></tr></tbody></table><table><thead><tr><th>ID</th><th>Use case</th><th>Description</th></tr></thead><tbody><tr><td>uc1</td><td>Control Device</td><td>Send an on/off or setting command to a device.</td></tr><tr><td>uc2</td><td>Schedule Device Command</td><td>Register a device command to run at a given time.</td></tr><tr><td>uc3</td><td>Create Automation Rule</td><td>Define a condition and actions across devices.</td></tr><tr><td>uc4</td><td>Evaluate Automation Rule</td><td>Check an enabled rule&#x27;s condition.</td></tr><tr><td>uc5</td><td>Execute Rule Actions</td><td>Run the actions of a rule whose condition is true.</td></tr><tr><td>uc6</td><td>Retrieve Weather Data</td><td>Fetch current outdoor conditions.</td></tr><tr><td>uc7</td><td>Report Energy Reading</td><td>Receive a periodic energy reading from a device.</td></tr><tr><td>uc8</td><td>View Energy Report</td><td>See monthly energy consumption per device.</td></tr></tbody></table></details>
+                <details><summary>Use-case constraints</summary><table><thead><tr><th>ID</th><th>Target</th><th>Category</th><th>Rule</th></tr></thead><tbody><tr><td>k1</td><td>uc4</td><td>precondition</td><td>Only rules with isEnabled = true are evaluated.</td></tr><tr><td>k2</td><td>uc2</td><td>postcondition</td><td>At the scheduled time the command is executed once through Control Device.</td></tr></tbody></table></details>
               </section>
               <section class="diagram-block">
-                <div class="diagram-title">
-                  <h3>Class Diagram</h3>
-                  <a href="sample_006_class.puml">PlantUML source</a>
-                </div>
-                <a href="sample_006_class.svg" target="_blank" title="Open full-size SVG">
-                  <img loading="lazy" src="sample_006_class.svg" alt="sample_006 class diagram">
-                </a>
+                <div class="diagram-title"><h3>Class Diagram</h3><a href="sample_006_class.puml">PlantUML source</a></div>
+                <a href="sample_006_class.svg" target="_blank"><img loading="lazy" src="sample_006_class.svg" alt="sample_006 class diagram"></a>
+                <details><summary>Classifiers</summary><table><thead><tr><th>ID</th><th>Classifier</th><th>Kind</th></tr></thead><tbody><tr><td>c1</td><td>Controllable</td><td>interface</td></tr><tr><td>c2</td><td>Device</td><td>class</td></tr><tr><td>c3</td><td>SmartLight</td><td>class</td></tr><tr><td>c4</td><td>Thermostat</td><td>class</td></tr><tr><td>c5</td><td>AutomationRule</td><td>class</td></tr><tr><td>c6</td><td>RuleCondition</td><td>class</td></tr><tr><td>c7</td><td>RuleAction</td><td>class</td></tr><tr><td>c8</td><td>ScheduledCommand</td><td>class</td></tr><tr><td>c9</td><td>EnergyReading</td><td>class</td></tr><tr><td>c10</td><td>DeviceStatus</td><td>enum</td></tr><tr><td>c11</td><td>ComparisonOperator</td><td>enum</td></tr><tr><td>c12</td><td>DeviceCommand</td><td>enum</td></tr></tbody></table></details>
+                <details><summary>Class constraints</summary><table><thead><tr><th>ID</th><th>Target</th><th>Category</th><th>Rule</th></tr></thead><tbody><tr><td>k1</td><td>c5</td><td>precondition</td><td>evaluate() runs only if isEnabled = true; executeActions() runs only if evaluate() returned true.</td></tr><tr><td>k2</td><td>c5</td><td>postcondition</td><td>executeActions() calls apply() on every RuleAction, which calls target.execute(command, value).</td></tr><tr><td>k3</td><td>c8</td><td>precondition</td><td>execute() is allowed once, when now &gt;= runAt and isExecuted = false.</td></tr><tr><td>k4</td><td>c8</td><td>postcondition</td><td>execute() calls target.execute(command, value) and sets isExecuted = true.</td></tr><tr><td>k5</td><td>c7</td><td>invariant</td><td>SET_BRIGHTNESS requires target to be a SmartLight; SET_TARGET_TEMPERATURE requires a Thermostat; value is null exactly for TURN_ON/TURN_OFF (same rule for ScheduledCommand and for Device.execute).</td></tr><tr><td>k6</td><td>c6</td><td>derivation</td><td>usesWeather = true iff metric is an outdoor weather metric; recomputed whenever metric changes. When usesWeather is true, currentValue passed to isSatisfied() comes from the weather service.</td></tr></tbody></table></details>
               </section>
             </article>
-            
+
             <article id="sample_007" class="sample-card">
-              <header>
-                <h2>sample_007: e-learning platform</h2>
-                <div class="badges">
-                  <span>large</span>
-                  <span>en</span>
-                  <span>prose</span>
-                </div>
-              </header>
-              <details open>
-                <summary>Requirements</summary>
-                <pre>We are building an online learning platform. Visitors register an account; every registered user is either a student, an instructor or an admin. Instructors create courses, organize them into modules, and upload lessons (video or text) into modules. A course also contains quizzes made of multiple-choice questions, and assignments with a due date. Students browse the course catalog and enroll in a course; enrolling in a paid course requires paying the course fee through a payment gateway, and a coupon code can be applied during payment. Enrolled students watch lessons, take quizzes (each attempt is scored automatically), and submit assignment files. Instructors grade submissions with a score and feedback. When a student passes the final quiz of a course the system issues a certificate for that enrollment. Students and instructors post messages in the course discussion forum. Admins manage user accounts (suspend, delete, change role). Enrollments have a status: active, completed or cancelled.</pre>
-              </details>
+              <header><h2>sample_007: e-learning platform</h2><div class="badges"><span>large</span><span>en</span><span>prose</span></div></header>
+              <details open><summary>Requirements</summary><pre>We are building an online learning platform. Visitors register an account; every registered user has exactly one role at a time (student, instructor or admin), and an admin can change a user&#x27;s role, suspend a user or delete a user&#x27;s account. A user&#x27;s role is checked when they take an action; a user cannot change role while they still own courses as an instructor or hold an active enrollment as a student. Instructors create courses, organize them into modules, and upload lessons (video or text) into modules at any time after the course is created; an instructor publishes a course when it is ready, and only published courses appear in the catalog and can be enrolled in. A course also contains quizzes made of multiple-choice questions with at least two options each, one quiz of which may be marked as the final quiz, and assignments with a due date. Students browse the course catalog and enroll in a course; a student can enroll in a given course only once. If the course is paid, enrolling requires paying the course fee through a payment gateway, and a coupon code can be applied during payment. A new enrollment is active; a student may cancel an active enrollment at any time (no refund). Only students with an active enrollment can watch lessons, take quizzes (each attempt records the selected answers and is scored automatically) and submit assignment files. Instructors grade submissions with a score between 0 and the assignment&#x27;s maximum score, plus feedback. A course is paid when its price is greater than zero; a valid coupon reduces the fee by its percentage. Lessons are either video or text. A suspended user cannot perform any action until unsuspended. When a student passes the final quiz of a course, the enrollment is marked completed and the system issues a certificate for that enrollment. Students and instructors post messages in the course discussion forum. Enrollments have a status: active, completed or cancelled.</pre></details>
               <section class="diagram-block">
-                <div class="diagram-title">
-                  <h3>Use Case Diagram</h3>
-                  <a href="sample_007_usecase.puml">PlantUML source</a>
-                </div>
-                <a href="sample_007_usecase.svg" target="_blank" title="Open full-size SVG">
-                  <img loading="lazy" src="sample_007_usecase.svg" alt="sample_007 use case diagram">
-                </a>
+                <div class="diagram-title"><h3>Use Case Diagram</h3><a href="sample_007_usecase.puml">PlantUML source</a></div>
+                <a href="sample_007_usecase.svg" target="_blank"><img loading="lazy" src="sample_007_usecase.svg" alt="sample_007 use case diagram"></a>
+                <details><summary>Actors and use cases</summary><table><thead><tr><th>ID</th><th>Actor</th><th>Kind</th></tr></thead><tbody><tr><td>a1</td><td>Visitor</td><td>primary</td></tr><tr><td>a2</td><td>Student</td><td>primary</td></tr><tr><td>a3</td><td>Instructor</td><td>primary</td></tr><tr><td>a4</td><td>Admin</td><td>primary</td></tr><tr><td>a5</td><td>Payment Gateway</td><td>secondary</td></tr></tbody></table><table><thead><tr><th>ID</th><th>Use case</th><th>Description</th></tr></thead><tbody><tr><td>uc1</td><td>Register Account</td><td>Create a new user account.</td></tr><tr><td>uc2</td><td>Browse Courses</td><td>View the course catalog.</td></tr><tr><td>uc3</td><td>Enroll in Course</td><td>Join a course as a student.</td></tr><tr><td>uc4</td><td>Pay Course Fee</td><td>Pay for a paid course.</td></tr><tr><td>uc5</td><td>Apply Coupon</td><td>Apply a coupon code during payment.</td></tr><tr><td>uc6</td><td>Watch Lesson</td><td>View a lesson&#x27;s content.</td></tr><tr><td>uc7</td><td>Take Quiz</td><td>Answer quiz questions and get an automatic score.</td></tr><tr><td>uc8</td><td>Submit Assignment</td><td>Upload a file for an assignment.</td></tr><tr><td>uc9</td><td>Grade Assignment</td><td>Score a submission and give feedback.</td></tr><tr><td>uc10</td><td>Create Course</td><td>Set up a course with modules.</td></tr><tr><td>uc16</td><td>Publish Course</td><td>Make a course visible in the catalog and open for enrollment.</td></tr><tr><td>uc11</td><td>Upload Lesson</td><td>Add a video or text lesson to a module.</td></tr><tr><td>uc12</td><td>Issue Certificate</td><td>Complete the enrollment and generate its certificate.</td></tr><tr><td>uc13</td><td>Post in Forum</td><td>Write a message in the course forum.</td></tr><tr><td>uc14</td><td>Manage Users</td><td>Suspend, delete or change the role of accounts.</td></tr><tr><td>uc15</td><td>Cancel Enrollment</td><td>Leave a course; no refund.</td></tr></tbody></table></details>
+                <details><summary>Use-case constraints</summary><table><thead><tr><th>ID</th><th>Target</th><th>Category</th><th>Rule</th></tr></thead><tbody><tr><td>k1</td><td>uc3</td><td>uniqueness</td><td>A student can enroll in a given course only once.</td></tr><tr><td>k2</td><td>uc6</td><td>precondition</td><td>Requires an ACTIVE enrollment of the student in the lesson&#x27;s course.</td></tr><tr><td>k3</td><td>uc7</td><td>precondition</td><td>Requires an ACTIVE enrollment of the student in the quiz&#x27;s course.</td></tr><tr><td>k4</td><td>uc8</td><td>precondition</td><td>Requires an ACTIVE enrollment of the student in the assignment&#x27;s course.</td></tr><tr><td>k5</td><td>uc12</td><td>postcondition</td><td>The enrollment status becomes COMPLETED, then the certificate is issued.</td></tr><tr><td>k6</td><td>uc11</td><td>precondition</td><td>Allowed at any time after the course exists; not part of course creation.</td></tr><tr><td>k7</td><td>uc14</td><td>authorization</td><td>Only users with role ADMIN.</td></tr><tr><td>k8</td><td>uc14</td><td>precondition</td><td>Changing a role is allowed only if the user owns no Course as instructor and has no ACTIVE Enrollment.</td></tr><tr><td>k9</td><td>uc15</td><td>precondition</td><td>Requires an ACTIVE enrollment of the student.</td></tr><tr><td>k10</td><td>uc3</td><td>postcondition</td><td>The enrollment is created with status ACTIVE.</td></tr><tr><td>k11</td><td>uc3</td><td>precondition</td><td>The course must be published.</td></tr><tr><td>k12</td><td>uc2</td><td>invariant</td><td>Only published courses are listed.</td></tr></tbody></table></details>
               </section>
               <section class="diagram-block">
-                <div class="diagram-title">
-                  <h3>Class Diagram</h3>
-                  <a href="sample_007_class.puml">PlantUML source</a>
-                </div>
-                <a href="sample_007_class.svg" target="_blank" title="Open full-size SVG">
-                  <img loading="lazy" src="sample_007_class.svg" alt="sample_007 class diagram">
-                </a>
+                <div class="diagram-title"><h3>Class Diagram</h3><a href="sample_007_class.puml">PlantUML source</a></div>
+                <a href="sample_007_class.svg" target="_blank"><img loading="lazy" src="sample_007_class.svg" alt="sample_007 class diagram"></a>
+                <details><summary>Classifiers</summary><table><thead><tr><th>ID</th><th>Classifier</th><th>Kind</th></tr></thead><tbody><tr><td>c1</td><td>User</td><td>class</td></tr><tr><td>c2</td><td>Course</td><td>class</td></tr><tr><td>c3</td><td>Module</td><td>class</td></tr><tr><td>c4</td><td>Lesson</td><td>class</td></tr><tr><td>c5</td><td>Quiz</td><td>class</td></tr><tr><td>c6</td><td>Question</td><td>class</td></tr><tr><td>c7</td><td>QuizAttempt</td><td>class</td></tr><tr><td>c8</td><td>AttemptAnswer</td><td>class</td></tr><tr><td>c9</td><td>Assignment</td><td>class</td></tr><tr><td>c10</td><td>Submission</td><td>class</td></tr><tr><td>c11</td><td>Enrollment</td><td>class</td></tr><tr><td>c12</td><td>Payment</td><td>class</td></tr><tr><td>c13</td><td>Coupon</td><td>class</td></tr><tr><td>c14</td><td>Certificate</td><td>class</td></tr><tr><td>c15</td><td>ForumPost</td><td>class</td></tr><tr><td>c16</td><td>UserRole</td><td>enum</td></tr><tr><td>c17</td><td>EnrollmentStatus</td><td>enum</td></tr><tr><td>c18</td><td>ContentType</td><td>enum</td></tr></tbody></table></details>
+                <details><summary>Class constraints</summary><table><thead><tr><th>ID</th><th>Target</th><th>Category</th><th>Rule</th></tr></thead><tbody><tr><td>k1</td><td>c1</td><td>authorization</td><td>suspend(), unsuspend(), delete() and changeRole() may be invoked only by a User with role ADMIN.</td></tr><tr><td>k2</td><td>c1</td><td>precondition</td><td>changeRole() requires that the user is instructor of no Course and student of no Enrollment with status ACTIVE.</td></tr><tr><td>k3</td><td>c1</td><td>postcondition</td><td>suspend() sets isSuspended = true; unsuspend() sets isSuspended = false; changeRole(role) sets this.role = role; delete() sets deletedAt = now (soft delete).</td></tr><tr><td>k4</td><td>c1</td><td>authorization</td><td>A User with isSuspended = true or deletedAt not null cannot perform any action (create courses, enroll, attempt quizzes, submit, post, pay).</td></tr><tr><td>k5</td><td>c2</td><td>derivation</td><td>isPaid() = price &gt; 0.</td></tr><tr><td>k6</td><td>c2</td><td>postcondition</td><td>A new Course has isPublished = false; publish() sets isPublished = true (callable only by its instructor).</td></tr><tr><td>k7</td><td>c2</td><td>invariant</td><td>Enrollments and catalog listing require isPublished = true.</td></tr><tr><td>k8</td><td>c2</td><td>precondition</td><td>When a Course is created, instructor.role must be INSTRUCTOR (checked at creation).</td></tr><tr><td>k9</td><td>c11</td><td>precondition</td><td>When an Enrollment is created, student.role must be STUDENT (checked at creation).</td></tr><tr><td>k10</td><td>c11</td><td>uniqueness</td><td>(student, course) is unique.</td></tr><tr><td>k11</td><td>c11</td><td>invariant</td><td>payment is not null iff course.isPaid() is true.</td></tr><tr><td>k12</td><td>c11</td><td>postcondition</td><td>A new Enrollment has status ACTIVE.</td></tr><tr><td>k13</td><td>c11</td><td>precondition</td><td>cancel() requires status ACTIVE; complete() requires status ACTIVE.</td></tr><tr><td>k14</td><td>c11</td><td>postcondition</td><td>complete() sets status COMPLETED; it is called when a QuizAttempt on the course&#x27;s final quiz is passed. cancel() sets status CANCELLED.</td></tr><tr><td>k15</td><td>c12</td><td>derivation</td><td>amount = course.price * (1 - coupon.discountPercent / 100) if a coupon is attached, else course.price; fixed when the Payment is created.</td></tr><tr><td>k16</td><td>c12</td><td>precondition</td><td>A coupon may be attached only if coupon.isValid() is true (expiresAt &gt;= today).</td></tr><tr><td>k17</td><td>c10</td><td>precondition</td><td>grade(score, feedback) requires 0 &lt;= score &lt;= assignment.maxScore.</td></tr><tr><td>k18</td><td>c6</td><td>invariant</td><td>options.size &gt;= 2 and 0 &lt;= correctOptionIndex &lt; options.size.</td></tr><tr><td>k19</td><td>c8</td><td>invariant</td><td>0 &lt;= selectedOptionIndex &lt; question.options.size.</td></tr><tr><td>k20</td><td>c7</td><td>precondition</td><td>Creating a QuizAttempt requires enrollment.status = ACTIVE and quiz belonging to enrollment.course.</td></tr><tr><td>k21</td><td>c7</td><td>invariant</td><td>One AttemptAnswer per Question of the quiz.</td></tr><tr><td>k22</td><td>c7</td><td>derivation</td><td>calculateScore() sets each answer.isCorrect = (selectedOptionIndex = question.correctOptionIndex) and score = count of correct answers; computed once at submission and never recomputed.</td></tr><tr><td>k23</td><td>c8</td><td>derivation</td><td>isCorrect = (selectedOptionIndex = question.correctOptionIndex); set by QuizAttempt.calculateScore() once at submission.</td></tr><tr><td>k24</td><td>c7</td><td>derivation</td><td>isPassed() = score &gt;= quiz.passingScore.</td></tr><tr><td>k25</td><td>c10</td><td>precondition</td><td>Creating a Submission requires enrollment.status = ACTIVE and assignment belonging to enrollment.course.</td></tr><tr><td>k26</td><td>c14</td><td>precondition</td><td>A Certificate is created only after enrollment.complete(), which itself requires a passed QuizAttempt on the course&#x27;s final quiz (isFinal = true).</td></tr><tr><td>k27</td><td>c5</td><td>uniqueness</td><td>At most one Quiz per Course has isFinal = true.</td></tr><tr><td>k28</td><td>c15</td><td>precondition</td><td>When a ForumPost is created, author.role must be STUDENT or INSTRUCTOR (checked at creation).</td></tr></tbody></table></details>
               </section>
             </article>
-            
+
             <article id="sample_008" class="sample-card">
-              <header>
-                <h2>sample_008: hospital appointment</h2>
-                <div class="badges">
-                  <span>medium</span>
-                  <span>en</span>
-                  <span>user stories</span>
-                </div>
-              </header>
-              <details open>
-                <summary>Requirements</summary>
-                <pre>As a patient, I want to register with my personal details so that I can use the clinic&#x27;s services.
+              <header><h2>sample_008: hospital appointment</h2><div class="badges"><span>medium</span><span>en</span><span>user stories</span></div></header>
+              <details open><summary>Requirements</summary><pre>As a patient, I want to register with my personal details so that I can use the clinic&#x27;s services.
 As a patient, I want to book an appointment with a doctor in a department by choosing a free time slot so that I get a consultation.
-As a patient, I want to reschedule or cancel my appointment so that I can adapt to my schedule.
+As a patient, I want to reschedule or cancel my appointment so that I can adapt to my schedule; a cancelled appointment frees its time slot for other patients.
 As a receptionist, I want to book, reschedule and cancel appointments on behalf of patients who call the clinic.
 As a receptionist, I want to manage each doctor&#x27;s weekly schedule of time slots so that patients can only book real availability.
-As the system, I want to send an SMS reminder 24 hours before each appointment through an external SMS gateway.
+As the system, I want to schedule one SMS reminder for every appointment when it is booked, sent exactly once 24 hours before the appointment through an external SMS gateway; if the appointment is booked or rescheduled less than 24 hours before its start, the reminder is sent immediately. If the appointment is rescheduled, the reminder is moved to the new time and sent again for it.
 As a doctor, I want to view a patient&#x27;s medical record and add a consultation note after the appointment so that the history is complete.
 As a doctor, I want to add a prescription to a consultation when medication is needed, listing each medication with dosage and duration.
-Appointments have a status: scheduled, rescheduled, cancelled, completed. Booking or rescheduling always checks the doctor&#x27;s availability first.</pre>
-              </details>
+Each doctor belongs to one department; a department may temporarily have no doctors. Appointments have a status: scheduled, rescheduled, cancelled, completed. Booking or rescheduling always checks the doctor&#x27;s availability first.</pre></details>
               <section class="diagram-block">
-                <div class="diagram-title">
-                  <h3>Use Case Diagram</h3>
-                  <a href="sample_008_usecase.puml">PlantUML source</a>
-                </div>
-                <a href="sample_008_usecase.svg" target="_blank" title="Open full-size SVG">
-                  <img loading="lazy" src="sample_008_usecase.svg" alt="sample_008 use case diagram">
-                </a>
+                <div class="diagram-title"><h3>Use Case Diagram</h3><a href="sample_008_usecase.puml">PlantUML source</a></div>
+                <a href="sample_008_usecase.svg" target="_blank"><img loading="lazy" src="sample_008_usecase.svg" alt="sample_008 use case diagram"></a>
+                <details><summary>Actors and use cases</summary><table><thead><tr><th>ID</th><th>Actor</th><th>Kind</th></tr></thead><tbody><tr><td>a1</td><td>Patient</td><td>primary</td></tr><tr><td>a2</td><td>Receptionist</td><td>primary</td></tr><tr><td>a3</td><td>Doctor</td><td>primary</td></tr><tr><td>a4</td><td>SMS Gateway</td><td>secondary</td></tr></tbody></table><table><thead><tr><th>ID</th><th>Use case</th><th>Description</th></tr></thead><tbody><tr><td>uc1</td><td>Register Patient</td><td>Create a patient profile.</td></tr><tr><td>uc2</td><td>Book Appointment</td><td>Reserve a free time slot with a doctor.</td></tr><tr><td>uc3</td><td>Reschedule Appointment</td><td>Move an appointment to another free slot.</td></tr><tr><td>uc4</td><td>Cancel Appointment</td><td>Cancel a scheduled appointment and free its slot.</td></tr><tr><td>uc5</td><td>Check Doctor Availability</td><td>Look up free time slots of a doctor.</td></tr><tr><td>uc6</td><td>Manage Doctor Schedule</td><td>Define a doctor&#x27;s weekly time slots.</td></tr><tr><td>uc7</td><td>Send Reminder</td><td>Send the SMS 24 hours before the appointment.</td></tr><tr><td>uc8</td><td>View Medical Record</td><td>Read a patient&#x27;s consultation history.</td></tr><tr><td>uc9</td><td>Update Medical Record</td><td>Add a consultation note.</td></tr><tr><td>uc10</td><td>Prescribe Medication</td><td>Attach a prescription to a consultation.</td></tr></tbody></table></details>
+                <details><summary>Use-case constraints</summary><table><thead><tr><th>ID</th><th>Target</th><th>Category</th><th>Rule</th></tr></thead><tbody><tr><td>k1</td><td>uc7</td><td>invariant</td><td>Exactly one reminder per appointment; it is created at booking, sent once per scheduled time, and re-sent after a reschedule.</td></tr><tr><td>k2</td><td>uc3</td><td>precondition</td><td>Allowed only for appointments with status SCHEDULED or RESCHEDULED.</td></tr><tr><td>k3</td><td>uc4</td><td>postcondition</td><td>The appointment status becomes CANCELLED and its time slot is free again.</td></tr></tbody></table></details>
               </section>
               <section class="diagram-block">
-                <div class="diagram-title">
-                  <h3>Class Diagram</h3>
-                  <a href="sample_008_class.puml">PlantUML source</a>
-                </div>
-                <a href="sample_008_class.svg" target="_blank" title="Open full-size SVG">
-                  <img loading="lazy" src="sample_008_class.svg" alt="sample_008 class diagram">
-                </a>
+                <div class="diagram-title"><h3>Class Diagram</h3><a href="sample_008_class.puml">PlantUML source</a></div>
+                <a href="sample_008_class.svg" target="_blank"><img loading="lazy" src="sample_008_class.svg" alt="sample_008 class diagram"></a>
+                <details><summary>Classifiers</summary><table><thead><tr><th>ID</th><th>Classifier</th><th>Kind</th></tr></thead><tbody><tr><td>c1</td><td>Patient</td><td>class</td></tr><tr><td>c2</td><td>Doctor</td><td>class</td></tr><tr><td>c3</td><td>Department</td><td>class</td></tr><tr><td>c4</td><td>TimeSlot</td><td>class</td></tr><tr><td>c5</td><td>Appointment</td><td>class</td></tr><tr><td>c6</td><td>Reminder</td><td>class</td></tr><tr><td>c7</td><td>MedicalRecord</td><td>class</td></tr><tr><td>c8</td><td>Consultation</td><td>class</td></tr><tr><td>c9</td><td>Prescription</td><td>class</td></tr><tr><td>c10</td><td>PrescriptionItem</td><td>class</td></tr><tr><td>c11</td><td>Medication</td><td>class</td></tr><tr><td>c12</td><td>AppointmentStatus</td><td>enum</td></tr></tbody></table></details>
+                <details><summary>Class constraints</summary><table><thead><tr><th>ID</th><th>Target</th><th>Category</th><th>Rule</th></tr></thead><tbody><tr><td>k1</td><td>c4</td><td>uniqueness</td><td>A TimeSlot has at most one Appointment with status SCHEDULED or RESCHEDULED; cancelled and completed appointments keep their slot link as history.</td></tr><tr><td>k2</td><td>c4</td><td>derivation</td><td>isFree() = no Appointment with status SCHEDULED or RESCHEDULED references this slot and startTime &gt; now.</td></tr><tr><td>k3</td><td>c4</td><td>invariant</td><td>startTime &lt; endTime.</td></tr><tr><td>k4</td><td>c5</td><td>invariant</td><td>slot.doctor must equal doctor.</td></tr><tr><td>k5</td><td>c5</td><td>postcondition</td><td>A newly booked Appointment has status SCHEDULED and a Reminder with isSent = false.</td></tr><tr><td>k6</td><td>c5</td><td>precondition</td><td>reschedule() requires status SCHEDULED or RESCHEDULED and newSlot.isFree(); cancel() requires SCHEDULED or RESCHEDULED; complete() requires SCHEDULED or RESCHEDULED and slot.endTime &lt;= now.</td></tr><tr><td>k7</td><td>c5</td><td>postcondition</td><td>reschedule() sets slot = newSlot, status = RESCHEDULED, and resets reminder.isSent = false (sendAt is recomputed); cancel() sets CANCELLED; complete() sets COMPLETED.</td></tr><tr><td>k8</td><td>c6</td><td>derivation</td><td>sendAt = max(now, appointment.slot.startTime - HOURS_BEFORE hours), evaluated when the Reminder is created and again whenever appointment.slot changes; a reminder whose ideal time is already past is therefore due immediately.</td></tr><tr><td>k9</td><td>c6</td><td>precondition</td><td>send() is allowed only if isSent = false, now &gt;= sendAt and appointment.status is SCHEDULED or RESCHEDULED.</td></tr><tr><td>k10</td><td>c6</td><td>postcondition</td><td>send() sets isSent = true.</td></tr><tr><td>k11</td><td>c8</td><td>precondition</td><td>appointment.status must be COMPLETED and appointment.patient must own this MedicalRecord.</td></tr></tbody></table></details>
               </section>
             </article>
-            
+
             <article id="sample_009" class="sample-card">
-              <header>
-                <h2>sample_009: ride hailing</h2>
-                <div class="badges">
-                  <span>large</span>
-                  <span>en</span>
-                  <span>bullet list</span>
-                </div>
-              </header>
-              <details open>
-                <summary>Requirements</summary>
-                <pre>Ride-hailing app requirements:
+              <header><h2>sample_009: ride hailing</h2><div class="badges"><span>large</span><span>en</span><span>bullet list</span></div></header>
+              <details open><summary>Requirements</summary><pre>Ride-hailing app requirements:
 - Users are riders, drivers or admins and share a common account (name, phone, email).
-- A driver registers with exactly one vehicle (plate, model, color) and uploads documents (license, insurance, registration). Each document has a status pending, approved or rejected; an admin verifies the documents.
-- A rider requests a ride by entering a pickup location and a drop-off location; the system estimates the fare using an external map service before the request is confirmed.
-- Nearby drivers receive the request; one driver accepts it, which creates a trip. The rider can track the driver&#x27;s location on the map (provided by the map service) until pickup.
-- Either the rider or the driver can cancel the ride before pickup.
-- When the driver completes the trip the final fare (base + distance + time) is computed and the rider pays it through the payment gateway using a chosen payment method (cash, card, wallet). A promo code can be applied to the payment.
-- After the trip both rider and driver can rate each other (1-5 stars with a comment).
+- A driver registers with exactly one vehicle (plate, model, color) and uploads exactly one document of each required type: driving license, insurance and vehicle registration. Each document has a status pending, approved or rejected; an admin verifies the documents. Only drivers whose three documents are approved may go online and accept requests.
+- A rider requests a ride by entering a pickup location and a drop-off location; the system asks an external map service for an estimated fare and stores it on the request before the request is confirmed. The request is then dispatched to nearby online drivers; if no driver accepts within 5 minutes the request expires.
+- One driver accepts the request, which marks the request accepted and creates a trip in one step. Requests have a status: pending, accepted, cancelled, expired. The rider can track the driver&#x27;s location on the map (provided by the map service) until pickup.
+- The rider can cancel a pending request. Either the rider or the driver can cancel an accepted trip before pickup; cancelling the trip also cancels the request.
+- The driver starts the trip at pickup and completes it at drop-off; the final fare is then computed as a base amount plus 0.80 per kilometre plus 0.20 per minute of trip time. The rider then pays it with a chosen payment method. A valid promo code applied before paying reduces the amount by its percentage. Card and wallet payments are completed through the payment gateway; a cash payment is completed when the driver confirms it in the app. The trip is paid once.
+- After the trip is completed both rider and driver can rate each other (1-5 stars with an optional comment).
 - Riders and drivers can view their trip history.
-- Trip statuses: requested, accepted, in_progress, completed, cancelled.</pre>
-              </details>
+- Trip statuses: accepted, in_progress, completed, cancelled.</pre></details>
               <section class="diagram-block">
-                <div class="diagram-title">
-                  <h3>Use Case Diagram</h3>
-                  <a href="sample_009_usecase.puml">PlantUML source</a>
-                </div>
-                <a href="sample_009_usecase.svg" target="_blank" title="Open full-size SVG">
-                  <img loading="lazy" src="sample_009_usecase.svg" alt="sample_009 use case diagram">
-                </a>
+                <div class="diagram-title"><h3>Use Case Diagram</h3><a href="sample_009_usecase.puml">PlantUML source</a></div>
+                <a href="sample_009_usecase.svg" target="_blank"><img loading="lazy" src="sample_009_usecase.svg" alt="sample_009 use case diagram"></a>
+                <details><summary>Actors and use cases</summary><table><thead><tr><th>ID</th><th>Actor</th><th>Kind</th></tr></thead><tbody><tr><td>a1</td><td>Rider</td><td>primary</td></tr><tr><td>a2</td><td>Driver</td><td>primary</td></tr><tr><td>a3</td><td>Admin</td><td>primary</td></tr><tr><td>a4</td><td>Map Service</td><td>secondary</td></tr><tr><td>a5</td><td>Payment Gateway</td><td>secondary</td></tr></tbody></table><table><thead><tr><th>ID</th><th>Use case</th><th>Description</th></tr></thead><tbody><tr><td>uc1</td><td>Request Ride</td><td>Enter pickup and drop-off to request a ride.</td></tr><tr><td>uc2</td><td>Estimate Fare</td><td>Obtain an estimated fare from the map service.</td></tr><tr><td>uc3</td><td>Notify Nearby Drivers</td><td>Dispatch the request to online drivers close to the pickup.</td></tr><tr><td>uc4</td><td>Accept Ride</td><td>Accept a pending ride request, creating a trip.</td></tr><tr><td>uc5</td><td>Track Driver Location</td><td>See the driver&#x27;s live position.</td></tr><tr><td>uc6</td><td>Cancel Ride</td><td>Cancel a pending request or an accepted trip before pickup.</td></tr><tr><td>uc7</td><td>Start Trip</td><td>Begin the trip at pickup.</td></tr><tr><td>uc8</td><td>Complete Trip</td><td>Finish the trip at drop-off.</td></tr><tr><td>uc9</td><td>Calculate Final Fare</td><td>Compute base + distance + time fare.</td></tr><tr><td>uc10</td><td>Pay Fare</td><td>Pay the final fare with a payment method.</td></tr><tr><td>uc11</td><td>Process Gateway Payment</td><td>Charge a card or wallet through the payment gateway.</td></tr><tr><td>uc12</td><td>Confirm Cash Payment</td><td>Driver confirms cash received.</td></tr><tr><td>uc13</td><td>Apply Promo Code</td><td>Apply a percentage discount to the payment.</td></tr><tr><td>uc14</td><td>Rate Trip</td><td>Rate the other party after the trip.</td></tr><tr><td>uc15</td><td>View Trip History</td><td>List past trips.</td></tr><tr><td>uc16</td><td>Register as Driver</td><td>Sign up with a vehicle and upload documents.</td></tr><tr><td>uc17</td><td>Verify Driver Documents</td><td>Approve or reject uploaded documents.</td></tr></tbody></table></details>
+                <details><summary>Use-case constraints</summary><table><thead><tr><th>ID</th><th>Target</th><th>Category</th><th>Rule</th></tr></thead><tbody><tr><td>k1</td><td>uc10</td><td>precondition</td><td>Allowed only after the trip status is COMPLETED.</td></tr><tr><td>k2</td><td>uc6</td><td>precondition</td><td>Rider: request PENDING, or trip ACCEPTED before pickup. Driver: trip ACCEPTED before pickup.</td></tr><tr><td>k3</td><td>uc14</td><td>precondition</td><td>Allowed only when the trip status is COMPLETED; each party rates the other at most once per trip.</td></tr><tr><td>k4</td><td>uc4</td><td>precondition</td><td>Driver is online, all three documents are APPROVED, and the request is PENDING.</td></tr><tr><td>k5</td><td>uc4</td><td>postcondition</td><td>Request status becomes ACCEPTED and a Trip with status ACCEPTED is created atomically.</td></tr><tr><td>k6</td><td>uc7</td><td>precondition</td><td>Trip status is ACCEPTED.</td></tr><tr><td>k7</td><td>uc8</td><td>precondition</td><td>Trip status is IN_PROGRESS.</td></tr></tbody></table></details>
               </section>
               <section class="diagram-block">
-                <div class="diagram-title">
-                  <h3>Class Diagram</h3>
-                  <a href="sample_009_class.puml">PlantUML source</a>
-                </div>
-                <a href="sample_009_class.svg" target="_blank" title="Open full-size SVG">
-                  <img loading="lazy" src="sample_009_class.svg" alt="sample_009 class diagram">
-                </a>
+                <div class="diagram-title"><h3>Class Diagram</h3><a href="sample_009_class.puml">PlantUML source</a></div>
+                <a href="sample_009_class.svg" target="_blank"><img loading="lazy" src="sample_009_class.svg" alt="sample_009 class diagram"></a>
+                <details><summary>Classifiers</summary><table><thead><tr><th>ID</th><th>Classifier</th><th>Kind</th></tr></thead><tbody><tr><td>c1</td><td>User</td><td>class</td></tr><tr><td>c2</td><td>Rider</td><td>class</td></tr><tr><td>c3</td><td>Driver</td><td>class</td></tr><tr><td>c4</td><td>Admin</td><td>class</td></tr><tr><td>c5</td><td>Vehicle</td><td>class</td></tr><tr><td>c6</td><td>DriverDocument</td><td>class</td></tr><tr><td>c7</td><td>Location</td><td>class</td></tr><tr><td>c8</td><td>RideRequest</td><td>class</td></tr><tr><td>c9</td><td>Trip</td><td>class</td></tr><tr><td>c10</td><td>Fare</td><td>class</td></tr><tr><td>c11</td><td>Payment</td><td>class</td></tr><tr><td>c12</td><td>PromoCode</td><td>class</td></tr><tr><td>c13</td><td>Rating</td><td>class</td></tr><tr><td>c14</td><td>RideRequestStatus</td><td>enum</td></tr><tr><td>c15</td><td>TripStatus</td><td>enum</td></tr><tr><td>c16</td><td>PaymentMethod</td><td>enum</td></tr><tr><td>c17</td><td>DocumentType</td><td>enum</td></tr><tr><td>c18</td><td>DocumentStatus</td><td>enum</td></tr></tbody></table></details>
+                <details><summary>Class constraints</summary><table><thead><tr><th>ID</th><th>Target</th><th>Category</th><th>Rule</th></tr></thead><tbody><tr><td>k1</td><td>c6</td><td>uniqueness</td><td>A Driver has exactly one DriverDocument per DocumentType.</td></tr><tr><td>k2</td><td>c3</td><td>derivation</td><td>isVerified() = all three documents have status APPROVED.</td></tr><tr><td>k3</td><td>c3</td><td>precondition</td><td>goOnline() requires isVerified(); acceptRequest() requires isOnline, isVerified() and request.status = PENDING.</td></tr><tr><td>k4</td><td>c3</td><td>postcondition</td><td>acceptRequest() atomically sets request.status = ACCEPTED and creates a Trip with status ACCEPTED for this driver; goOnline() sets isOnline = true; goOffline() sets isOnline = false; confirmCash(payment) calls payment.completeCash() and requires payment.trip.driver = this.</td></tr><tr><td>k5</td><td>c4</td><td>postcondition</td><td>verifyDocument(document, approved) sets document.status = APPROVED if approved, else REJECTED; requires document.status = PENDING.</td></tr><tr><td>k6</td><td>c8</td><td>derivation</td><td>estimatedFare = the estimate returned by the map service when the request is created; stored once and never recomputed.</td></tr><tr><td>k7</td><td>c8</td><td>postcondition</td><td>A new RideRequest has status PENDING.</td></tr><tr><td>k8</td><td>c8</td><td>precondition</td><td>cancel() is allowed only while status is PENDING; expire() is allowed only while status is PENDING and now &gt; requestedAt + TIMEOUT_MINUTES minutes.</td></tr><tr><td>k9</td><td>c8</td><td>postcondition</td><td>cancel() sets status CANCELLED; expire() sets status EXPIRED.</td></tr><tr><td>k10</td><td>c9</td><td>precondition</td><td>start() requires ACCEPTED; cancel() requires ACCEPTED (before start()); complete() requires IN_PROGRESS.</td></tr><tr><td>k11</td><td>c9</td><td>postcondition</td><td>start() sets status IN_PROGRESS and startedAt = now; complete() sets status COMPLETED, completedAt = now, distanceKm and creates the Fare; cancel() sets status CANCELLED and request.status CANCELLED.</td></tr><tr><td>k12</td><td>c9</td><td>invariant</td><td>A Trip exists only if request.status is ACCEPTED or CANCELLED; a RideRequest has at most one Trip.</td></tr><tr><td>k13</td><td>c10</td><td>derivation</td><td>distanceAmount = PER_KM_RATE * trip.distanceKm; timeAmount = PER_MINUTE_RATE * minutes between startedAt and completedAt; total() = baseAmount + distanceAmount + timeAmount; computed once when the Fare is created.</td></tr><tr><td>k14</td><td>c11</td><td>postcondition</td><td>A new Payment has paidAt = null and gatewayRef = null; a Trip has at most one Payment.</td></tr><tr><td>k15</td><td>c11</td><td>precondition</td><td>Creating a Payment requires trip.status = COMPLETED; applyPromo(promo) requires promo.isValid(), no promo attached yet and paidAt null; completeViaGateway() requires method CARD or WALLET and paidAt null; completeCash() requires method CASH and paidAt null.</td></tr><tr><td>k16</td><td>c11</td><td>postcondition</td><td>completeViaGateway(gatewayRef) sets gatewayRef and paidAt = now; completeCash() sets paidAt = now.</td></tr><tr><td>k17</td><td>c11</td><td>derivation</td><td>amount = fare.total() * (1 - promo.discountPercent / 100) if a promo is attached, else fare.total(); recomputed when a promo is attached and fixed once paidAt is set.</td></tr><tr><td>k18</td><td>c11</td><td>invariant</td><td>gatewayRef is not null iff method is CARD or WALLET and paidAt is not null.</td></tr><tr><td>k19</td><td>c13</td><td>precondition</td><td>Creating a Rating requires trip.status = COMPLETED.</td></tr><tr><td>k20</td><td>c13</td><td>invariant</td><td>1 &lt;= stars &lt;= 5; rater != ratedUser; {rater, ratedUser} = {trip.request.rider, trip.driver}; at most one Rating per rater per Trip.</td></tr></tbody></table></details>
               </section>
             </article>
-            
+
             <article id="sample_010" class="sample-card">
-              <header>
-                <h2>sample_010: gym membership</h2>
-                <div class="badges">
-                  <span>small</span>
-                  <span>en</span>
-                  <span>prose</span>
-                </div>
-              </header>
-              <details open>
-                <summary>Requirements</summary>
-                <pre>A fitness center wants to replace its paper records. People become members by purchasing a membership plan (monthly, quarterly or yearly) at the front desk or online; a membership has a start date, an end date and a status of active, expired or frozen. Members check in at the entrance by scanning their card; if the membership has expired, the front desk staff renews it before the member is allowed in. Trainers run group classes (yoga, spinning, boxing) with a fixed capacity and a schedule that trainers manage themselves. Members book a place in a class and can cancel the booking up to one hour before it starts.</pre>
-              </details>
+              <header><h2>sample_010: gym membership</h2><div class="badges"><span>medium</span><span>en</span><span>prose</span></div></header>
+              <details open><summary>Requirements</summary><pre>A fitness center wants to replace its paper records. People become members by purchasing a membership plan (monthly, quarterly or yearly) at the front desk or online; the new membership is active from the purchase date until the plan duration has elapsed. Payment for memberships is handled by the existing point-of-sale system and is out of scope. A membership has a start date, an end date and a status of active, expired or frozen. Front desk staff can freeze an active membership at a member&#x27;s request (for example during travel) and unfreeze it later; a frozen membership never expires, and on unfreezing the end date is pushed back by the number of days the membership was frozen. Members check in at the entrance by scanning their card, and every successful check-in is recorded with its time; if the membership has expired, the front desk staff renews it with a plan chosen by the member (the same or a different one) before the member is allowed in, which extends the end date by that plan&#x27;s duration and makes the membership active again. Trainers run group classes (yoga, spinning, boxing) with a positive fixed capacity and a schedule that trainers manage themselves. Members book a place in a class, may not hold two bookings for the same class, and can cancel a booking up to one hour before the class starts; a cancelled booking frees its place.</pre></details>
               <section class="diagram-block">
-                <div class="diagram-title">
-                  <h3>Use Case Diagram</h3>
-                  <a href="sample_010_usecase.puml">PlantUML source</a>
-                </div>
-                <a href="sample_010_usecase.svg" target="_blank" title="Open full-size SVG">
-                  <img loading="lazy" src="sample_010_usecase.svg" alt="sample_010 use case diagram">
-                </a>
+                <div class="diagram-title"><h3>Use Case Diagram</h3><a href="sample_010_usecase.puml">PlantUML source</a></div>
+                <a href="sample_010_usecase.svg" target="_blank"><img loading="lazy" src="sample_010_usecase.svg" alt="sample_010 use case diagram"></a>
+                <details><summary>Actors and use cases</summary><table><thead><tr><th>ID</th><th>Actor</th><th>Kind</th></tr></thead><tbody><tr><td>a1</td><td>Member</td><td>primary</td></tr><tr><td>a2</td><td>Front Desk Staff</td><td>primary</td></tr><tr><td>a3</td><td>Trainer</td><td>primary</td></tr></tbody></table><table><thead><tr><th>ID</th><th>Use case</th><th>Description</th></tr></thead><tbody><tr><td>uc1</td><td>Purchase Membership</td><td>Buy a membership plan.</td></tr><tr><td>uc2</td><td>Check In</td><td>Enter the gym by scanning the member card.</td></tr><tr><td>uc3</td><td>Renew Membership</td><td>Extend an expired membership.</td></tr><tr><td>uc4</td><td>Freeze Membership</td><td>Pause an active membership.</td></tr><tr><td>uc5</td><td>Unfreeze Membership</td><td>Resume a frozen membership.</td></tr><tr><td>uc6</td><td>Book Class</td><td>Reserve a place in a group class.</td></tr><tr><td>uc7</td><td>Cancel Class Booking</td><td>Release a booked place before the class starts.</td></tr><tr><td>uc8</td><td>Manage Class Schedule</td><td>Create and update group classes.</td></tr></tbody></table></details>
+                <details><summary>Use-case constraints</summary><table><thead><tr><th>ID</th><th>Target</th><th>Category</th><th>Rule</th></tr></thead><tbody><tr><td>k1</td><td>uc7</td><td>precondition</td><td>Allowed only if now &lt;= class start time - 1 hour.</td></tr><tr><td>k2</td><td>uc6</td><td>precondition</td><td>Allowed only if the class has a free place and the member has no active booking for it.</td></tr><tr><td>k3</td><td>uc2</td><td>precondition</td><td>Entry is granted and recorded only if the membership status is ACTIVE.</td></tr><tr><td>k4</td><td>uc4</td><td>precondition</td><td>Allowed only for a membership with status ACTIVE.</td></tr><tr><td>k5</td><td>uc5</td><td>precondition</td><td>Allowed only for a membership with status FROZEN.</td></tr></tbody></table></details>
               </section>
               <section class="diagram-block">
-                <div class="diagram-title">
-                  <h3>Class Diagram</h3>
-                  <a href="sample_010_class.puml">PlantUML source</a>
-                </div>
-                <a href="sample_010_class.svg" target="_blank" title="Open full-size SVG">
-                  <img loading="lazy" src="sample_010_class.svg" alt="sample_010 class diagram">
-                </a>
+                <div class="diagram-title"><h3>Class Diagram</h3><a href="sample_010_class.puml">PlantUML source</a></div>
+                <a href="sample_010_class.svg" target="_blank"><img loading="lazy" src="sample_010_class.svg" alt="sample_010 class diagram"></a>
+                <details><summary>Classifiers</summary><table><thead><tr><th>ID</th><th>Classifier</th><th>Kind</th></tr></thead><tbody><tr><td>c1</td><td>Member</td><td>class</td></tr><tr><td>c2</td><td>MembershipPlan</td><td>class</td></tr><tr><td>c3</td><td>Membership</td><td>class</td></tr><tr><td>c4</td><td>CheckInRecord</td><td>class</td></tr><tr><td>c5</td><td>Trainer</td><td>class</td></tr><tr><td>c6</td><td>GymClass</td><td>class</td></tr><tr><td>c7</td><td>ClassBooking</td><td>class</td></tr><tr><td>c8</td><td>MembershipStatus</td><td>enum</td></tr></tbody></table></details>
+                <details><summary>Class constraints</summary><table><thead><tr><th>ID</th><th>Target</th><th>Category</th><th>Rule</th></tr></thead><tbody><tr><td>k1</td><td>c1</td><td>derivation</td><td>hasActiveMembership() = some Membership of this member has status ACTIVE.</td></tr><tr><td>k2</td><td>c1</td><td>precondition</td><td>checkIn() fails without creating a CheckInRecord unless hasActiveMembership() is true.</td></tr><tr><td>k3</td><td>c1</td><td>postcondition</td><td>checkIn() creates a CheckInRecord with checkedInAt = now.</td></tr><tr><td>k4</td><td>c1</td><td>postcondition</td><td>purchaseMembership(plan) creates a Membership with startDate = today, endDate = today + plan.durationMonths, status ACTIVE, frozenAt null, linked to plan.</td></tr><tr><td>k5</td><td>c1</td><td>precondition</td><td>bookClass(gymClass) requires gymClass.hasFreePlace() and no ClassBooking of this member for gymClass with isCancelled = false.</td></tr><tr><td>k6</td><td>c1</td><td>postcondition</td><td>bookClass(gymClass) creates a ClassBooking with bookedAt = now, isCancelled = false, cancelledAt = null.</td></tr><tr><td>k7</td><td>c3</td><td>derivation</td><td>isExpired() = status != FROZEN and today &gt; endDate.</td></tr><tr><td>k8</td><td>c3</td><td>invariant</td><td>status = EXPIRED iff isExpired(); status = FROZEN iff frozenAt is not null; otherwise status = ACTIVE.</td></tr><tr><td>k9</td><td>c3</td><td>precondition</td><td>renew() requires status EXPIRED; freeze() requires ACTIVE; unfreeze() requires FROZEN.</td></tr><tr><td>k10</td><td>c3</td><td>postcondition</td><td>renew(plan) sets this.plan = plan (the chosen plan, same or different), endDate = today + plan.durationMonths and status ACTIVE; freeze() sets status FROZEN and frozenAt = today; unfreeze() sets endDate = endDate + (today - frozenAt) days, frozenAt = null and status ACTIVE.</td></tr><tr><td>k11</td><td>c6</td><td>invariant</td><td>capacity &gt; 0.</td></tr><tr><td>k12</td><td>c6</td><td>derivation</td><td>activeBookings() = count of bookings with isCancelled = false; hasFreePlace() = activeBookings() &lt; capacity.</td></tr><tr><td>k13</td><td>c7</td><td>precondition</td><td>cancel() is allowed only if isCancelled = false and now &lt;= class.startTime - 1 hour.</td></tr><tr><td>k14</td><td>c7</td><td>postcondition</td><td>cancel() sets isCancelled = true and cancelledAt = now.</td></tr><tr><td>k15</td><td>c7</td><td>uniqueness</td><td>A Member has at most one ClassBooking with isCancelled = false per GymClass.</td></tr></tbody></table></details>
+              </section>
+            </article>
+
+            <article id="sample_011" class="sample-card">
+              <header><h2>sample_011: bike rental station</h2><div class="badges"><span>small</span><span>en</span><span>prose</span></div></header>
+              <details open><summary>Requirements</summary><pre>A city runs self-service bike rental stations. Each station has a number of docks and holds bikes; every bike has a serial number and a status: available, rented, under maintenance or in transit. A rider registers with a name, email and payment card, then rents an available bike at a station by tapping the card; a rental records the bike, the rider, the start time and the start station. The rider returns the bike at any station with a free dock, which ends the rental, records the end time and end station, and charges the rider&#x27;s card 1.00 per started 30 minutes; every charge attempt is recorded as succeeded or failed, and a rental is charged at most once successfully. While returning, the rider may report the bike as damaged, which puts the bike under maintenance at the station where it was returned; damaged bikes are repaired in place and the station operator then puts them back into service. Station operators restock stations by undocking an available bike at one station and docking it at another station with a free dock; while it is being moved the bike is in transit. Charges are executed by an external card processor. Every station has at least one dock and every bike has a unique serial number.</pre></details>
+              <section class="diagram-block">
+                <div class="diagram-title"><h3>Use Case Diagram</h3><a href="sample_011_usecase.puml">PlantUML source</a></div>
+                <a href="sample_011_usecase.svg" target="_blank"><img loading="lazy" src="sample_011_usecase.svg" alt="sample_011 use case diagram"></a>
+                <details><summary>Actors and use cases</summary><table><thead><tr><th>ID</th><th>Actor</th><th>Kind</th></tr></thead><tbody><tr><td>a1</td><td>Rider</td><td>primary</td></tr><tr><td>a2</td><td>Station Operator</td><td>primary</td></tr><tr><td>a3</td><td>Card Processor</td><td>secondary</td></tr></tbody></table><table><thead><tr><th>ID</th><th>Use case</th><th>Description</th></tr></thead><tbody><tr><td>uc1</td><td>Register Rider</td><td>Create a rider account with a payment card.</td></tr><tr><td>uc2</td><td>Rent Bike</td><td>Unlock an available bike at a station.</td></tr><tr><td>uc3</td><td>Return Bike</td><td>Dock the bike at a station and end the rental.</td></tr><tr><td>uc4</td><td>Charge Rental Fee</td><td>Charge the rider&#x27;s card for the rental duration and record the result.</td></tr><tr><td>uc5</td><td>Report Damage</td><td>Flag the returned bike for maintenance.</td></tr><tr><td>uc6</td><td>Restock Station</td><td>Undock an available bike at one station and dock it at another.</td></tr><tr><td>uc7</td><td>Return Bike to Service</td><td>Put a repaired bike back into service at its station.</td></tr></tbody></table></details>
+                <details><summary>Use-case constraints</summary><table><thead><tr><th>ID</th><th>Target</th><th>Category</th><th>Rule</th></tr></thead><tbody><tr><td>k1</td><td>uc2</td><td>precondition</td><td>Allowed only if the bike status is AVAILABLE and the rider has no open rental.</td></tr><tr><td>k2</td><td>uc3</td><td>precondition</td><td>Allowed only at a station with at least one free dock.</td></tr><tr><td>k3</td><td>uc4</td><td>postcondition</td><td>A charge record with status succeeded or failed is stored; a rental is charged successfully at most once.</td></tr><tr><td>k4</td><td>uc6</td><td>precondition</td><td>The bike must be available at the source station and the destination station must have a free dock; the bike is in transit in between.</td></tr><tr><td>k5</td><td>uc7</td><td>precondition</td><td>The bike must be under maintenance and docked.</td></tr></tbody></table></details>
+              </section>
+              <section class="diagram-block">
+                <div class="diagram-title"><h3>Class Diagram</h3><a href="sample_011_class.puml">PlantUML source</a></div>
+                <a href="sample_011_class.svg" target="_blank"><img loading="lazy" src="sample_011_class.svg" alt="sample_011 class diagram"></a>
+                <details><summary>Classifiers</summary><table><thead><tr><th>ID</th><th>Classifier</th><th>Kind</th></tr></thead><tbody><tr><td>c1</td><td>Station</td><td>class</td></tr><tr><td>c2</td><td>Bike</td><td>class</td></tr><tr><td>c3</td><td>Rider</td><td>class</td></tr><tr><td>c4</td><td>Rental</td><td>class</td></tr><tr><td>c5</td><td>Charge</td><td>class</td></tr><tr><td>c6</td><td>BikeStatus</td><td>enum</td></tr><tr><td>c7</td><td>ChargeStatus</td><td>enum</td></tr></tbody></table></details>
+                <details><summary>Class constraints</summary><table><thead><tr><th>ID</th><th>Target</th><th>Category</th><th>Rule</th></tr></thead><tbody><tr><td>k1</td><td>c1</td><td>invariant</td><td>dockCount &gt; 0; number of docked bikes &lt;= dockCount.</td></tr><tr><td>k2</td><td>c1</td><td>derivation</td><td>freeDocks() = dockCount - number of docked bikes.</td></tr><tr><td>k3</td><td>c1</td><td>precondition</td><td>undockBike(bike) requires bike docked at this station and bike.status = AVAILABLE; dockBike(bike) requires freeDocks() &gt; 0 and bike.status = IN_TRANSIT.</td></tr><tr><td>k4</td><td>c1</td><td>postcondition</td><td>undockBike(bike) removes bike from dockedBikes and sets bike.status = IN_TRANSIT; dockBike(bike) adds bike to dockedBikes and sets bike.status = AVAILABLE. Restocking = undockBike at the source station followed by dockBike at the destination station.</td></tr><tr><td>k5</td><td>c2</td><td>uniqueness</td><td>serialNumber is unique across all bikes.</td></tr><tr><td>k6</td><td>c2</td><td>invariant</td><td>status is AVAILABLE or MAINTENANCE iff the bike is docked at exactly one station; status is RENTED or IN_TRANSIT iff it is docked nowhere; status is RENTED iff a Rental of this bike has endTime null.</td></tr><tr><td>k7</td><td>c2</td><td>precondition</td><td>returnToService() requires status MAINTENANCE (the bike is therefore docked).</td></tr><tr><td>k8</td><td>c2</td><td>postcondition</td><td>returnToService() sets status AVAILABLE; MAINTENANCE bikes are never undocked before repair.</td></tr><tr><td>k9</td><td>c3</td><td>derivation</td><td>hasOpenRental() = some Rental of this rider has endTime null.</td></tr><tr><td>k10</td><td>c3</td><td>uniqueness</td><td>A Rider has at most one Rental with endTime null.</td></tr><tr><td>k11</td><td>c3</td><td>precondition</td><td>rentBike(bike) requires bike.status = AVAILABLE, bike docked at a station and not hasOpenRental().</td></tr><tr><td>k12</td><td>c3</td><td>postcondition</td><td>rentBike(bike) is one atomic transaction: it removes bike from its station&#x27;s dockedBikes, creates a Rental with rider = this, bike = bike, startTime = now, startStation = that station, endTime = null, endStation = null, fee = null, damageReported = false, and sets bike.status = RENTED.</td></tr><tr><td>k13</td><td>c4</td><td>precondition</td><td>end(station, damaged) requires endTime null and station.freeDocks() &gt; 0; charge() requires endTime not null and no Charge with status SUCCEEDED.</td></tr><tr><td>k14</td><td>c4</td><td>postcondition</td><td>end(station, damaged) is one atomic transaction: it sets endTime = now, endStation = station, fee, damageReported = damaged, adds bike to station.dockedBikes and sets bike.status = MAINTENANCE if damaged else AVAILABLE; then it calls charge().</td></tr><tr><td>k15</td><td>c4</td><td>postcondition</td><td>charge() creates a Charge with amount = fee, chargedAt = now and status SUCCEEDED or FAILED as returned by the card processor; a failed charge may be retried.</td></tr><tr><td>k16</td><td>c4</td><td>uniqueness</td><td>A Rental has at most one Charge with status SUCCEEDED.</td></tr><tr><td>k17</td><td>c4</td><td>derivation</td><td>fee = RATE_PER_30_MIN * ceil((endTime - startTime) / 30 minutes); computed once by end() and never recomputed; null before that.</td></tr></tbody></table></details>
               </section>
             </article>
             </main>
   <script>
     const select = document.querySelector('#sample-filter');
     select.addEventListener('change', () => {
-      document.querySelectorAll('.sample-card').forEach(card =>
-        card.classList.toggle('hidden', select.value !== 'all' && card.id !== select.value));
+      document.querySelectorAll('.sample-card').forEach(card => card.classList.toggle('hidden', select.value !== 'all' && card.id !== select.value));
       if (select.value !== 'all') document.getElementById(select.value).scrollIntoView();
     });
   </script>

@@ -1,3 +1,7 @@
 PLAN.md
 /template/
 /.vscode/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+/Sample/tools/plantuml*.jar

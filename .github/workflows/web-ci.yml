@@ -1,0 +1,71 @@
+name: web-ci
+
+on:
+  pull_request:
+    paths:
+      - 'Web/**'
+      - 'Sample/models.py'
+      - 'Sample/lint.py'
+      - 'Sample/test_samples.py'
+      - 'Sample/samples_src.py'
+      - 'Sample/sample_*.json'
+      - 'Sample/freeze_manifest.json'
+      - '.github/workflows/web-ci.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'Web/**'
+      - 'Sample/models.py'
+      - 'Sample/lint.py'
+      - 'Sample/test_samples.py'
+      - 'Sample/samples_src.py'
+      - 'Sample/sample_*.json'
+      - 'Sample/freeze_manifest.json'
+      - '.github/workflows/web-ci.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: web-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  js:
+    name: lint · typecheck · test · IR parity
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: Web
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: Web/package-lock.json
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.11'
+      - name: Install contract source requirements
+        run: python -m pip install -r ../Sample/requirements.txt
+      - run: npm ci
+      - run: npm run format:check
+      - run: npm run lint
+      - run: npm run typecheck
+      - name: Golden parity fixtures are up to date
+        run: npm run check:golden
+      - run: npm test
+
+  infra:
+    name: compose config
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: Web
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: npm run stack:config

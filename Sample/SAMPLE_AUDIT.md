@@ -1,33 +1,26 @@
-# Audit bộ 10 UML samples — schema v1.1
+# Lịch sử audit và biên bản đóng băng UML samples
 
-> Trạng thái kiểm tra: 2026-09-15. Tài liệu này thay thế audit schema v1.0 và chỉ
-> mô tả các finding còn mở sau vòng sửa v1.1. Các finding v1.0 đã giải quyết được
-> tóm tắt ở mục 7, không còn được tính là lỗi hiện tại.
+> **Trạng thái hiện tại — 2026-09-16:** bộ 11 mẫu English, schema `1.2`, dataset
+> `samples-v1.5` đã được chấp nhận làm **frozen golden seed**. Toàn bộ finding
+> Major/Minor được ghi trong audit ngày 2026-09-15 bên dưới đã được xử lý hoặc
+> khép lại bằng policy rõ ràng; chúng được giữ nguyên làm lịch sử, không phải lỗi
+> còn mở. Bài toán input tiếng Việt vẫn nằm ngoài phạm vi bộ seed này.
 >
-> Phạm vi vòng này là 10 sample English hiện có, generator/linter, tests, split
-> manifest, README và artifacts trực quan. Bài toán input tiếng Việt được tạm
-> hoãn theo quyết định hiện tại và không được liệt kê như một finding.
+> Fingerprint SHA-256 chuẩn hóa:
+> `7e0279f7753642a638155b8e901febf3b7c5a237d6a85e5c09c14e82627445cc`.
 
 ## 1. Kết luận nhanh
 
-Bộ dữ liệu hiện **đủ để làm development seed**, mock data cho editor và smoke
-test pipeline. Nó **chưa nên được khóa làm golden dataset/few-shot/test chính
-thức**, vì vẫn còn các lỗi Major về lifecycle, công thức nghiệp vụ, schema policy
-và test coverage.
+Bộ dữ liệu đã qua bốn lớp kiểm tra: schema/lint và canonical drift, pytest,
+PlantUML render/artifact drift, rồi normalized freeze hash. Việc duyệt trực quan
+22 sơ đồ cũng đã được chủ dự án xác nhận hoàn tất. Vì vậy `samples-v1.5` hiện đủ
+điều kiện làm golden seed, mock data cho editor, few-shot seed và test seed theo
+đúng phân chia trong `split_manifest.json`.
 
-Không còn finding Critical về ID, endpoint, loại quan hệ, chiều UML hoặc
-multiplicity trong 10 file hiện tại. Các kiểm tra cơ học đang đạt:
-
-- `generate_and_lint.py --check` trả exit code `0`;
-- cả 10 JSON và `samples.jsonl` khớp source of truth;
-- linter hiện tại trả `[]` cho cả 10 sample;
-- standalone mutation runner báo `29/29 negative tests pass`;
-- split manifest hiện có đúng 10 ID, không overlap, không thiếu và không có ID lạ;
-- bảng count/size trong README khớp dữ liệu.
-
-Tuy nhiên, “linter xanh” hiện chỉ có nghĩa là dữ liệu thỏa các rule mà handwritten
-linter đã cài đặt. Nó chưa chứng minh JSON đúng toàn bộ schema hoặc mô hình nghiệp
-vụ là ground truth sạch.
+Từ thời điểm này, sửa nội dung nghiệp vụ, canonical JSON hoặc split phải bump
+`datasetVersion`, duyệt lại và tạo freeze manifest mới. Không được đưa test seed
+vào train/few-shot. Thay đổi tooling/tài liệu/format chỉ được giữ nguyên version
+khi `freeze_dataset.py --check` vẫn xanh.
 
 ### Mức độ
 
@@ -38,36 +31,44 @@ vụ là ground truth sạch.
 - **Minor:** điểm chưa khép kín hoặc policy/tooling chưa chặt; không chặn mock/editor
   smoke test nhưng nên xử lý trước baseline chính thức.
 
-## 2. Trạng thái kiểm tra có thể tái hiện
+## 2. Trạng thái đóng băng có thể tái hiện
 
 Chạy từ repository root:
 
 ```powershell
-py -B Sample/generate_and_lint.py --check
-py -B Sample/test_lint.py
-py -B -m pytest Sample/test_lint.py -q -p no:cacheprovider
+py -B Sample/generate.py --check
+py -B -m pytest Sample -q -p no:cacheprovider
+py -B Sample/visualize_samples.py --plantuml-jar <path-to-plantuml-1.2026.8.jar> --check
+py -B Sample/freeze_dataset.py --check
 git diff --check
-Select-String -Path Sample/generate_and_lint.py -Pattern '[ \t]+$'
 ```
 
-Kết quả tại thời điểm audit:
+Kết quả tại thời điểm đóng băng:
 
 | Kiểm tra | Kết quả | Ý nghĩa |
 |---|---|---|
-| Generator/lint/canonical drift | PASS | 10 JSON và JSONL khớp dữ liệu trong Python. |
-| Standalone mutation runner | PASS, 29/29 | 29 mutation hiện có đều tạo ra ít nhất một error. |
-| Chạy bằng pytest | **FAIL khi collect** | `test_lint.py` gọi `sys.exit(0)` ngay lúc import. |
-| Nội dung split manifest hiện tại | PASS | 3 few-shot + 7 test seed + 0 train; disjoint và exhaustive. |
-| Source trailing-whitespace scan | **FAIL** | Dòng 698 của `generate_and_lint.py` vẫn kết thúc bằng space. |
+| Generator/lint/canonical drift | **PASS** | 11 JSON và JSONL khớp source of truth; không có file sample lạ. |
+| Pydantic + semantic/mutation/regression tests | **PASS, 74/74** | Thu thập và chạy được bằng pytest; negative cases assert đúng code/path. |
+| Split manifest | **PASS** | 3 few-shot + 8 test seed + 0 train; disjoint, exhaustive và version-matched. |
+| PlantUML/gallery drift | **PASS** | 22/22 sơ đồ render hợp lệ; đủ 45 artifact kể cả gallery index. |
+| Freeze verification | **PASS** | Sample, JSONL, split và aggregate fingerprint khớp `freeze_manifest.json`. |
+| Source/patch whitespace | **PASS** | `git diff --check` exit code `0`; source hygiene test xanh. |
+
+`generate_and_lint.py` và `test_lint.py` hiện là compatibility wrappers an toàn
+cho lệnh cũ; chúng không còn chứa generator schema v1.1 hay runner gây lỗi lúc
+pytest collect.
 
 Split hiện tại:
 
 - `few_shot`: `sample_001`, `sample_003`, `sample_007`;
 - `test_seed`: `sample_002`, `sample_004`, `sample_005`, `sample_006`,
-  `sample_008`, `sample_009`, `sample_010`;
+  `sample_008`, `sample_009`, `sample_010`, `sample_011`;
 - `train`: rỗng.
 
-## 3. Findings còn mở trong 10 sample
+## 3. Findings lịch sử của 10 sample trước vòng sửa
+
+> Các mục 3–8 dưới đây là bằng chứng audit tại schema v1.1. Tất cả đã được xử lý
+> qua các round ghi trong `README.md`; không dùng chúng như danh sách lỗi hiện tại.
 
 ### 3.1 `sample_001` — Library
 
@@ -330,7 +331,7 @@ vẫn trả `true`.
 `status != FROZEN and today > endDate`, hoặc tách predicate “date đã qua” khỏi
 state expiration.
 
-## 4. Findings còn mở ở schema, generator và linter
+## 4. Findings lịch sử ở schema, generator và linter
 
 ### 4.1 Major — chưa có living schema bằng Pydantic/JSON Schema
 
@@ -418,7 +419,7 @@ Các khoảng trống còn lại gồm:
 Các case này chưa làm hỏng 10 file hiện tại, nhưng nên có validator/test trước khi
 nhận output không tin cậy từ LLM.
 
-## 5. Findings còn mở ở tests và split manifest
+## 5. Findings lịch sử ở tests và split manifest
 
 ### 5.1 Major — `test_lint.py` không phải pytest test hợp lệ
 
@@ -476,7 +477,7 @@ prompt. Điều phải cấm là dùng test sample làm demonstration/few-shot h
 **Cần làm:** đổi rule thành “test samples are never used as demonstrations or
 training examples”.
 
-## 6. Findings còn mở ở README, identity và visualization
+## 6. Findings lịch sử ở README, identity và visualization
 
 ### 6.1 Major — README đang tuyên bố test mạnh hơn implementation
 
@@ -564,7 +565,7 @@ Những mục dưới đây không còn là lỗi mở:
 - Generator hiện dùng script directory làm default output, UTF-8 I/O, không ghi khi
   lint có lỗi, có `--output-dir` và `--check` để phát hiện canonical drift.
 
-## 8. Thứ tự xử lý đề xuất
+## 8. Kế hoạch xử lý lịch sử (đã hoàn tất)
 
 ### P0 — trước khi dùng 001/003/007 làm few-shot
 
@@ -590,19 +591,31 @@ Những mục dưới đây không còn là lỗi mở:
 4. Chỉ đánh dấu frozen sau khi working tree không còn drift và tất cả quality gates
    đều xanh.
 
-## 9. Acceptance checklist sau vòng sửa tiếp theo
+## 9. Acceptance checklist khi đóng băng `samples-v1.5`
 
-- [ ] 10 canonical JSON parse được qua Pydantic/JSON Schema.
-- [ ] Mỗi positive fixture trả `lint() == []`.
-- [ ] Mỗi negative fixture fail đúng `code` và `path` mong đợi.
-- [ ] `pytest` collect/run thành công và exit code `0`.
-- [ ] Generator, JSON rời và JSONL không drift.
-- [ ] Manifest disjoint, exhaustive, version-matched và được loaders sử dụng.
-- [ ] Không còn Major semantic finding trong bất kỳ few-shot/test seed nào.
-- [ ] Gallery được regenerate từ JSON version hiện tại.
-- [ ] Constraints, nullable/derived/default values và IDs nhìn thấy khi review.
-- [ ] PlantUML sources render thành công.
-- [ ] `git diff --check` xanh và source scan không còn trailing whitespace.
+- [x] 11 canonical JSON parse được qua Pydantic schema v1.2.
+- [x] Mỗi positive fixture trả `lint() == []`.
+- [x] Mỗi negative fixture fail đúng `code` và `path` mong đợi.
+- [x] `pytest` collect/run thành công: `74 passed`, exit code `0`.
+- [x] Generator, 11 JSON rời và JSONL không drift; không có sample file lạ.
+- [x] Manifest disjoint, exhaustive, version-matched và được test/freeze loader kiểm tra.
+- [x] Không còn Major semantic finding trong bất kỳ few-shot/test seed nào.
+- [x] Gallery được regenerate từ JSON version hiện tại (`samples-v1.5`, đủ 11 mẫu).
+- [x] Constraints, nullable/derived/static/default values và IDs nhìn thấy khi review.
+- [x] PlantUML sources render thành công (PlantUML 1.2026.8, 22/22 sơ đồ).
+- [x] Chủ dự án đã duyệt trực quan toàn bộ gallery.
+- [x] `git diff --check` xanh và source scan không còn trailing whitespace.
+- [x] `freeze_dataset.py --check` khớp toàn bộ hash đã khóa.
 
-Chỉ khi toàn bộ checklist này đạt, bộ 10 mẫu mới nên được coi là golden seed đã
-khóa thay vì chỉ là development seed.
+## 10. Freeze record
+
+- Ngày đóng băng: `2026-09-16`.
+- Schema: `1.2`; dataset: `samples-v1.5`; sample count: `11`.
+- Fingerprint: `7e0279f7753642a638155b8e901febf3b7c5a237d6a85e5c09c14e82627445cc`.
+- Bản ghi máy đọc được và từng hash thành phần nằm trong `freeze_manifest.json`.
+- Việc khóa ở mức file đã hoàn tất. Git commit/tag là mốc phát hành riêng và
+  không thuộc lần thực hiện này.
+
+Toàn bộ checklist đã đạt; bộ 11 mẫu hiện là frozen golden seed. Nếu một gate đỏ
+hoặc fingerprint thay đổi mà chưa bump version và duyệt lại, trạng thái frozen
+không còn hợp lệ.

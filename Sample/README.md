@@ -3,8 +3,7 @@
 11 English samples (requirements → Use Case JSON + Class JSON): the 10 revised after the v1.1 audit (2026-09-15)
 plus `sample_011`, a new **small** held-out sample so the test seed covers every size.
 
-Status: candidate golden seed — all findings from rounds 1–6 addressed (see "Round 4", "Round 5", "Round 6"). Not yet a frozen golden set — see
-"Not covered here" and freeze only after the acceptance checklist in the audit passes on your side (gallery, PlantUML render).
+Status: **frozen golden seed** since 2026-09-16. All findings from rounds 1–6 are addressed, the PlantUML gallery has passed manual visual review, and the semantic content is locked by fingerprint `7e0279f7753642a638155b8e901febf3b7c5a237d6a85e5c09c14e82627445cc`.
 
 ## Files
 
@@ -13,18 +12,30 @@ Status: candidate golden seed — all findings from rounds 1–6 addressed (see 
 | `models.py` | **Executable schema.** Pydantic v2 models, `extra="forbid"`, strict types, ID/name/type/multiplicity formats. |
 | `lint.py` | `lint(sample_dict) -> [{code, path, message}]`. Runs the Pydantic parse first (errors come back with code `schema` and a path), then the cross-field UML/policy rules. Never raises. |
 | `samples_src.py` | **Source of truth** for the samples. Edit here, then regenerate. |
-| `generate.py` | Lints; writes `sample_*.json` + `samples.jsonl` only when the whole batch is clean; `--check` compares with canonical files and flags stray `sample_*.json`; exit code non-zero on any problem; UTF-8; output dir = script dir or `--output-dir`. |
-| `test_samples.py` | pytest: 11 positive fixtures from the canonical JSON, JSONL match, drift (`--check`), manifest, trailing-whitespace scan, 43 negative mutations each asserting the expected **error code and path**. |
+| `generate.py` | Safe default is check-only. It lints the complete batch, detects drift/strays and stages output before replacement; writing into this frozen release requires explicit `--write --force-frozen`. |
+| `generate_and_lint.py` | Backward-compatible wrapper for `generate.py`, `lint.py` and `samples_src.py`; the retired schema-v1.1 generator can no longer overwrite this release. |
+| `test_samples.py` | Current 74-test pytest suite: 11 positive fixtures, JSONL/drift/freeze/manifest/source checks, generator regressions and 43 negative mutations asserting the expected **error code and path**. |
+| `test_lint.py` | Backward-compatible, collection-safe runner for `test_samples.py`; retained for older commands. |
 | `split_manifest.json` | Machine-readable split; validated by `test_manifest`. |
 | `requirements.txt` | `pydantic>=2`, `pytest>=7`. |
+| `freeze_dataset.py` | Creates/verifies the normalized SHA-256 lock without depending on line endings or JSON formatting. |
+| `freeze_manifest.json` | Frozen release record: version/date/count, per-sample hashes, split/JSONL hashes and aggregate dataset fingerprint. |
+| `visualize_samples.py` | Generates 22 PlantUML sources and renders them to SVG with PlantUML itself; `--check` detects missing, stale or stray artifacts. |
+| `visualizations/` | Offline review gallery plus Use Case/Class `.puml` and `.svg` artifacts for all 11 samples. |
 
 ```bash
 cd <this folder>
-python3 generate.py                       # Windows: py generate.py
-python3 generate.py --check               # CI gate 1
+python3 generate.py --check               # CI gate 1 (also the safe default)
 python3 -m pytest test_samples.py -q      # CI gate 2  (or: python3 test_samples.py)
+python3 visualize_samples.py --plantuml-jar <path/to/plantuml.jar>
+python3 visualize_samples.py --plantuml-jar <path/to/plantuml.jar> --check  # CI gate 3
+python3 freeze_dataset.py --check         # CI gate 4
 ```
-Both gates exit non-zero on failure. Install dependencies first: `python3 -m pip install -r requirements.txt` (Windows: `py -m pip install -r requirements.txt`).
+All four gates exit non-zero on failure. Install Python dependencies first: `python3 -m pip install -r requirements.txt` (Windows: `py -m pip install -r requirements.txt`). Visualization additionally requires Java and a PlantUML jar; `PLANTUML_JAR` or a `plantuml` command on `PATH` may be used instead of `--plantuml-jar`.
+
+The legacy commands `python3 generate_and_lint.py --check` and `python3 test_lint.py` remain supported, but new automation should call the four gates above directly. For a deliberately versioned dataset update, bump `datasetVersion`, run `python3 generate.py --write --force-frozen`, review all gates/artifacts, then replace the lock with `freeze_dataset.py --write --frozen-on YYYY-MM-DD --force`. The freeze tool rejects changed content under an unchanged dataset version.
+
+The canonical SVGs were rendered with the official [`plantuml-1.2026.8.jar`](https://github.com/plantuml/plantuml/releases/download/v1.2026.8/plantuml-1.2026.8.jar), SHA-256 `5e1ecfa8ecd32c90b03bbf3b1eb6f020943f98ab0fcf4032be31a0002ee2c462`; use that pinned version for byte-for-byte `--check`. The class diagrams show nullable types with `?`, derived attributes with `/`, static members underlined, defaults after `=`, element/relation IDs, multiplicities, relation kinds and every class constraint. Use Case diagrams show actor kinds, element/relation IDs, descriptions, `include`/`extend` conditions and every use-case constraint. Open `visualizations/index.html` to review requirements and both diagrams together.
 
 ## Schema changes v1.1 → v1.2
 
@@ -99,9 +110,17 @@ A plain attribute must not be derivable from other data. Lint enforces (2)/(3) m
 - **001** `removeCopy()` guarded: only copies not on loan can be removed; past loans kept as history (stated in requirements).
 - Added `requirements.txt` so the CI gates can be run without guessing dependencies.
 
-## Not covered here (your side)
+## Freeze record (2026-09-16)
 
-Gallery/PlantUML/SVG regeneration and PlantUML render validation; visualizer support for constraints, nullable/derived/default and debug ids; Vietnamese-input batch. The audit's acceptance checklist items for those remain open.
+- The complete 11-sample gallery passed manual visual review.
+- `freeze_manifest.json` locks every canonical sample plus `samples.jsonl` and `split_manifest.json` using normalized SHA-256 hashes.
+- Dataset fingerprint: `7e0279f7753642a638155b8e901febf3b7c5a237d6a85e5c09c14e82627445cc`.
+- Any change to requirements, Use Case/Class semantic content, a canonical sample, or the split requires a new dataset version and a newly reviewed freeze manifest. Formatting, tooling, documentation or regenerated visualization changes may keep the version only when `freeze_dataset.py --check` remains green.
+- To freeze a deliberately bumped release: run `python3 generate.py --write --force-frozen`, then `python3 freeze_dataset.py --write --frozen-on YYYY-MM-DD --force`; changed content is rejected unless `datasetVersion` was bumped. Review the resulting fingerprint before committing/tagging it.
+
+## Post-freeze work
+
+The Vietnamese-input batch remains outside this English golden seed. PlantUML/SVG generation, render validation, semantic display and manual visual acceptance are complete for `samples-v1.5`.
 
 ## Sizes
 

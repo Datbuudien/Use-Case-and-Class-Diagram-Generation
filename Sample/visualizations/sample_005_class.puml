@@ -1,87 +1,166 @@
 @startuml
+title sample_005 - Class Diagram - hotel reservation
 skinparam shadowing false
+skinparam backgroundColor white
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam ArrowColor #475569
+skinparam ArrowThickness 1.1
+skinparam NoteBackgroundColor #fff7ed
+skinparam NoteBorderColor #fdba74
+skinparam LegendBackgroundColor #f8fafc
+skinparam LegendBorderColor #cbd5e1
 skinparam classAttributeIconSize 0
-class "Hotel" as c1 {
+skinparam ClassBackgroundColor #eff6ff
+skinparam ClassBorderColor #2563eb
+skinparam ClassFontColor #172554
+hide empty members
+class "Hotel\n<size:10><color:#64748b>[c1]</color></size>" as c1 {
   - name: String
   - address: String
+  --
   + findAvailableRooms(from: Date, to: Date, type: RoomType): List<Room>
 }
-class "Room" as c2 {
+class "Room\n<size:10><color:#64748b>[c2]</color></size>" as c2 {
   - number: String
   - floor: int
   - status: RoomStatus
+  --
+  + updateStatus(status: RoomStatus): void
 }
-class "RoomType" as c3 {
+class "RoomType\n<size:10><color:#64748b>[c3]</color></size>" as c3 {
   - name: String
   - nightlyRate: decimal
   - capacity: int
+  --
+  + updateRate(rate: decimal): void
 }
-class "Guest" as c4 {
+class "Guest\n<size:10><color:#64748b>[c4]</color></size>" as c4 {
   - id: UUID
   - fullName: String
   - email: String
   - isLoyaltyMember: boolean
 }
-class "Reservation" as c5 {
+class "Reservation\n<size:10><color:#64748b>[c5]</color></size>" as c5 {
   - id: UUID
   - checkInDate: Date
   - checkOutDate: Date
   - status: ReservationStatus
+  --
+  + confirm(): void
   + cancel(): void
   + nights(): int
+  + overlaps(from: Date, to: Date): boolean
 }
-class "Stay" as c6 {
+class "Stay\n<size:10><color:#64748b>[c6]</color></size>" as c6 {
   - id: UUID
   - actualCheckIn: DateTime
-  - actualCheckOut: DateTime
+  - actualCheckOut: DateTime?
+  --
+  + addServiceRequest(description: String, price: decimal): ServiceRequest
   + close(): void
 }
-class "Invoice" as c7 {
+class "Invoice\n<size:10><color:#64748b>[c7]</color></size>" as c7 {
   - id: UUID
-  - subtotal: decimal
-  - discount: decimal
-  - total: decimal
-  + addLine(description: String, amount: decimal): void
+  - /subtotal: decimal
+  - /discount: decimal
+  - /total: decimal
+  --
+  + addLine(description: String, amount: decimal): InvoiceLine
   + applyLoyaltyDiscount(): void
+  ~ recalculateTotal(): void
+  + isPaid(): boolean
 }
-class "InvoiceLine" as c8 {
+class "InvoiceLine\n<size:10><color:#64748b>[c8]</color></size>" as c8 {
   - description: String
   - amount: decimal
   - createdAt: DateTime
 }
-class "ServiceRequest" as c9 {
+class "ServiceRequest\n<size:10><color:#64748b>[c9]</color></size>" as c9 {
   - id: UUID
   - description: String
   - price: decimal
   - requestedAt: DateTime
 }
-class "Payment" as c10 {
+class "Payment\n<size:10><color:#64748b>[c10]</color></size>" as c10 {
   - id: UUID
   - amount: decimal
-  - paidAt: DateTime
-  - gatewayRef: String
+  - status: PaymentStatus
+  - createdAt: DateTime
+  - gatewayRef: String?
 }
-enum "RoomStatus" as c11 {
+enum "RoomStatus\n<size:10><color:#64748b>[c11]</color></size>" as c11 {
   AVAILABLE
   OCCUPIED
   CLEANING
   MAINTENANCE
 }
-enum "ReservationStatus" as c12 {
+enum "ReservationStatus\n<size:10><color:#64748b>[c12]</color></size>" as c12 {
   PENDING
   CONFIRMED
   CANCELLED
   COMPLETED
 }
-c1 "1" *-- "1..*" c2 : rooms
-c2 "0..*" -- "1" c3 : type
-c5 "0..*" -- "1" c4 : guest
-c5 "0..*" -- "1" c2 : room
-c6 "1" -- "1" c5 : reservation
-c6 "1" *-- "1" c7 : invoice
-c7 "1" *-- "0..*" c8 : lines
-c9 "0..*" -- "1" c6 : stay
-c7 "1" -- "0..*" c10 : payments
-c2 ..> c11
-c5 ..> c12
+enum "PaymentStatus\n<size:10><color:#64748b>[c13]</color></size>" as c13 {
+  SUCCEEDED
+  FAILED
+}
+c1 "1" *-- "1..*" c2 : [e1] rooms
+c2 "0..*" -- "1" c3 : [e2] type
+c5 "0..*" -- "1" c4 : [e3] guest
+c5 "0..*" -- "1" c2 : [e4] room
+c6 "0..1" -- "1" c5 : [e5] reservation
+c6 "1" *-- "1" c7 : [e6] invoice
+c7 "1" *-- "1..*" c8 : [e7] lines
+c9 "0..*" -- "1" c6 : [e8] stay
+c9 "0..1" -- "1" c8 : [e9] billedAs
+c7 "1" -- "0..*" c10 : [e10] payments
+c2 ..> c11 : [e11]
+c5 ..> c12 : [e12]
+c10 ..> c13 : [e13]
+legend bottom
+<b>Class constraints</b>
+<b>[k1] derivation @ c1 (Hotel)</b>
+findAvailableRooms(from, to, type) = rooms of the given type with no Reservation r such that r.status !=
+CANCELLED and r.overlaps(from, to).
+<b>[k2] precondition @ c1 (Hotel)</b>
+findAvailableRooms() requires from < to.
+<b>[k3] invariant @ c5 (Reservation)</b>
+checkInDate < checkOutDate.
+<b>[k4] derivation @ c5 (Reservation)</b>
+overlaps(from, to) = checkInDate < to and from < checkOutDate (interval [checkInDate, checkOutDate) ).
+<b>[k5] uniqueness @ c5 (Reservation)</b>
+Two Reservations of the same Room with status != CANCELLED never overlap.
+<b>[k6] postcondition @ c5 (Reservation)</b>
+A newly created Reservation has status PENDING.
+<b>[k7] precondition @ c5 (Reservation)</b>
+confirm() requires status PENDING; cancel() requires status PENDING, or CONFIRMED with no Stay.
+<b>[k8] postcondition @ c5 (Reservation)</b>
+confirm() sets status CONFIRMED; cancel() sets CANCELLED; Stay.close() sets the reservation COMPLETED.
+<b>[k9] invariant @ c5 (Reservation)</b>
+A Reservation has a Stay only if its status is CONFIRMED or COMPLETED.
+<b>[k10] invariant @ c6 (Stay)</b>
+actualCheckOut is null exactly while the stay is open.
+<b>[k11] postcondition @ c6 (Stay)</b>
+Opening a Stay creates its Invoice with one InvoiceLine per night at the room type's nightly rate.
+<b>[k12] postcondition @ c6 (Stay)</b>
+addServiceRequest() creates a ServiceRequest and exactly one InvoiceLine with amount = price on the Stay's
+Invoice.
+<b>[k13] precondition @ c6 (Stay)</b>
+close() requires actualCheckOut null and invoice.isPaid() = true.
+<b>[k14] postcondition @ c6 (Stay)</b>
+close() sets actualCheckOut = now and reservation.status = COMPLETED.
+<b>[k15] derivation @ c7 (Invoice)</b>
+subtotal = sum of line amounts; discount = loyalty discount if applied, else 0; total = subtotal - discount; all
+three are recalculated by recalculateTotal() after every change to lines or discount.
+<b>[k16] derivation @ c7 (Invoice)</b>
+isPaid() = some Payment of this invoice has status SUCCEEDED.
+<b>[k17] precondition @ c7 (Invoice)</b>
+applyLoyaltyDiscount() is allowed only if the Guest.isLoyaltyMember is true and isPaid() = false.
+<b>[k18] uniqueness @ c7 (Invoice)</b>
+An Invoice has at most one Payment with status SUCCEEDED.
+<b>[k19] invariant @ c10 (Payment)</b>
+amount = invoice.total at the time the Payment is created; a Payment is created only while invoice.isPaid() =
+false.
+endlegend
 @enduml

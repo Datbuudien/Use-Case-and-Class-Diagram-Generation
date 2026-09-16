@@ -1,45 +1,111 @@
 @startuml
+title sample_004 - Class Diagram - parking lot
 skinparam shadowing false
+skinparam backgroundColor white
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam ArrowColor #475569
+skinparam ArrowThickness 1.1
+skinparam NoteBackgroundColor #fff7ed
+skinparam NoteBorderColor #fdba74
+skinparam LegendBackgroundColor #f8fafc
+skinparam LegendBorderColor #cbd5e1
 skinparam classAttributeIconSize 0
-class "ParkingLot" as c1 {
+skinparam ClassBackgroundColor #eff6ff
+skinparam ClassBorderColor #2563eb
+skinparam ClassFontColor #172554
+hide empty members
+class "ParkingLot\n<size:10><color:#64748b>[c1]</color></size>" as c1 {
   - name: String
   - hourlyRate: decimal
+  --
   + findFreeSpot(type: SpotType): ParkingSpot
   + availableCount(): int
-  + dailyRevenue(date: Date): decimal
+  + issueTicket(vehicle: Vehicle): ParkingTicket
+  + generateDailyReport(date: Date): DailyRevenueReport
 }
-class "ParkingSpot" as c2 {
+class "ParkingSpot\n<size:10><color:#64748b>[c2]</color></size>" as c2 {
   - number: String
   - type: SpotType
-  - isOccupied: boolean
-  + occupy(): void
-  + release(): void
+  --
+  + isOccupied(): boolean
 }
-abstract class "Vehicle" as c3 {
-  - licensePlate: String
+abstract class "Vehicle\n<size:10><color:#64748b>[c3]</color></size>" as c3 {
+  # licensePlate: String
+  --
   + requiredSpotType(): SpotType
 }
-class "Car" as c4 {
+class "Car\n<size:10><color:#64748b>[c4]</color></size>" as c4 {
   - isCompact: boolean
 }
-class "Motorbike" as c5 {
+class "Motorbike\n<size:10><color:#64748b>[c5]</color></size>" as c5 {
 }
-class "ParkingTicket" as c6 {
+class "ParkingTicket\n<size:10><color:#64748b>[c6]</color></size>" as c6 {
+  + {static} FREE_MINUTES: int = 15
   - id: UUID
   - entryTime: DateTime
-  - exitTime: DateTime
-  - fee: decimal
+  - exitTime: DateTime?
+  - /fee: decimal?
+  - isClosed: boolean
+  --
+  + beginExit(): void
   + calculateFee(hourlyRate: decimal): decimal
+  + close(): void
 }
-enum "SpotType" as c7 {
+class "ParkingPayment\n<size:10><color:#64748b>[c7]</color></size>" as c7 {
+  - id: UUID
+  - amount: decimal
+  - paidAt: DateTime
+}
+class "DailyRevenueReport\n<size:10><color:#64748b>[c8]</color></size>" as c8 {
+  - date: Date
+  - /ticketCount: int
+  - /totalRevenue: decimal
+}
+enum "SpotType\n<size:10><color:#64748b>[c9]</color></size>" as c9 {
   COMPACT
   LARGE
   MOTORBIKE
 }
-c1 "1" *-- "1..*" c2 : spots
-c4 --|> c3
-c5 --|> c3
-c6 "0..*" -- "1" c3 : vehicle
-c6 "0..*" -- "1" c2 : spot
-c2 ..> c7
+c1 "1" *-- "1..*" c2 : [e1] spots
+c1 "1" *-- "0..*" c6 : [e2] tickets
+c1 "1" *-- "0..*" c8 : [e3] reports
+c4 --|> c3 : [e4]
+c5 --|> c3 : [e5]
+c6 "0..*" -- "1" c3 : [e6] vehicle
+c6 "0..*" -- "1" c2 : [e7] spot
+c6 "1" *-- "0..1" c7 : [e8] payment
+c8 "0..1" -- "0..*" c6 : [e9] includes
+c2 ..> c9 : [e10]
+legend bottom
+<b>Class constraints</b>
+<b>[k1] derivation @ c1 (ParkingLot)</b>
+findFreeSpot(type) returns a spot with isOccupied() = false and spot.type = type; if type = COMPACT and none is
+free it returns a free LARGE spot; otherwise null. availableCount() = number of spots with isOccupied() = false.
+<b>[k2] postcondition @ c1 (ParkingLot)</b>
+issueTicket(vehicle) creates a ParkingTicket with entryTime = now, exitTime = null, fee = null, isClosed =
+false, linked to findFreeSpot(vehicle.requiredSpotType()).
+<b>[k3] derivation @ c2 (ParkingSpot)</b>
+isOccupied() = a ParkingTicket references this spot and has isClosed = false.
+<b>[k4] uniqueness @ c2 (ParkingSpot)</b>
+A ParkingSpot has at most one ParkingTicket with isClosed = false.
+<b>[k5] derivation @ c3 (Vehicle)</b>
+requiredSpotType(): Motorbike -> MOTORBIKE; Car with isCompact -> COMPACT; other Car -> LARGE.
+<b>[k6] invariant @ c6 (ParkingTicket)</b>
+exitTime and fee are null until beginExit() is called and not null afterwards.
+<b>[k7] precondition @ c6 (ParkingTicket)</b>
+beginExit() requires exitTime null and isClosed = false, so it can run at most once.
+<b>[k8] postcondition @ c6 (ParkingTicket)</b>
+beginExit() sets exitTime = now and fee = calculateFee(lot.hourlyRate).
+<b>[k9] derivation @ c6 (ParkingTicket)</b>
+fee = calculateFee(hourlyRate): durationMinutes = exitTime - entryTime; 0 if durationMinutes ≤ FREE_MINUTES,
+otherwise ceil(durationMinutes / 60) * hourlyRate; computed once by beginExit() and never recomputed.
+<b>[k10] precondition @ c6 (ParkingTicket)</b>
+close() requires exitTime not null and (fee = 0 or a ParkingPayment with amount = fee exists).
+<b>[k11] postcondition @ c6 (ParkingTicket)</b>
+close() sets isClosed = true; the barrier opens only after close().
+<b>[k12] derivation @ c8 (DailyRevenueReport)</b>
+ticketCount = count of tickets with isClosed = true and exitTime on date; totalRevenue = sum of payment.amount
+over those tickets; both stored when the report is generated.
+endlegend
 @enduml

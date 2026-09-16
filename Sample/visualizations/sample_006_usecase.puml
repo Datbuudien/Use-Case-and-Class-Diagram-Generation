@@ -1,19 +1,69 @@
 @startuml
-left to right direction
+title sample_006 - Use Case Diagram - smart home IoT
 skinparam shadowing false
+skinparam backgroundColor white
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam ArrowColor #475569
+skinparam ArrowThickness 1.1
+skinparam NoteBackgroundColor #fff7ed
+skinparam NoteBorderColor #fdba74
+skinparam LegendBackgroundColor #f8fafc
+skinparam LegendBorderColor #cbd5e1
+left to right direction
 skinparam packageStyle rectangle
-actor "Homeowner" as a1
-actor "Weather Service" as a2
+skinparam ActorBorderColor #0f766e
+skinparam ActorFontColor #134e4a
+skinparam UsecaseBackgroundColor #dbeafe
+skinparam UsecaseBorderColor #2563eb
+skinparam UsecaseFontColor #172554
+actor "Homeowner\n<size:10><color:#64748b>[a1]</color></size>" as a1 <<primary>>
+actor "Weather Service\n<size:10><color:#64748b>[a2]</color></size>" as a2 <<secondary>>
+actor "Smart Device\n<size:10><color:#64748b>[a3]</color></size>" as a3 <<secondary>>
 rectangle "Smart Home Controller" {
-  usecase "Control Device" as uc1
-  usecase "Schedule Device Action" as uc2
-  usecase "Create Automation Rule" as uc3
-  usecase "View Energy Report" as uc4
+  usecase "Control Device\n<size:10><color:#64748b>[uc1]</color></size>" as uc1
+  usecase "Schedule Device Command\n<size:10><color:#64748b>[uc2]</color></size>" as uc2
+  usecase "Create Automation Rule\n<size:10><color:#64748b>[uc3]</color></size>" as uc3
+  usecase "Evaluate Automation Rule\n<size:10><color:#64748b>[uc4]</color></size>" as uc4
+  usecase "Execute Rule Actions\n<size:10><color:#64748b>[uc5]</color></size>" as uc5
+  usecase "Retrieve Weather Data\n<size:10><color:#64748b>[uc6]</color></size>" as uc6
+  usecase "Report Energy Reading\n<size:10><color:#64748b>[uc7]</color></size>" as uc7
+  usecase "View Energy Report\n<size:10><color:#64748b>[uc8]</color></size>" as uc8
 }
-a1 -- uc1
-a1 -- uc2
-a1 -- uc3
-a1 -- uc4
-a2 -- uc3
-uc2 ..> uc1 : <<include>>
+a1 -- uc1 : [r1]
+a1 -- uc2 : [r2]
+a1 -- uc3 : [r3]
+a1 -- uc8 : [r4]
+a3 -- uc1 : [r5]
+a3 -- uc7 : [r6]
+a2 -- uc6 : [r7]
+uc2 ..> uc1 : [r8]\n<<include>>
+uc5 ..> uc1 : [r9]\n<<include>>
+uc5 ..> uc4 : [r10]\n<<extend>>\n[rule is enabled and its condition is true]
+uc6 ..> uc4 : [r11]\n<<extend>>\n[rule condition refers to an outdoor weather metric]
+legend bottom
+<b>Use-case descriptions</b>
+<b>[uc1] Control Device</b>
+Send an on/off or setting command to a device.
+<b>[uc2] Schedule Device Command</b>
+Register a device command to run at a given time.
+<b>[uc3] Create Automation Rule</b>
+Define a condition and actions across devices.
+<b>[uc4] Evaluate Automation Rule</b>
+Check an enabled rule's condition.
+<b>[uc5] Execute Rule Actions</b>
+Run the actions of a rule whose condition is true.
+<b>[uc6] Retrieve Weather Data</b>
+Fetch current outdoor conditions.
+<b>[uc7] Report Energy Reading</b>
+Receive a periodic energy reading from a device.
+<b>[uc8] View Energy Report</b>
+See monthly energy consumption per device.
+----
+<b>Use-case constraints</b>
+<b>[k1] precondition @ uc4 (Evaluate Automation Rule)</b>
+Only rules with isEnabled = true are evaluated.
+<b>[k2] postcondition @ uc2 (Schedule Device Command)</b>
+At the scheduled time the command is executed once through Control Device.
+endlegend
 @enduml

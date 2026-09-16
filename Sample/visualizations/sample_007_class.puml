@@ -1,125 +1,228 @@
 @startuml
+title sample_007 - Class Diagram - e-learning platform
 skinparam shadowing false
+skinparam backgroundColor white
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam ArrowColor #475569
+skinparam ArrowThickness 1.1
+skinparam NoteBackgroundColor #fff7ed
+skinparam NoteBorderColor #fdba74
+skinparam LegendBackgroundColor #f8fafc
+skinparam LegendBorderColor #cbd5e1
 skinparam classAttributeIconSize 0
-abstract class "User" as c1 {
+skinparam ClassBackgroundColor #eff6ff
+skinparam ClassBorderColor #2563eb
+skinparam ClassFontColor #172554
+hide empty members
+class "User\n<size:10><color:#64748b>[c1]</color></size>" as c1 {
   - id: UUID
   - email: String
   - passwordHash: String
   - fullName: String
+  - role: UserRole
   - isSuspended: boolean
-  + changePassword(newPassword: String): void
+  - deletedAt: DateTime?
+  --
+  + suspend(): void
+  + unsuspend(): void
+  + delete(): void
+  + changeRole(role: UserRole): void
 }
-class "Student" as c2 {
-}
-class "Instructor" as c3 {
-  - bio: String
-}
-class "Admin" as c4 {
-  + suspendUser(user: User): void
-}
-class "Course" as c5 {
+class "Course\n<size:10><color:#64748b>[c2]</color></size>" as c2 {
   - id: UUID
   - title: String
   - description: String
   - price: decimal
   - isPublished: boolean
+  --
+  + isPaid(): boolean
   + publish(): void
 }
-class "Module" as c6 {
+class "Module\n<size:10><color:#64748b>[c3]</color></size>" as c3 {
   - id: UUID
   - title: String
   - orderIndex: int
+  --
+  + addLesson(title: String, contentType: ContentType, contentUrl: String): Lesson
 }
-class "Lesson" as c7 {
+class "Lesson\n<size:10><color:#64748b>[c4]</color></size>" as c4 {
   - id: UUID
   - title: String
-  - contentType: String
+  - contentType: ContentType
   - contentUrl: String
-  - durationMinutes: int
+  - durationMinutes: int?
 }
-class "Quiz" as c8 {
+class "Quiz\n<size:10><color:#64748b>[c5]</color></size>" as c5 {
   - id: UUID
   - title: String
   - passingScore: int
   - isFinal: boolean
 }
-class "Question" as c9 {
+class "Question\n<size:10><color:#64748b>[c6]</color></size>" as c6 {
+  - id: UUID
   - text: String
   - options: List<String>
   - correctOptionIndex: int
 }
-class "QuizAttempt" as c10 {
+class "QuizAttempt\n<size:10><color:#64748b>[c7]</color></size>" as c7 {
   - id: UUID
-  - score: int
+  - /score: int
   - submittedAt: DateTime
+  --
+  + calculateScore(): void
   + isPassed(): boolean
 }
-class "Assignment" as c11 {
+class "AttemptAnswer\n<size:10><color:#64748b>[c8]</color></size>" as c8 {
+  - selectedOptionIndex: int
+  - /isCorrect: boolean
+}
+class "Assignment\n<size:10><color:#64748b>[c9]</color></size>" as c9 {
   - id: UUID
   - title: String
   - dueDate: Date
   - maxScore: int
 }
-class "Submission" as c12 {
+class "Submission\n<size:10><color:#64748b>[c10]</color></size>" as c10 {
   - id: UUID
   - fileUrl: String
   - submittedAt: DateTime
-  - score: int
-  - feedback: String
+  - score: int?
+  - feedback: String?
+  --
   + grade(score: int, feedback: String): void
 }
-class "Enrollment" as c13 {
+class "Enrollment\n<size:10><color:#64748b>[c11]</color></size>" as c11 {
   - id: UUID
   - enrolledAt: DateTime
   - status: EnrollmentStatus
+  --
   + complete(): void
+  + cancel(): void
 }
-class "Payment" as c14 {
+class "Payment\n<size:10><color:#64748b>[c12]</color></size>" as c12 {
   - id: UUID
-  - amount: decimal
+  - /amount: decimal
   - paidAt: DateTime
   - gatewayRef: String
 }
-class "Coupon" as c15 {
+class "Coupon\n<size:10><color:#64748b>[c13]</color></size>" as c13 {
   - code: String
   - discountPercent: int
   - expiresAt: Date
+  --
   + isValid(): boolean
 }
-class "Certificate" as c16 {
+class "Certificate\n<size:10><color:#64748b>[c14]</color></size>" as c14 {
   - id: UUID
   - issuedAt: Date
   - verificationCode: String
 }
-class "ForumPost" as c17 {
+class "ForumPost\n<size:10><color:#64748b>[c15]</color></size>" as c15 {
   - id: UUID
   - content: String
   - postedAt: DateTime
 }
-enum "EnrollmentStatus" as c18 {
+enum "UserRole\n<size:10><color:#64748b>[c16]</color></size>" as c16 {
+  STUDENT
+  INSTRUCTOR
+  ADMIN
+}
+enum "EnrollmentStatus\n<size:10><color:#64748b>[c17]</color></size>" as c17 {
   ACTIVE
   COMPLETED
   CANCELLED
 }
-c2 --|> c1
-c3 --|> c1
-c4 --|> c1
-c3 "1" -- "0..*" c5 : teaches
-c5 "1" *-- "1..*" c6 : modules
-c6 "1" *-- "0..*" c7 : lessons
-c5 "1" *-- "0..*" c8 : quizzes
-c8 "1" *-- "1..*" c9 : questions
-c10 "0..*" -- "1" c8 : quiz
-c10 "0..*" -- "1" c2 : student
-c5 "1" *-- "0..*" c11 : assignments
-c12 "0..*" -- "1" c11 : assignment
-c12 "0..*" -- "1" c2 : student
-c13 "0..*" -- "1" c2 : student
-c13 "0..*" -- "1" c5 : course
-c13 "1" -- "0..1" c14 : payment
-c14 "0..*" -- "0..1" c15 : coupon
-c13 "1" *-- "0..1" c16 : certificate
-c17 "0..*" -- "1" c5 : course
-c17 "0..*" -- "1" c1 : author
-c13 ..> c18
+enum "ContentType\n<size:10><color:#64748b>[c18]</color></size>" as c18 {
+  VIDEO
+  TEXT
+}
+c2 "0..*" -- "1" c1 : [e1] instructor
+c2 "1" *-- "1..*" c3 : [e2] modules
+c3 "1" *-- "0..*" c4 : [e3] lessons
+c2 "1" *-- "0..*" c5 : [e4] quizzes
+c5 "1" *-- "1..*" c6 : [e5] questions
+c7 "0..*" -- "1" c5 : [e6] quiz
+c7 "0..*" -- "1" c11 : [e7] enrollment
+c7 "1" *-- "1..*" c8 : [e8] answers
+c8 "0..*" -- "1" c6 : [e9] question
+c2 "1" *-- "0..*" c9 : [e10] assignments
+c10 "0..*" -- "1" c9 : [e11] assignment
+c10 "0..*" -- "1" c11 : [e12] enrollment
+c11 "0..*" -- "1" c1 : [e13] student
+c11 "0..*" -- "1" c2 : [e14] course
+c11 "1" -- "0..1" c12 : [e15] payment
+c12 "0..*" -- "0..1" c13 : [e16] coupon
+c11 "1" *-- "0..1" c14 : [e17] certificate
+c15 "0..*" -- "1" c2 : [e18] course
+c15 "0..*" -- "1" c1 : [e19] author
+c1 ..> c16 : [e20]
+c11 ..> c17 : [e21]
+c4 ..> c18 : [e22]
+legend bottom
+<b>Class constraints</b>
+<b>[k1] authorization @ c1 (User)</b>
+suspend(), unsuspend(), delete() and changeRole() may be invoked only by a User with role ADMIN.
+<b>[k2] precondition @ c1 (User)</b>
+changeRole() requires that the user is instructor of no Course and student of no Enrollment with status ACTIVE.
+<b>[k3] postcondition @ c1 (User)</b>
+suspend() sets isSuspended = true; unsuspend() sets isSuspended = false; changeRole(role) sets this.role = role;
+delete() sets deletedAt = now (soft delete).
+<b>[k4] authorization @ c1 (User)</b>
+A User with isSuspended = true or deletedAt not null cannot perform any action (create courses, enroll, attempt
+quizzes, submit, post, pay).
+<b>[k5] derivation @ c2 (Course)</b>
+isPaid() = price > 0.
+<b>[k6] postcondition @ c2 (Course)</b>
+A new Course has isPublished = false; publish() sets isPublished = true (callable only by its instructor).
+<b>[k7] invariant @ c2 (Course)</b>
+Enrollments and catalog listing require isPublished = true.
+<b>[k8] precondition @ c2 (Course)</b>
+When a Course is created, instructor.role must be INSTRUCTOR (checked at creation).
+<b>[k9] precondition @ c11 (Enrollment)</b>
+When an Enrollment is created, student.role must be STUDENT (checked at creation).
+<b>[k10] uniqueness @ c11 (Enrollment)</b>
+(student, course) is unique.
+<b>[k11] invariant @ c11 (Enrollment)</b>
+payment is not null iff course.isPaid() is true.
+<b>[k12] postcondition @ c11 (Enrollment)</b>
+A new Enrollment has status ACTIVE.
+<b>[k13] precondition @ c11 (Enrollment)</b>
+cancel() requires status ACTIVE; complete() requires status ACTIVE.
+<b>[k14] postcondition @ c11 (Enrollment)</b>
+complete() sets status COMPLETED; it is called when a QuizAttempt on the course's final quiz is passed. cancel()
+sets status CANCELLED.
+<b>[k15] derivation @ c12 (Payment)</b>
+amount = course.price * (1 - coupon.discountPercent / 100) if a coupon is attached, else course.price; fixed
+when the Payment is created.
+<b>[k16] precondition @ c12 (Payment)</b>
+A coupon may be attached only if coupon.isValid() is true (expiresAt ≥ today).
+<b>[k17] precondition @ c10 (Submission)</b>
+grade(score, feedback) requires 0 ≤ score ≤ assignment.maxScore.
+<b>[k18] invariant @ c6 (Question)</b>
+options.size ≥ 2 and 0 ≤ correctOptionIndex < options.size.
+<b>[k19] invariant @ c8 (AttemptAnswer)</b>
+0 ≤ selectedOptionIndex < question.options.size.
+<b>[k20] precondition @ c7 (QuizAttempt)</b>
+Creating a QuizAttempt requires enrollment.status = ACTIVE and quiz belonging to enrollment.course.
+<b>[k21] invariant @ c7 (QuizAttempt)</b>
+One AttemptAnswer per Question of the quiz.
+<b>[k22] derivation @ c7 (QuizAttempt)</b>
+calculateScore() sets each answer.isCorrect = (selectedOptionIndex = question.correctOptionIndex) and score =
+count of correct answers; computed once at submission and never recomputed.
+<b>[k23] derivation @ c8 (AttemptAnswer)</b>
+isCorrect = (selectedOptionIndex = question.correctOptionIndex); set by QuizAttempt.calculateScore() once at
+submission.
+<b>[k24] derivation @ c7 (QuizAttempt)</b>
+isPassed() = score ≥ quiz.passingScore.
+<b>[k25] precondition @ c10 (Submission)</b>
+Creating a Submission requires enrollment.status = ACTIVE and assignment belonging to enrollment.course.
+<b>[k26] precondition @ c14 (Certificate)</b>
+A Certificate is created only after enrollment.complete(), which itself requires a passed QuizAttempt on the
+course's final quiz (isFinal = true).
+<b>[k27] uniqueness @ c5 (Quiz)</b>
+At most one Quiz per Course has isFinal = true.
+<b>[k28] precondition @ c15 (ForumPost)</b>
+When a ForumPost is created, author.role must be STUDENT or INSTRUCTOR (checked at creation).
+endlegend
 @enduml

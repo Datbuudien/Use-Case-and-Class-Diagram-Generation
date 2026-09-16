@@ -1,0 +1,7 @@
+node_modules
+dist
+coverage
+.venv
+package-lock.json
+**/test/golden/*.jsonl
+infra/secrets

@@ -1,0 +1,125 @@
+@startuml
+title sample_011 - Class Diagram - bike rental station
+skinparam shadowing false
+skinparam backgroundColor white
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam ArrowColor #475569
+skinparam ArrowThickness 1.1
+skinparam NoteBackgroundColor #fff7ed
+skinparam NoteBorderColor #fdba74
+skinparam LegendBackgroundColor #f8fafc
+skinparam LegendBorderColor #cbd5e1
+skinparam classAttributeIconSize 0
+skinparam ClassBackgroundColor #eff6ff
+skinparam ClassBorderColor #2563eb
+skinparam ClassFontColor #172554
+hide empty members
+class "Station\n<size:10><color:#64748b>[c1]</color></size>" as c1 {
+  - id: UUID
+  - name: String
+  - dockCount: int
+  --
+  + freeDocks(): int
+  + dockBike(bike: Bike): void
+  + undockBike(bike: Bike): void
+}
+class "Bike\n<size:10><color:#64748b>[c2]</color></size>" as c2 {
+  - serialNumber: String
+  - status: BikeStatus
+  --
+  + returnToService(): void
+}
+class "Rider\n<size:10><color:#64748b>[c3]</color></size>" as c3 {
+  - id: UUID
+  - name: String
+  - email: String
+  - cardToken: String
+  --
+  + hasOpenRental(): boolean
+  + rentBike(bike: Bike): Rental
+}
+class "Rental\n<size:10><color:#64748b>[c4]</color></size>" as c4 {
+  + {static} RATE_PER_30_MIN: decimal = 1.00
+  - id: UUID
+  - startTime: DateTime
+  - endTime: DateTime?
+  - /fee: decimal?
+  - damageReported: boolean
+  --
+  + end(station: Station, damaged: boolean): void
+  + charge(): Charge
+}
+class "Charge\n<size:10><color:#64748b>[c5]</color></size>" as c5 {
+  - id: UUID
+  - amount: decimal
+  - chargedAt: DateTime
+  - status: ChargeStatus
+}
+enum "BikeStatus\n<size:10><color:#64748b>[c6]</color></size>" as c6 {
+  AVAILABLE
+  RENTED
+  MAINTENANCE
+  IN_TRANSIT
+}
+enum "ChargeStatus\n<size:10><color:#64748b>[c7]</color></size>" as c7 {
+  SUCCEEDED
+  FAILED
+}
+c1 "0..1" o-- "0..*" c2 : [e1] dockedBikes
+c4 "0..*" -- "1" c2 : [e2] bike
+c4 "0..*" -- "1" c3 : [e3] rider
+c4 "0..*" -- "1" c1 : [e4] startStation
+c4 "0..*" -- "0..1" c1 : [e5] endStation
+c4 "1" *-- "0..*" c5 : [e6] charges
+c2 ..> c6 : [e7]
+c5 ..> c7 : [e8]
+legend bottom
+<b>Class constraints</b>
+<b>[k1] invariant @ c1 (Station)</b>
+dockCount > 0; number of docked bikes ≤ dockCount.
+<b>[k2] derivation @ c1 (Station)</b>
+freeDocks() = dockCount - number of docked bikes.
+<b>[k3] precondition @ c1 (Station)</b>
+undockBike(bike) requires bike docked at this station and bike.status = AVAILABLE; dockBike(bike) requires
+freeDocks() > 0 and bike.status = IN_TRANSIT.
+<b>[k4] postcondition @ c1 (Station)</b>
+undockBike(bike) removes bike from dockedBikes and sets bike.status = IN_TRANSIT; dockBike(bike) adds bike to
+dockedBikes and sets bike.status = AVAILABLE. Restocking = undockBike at the source station followed by dockBike
+at the destination station.
+<b>[k5] uniqueness @ c2 (Bike)</b>
+serialNumber is unique across all bikes.
+<b>[k6] invariant @ c2 (Bike)</b>
+status is AVAILABLE or MAINTENANCE iff the bike is docked at exactly one station; status is RENTED or IN_TRANSIT
+iff it is docked nowhere; status is RENTED iff a Rental of this bike has endTime null.
+<b>[k7] precondition @ c2 (Bike)</b>
+returnToService() requires status MAINTENANCE (the bike is therefore docked).
+<b>[k8] postcondition @ c2 (Bike)</b>
+returnToService() sets status AVAILABLE; MAINTENANCE bikes are never undocked before repair.
+<b>[k9] derivation @ c3 (Rider)</b>
+hasOpenRental() = some Rental of this rider has endTime null.
+<b>[k10] uniqueness @ c3 (Rider)</b>
+A Rider has at most one Rental with endTime null.
+<b>[k11] precondition @ c3 (Rider)</b>
+rentBike(bike) requires bike.status = AVAILABLE, bike docked at a station and not hasOpenRental().
+<b>[k12] postcondition @ c3 (Rider)</b>
+rentBike(bike) is one atomic transaction: it removes bike from its station's dockedBikes, creates a Rental with
+rider = this, bike = bike, startTime = now, startStation = that station, endTime = null, endStation = null, fee
+= null, damageReported = false, and sets bike.status = RENTED.
+<b>[k13] precondition @ c4 (Rental)</b>
+end(station, damaged) requires endTime null and station.freeDocks() > 0; charge() requires endTime not null and
+no Charge with status SUCCEEDED.
+<b>[k14] postcondition @ c4 (Rental)</b>
+end(station, damaged) is one atomic transaction: it sets endTime = now, endStation = station, fee,
+damageReported = damaged, adds bike to station.dockedBikes and sets bike.status = MAINTENANCE if damaged else
+AVAILABLE; then it calls charge().
+<b>[k15] postcondition @ c4 (Rental)</b>
+charge() creates a Charge with amount = fee, chargedAt = now and status SUCCEEDED or FAILED as returned by the
+card processor; a failed charge may be retried.
+<b>[k16] uniqueness @ c4 (Rental)</b>
+A Rental has at most one Charge with status SUCCEEDED.
+<b>[k17] derivation @ c4 (Rental)</b>
+fee = RATE_PER_30_MIN * ceil((endTime - startTime) / 30 minutes); computed once by end() and never recomputed;
+null before that.
+endlegend
+@enduml

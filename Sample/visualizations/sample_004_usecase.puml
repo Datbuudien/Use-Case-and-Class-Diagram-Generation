@@ -1,20 +1,54 @@
 @startuml
-left to right direction
+title sample_004 - Use Case Diagram - parking lot
 skinparam shadowing false
+skinparam backgroundColor white
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam ArrowColor #475569
+skinparam ArrowThickness 1.1
+skinparam NoteBackgroundColor #fff7ed
+skinparam NoteBorderColor #fdba74
+skinparam LegendBackgroundColor #f8fafc
+skinparam LegendBorderColor #cbd5e1
+left to right direction
 skinparam packageStyle rectangle
-actor "Driver" as a1
-actor "Parking Attendant" as a2
+skinparam ActorBorderColor #0f766e
+skinparam ActorFontColor #134e4a
+skinparam UsecaseBackgroundColor #dbeafe
+skinparam UsecaseBorderColor #2563eb
+skinparam UsecaseFontColor #172554
+actor "Driver\n<size:10><color:#64748b>[a1]</color></size>" as a1 <<primary>>
+actor "Parking Attendant\n<size:10><color:#64748b>[a2]</color></size>" as a2 <<primary>>
 rectangle "Parking Lot System" {
-  usecase "Enter Parking Lot" as uc1
-  usecase "Exit Parking Lot" as uc2
-  usecase "Pay Parking Fee" as uc3
-  usecase "View Available Spots" as uc4
-  usecase "Generate Daily Report" as uc5
+  usecase "Enter Parking Lot\n<size:10><color:#64748b>[uc1]</color></size>" as uc1
+  usecase "Exit Parking Lot\n<size:10><color:#64748b>[uc2]</color></size>" as uc2
+  usecase "Pay Parking Fee\n<size:10><color:#64748b>[uc3]</color></size>" as uc3
+  usecase "View Available Spots\n<size:10><color:#64748b>[uc4]</color></size>" as uc4
+  usecase "Generate Daily Report\n<size:10><color:#64748b>[uc5]</color></size>" as uc5
 }
-a1 -- uc1
-a1 -- uc2
-a1 -- uc4
-a2 -- uc4
-a2 -- uc5
-uc2 ..> uc3 : <<include>>
+a1 -- uc1 : [r1]
+a1 -- uc2 : [r2]
+a1 -- uc4 : [r3]
+a2 -- uc4 : [r4]
+a2 -- uc5 : [r5]
+uc3 ..> uc2 : [r6]\n<<extend>>\n[calculated fee is greater than zero]
+legend bottom
+<b>Use-case descriptions</b>
+<b>[uc1] Enter Parking Lot</b>
+Get a spot assigned and receive a ticket.
+<b>[uc2] Exit Parking Lot</b>
+Present the ticket, settle the fee and leave.
+<b>[uc3] Pay Parking Fee</b>
+Pay the calculated fee at the exit terminal.
+<b>[uc4] View Available Spots</b>
+See the number of free spots.
+<b>[uc5] Generate Daily Report</b>
+Produce the daily revenue report.
+----
+<b>Use-case constraints</b>
+<b>[k1] postcondition @ uc2 (Exit Parking Lot)</b>
+Exit process: record exit time -> calculate fee -> (pay if fee > 0) -> close ticket -> open barrier.
+<b>[k2] precondition @ uc1 (Enter Parking Lot)</b>
+A ticket is issued only if a free spot of the required type (or a large spot for a compact car) exists.
+endlegend
 @enduml

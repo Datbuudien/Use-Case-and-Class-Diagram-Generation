@@ -1,0 +1,74 @@
+{
+  "formatVersion": 1,
+  "status": "frozen",
+  "schemaVersion": "1.2",
+  "datasetVersion": "samples-v1.5",
+  "frozenOn": "2026-09-16",
+  "sampleCount": 11,
+  "samples": [
+    {
+      "id": "sample_001",
+      "path": "sample_001.json",
+      "sha256": "1546a29baba5b549b3af3e07e55a135f2a9f91fdf4580bd42374581e9d24ff17"
+    },
+    {
+      "id": "sample_002",
+      "path": "sample_002.json",
+      "sha256": "8357d41599a8c6915118fc289dd4db9327c8deece18945594fd62af2f38ae004"
+    },
+    {
+      "id": "sample_003",
+      "path": "sample_003.json",
+      "sha256": "ceb33a751491c9d3a4592771aeedddea4bf72d82a249a4f389a2bfd4b21b090c"
+    },
+    {
+      "id": "sample_004",
+      "path": "sample_004.json",
+      "sha256": "c82806f234807a1a1cb411483beccba145576795ee7dfdbe09ab7b1fe99827fd"
+    },
+    {
+      "id": "sample_005",
+      "path": "sample_005.json",
+      "sha256": "63dd73ee4ff64e24fdee8cea9b92cbe6b1b11e8cae529a1bb07e62b44127e63b"
+    },
+    {
+      "id": "sample_006",
+      "path": "sample_006.json",
+      "sha256": "dc3467cb4bcdd23b977b0cd1a7b0c7d35a14e8fb0bca7d3ab0fa47e78e17d31c"
+    },
+    {
+      "id": "sample_007",
+      "path": "sample_007.json",
+      "sha256": "95386280808f20dd6bbc49a88eeb01262f436d407ceaf1a34305f2619c33ad55"
+    },
+    {
+      "id": "sample_008",
+      "path": "sample_008.json",
+      "sha256": "39ba6b37f833df966c1d18be12018c8cc26364e4937ce1c707d82d65cc8176d4"
+    },
+    {
+      "id": "sample_009",
+      "path": "sample_009.json",
+      "sha256": "976518fbea104263f7c9d1eff0e2fc9fe4fa94b54f402f35a9f7e3e28e9a2064"
+    },
+    {
+      "id": "sample_010",
+      "path": "sample_010.json",
+      "sha256": "c37a46bab7427ce94d208b4bbe278aad06aef497764008903ab704979cb0d5bb"
+    },
+    {
+      "id": "sample_011",
+      "path": "sample_011.json",
+      "sha256": "9daf406477d35e6e14b9abd2f6e84d736f0a9fb5df74ea7d94ba5db1daef6ad5"
+    }
+  ],
+  "samplesJsonl": {
+    "path": "samples.jsonl",
+    "sha256": "4be4309a9c4115bfe2133190e17d6bf1565ee1f6767103433607e2adf415760e"
+  },
+  "splitManifest": {
+    "path": "split_manifest.json",
+    "sha256": "85eefbc6d5953438f051e4ad7ad3360284656b3bb2acc303c27eb913c072ea75"
+  },
+  "datasetFingerprint": "7e0279f7753642a638155b8e901febf3b7c5a237d6a85e5c09c14e82627445cc"
+}

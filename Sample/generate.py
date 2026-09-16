@@ -1,57 +1,209 @@
 #!/usr/bin/env python3
-"""Lint the samples in samples_src.py and write canonical JSON/JSONL.
+"""Lint source samples and generate canonical JSON/JSONL artifacts.
 
-  python3 generate.py                  # write (only if the whole batch is clean)
-  python3 generate.py --check          # CI: lint + compare with canonical files + detect stray sample_*.json; never writes
-  python3 generate.py --output-dir DIR
-Exit code non-zero on any error. All I/O is UTF-8."""
-import argparse, glob, json, os, sys
-from samples_src import samples
+Usage::
+
+    python generate.py --check
+    python generate.py --write --output-dir DIR
+    python generate.py --write --force-frozen
+
+The whole source batch is validated before any output is touched. Write mode
+stages every artifact before replacing canonical files. Check mode never writes
+and reports missing, stale, and stray ``sample_*.json`` files. Check mode is the
+safe default. A directory containing ``freeze_manifest.json`` is write-protected
+unless ``--force-frozen`` is supplied explicitly.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import sys
+import tempfile
+from collections import Counter
+from pathlib import Path
+from typing import Any
+
 from lint import lint
+from samples_src import samples
 
-HERE = os.path.dirname(os.path.abspath(__file__))
 
-def dumps(o): return json.dumps(o, indent=2, ensure_ascii=False) + "\n"
-def jsonl(ss): return "".join(json.dumps(s, ensure_ascii=False) + "\n" for s in ss)
+HERE = Path(__file__).resolve().parent
 
-def read(p):
+
+def dumps(value: Any) -> str:
+    return json.dumps(value, indent=2, ensure_ascii=False) + "\n"
+
+
+def jsonl(values: list[dict[str, Any]]) -> str:
+    return "".join(json.dumps(value, ensure_ascii=False) + "\n" for value in values)
+
+
+def sample_label(sample: Any, index: int) -> str:
+    if isinstance(sample, dict) and isinstance(sample.get("id"), str):
+        return sample["id"]
+    return f"<sample #{index + 1}>"
+
+
+def validate_batch(values: list[Any]) -> int:
+    error_count = 0
+    for index, sample in enumerate(values):
+        try:
+            errors = lint(sample)
+        except Exception as error:  # generator must still fail cleanly
+            errors = [{"code": "internal", "path": "", "message": repr(error)}]
+
+        label = sample_label(sample, index)
+        if errors:
+            print(f"{label} INVALID")
+        else:
+            print(
+                sample["id"],
+                sample["size"],
+                f"UC={len(sample['usecase']['useCases'])}",
+                f"classes={len(sample['class']['classes'])}",
+                "constraints="
+                f"{len(sample['usecase']['constraints'])}+"
+                f"{len(sample['class']['constraints'])}",
+                "OK",
+            )
+        for error in errors:
+            print(
+                f"   ERROR [{error['code']}] {error['path']}: "
+                f"{error['message']}"
+            )
+        error_count += len(errors)
+
+    ids = [
+        sample.get("id")
+        for sample in values
+        if isinstance(sample, dict) and isinstance(sample.get("id"), str)
+    ]
+    duplicates = sorted(value for value, count in Counter(ids).items() if count > 1)
+    for duplicate in duplicates:
+        print(f"ERROR duplicate sample id: {duplicate}")
+        error_count += 1
+    return error_count
+
+
+def expected_artifacts(values: list[dict[str, Any]]) -> dict[str, bytes]:
+    ordered = sorted(values, key=lambda sample: sample["id"])
+    artifacts = {
+        f"{sample['id']}.json": dumps(sample).encode("utf-8") for sample in ordered
+    }
+    artifacts["samples.jsonl"] = jsonl(ordered).encode("utf-8")
+    return artifacts
+
+
+def stray_sample_files(output_dir: Path, expected: set[str]) -> list[Path]:
+    if not output_dir.is_dir():
+        return []
+    return sorted(
+        path
+        for path in output_dir.glob("sample_*.json")
+        if path.name not in expected
+    )
+
+
+def check_artifacts(output_dir: Path, artifacts: dict[str, bytes]) -> int:
+    problems = 0
+    for name, expected in artifacts.items():
+        path = output_dir / name
+        try:
+            actual = path.read_bytes()
+        except FileNotFoundError:
+            actual = None
+        except OSError as error:
+            print(f"IO ERROR {path}: {error}")
+            problems += 1
+            continue
+        if actual != expected:
+            print("DRIFT", path)
+            problems += 1
+
+    expected_samples = {name for name in artifacts if name.startswith("sample_")}
+    for path in stray_sample_files(output_dir, expected_samples):
+        print("STRAY", path)
+        problems += 1
+    print("check: OK" if not problems else f"check: {problems} problem(s)")
+    return 1 if problems else 0
+
+
+def write_artifacts(
+    output_dir: Path,
+    artifacts: dict[str, bytes],
+    force_frozen: bool = False,
+) -> int:
+    freeze_lock = output_dir / "freeze_manifest.json"
+    if freeze_lock.exists() and not force_frozen:
+        print(
+            f"Refusing to write frozen output {output_dir}; "
+            "pass --force-frozen only after intentionally bumping the dataset version."
+        )
+        return 1
+
     try:
-        with open(p, encoding="utf-8") as fh: return fh.read()
-    except FileNotFoundError:
-        return None
+        output_dir.mkdir(parents=True, exist_ok=True)
+    except OSError as error:
+        print(f"IO ERROR creating {output_dir}: {error}")
+        return 1
 
-def main(argv=None):
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--output-dir", default=HERE)
-    ap.add_argument("--check", action="store_true")
-    a = ap.parse_args(argv)
-    out = a.output_dir
-    bad = 0
-    for s in samples:
-        errs = lint(s)
-        bad += len(errs)
-        print(s["id"], s["size"], f"UC={len(s['usecase']['useCases'])} classes={len(s['class']['classes'])}",
-              f"constraints={len(s['usecase']['constraints'])}+{len(s['class']['constraints'])}", "OK" if not errs else "")
-        for e in errs: print(f"   ERROR [{e['code']}] {e['path']}: {e['message']}")
-    if len({s["id"] for s in samples}) != len(samples): print("ERROR duplicate sample id"); bad += 1
-    if bad:
-        print(f"\n{bad} error(s) — nothing written."); return 1
-    if a.check:
-        drift = 0
-        expected = {s["id"] + ".json" for s in samples}
-        for s in samples:
-            p = os.path.join(out, s["id"] + ".json")
-            if read(p) != dumps(s): print("DRIFT", p); drift += 1
-        p = os.path.join(out, "samples.jsonl")
-        if read(p) != jsonl(samples): print("DRIFT", p); drift += 1
-        for p in glob.glob(os.path.join(out, "sample_*.json")):
-            if os.path.basename(p) not in expected: print("STRAY", p); drift += 1
-        print("check: OK" if not drift else f"check: {drift} problem(s)"); return 1 if drift else 0
-    os.makedirs(out, exist_ok=True)
-    for s in samples:
-        with open(os.path.join(out, s["id"] + ".json"), "w", encoding="utf-8") as fh: fh.write(dumps(s))
-    with open(os.path.join(out, "samples.jsonl"), "w", encoding="utf-8") as fh: fh.write(jsonl(samples))
-    print(f"\nwrote {len(samples)} samples to {out}"); return 0
+    expected_samples = {name for name in artifacts if name.startswith("sample_")}
+    strays = stray_sample_files(output_dir, expected_samples)
+    if strays:
+        for path in strays:
+            print("STRAY", path)
+        print("Refusing to write while stray sample JSON files exist.")
+        return 1
+
+    try:
+        with tempfile.TemporaryDirectory(prefix=".sample-generate-", dir=output_dir) as temp:
+            stage = Path(temp)
+            for name, content in artifacts.items():
+                (stage / name).write_bytes(content)
+            for name in artifacts:
+                os.replace(stage / name, output_dir / name)
+    except OSError as error:
+        print(f"IO ERROR writing canonical artifacts: {error}")
+        return 1
+
+    print(f"\nwrote {len(artifacts) - 1} samples to {output_dir}")
+    return 0
+
+
+def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--output-dir", type=Path, default=HERE)
+    actions = parser.add_mutually_exclusive_group()
+    actions.add_argument("--check", action="store_true", help="Verify artifacts (default).")
+    actions.add_argument("--write", action="store_true", help="Regenerate canonical artifacts.")
+    parser.add_argument(
+        "--force-frozen",
+        action="store_true",
+        help="Allow --write into an output directory containing freeze_manifest.json.",
+    )
+    args = parser.parse_args(argv)
+    if args.force_frozen and not args.write:
+        parser.error("--force-frozen is valid only with --write")
+    if not args.write:
+        args.check = True
+    return args
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = parse_args(argv)
+    error_count = validate_batch(samples)
+    if error_count:
+        print(f"\n{error_count} error(s) — nothing written.")
+        return 1
+
+    artifacts = expected_artifacts(samples)
+    output_dir = args.output_dir.resolve()
+    if args.check:
+        return check_artifacts(output_dir, artifacts)
+    return write_artifacts(output_dir, artifacts, force_frozen=args.force_frozen)
+
 
 if __name__ == "__main__":
     sys.exit(main())

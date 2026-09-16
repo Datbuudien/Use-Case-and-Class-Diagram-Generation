@@ -6,6 +6,7 @@ from models import Sample, SCHEMA_VERSION
 from lint import lint
 from samples_src import samples, DATASET_VERSION
 import generate
+import freeze_dataset
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CANON = sorted(glob.glob(os.path.join(HERE, "sample_*.json")))
@@ -27,6 +28,45 @@ def test_jsonl_matches_canonical():
 
 def test_no_drift_between_source_and_canonical(capsys):
     assert generate.main(["--check"]) == 0
+    assert generate.main([]) == 0  # safe default is check-only
+
+
+def test_generator_reports_malformed_source_without_crashing(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(generate, "samples", [{"size": "small"}])
+    assert generate.main(["--write", "--output-dir", str(tmp_path)]) == 1
+    output = capsys.readouterr().out
+    assert "<sample #1> INVALID" in output
+    assert "ERROR [schema]" in output
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_generator_write_check_drift_and_stray(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(generate, "samples", list(reversed(samples)))
+    assert generate.main(["--write", "--output-dir", str(tmp_path)]) == 0
+    assert generate.main(["--output-dir", str(tmp_path), "--check"]) == 0
+
+    rows = [json.loads(line) for line in (tmp_path / "samples.jsonl").read_text(encoding="utf-8").splitlines()]
+    assert [row["id"] for row in rows] == sorted(row["id"] for row in rows)
+
+    changed = tmp_path / "sample_001.json"
+    changed.write_text("{}\n", encoding="utf-8")
+    assert generate.main(["--output-dir", str(tmp_path), "--check"]) == 1
+    assert "DRIFT" in capsys.readouterr().out
+
+    assert generate.main(["--write", "--output-dir", str(tmp_path)]) == 0
+    stray = tmp_path / "sample_999.json"
+    stray.write_text("{}\n", encoding="utf-8")
+    assert generate.main(["--write", "--output-dir", str(tmp_path)]) == 1
+    assert "Refusing to write" in capsys.readouterr().out
+
+
+def test_generator_write_protects_frozen_output(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(generate, "samples", samples)
+    (tmp_path / "freeze_manifest.json").write_text("{}\n", encoding="utf-8")
+    args = ["--write", "--output-dir", str(tmp_path)]
+    assert generate.main(args) == 1
+    assert "Refusing to write frozen output" in capsys.readouterr().out
+    assert generate.main([*args, "--force-frozen"]) == 0
 
 # ---------------- split manifest ----------------
 def test_manifest():
@@ -40,6 +80,68 @@ def test_manifest():
     assert len(flat) == len(set(flat)), "splits must be pairwise disjoint"
     sizes = {s["id"]: s["size"] for s in samples}
     assert any(sizes[i] == "small" for i in m["test_seed"]), "test seed needs a held-out small sample"
+
+
+def test_frozen_dataset_manifest(capsys):
+    assert freeze_dataset.main(["--check"]) == 0
+    output = capsys.readouterr().out
+    assert DATASET_VERSION in output
+    assert "freeze: OK" in output
+
+
+def test_freeze_split_validation_rejects_bad_assignments():
+    ids = ["sample_001", "sample_002"]
+    freeze_dataset.validate_split(
+        {"few_shot": ["sample_001"], "test_seed": ["sample_002"], "train": []},
+        ids,
+    )
+    invalid_splits = [
+        {"few_shot": ["sample_001"], "test_seed": ["sample_001"], "train": []},
+        {"few_shot": ["sample_001"], "test_seed": [], "train": []},
+        {"few_shot": "sample_001", "test_seed": ["sample_002"], "train": []},
+    ]
+    for split in invalid_splits:
+        with pytest.raises(ValueError):
+            freeze_dataset.validate_split(split, ids)
+
+
+def test_freeze_check_detects_semantic_drift(tmp_path, monkeypatch, capsys):
+    sample = {"id": "sample_001", "schemaVersion": "1.2", "value": 1}
+    split = {
+        "schemaVersion": "1.2",
+        "datasetVersion": "samples-test-v1",
+        "few_shot": [],
+        "test_seed": ["sample_001"],
+        "train": [],
+    }
+    sample_path = tmp_path / "sample_001.json"
+    sample_path.write_text(json.dumps(sample), encoding="utf-8")
+    (tmp_path / "samples.jsonl").write_text(json.dumps(sample) + "\n", encoding="utf-8")
+    (tmp_path / "split_manifest.json").write_text(json.dumps(split), encoding="utf-8")
+    monkeypatch.setattr(freeze_dataset, "HERE", tmp_path)
+    monkeypatch.setattr(freeze_dataset, "LOCK_PATH", tmp_path / "freeze_manifest.json")
+    manifest = freeze_dataset.build_manifest("2026-09-16")
+    freeze_dataset.LOCK_PATH.write_bytes(freeze_dataset.serialized_manifest(manifest))
+    assert freeze_dataset.check_manifest() == 0
+
+    sample["value"] = 2
+    sample_path.write_text(json.dumps(sample), encoding="utf-8")
+    (tmp_path / "samples.jsonl").write_text(json.dumps(sample) + "\n", encoding="utf-8")
+    assert freeze_dataset.check_manifest() == 1
+    assert "FREEZE DRIFT" in capsys.readouterr().out
+
+
+def test_refreeze_changed_data_requires_version_bump(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(freeze_dataset, "LOCK_PATH", tmp_path / "freeze_manifest.json")
+    locked = {"datasetVersion": "samples-test-v1", "datasetFingerprint": "old"}
+    freeze_dataset.LOCK_PATH.write_text(json.dumps(locked), encoding="utf-8")
+    changed = {"datasetVersion": "samples-test-v1", "datasetFingerprint": "new"}
+    assert freeze_dataset.write_manifest(changed, force=True) == 1
+    assert "bump datasetVersion" in capsys.readouterr().out
+
+    changed["datasetVersion"] = "samples-test-v2"
+    assert freeze_dataset.write_manifest(changed, force=True) == 0
+    assert json.loads(freeze_dataset.LOCK_PATH.read_text(encoding="utf-8")) == changed
 
 # ---------------- source hygiene ----------------
 @pytest.mark.parametrize("path", sorted(glob.glob(os.path.join(HERE, "*.py"))), ids=lambda p: os.path.basename(p))

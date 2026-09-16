@@ -1,30 +1,95 @@
 @startuml
-left to right direction
+title sample_003 - Use Case Diagram - online food delivery
 skinparam shadowing false
+skinparam backgroundColor white
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam ArrowColor #475569
+skinparam ArrowThickness 1.1
+skinparam NoteBackgroundColor #fff7ed
+skinparam NoteBorderColor #fdba74
+skinparam LegendBackgroundColor #f8fafc
+skinparam LegendBorderColor #cbd5e1
+left to right direction
 skinparam packageStyle rectangle
-actor "Customer" as a1
-actor "Restaurant Owner" as a2
-actor "Delivery Driver" as a3
-actor "Payment Gateway" as a4
+skinparam ActorBorderColor #0f766e
+skinparam ActorFontColor #134e4a
+skinparam UsecaseBackgroundColor #dbeafe
+skinparam UsecaseBorderColor #2563eb
+skinparam UsecaseFontColor #172554
+actor "Customer\n<size:10><color:#64748b>[a1]</color></size>" as a1 <<primary>>
+actor "Restaurant Owner\n<size:10><color:#64748b>[a2]</color></size>" as a2 <<primary>>
+actor "Delivery Driver\n<size:10><color:#64748b>[a3]</color></size>" as a3 <<primary>>
+actor "Payment Gateway\n<size:10><color:#64748b>[a4]</color></size>" as a4 <<secondary>>
 rectangle "Food Delivery Platform" {
-  usecase "Browse Restaurants" as uc1
-  usecase "Place Order" as uc2
-  usecase "Pay for Order" as uc3
-  usecase "Apply Promotion" as uc4
-  usecase "Track Order" as uc5
-  usecase "Rate Order" as uc6
-  usecase "Manage Menu" as uc7
-  usecase "Accept Order" as uc8
-  usecase "Update Delivery Status" as uc9
+  usecase "Browse Restaurants\n<size:10><color:#64748b>[uc1]</color></size>" as uc1
+  usecase "Place Order\n<size:10><color:#64748b>[uc2]</color></size>" as uc2
+  usecase "Authorize Payment\n<size:10><color:#64748b>[uc3]</color></size>" as uc3
+  usecase "Apply Promotion\n<size:10><color:#64748b>[uc4]</color></size>" as uc4
+  usecase "Cancel Order\n<size:10><color:#64748b>[uc5]</color></size>" as uc5
+  usecase "Track Order\n<size:10><color:#64748b>[uc6]</color></size>" as uc6
+  usecase "Rate Order\n<size:10><color:#64748b>[uc7]</color></size>" as uc7
+  usecase "Manage Menu\n<size:10><color:#64748b>[uc8]</color></size>" as uc8
+  usecase "Accept or Reject Order\n<size:10><color:#64748b>[uc9]</color></size>" as uc9
+  usecase "Mark Order Preparing\n<size:10><color:#64748b>[uc10]</color></size>" as uc10
+  usecase "Update Delivery Status\n<size:10><color:#64748b>[uc11]</color></size>" as uc11
+  usecase "Capture Payment\n<size:10><color:#64748b>[uc12]</color></size>" as uc12
+  usecase "Void Payment\n<size:10><color:#64748b>[uc13]</color></size>" as uc13
 }
-a1 -- uc1
-a1 -- uc2
-a1 -- uc5
-a1 -- uc6
-a2 -- uc7
-a2 -- uc8
-a3 -- uc9
-a4 -- uc3
-uc2 ..> uc3 : <<include>>
-uc4 ..> uc2 : <<extend>>\n[customer has a promotion code]
+a1 -- uc1 : [r1]
+a1 -- uc2 : [r2]
+a1 -- uc5 : [r3]
+a1 -- uc6 : [r4]
+a1 -- uc7 : [r5]
+a2 -- uc8 : [r6]
+a2 -- uc9 : [r7]
+a2 -- uc10 : [r8]
+a3 -- uc11 : [r9]
+a4 -- uc3 : [r10]
+a4 -- uc12 : [r11]
+a4 -- uc13 : [r12]
+uc2 ..> uc3 : [r13]\n<<include>>
+uc5 ..> uc13 : [r14]\n<<include>>
+uc4 ..> uc2 : [r15]\n<<extend>>\n[customer has a promotion code]
+uc12 ..> uc9 : [r16]\n<<extend>>\n[owner accepts the order]
+uc13 ..> uc9 : [r17]\n<<extend>>\n[owner rejects the order]
+legend bottom
+<b>Use-case descriptions</b>
+<b>[uc1] Browse Restaurants</b>
+View restaurants and their menus.
+<b>[uc2] Place Order</b>
+Create an order with items from one restaurant and a delivery address.
+<b>[uc3] Authorize Payment</b>
+Authorize the order total on the customer's payment method.
+<b>[uc4] Apply Promotion</b>
+Apply a percentage promotion code before paying.
+<b>[uc5] Cancel Order</b>
+Cancel an order that has not been accepted.
+<b>[uc6] Track Order</b>
+Follow the order status in real time.
+<b>[uc7] Rate Order</b>
+Leave a 1-5 star rating after delivery.
+<b>[uc8] Manage Menu</b>
+Add, edit or disable menu items.
+<b>[uc9] Accept or Reject Order</b>
+Decide on an incoming order; accepting captures the payment, rejecting voids it.
+<b>[uc10] Mark Order Preparing</b>
+Signal that the kitchen has started the order.
+<b>[uc11] Update Delivery Status</b>
+Report pickup and delivery.
+<b>[uc12] Capture Payment</b>
+Charge the authorized amount.
+<b>[uc13] Void Payment</b>
+Release the authorized amount.
+----
+<b>Use-case constraints</b>
+<b>[k1] precondition @ uc7 (Rate Order)</b>
+Allowed only when the order status is DELIVERED.
+<b>[k2] precondition @ uc5 (Cancel Order)</b>
+Allowed only while the order status is PLACED.
+<b>[k3] precondition @ uc4 (Apply Promotion)</b>
+Allowed only before the payment is authorized.
+<b>[k4] invariant @ uc2 (Place Order)</b>
+All items in an order belong to the same restaurant.
+endlegend
 @enduml

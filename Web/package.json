@@ -1,0 +1,41 @@
+{
+  "name": "uml-collab-web",
+  "private": true,
+  "type": "module",
+  "description": "Web platform for collaborative Use Case and Class diagram design with AI generation",
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "workspaces": [
+    "apps/*",
+    "packages/*",
+    "services/collab",
+    "e2e"
+  ],
+  "scripts": {
+    "lint": "eslint .",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "setup:python": "node scripts/setup-python.mjs",
+    "gen:golden": "npm run gen:golden -w packages/diagram-core",
+    "check:golden": "npm run check:golden -w packages/diagram-core",
+    "stack:env": "node infra/scripts/ensure-env.mjs",
+    "stack:up": "node infra/scripts/ensure-env.mjs && docker compose -f infra/docker-compose.yml --env-file infra/.env up -d --wait",
+    "stack:down": "docker compose -f infra/docker-compose.yml --env-file infra/.env down",
+    "stack:ps": "docker compose -f infra/docker-compose.yml --env-file infra/.env ps",
+    "stack:logs": "docker compose -f infra/docker-compose.yml --env-file infra/.env logs -f --tail=200",
+    "stack:config": "node infra/scripts/ensure-env.mjs && docker compose -f infra/docker-compose.yml --env-file infra/.env config -q"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^22.20.3",
+    "eslint": "^10.10.0",
+    "globals": "^17.12.0",
+    "prettier": "^3.9.6",
+    "tsx": "^4.23.13",
+    "typescript": "~5.9.3",
+    "typescript-eslint": "^8.70.0"
+  }
+}

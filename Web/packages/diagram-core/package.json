@@ -1,0 +1,26 @@
+{
+  "name": "@uml/diagram-core",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "IR schema v1.2, lint rules and shared diagram logic for the web editor and services",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run",
+    "gen:golden": "node ../../scripts/python.mjs scripts/gen-golden.py",
+    "check:golden": "node ../../scripts/python.mjs scripts/gen-golden.py --check",
+    "test:coverage": "vitest run --coverage --coverage.include=src/** --coverage.thresholds.lines=90 --coverage.thresholds.functions=90 --coverage.thresholds.branches=90 --coverage.thresholds.statements=90"
+  },
+  "dependencies": {
+    "zod": "^4.6.5"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.3",
+    "@vitest/coverage-v8": "^5.0.1",
+    "vitest": "^5.0.1"
+  }
+}

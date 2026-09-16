@@ -1,92 +1,160 @@
 @startuml
+title sample_003 - Class Diagram - online food delivery
 skinparam shadowing false
+skinparam backgroundColor white
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam ArrowColor #475569
+skinparam ArrowThickness 1.1
+skinparam NoteBackgroundColor #fff7ed
+skinparam NoteBorderColor #fdba74
+skinparam LegendBackgroundColor #f8fafc
+skinparam LegendBorderColor #cbd5e1
 skinparam classAttributeIconSize 0
-abstract class "User" as c1 {
-  - id: UUID
-  - name: String
-  - email: String
-  - phone: String
-  - passwordHash: String
-  + login(password: String): boolean
+skinparam ClassBackgroundColor #eff6ff
+skinparam ClassBorderColor #2563eb
+skinparam ClassFontColor #172554
+hide empty members
+abstract class "User\n<size:10><color:#64748b>[c1]</color></size>" as c1 {
+  # id: UUID
+  # name: String
+  # email: String
+  # phone: String
+  # passwordHash: String
 }
-class "Customer" as c2 {
-  - defaultAddress: String
+class "Customer\n<size:10><color:#64748b>[c2]</color></size>" as c2 {
+  - defaultAddress: String?
 }
-class "RestaurantOwner" as c3 {
+class "RestaurantOwner\n<size:10><color:#64748b>[c3]</color></size>" as c3 {
   - businessLicense: String
 }
-class "Driver" as c4 {
+class "Driver\n<size:10><color:#64748b>[c4]</color></size>" as c4 {
   - vehiclePlate: String
   - isAvailable: boolean
 }
-class "Restaurant" as c5 {
+class "Restaurant\n<size:10><color:#64748b>[c5]</color></size>" as c5 {
   - id: UUID
   - name: String
   - address: String
   - isOpen: boolean
+  --
+  + addMenuItem(name: String, price: decimal): MenuItem
 }
-class "MenuItem" as c6 {
+class "MenuItem\n<size:10><color:#64748b>[c6]</color></size>" as c6 {
   - id: UUID
   - name: String
   - price: decimal
   - isAvailable: boolean
+  --
+  + update(name: String, price: decimal): void
+  + disable(): void
 }
-class "Order" as c7 {
+class "Order\n<size:10><color:#64748b>[c7]</color></size>" as c7 {
   - id: UUID
   - createdAt: DateTime
+  - deliveryAddress: String
   - status: OrderStatus
-  - totalAmount: decimal
+  - /totalAmount: decimal
+  --
   + calculateTotal(): decimal
+  + applyPromotion(promotion: Promotion): void
+  + accept(): void
+  + reject(): void
+  + startPreparing(): void
   + cancel(): void
+  + rate(stars: int, comment: String?): void
 }
-class "OrderItem" as c8 {
+class "OrderItem\n<size:10><color:#64748b>[c8]</color></size>" as c8 {
   - quantity: int
   - unitPrice: decimal
+  --
   + subtotal(): decimal
 }
-class "Payment" as c9 {
+class "Payment\n<size:10><color:#64748b>[c9]</color></size>" as c9 {
   - id: UUID
   - amount: decimal
-  - isSuccessful: boolean
-  - gatewayRef: String
+  - status: PaymentStatus
+  - gatewayRef: String?
+  --
+  + capture(): void
+  + void(): void
 }
-class "Delivery" as c10 {
+class "Delivery\n<size:10><color:#64748b>[c10]</color></size>" as c10 {
   - id: UUID
-  - pickedUpAt: DateTime
-  - deliveredAt: DateTime
+  - pickedUpAt: DateTime?
+  - deliveredAt: DateTime?
+  --
+  + markPickedUp(): void
+  + markDelivered(): void
 }
-class "Promotion" as c11 {
+class "Promotion\n<size:10><color:#64748b>[c11]</color></size>" as c11 {
   - code: String
   - discountPercent: int
   - expiresAt: Date
+  --
   + isValid(): boolean
 }
-class "Rating" as c12 {
+class "Rating\n<size:10><color:#64748b>[c12]</color></size>" as c12 {
   - stars: int
-  - comment: String
+  - comment: String?
   - createdAt: DateTime
 }
-enum "OrderStatus" as c13 {
+enum "OrderStatus\n<size:10><color:#64748b>[c13]</color></size>" as c13 {
   PLACED
   ACCEPTED
+  REJECTED
   PREPARING
   DELIVERING
   DELIVERED
   CANCELLED
 }
-c2 --|> c1
-c3 --|> c1
-c4 --|> c1
-c3 "1" -- "1..*" c5 : owns
-c5 "1" *-- "0..*" c6 : menu
-c2 "1" -- "0..*" c7 : places
-c7 "0..*" -- "1" c5 : restaurant
-c7 "1" *-- "1..*" c8 : items
-c8 "0..*" -- "1" c6 : item
-c7 "1" -- "1" c9 : payment
-c7 "1" -- "0..1" c10 : delivery
-c10 "0..*" -- "1" c4 : driver
-c7 "0..*" -- "0..1" c11 : promotion
-c7 "1" *-- "0..1" c12 : rating
-c7 ..> c13
+enum "PaymentStatus\n<size:10><color:#64748b>[c14]</color></size>" as c14 {
+  AUTHORIZED
+  CAPTURED
+  VOIDED
+  FAILED
+}
+c2 --|> c1 : [e1]
+c3 --|> c1 : [e2]
+c4 --|> c1 : [e3]
+c3 "1" -- "1..*" c5 : [e4] owns
+c5 "1" *-- "0..*" c6 : [e5] menu
+c2 "1" -- "0..*" c7 : [e6] places
+c7 "0..*" -- "1" c5 : [e7] restaurant
+c7 "1" *-- "1..*" c8 : [e8] items
+c8 "0..*" -- "1" c6 : [e9] item
+c7 "1" -- "1" c9 : [e10] payment
+c7 "1" -- "0..1" c10 : [e11] delivery
+c10 "0..*" -- "1" c4 : [e12] driver
+c7 "0..*" -- "0..1" c11 : [e13] promotion
+c7 "1" *-- "0..1" c12 : [e14] rating
+c7 ..> c13 : [e15]
+c9 ..> c14 : [e16]
+legend bottom
+<b>Class constraints</b>
+<b>[k1] invariant @ c7 (Order)</b>
+Every OrderItem.item belongs to Order.restaurant.
+<b>[k2] derivation @ c7 (Order)</b>
+totalAmount = sum of OrderItem.subtotal() * (1 - promotion.discountPercent / 100) if a promotion is attached,
+else sum of OrderItem.subtotal(); fixed when the Payment is authorized.
+<b>[k3] precondition @ c7 (Order)</b>
+applyPromotion() requires promotion.isValid() and no Payment yet; accept()/reject() require status PLACED;
+startPreparing() requires ACCEPTED; cancel() requires PLACED; rate() requires DELIVERED.
+<b>[k4] postcondition @ c7 (Order)</b>
+accept() sets ACCEPTED and calls payment.capture(); reject() sets REJECTED and calls payment.void();
+startPreparing() sets PREPARING; cancel() sets CANCELLED and calls payment.void().
+<b>[k5] invariant @ c9 (Payment)</b>
+amount = order.totalAmount at the time the Payment is created (status AUTHORIZED).
+<b>[k6] precondition @ c9 (Payment)</b>
+capture() and void() require status AUTHORIZED.
+<b>[k7] postcondition @ c9 (Payment)</b>
+capture() sets status CAPTURED; void() sets status VOIDED.
+<b>[k8] precondition @ c10 (Delivery)</b>
+markPickedUp() requires order status PREPARING; markDelivered() requires DELIVERING.
+<b>[k9] postcondition @ c10 (Delivery)</b>
+markPickedUp() sets pickedUpAt and order status DELIVERING; markDelivered() sets deliveredAt and order status
+DELIVERED.
+<b>[k10] invariant @ c12 (Rating)</b>
+1 ≤ stars ≤ 5.
+endlegend
 @enduml

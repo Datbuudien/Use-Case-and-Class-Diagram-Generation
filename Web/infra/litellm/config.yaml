@@ -1,0 +1,30 @@
+# LiteLLM proxy (AI gateway). Services call http://litellm:4000/v1/chat/completions with a model alias,
+# never a provider directly, so fallback, caching and token/cost logging live in one place.
+model_list:
+  - model_name: uml-default
+    litellm_params:
+      # Set UML_LITELLM_MODEL to the fine-tuned Ollama tag once it is published, e.g. ollama_chat/<tag>.
+      model: os.environ/UML_LITELLM_MODEL
+      api_base: os.environ/OLLAMA_BASE_URL
+      timeout: 180
+  - model_name: uml-fallback
+    litellm_params:
+      model: gemini/gemini-2.5-flash
+      api_key: os.environ/GEMINI_API_KEY
+      timeout: 60
+
+router_settings:
+  num_retries: 1
+  fallbacks:
+    - uml-default: ['uml-fallback']
+
+litellm_settings:
+  drop_params: true
+  cache: true
+  cache_params:
+    type: redis # host/port come from REDIS_HOST / REDIS_PORT
+    ttl: 86400
+
+general_settings:
+  master_key: os.environ/LITELLM_MASTER_KEY
+  # No database yet: virtual keys and spend logs are enabled together with the AI service.

@@ -1,22 +1,74 @@
 @startuml
-left to right direction
+title sample_010 - Use Case Diagram - gym membership
 skinparam shadowing false
+skinparam backgroundColor white
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam ArrowColor #475569
+skinparam ArrowThickness 1.1
+skinparam NoteBackgroundColor #fff7ed
+skinparam NoteBorderColor #fdba74
+skinparam LegendBackgroundColor #f8fafc
+skinparam LegendBorderColor #cbd5e1
+left to right direction
 skinparam packageStyle rectangle
-actor "Member" as a1
-actor "Front Desk Staff" as a2
-actor "Trainer" as a3
+skinparam ActorBorderColor #0f766e
+skinparam ActorFontColor #134e4a
+skinparam UsecaseBackgroundColor #dbeafe
+skinparam UsecaseBorderColor #2563eb
+skinparam UsecaseFontColor #172554
+actor "Member\n<size:10><color:#64748b>[a1]</color></size>" as a1 <<primary>>
+actor "Front Desk Staff\n<size:10><color:#64748b>[a2]</color></size>" as a2 <<primary>>
+actor "Trainer\n<size:10><color:#64748b>[a3]</color></size>" as a3 <<primary>>
 rectangle "Gym Membership System" {
-  usecase "Purchase Membership" as uc1
-  usecase "Check In" as uc2
-  usecase "Renew Membership" as uc3
-  usecase "Book Class" as uc4
-  usecase "Manage Class Schedule" as uc5
+  usecase "Purchase Membership\n<size:10><color:#64748b>[uc1]</color></size>" as uc1
+  usecase "Check In\n<size:10><color:#64748b>[uc2]</color></size>" as uc2
+  usecase "Renew Membership\n<size:10><color:#64748b>[uc3]</color></size>" as uc3
+  usecase "Freeze Membership\n<size:10><color:#64748b>[uc4]</color></size>" as uc4
+  usecase "Unfreeze Membership\n<size:10><color:#64748b>[uc5]</color></size>" as uc5
+  usecase "Book Class\n<size:10><color:#64748b>[uc6]</color></size>" as uc6
+  usecase "Cancel Class Booking\n<size:10><color:#64748b>[uc7]</color></size>" as uc7
+  usecase "Manage Class Schedule\n<size:10><color:#64748b>[uc8]</color></size>" as uc8
 }
-a1 -- uc1
-a1 -- uc2
-a1 -- uc4
-a2 -- uc1
-a2 -- uc3
-a3 -- uc5
-uc3 ..> uc2 : <<extend>>\n[membership has expired]
+a1 -- uc1 : [r1]
+a1 -- uc2 : [r2]
+a1 -- uc6 : [r3]
+a1 -- uc7 : [r4]
+a2 -- uc1 : [r5]
+a2 -- uc3 : [r6]
+a2 -- uc4 : [r7]
+a2 -- uc5 : [r8]
+a3 -- uc8 : [r9]
+uc3 ..> uc2 : [r10]\n<<extend>>\n[membership has expired]
+legend bottom
+<b>Use-case descriptions</b>
+<b>[uc1] Purchase Membership</b>
+Buy a membership plan.
+<b>[uc2] Check In</b>
+Enter the gym by scanning the member card.
+<b>[uc3] Renew Membership</b>
+Extend an expired membership.
+<b>[uc4] Freeze Membership</b>
+Pause an active membership.
+<b>[uc5] Unfreeze Membership</b>
+Resume a frozen membership.
+<b>[uc6] Book Class</b>
+Reserve a place in a group class.
+<b>[uc7] Cancel Class Booking</b>
+Release a booked place before the class starts.
+<b>[uc8] Manage Class Schedule</b>
+Create and update group classes.
+----
+<b>Use-case constraints</b>
+<b>[k1] precondition @ uc7 (Cancel Class Booking)</b>
+Allowed only if now ≤ class start time - 1 hour.
+<b>[k2] precondition @ uc6 (Book Class)</b>
+Allowed only if the class has a free place and the member has no active booking for it.
+<b>[k3] precondition @ uc2 (Check In)</b>
+Entry is granted and recorded only if the membership status is ACTIVE.
+<b>[k4] precondition @ uc4 (Freeze Membership)</b>
+Allowed only for a membership with status ACTIVE.
+<b>[k5] precondition @ uc5 (Unfreeze Membership)</b>
+Allowed only for a membership with status FROZEN.
+endlegend
 @enduml

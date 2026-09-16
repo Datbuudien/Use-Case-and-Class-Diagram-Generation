@@ -1,0 +1,23 @@
+# dependencies & build output
+node_modules/
+dist/
+coverage/
+target/
+.venv/
+__pycache__/
+*.py[cod]
+
+# secrets & local environment
+.env
+.env.*
+!.env.example
+infra/secrets/
+
+# test artifacts
+playwright-report/
+test-results/
+
+# logs & OS noise
+*.log
+.DS_Store
+Thumbs.db

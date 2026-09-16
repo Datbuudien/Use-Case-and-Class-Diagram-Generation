@@ -1,44 +1,122 @@
 @startuml
-left to right direction
+title sample_007 - Use Case Diagram - e-learning platform
 skinparam shadowing false
+skinparam backgroundColor white
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam ArrowColor #475569
+skinparam ArrowThickness 1.1
+skinparam NoteBackgroundColor #fff7ed
+skinparam NoteBorderColor #fdba74
+skinparam LegendBackgroundColor #f8fafc
+skinparam LegendBorderColor #cbd5e1
+left to right direction
 skinparam packageStyle rectangle
-actor "Registered User" as a1
-actor "Student" as a2
-actor "Instructor" as a3
-actor "Admin" as a4
-actor "Payment Gateway" as a5
+skinparam ActorBorderColor #0f766e
+skinparam ActorFontColor #134e4a
+skinparam UsecaseBackgroundColor #dbeafe
+skinparam UsecaseBorderColor #2563eb
+skinparam UsecaseFontColor #172554
+actor "Visitor\n<size:10><color:#64748b>[a1]</color></size>" as a1 <<primary>>
+actor "Student\n<size:10><color:#64748b>[a2]</color></size>" as a2 <<primary>>
+actor "Instructor\n<size:10><color:#64748b>[a3]</color></size>" as a3 <<primary>>
+actor "Admin\n<size:10><color:#64748b>[a4]</color></size>" as a4 <<primary>>
+actor "Payment Gateway\n<size:10><color:#64748b>[a5]</color></size>" as a5 <<secondary>>
 rectangle "E-Learning Platform" {
-  usecase "Register Account" as uc1
-  usecase "Browse Courses" as uc2
-  usecase "Enroll in Course" as uc3
-  usecase "Pay Course Fee" as uc4
-  usecase "Apply Coupon" as uc5
-  usecase "Watch Lesson" as uc6
-  usecase "Take Quiz" as uc7
-  usecase "Submit Assignment" as uc8
-  usecase "Grade Assignment" as uc9
-  usecase "Create Course" as uc10
-  usecase "Upload Lesson" as uc11
-  usecase "Issue Certificate" as uc12
-  usecase "Post in Forum" as uc13
-  usecase "Manage Users" as uc14
+  usecase "Register Account\n<size:10><color:#64748b>[uc1]</color></size>" as uc1
+  usecase "Browse Courses\n<size:10><color:#64748b>[uc2]</color></size>" as uc2
+  usecase "Enroll in Course\n<size:10><color:#64748b>[uc3]</color></size>" as uc3
+  usecase "Pay Course Fee\n<size:10><color:#64748b>[uc4]</color></size>" as uc4
+  usecase "Apply Coupon\n<size:10><color:#64748b>[uc5]</color></size>" as uc5
+  usecase "Watch Lesson\n<size:10><color:#64748b>[uc6]</color></size>" as uc6
+  usecase "Take Quiz\n<size:10><color:#64748b>[uc7]</color></size>" as uc7
+  usecase "Submit Assignment\n<size:10><color:#64748b>[uc8]</color></size>" as uc8
+  usecase "Grade Assignment\n<size:10><color:#64748b>[uc9]</color></size>" as uc9
+  usecase "Create Course\n<size:10><color:#64748b>[uc10]</color></size>" as uc10
+  usecase "Publish Course\n<size:10><color:#64748b>[uc16]</color></size>" as uc16
+  usecase "Upload Lesson\n<size:10><color:#64748b>[uc11]</color></size>" as uc11
+  usecase "Issue Certificate\n<size:10><color:#64748b>[uc12]</color></size>" as uc12
+  usecase "Post in Forum\n<size:10><color:#64748b>[uc13]</color></size>" as uc13
+  usecase "Manage Users\n<size:10><color:#64748b>[uc14]</color></size>" as uc14
+  usecase "Cancel Enrollment\n<size:10><color:#64748b>[uc15]</color></size>" as uc15
 }
-a2 --|> a1
-a3 --|> a1
-a1 -- uc1
-a1 -- uc2
-a1 -- uc13
-a2 -- uc3
-a2 -- uc6
-a2 -- uc7
-a2 -- uc8
-a3 -- uc9
-a3 -- uc10
-a3 -- uc11
-a4 -- uc14
-a5 -- uc4
-uc3 ..> uc4 : <<include>>
-uc10 ..> uc11 : <<include>>
-uc5 ..> uc4 : <<extend>>\n[student enters a coupon code]
-uc12 ..> uc7 : <<extend>>\n[student passes the final quiz of the course]
+a1 -- uc1 : [r1]
+a2 -- uc2 : [r2]
+a2 -- uc3 : [r3]
+a2 -- uc6 : [r4]
+a2 -- uc7 : [r5]
+a2 -- uc8 : [r6]
+a2 -- uc13 : [r7]
+a2 -- uc15 : [r8]
+a3 -- uc9 : [r9]
+a3 -- uc10 : [r10]
+a3 -- uc11 : [r11]
+a3 -- uc13 : [r12]
+a3 -- uc16 : [r13]
+a4 -- uc14 : [r14]
+a5 -- uc4 : [r15]
+uc4 ..> uc3 : [r16]\n<<extend>>\n[course is paid]
+uc5 ..> uc4 : [r17]\n<<extend>>\n[student enters a coupon code]
+uc12 ..> uc7 : [r18]\n<<extend>>\n[student passes the final quiz of the course]
+legend bottom
+<b>Use-case descriptions</b>
+<b>[uc1] Register Account</b>
+Create a new user account.
+<b>[uc2] Browse Courses</b>
+View the course catalog.
+<b>[uc3] Enroll in Course</b>
+Join a course as a student.
+<b>[uc4] Pay Course Fee</b>
+Pay for a paid course.
+<b>[uc5] Apply Coupon</b>
+Apply a coupon code during payment.
+<b>[uc6] Watch Lesson</b>
+View a lesson's content.
+<b>[uc7] Take Quiz</b>
+Answer quiz questions and get an automatic score.
+<b>[uc8] Submit Assignment</b>
+Upload a file for an assignment.
+<b>[uc9] Grade Assignment</b>
+Score a submission and give feedback.
+<b>[uc10] Create Course</b>
+Set up a course with modules.
+<b>[uc16] Publish Course</b>
+Make a course visible in the catalog and open for enrollment.
+<b>[uc11] Upload Lesson</b>
+Add a video or text lesson to a module.
+<b>[uc12] Issue Certificate</b>
+Complete the enrollment and generate its certificate.
+<b>[uc13] Post in Forum</b>
+Write a message in the course forum.
+<b>[uc14] Manage Users</b>
+Suspend, delete or change the role of accounts.
+<b>[uc15] Cancel Enrollment</b>
+Leave a course; no refund.
+----
+<b>Use-case constraints</b>
+<b>[k1] uniqueness @ uc3 (Enroll in Course)</b>
+A student can enroll in a given course only once.
+<b>[k2] precondition @ uc6 (Watch Lesson)</b>
+Requires an ACTIVE enrollment of the student in the lesson's course.
+<b>[k3] precondition @ uc7 (Take Quiz)</b>
+Requires an ACTIVE enrollment of the student in the quiz's course.
+<b>[k4] precondition @ uc8 (Submit Assignment)</b>
+Requires an ACTIVE enrollment of the student in the assignment's course.
+<b>[k5] postcondition @ uc12 (Issue Certificate)</b>
+The enrollment status becomes COMPLETED, then the certificate is issued.
+<b>[k6] precondition @ uc11 (Upload Lesson)</b>
+Allowed at any time after the course exists; not part of course creation.
+<b>[k7] authorization @ uc14 (Manage Users)</b>
+Only users with role ADMIN.
+<b>[k8] precondition @ uc14 (Manage Users)</b>
+Changing a role is allowed only if the user owns no Course as instructor and has no ACTIVE Enrollment.
+<b>[k9] precondition @ uc15 (Cancel Enrollment)</b>
+Requires an ACTIVE enrollment of the student.
+<b>[k10] postcondition @ uc3 (Enroll in Course)</b>
+The enrollment is created with status ACTIVE.
+<b>[k11] precondition @ uc3 (Enroll in Course)</b>
+The course must be published.
+<b>[k12] invariant @ uc2 (Browse Courses)</b>
+Only published courses are listed.
+endlegend
 @enduml
