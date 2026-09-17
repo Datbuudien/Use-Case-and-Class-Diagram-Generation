@@ -5,6 +5,7 @@ import {
   addUseCase,
   changeRelationType,
   connect,
+  createUndoManager,
   deleteElements,
   exportDiagram,
   readDiagramSnapshot,
@@ -169,5 +170,20 @@ describe('use case commands', () => {
     })
     expect(errorCode(() => updateConstraint(doc, id, 'ghost', { text }))).toBe('element-not-found')
     expect(errorCode(() => updateConstraint(doc, id, key, { target: 'ghost' }))).toBe('element-not-found')
+  })
+})
+
+describe('node placement', () => {
+  it('writes the position of a new node in the same undo step', () => {
+    const { doc, id } = emptyDoc('usecase')
+    const undo = createUndoManager(doc)
+    const actor = addActor(doc, id, { at: { x: 10.6, y: -20.2 } })
+    const useCase = addUseCase(doc, id, { at: { x: Number.NaN, y: 0 } })
+    expect(readDiagramSnapshot(doc, id).layout).toEqual({ [actor]: { x: 11, y: -20 } })
+    expect(readDiagramSnapshot(doc, id).layout[useCase]).toBeUndefined()
+    undo.stopCapturing()
+    undo.undo()
+    undo.undo()
+    expect(readDiagramSnapshot(doc, id).layout).toEqual({})
   })
 })

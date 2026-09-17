@@ -1,4 +1,5 @@
-import { act, render, screen, waitFor, within } from '@testing-library/react'
+import { readDiagramSnapshot, listDiagrams } from '@uml/diagram-core'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { CollabProvider, useCollab, type CollabState } from '@/features/collab'
@@ -63,7 +64,15 @@ function renderEditor() {
 }
 
 describe('DiagramEditor', () => {
-  beforeEach(() => useEditorStore.setState({ activeDiagramId: null }))
+  beforeEach(() =>
+    useEditorStore.setState({
+      activeDiagramId: null,
+      tool: 'auto',
+      editingKey: null,
+      selection: { nodes: [], edges: [] },
+      conditionRequest: null,
+    }),
+  )
 
   it('shows the default tabs of an empty document', async () => {
     renderEditor()
@@ -103,5 +112,82 @@ describe('DiagramEditor', () => {
     await userEvent.click(screen.getByRole('tab', { name: messages.diagram.defaultUseCaseName }))
     await waitFor(() => expect(screen.getByTestId('diagram-canvas')).toHaveAttribute('data-diagram-type', 'usecase'))
     expect(within(screen.getByTestId('diagram-canvas')).getAllByTestId('node-usecase')).toHaveLength(1)
+  })
+
+  it('adds from the palette, edits in the inspector, and keeps shortcuts away from focused fields', async () => {
+    const captured = renderEditor()
+    await screen.findAllByRole('tab')
+    const doc = captured.state!.doc
+    const usecaseId = listDiagrams(doc)[0]!.id
+    const actors = () => readDiagramSnapshot(doc, usecaseId).nodes.filter((node) => node.nodeType === 'actor')
+
+    await userEvent.click(screen.getByTestId('palette-actor'))
+    expect(actors()).toHaveLength(1)
+    const key = actors()[0]!.key
+    act(() => useEditorStore.getState().setSelection({ nodes: [key], edges: [] }))
+
+    const inspector = screen.getByTestId('inspector')
+    const name = within(inspector).getByLabelText('name')
+    await userEvent.clear(name)
+    await userEvent.type(name, 'Librarian{Enter}')
+    expect(actors()[0]).toMatchObject({ name: 'Librarian' })
+    expect(within(screen.getByTestId('diagram-canvas')).getByText('Librarian')).toBeInTheDocument()
+
+    // Backspace while typing edits the field, it never deletes the selected element.
+    await userEvent.click(name)
+    await userEvent.keyboard('{Backspace}')
+    expect(actors()).toHaveLength(1)
+    await userEvent.keyboard('{Escape}')
+
+    fireEvent.keyDown(document.body, { key: 'Delete' })
+    expect(actors()).toHaveLength(0)
+    fireEvent.keyDown(document.body, { key: 'z', ctrlKey: true })
+    expect(actors()).toHaveLength(1)
+  })
+
+  it('renames inline: Enter commits, an empty name is refused, Esc cancels', async () => {
+    const captured = renderEditor()
+    await screen.findAllByRole('tab')
+    const doc = captured.state!.doc
+    await userEvent.click(screen.getByTestId('palette-usecase'))
+    const usecaseId = listDiagrams(doc)[0]!.id
+    const useCase = () => readDiagramSnapshot(doc, usecaseId).nodes.find((node) => node.nodeType === 'usecase')!
+    act(() => useEditorStore.getState().startEditing(useCase().key))
+
+    const canvas = screen.getByTestId('diagram-canvas')
+    const input = within(canvas).getByLabelText('name')
+    await userEvent.clear(input)
+    await userEvent.keyboard('{Enter}')
+    expect(within(canvas).getByText(messages.inline.blank)).toBeInTheDocument()
+    expect(useCase().name).toBe('Use Case 1')
+
+    await userEvent.type(input, 'Borrow Book{Enter}')
+    expect(useCase().name).toBe('Borrow Book')
+    expect(useEditorStore.getState().editingKey).toBeNull()
+
+    act(() => useEditorStore.getState().startEditing(useCase().key))
+    await userEvent.type(within(canvas).getByLabelText('name'), ' Copy{Escape}')
+    expect(useCase().name).toBe('Borrow Book')
+  })
+
+  it('creates an extend relation only after its condition is given', async () => {
+    const captured = renderEditor()
+    await screen.findAllByRole('tab')
+    const doc = captured.state!.doc
+    const usecaseId = listDiagrams(doc)[0]!.id
+    await userEvent.click(screen.getByTestId('palette-usecase'))
+    await userEvent.click(screen.getByTestId('palette-usecase'))
+    const [base, extension] = readDiagramSnapshot(doc, usecaseId).nodes.filter((node) => node.nodeType === 'usecase')
+    act(() =>
+      useEditorStore
+        .getState()
+        .requestCondition({ kind: 'connect', diagramId: usecaseId, source: extension!.key, target: base!.key }),
+    )
+    const dialog = await screen.findByRole('dialog')
+    await userEvent.type(within(dialog).getByLabelText('condition'), 'late return')
+    await userEvent.click(within(dialog).getByRole('button', { name: messages.condition.confirm }))
+    expect(readDiagramSnapshot(doc, usecaseId).edges).toEqual([
+      expect.objectContaining({ type: 'extend', from: extension!.key, to: base!.key, condition: 'late return' }),
+    ])
   })
 })

@@ -1,7 +1,7 @@
 import type { DiagramSnapshot } from '@uml/diagram-core'
 import { describe, expect, it } from 'vitest'
 import type { UmlFlowNode } from './flow-types'
-import { mergeNodes, placeBoundary, toFlowEdges, toFlowNodes } from './to-flow'
+import { mergeEdges, mergeNodes, placeBoundary, toFlowEdges, toFlowNodes } from './to-flow'
 
 const snapshot: DiagramSnapshot = {
   id: 'd',
@@ -29,16 +29,41 @@ const snapshot: DiagramSnapshot = {
 }
 
 describe('snapshot → React Flow', () => {
-  it('maps nodes with their stored positions and read-only flags', () => {
-    const nodes = toFlowNodes(snapshot)
-    expect(nodes.map((node) => [node.id, node.type, node.position])).toEqual([
+  it('maps nodes with their stored positions; only editors may drag and connect', () => {
+    const readOnly = toFlowNodes(snapshot)
+    expect(readOnly.map((node) => [node.id, node.type, node.position])).toEqual([
       ['sys', 'system', { x: 0, y: 0 }],
       ['a1', 'actor', { x: 0, y: 100 }],
       ['u1', 'usecase', { x: 200, y: 50 }],
       ['u2', 'usecase', { x: 200, y: 200 }],
     ])
-    expect(nodes.every((node) => node.draggable === false && node.connectable === false)).toBe(true)
-    expect(nodes[0]).toMatchObject({ selectable: false, zIndex: -1 })
+    expect(readOnly.every((node) => node.draggable === false && node.connectable === false)).toBe(true)
+
+    const editable = toFlowNodes(snapshot, true)
+    expect(editable.slice(1).every((node) => node.draggable && node.connectable)).toBe(true)
+    // The boundary follows the use cases: selectable to rename it, never dragged, clicks pass through its frame.
+    expect(editable[0]).toMatchObject({
+      draggable: false,
+      connectable: false,
+      zIndex: -1,
+      style: { pointerEvents: 'none' },
+    })
+    expect(editable[0]?.selectable).toBeUndefined()
+  })
+
+  it('keeps the local position of a node being dragged when the document changes', () => {
+    const dragging = toFlowNodes(snapshot, true).map((node) =>
+      node.id === 'a1' ? { ...node, position: { x: 999, y: 999 }, dragging: true } : node,
+    ) as UmlFlowNode[]
+    const merged = mergeNodes(dragging, toFlowNodes(snapshot, true))
+    expect(merged[1]).toMatchObject({ position: { x: 999, y: 999 }, dragging: true })
+    expect(merged[2]?.position).toEqual({ x: 200, y: 50 })
+    const edges = toFlowEdges(snapshot).map((edge) => (edge.id === 'e2' ? { ...edge, selected: true } : edge))
+    expect(
+      mergeEdges(edges, toFlowEdges(snapshot))
+        .filter((edge) => edge.selected)
+        .map((edge) => edge.id),
+    ).toEqual(['e2'])
   })
 
   it('places nodes without layout on a grid', () => {

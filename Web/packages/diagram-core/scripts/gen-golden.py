@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Generate lint parity cases for @uml/diagram-core from the IR contract source.
 
-The contract source (models.py, lint.py, test_samples.py, samples_src.py, sample_*.json) is owned by the AI track and
-is only READ here. Every diagram is linted in isolation — the other diagram is replaced by a known-valid one — so the
-expected errors belong to exactly one diagram, matching lintUseCase / lintClass on the TypeScript side.
+The contract source (package uml_schema, tests/test_samples.py, samples_src.py, samples/sample_*.json) is owned by the
+AI track and is only READ here. Every diagram is linted on its own with uml_schema.lint_usecase / lint_class, exactly
+like lintUseCase / lintClass on the TypeScript side.
 
 Output: test/golden/lint-cases.jsonl (line 1 = header, then one case per line). Deterministic: no timestamps.
 
@@ -11,13 +11,12 @@ Usage:
   python scripts/gen-golden.py            write the file
   python scripts/gen-golden.py --check    exit 1 if the committed file is stale
 Env:
-  UML_IR_SOURCE_DIR   contract source directory (default: <repo>/Sample)
+  UML_IR_SOURCE_DIR   contract source directory (default: <repo>/ml/schema)
 """
 from __future__ import annotations
 
 import argparse
 import copy
-import glob
 import hashlib
 import json
 import os
@@ -28,12 +27,17 @@ from typing import Any
 PACKAGE_DIR = Path(__file__).resolve().parents[1]
 REPO_ROOT = PACKAGE_DIR.parents[2]
 OUTPUT = PACKAGE_DIR / "test" / "golden" / "lint-cases.jsonl"
-HASHED_SOURCES = ("models.py", "lint.py", "test_samples.py", "samples_src.py")
+HASHED_SOURCES = ("uml_schema/models.py", "uml_schema/lint.py", "tests/test_samples.py", "samples_src.py")
+SAMPLES_DIR = "samples"
 DIAGRAMS = ("usecase", "class")
 
 
 def source_dir() -> Path:
-    return Path(os.environ.get("UML_IR_SOURCE_DIR", REPO_ROOT / "Sample")).resolve()
+    return Path(os.environ.get("UML_IR_SOURCE_DIR", REPO_ROOT / "ml" / "schema")).resolve()
+
+
+def sample_files(src: Path) -> list[Path]:
+    return sorted((src / SAMPLES_DIR).glob("sample_*.json"))
 
 
 def normalized_sha256(path: Path) -> str:
@@ -41,10 +45,10 @@ def normalized_sha256(path: Path) -> str:
 
 
 def source_fingerprint(src: Path) -> dict[str, Any]:
-    files = [src / name for name in HASHED_SOURCES] + [Path(p) for p in glob.glob(str(src / "sample_*.json"))]
-    per_file = {path.name: normalized_sha256(path) for path in sorted(files, key=lambda p: p.name)}
+    files = {path.relative_to(src).as_posix(): path for path in [*(src / name for name in HASHED_SOURCES), *sample_files(src)]}
+    per_file = {name: normalized_sha256(files[name]) for name in sorted(files)}
     combined = hashlib.sha256("".join(f"{name}\0{digest}\n" for name, digest in per_file.items()).encode("utf-8"))
-    freeze = src / "freeze_manifest.json"
+    freeze = src / SAMPLES_DIR / "freeze_manifest.json"
     return {
         "combined": combined.hexdigest(),
         "files": per_file,
@@ -52,11 +56,9 @@ def source_fingerprint(src: Path) -> dict[str, Any]:
     }
 
 
-def isolated_errors(lint, valid_sample: dict[str, Any], diagram: Any, kind: str) -> list[dict[str, str]]:
-    """Lint one diagram inside an otherwise valid sample and keep only that diagram's errors."""
-    sample = copy.deepcopy(valid_sample)
-    sample[kind] = copy.deepcopy(diagram)
-    return [e for e in lint(sample) if e["path"] == kind or e["path"].startswith(kind + ".")]
+def diagram_errors(linters, diagram: Any, kind: str) -> list[dict[str, str]]:
+    """Lint one diagram without the sample-level checks (paths start with "usecase." / "class.")."""
+    return linters[kind](copy.deepcopy(diagram))
 
 
 def matches(errors: list[dict[str, str]], code: str, fragment: str) -> bool:
@@ -147,24 +149,24 @@ def web_mutations():
 
 
 def build(src: Path) -> list[str]:
-    sys.path.insert(0, str(src))
-    from lint import lint  # noqa: E402  (contract source, read-only)
+    sys.path[:0] = [str(src), str(src / "tests")]
+    from uml_schema import lint, lint_class, lint_usecase  # noqa: E402  (contract source, read-only)
     import test_samples  # noqa: E402  (CASES + base())
 
+    linters = {"usecase": lint_usecase, "class": lint_class}
     fingerprint = source_fingerprint(src)
-    split = json.loads((src / "split_manifest.json").read_text(encoding="utf-8"))
+    split = json.loads((src / SAMPLES_DIR / "split_manifest.json").read_text(encoding="utf-8"))
     cases: list[dict[str, Any]] = []
 
-    for path in sorted(glob.glob(str(src / "sample_*.json"))):
-        name = Path(path).name
-        sample = json.loads(Path(path).read_text(encoding="utf-8"))
+    for path in sample_files(src):
+        sample = json.loads(path.read_text(encoding="utf-8"))
         for kind in DIAGRAMS:
             cases.append({
                 "kind": "positive",
-                "name": f"{name}#{kind}",
+                "name": f"{path.name}#{kind}",
                 "diagram": kind,
-                "inputRef": {"file": name, "key": kind},
-                "errors": isolated_errors(lint, sample, sample[kind], kind),
+                "inputRef": {"file": path.relative_to(src).as_posix(), "key": kind},
+                "errors": diagram_errors(linters, sample[kind], kind),
             })
 
     base = test_samples.base()
@@ -178,7 +180,7 @@ def build(src: Path) -> list[str]:
         for kind in DIAGRAMS:
             if kind not in mutated or mutated[kind] == base[kind]:
                 continue
-            errors = isolated_errors(lint, base, mutated[kind], kind)
+            errors = diagram_errors(linters, mutated[kind], kind)
             hit = matches(errors, code, fragment)
             diagram_hit = diagram_hit or hit
             cases.append({
@@ -204,7 +206,7 @@ def build(src: Path) -> list[str]:
         for kind in DIAGRAMS:
             if mutated[kind] == base[kind]:
                 continue
-            errors = isolated_errors(lint, base, mutated[kind], kind)
+            errors = diagram_errors(linters, mutated[kind], kind)
             codes = {e["code"] for e in errors}
             if intended is None and errors:
                 raise SystemExit(f"web mutation {name} should keep {kind} valid but lint reports {sorted(codes)}")
@@ -242,7 +244,7 @@ def main() -> int:
     args = parser.parse_args()
 
     src = source_dir()
-    if not (src / "lint.py").exists():
+    if not (src / "uml_schema" / "lint.py").exists():
         print(f"IR contract source not found: {src}", file=sys.stderr)
         return 2
     content = "\n".join(build(src)) + "\n"

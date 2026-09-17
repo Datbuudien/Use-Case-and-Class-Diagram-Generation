@@ -18,7 +18,10 @@ import {
 
 const USE_CASE_NAME_SPACE = ['actor', 'usecase'] as const
 
-export type AddActorInput = { name?: string; kind?: ActorKind }
+/** Where to place a new node (top-left, flow coordinates); written in the same transaction as the node. */
+export type NodePlacement = { at?: { x: number; y: number } }
+
+export type AddActorInput = NodePlacement & { name?: string; kind?: ActorKind }
 
 export function addActor(doc: Y.Doc, diagramId: string, input: AddActorInput = {}): string {
   return runCommand(doc, diagramId, 'usecase', (parts) => {
@@ -26,11 +29,11 @@ export function addActor(doc: Y.Doc, diagramId: string, input: AddActorInput = {
       input.name === undefined
         ? uniqueName(namesOf(parts, USE_CASE_NAME_SPACE), (n) => `Actor ${n}`)
         : requireText(input.name, 'name-required', 'actor name')
-    return (target) => createNode(target, { nodeType: 'actor', name, kind: input.kind ?? 'primary' })
+    return (target) => createNode(target, { nodeType: 'actor', name, kind: input.kind ?? 'primary' }, input.at)
   })
 }
 
-export type AddUseCaseInput = { name?: string; description?: string }
+export type AddUseCaseInput = NodePlacement & { name?: string; description?: string }
 
 /** A new use case is described by its name until the user writes a description (description must not be blank). */
 export function addUseCase(doc: Y.Doc, diagramId: string, input: AddUseCaseInput = {}): string {
@@ -41,11 +44,11 @@ export function addUseCase(doc: Y.Doc, diagramId: string, input: AddUseCaseInput
         : requireText(input.name, 'name-required', 'use case name')
     const description =
       input.description === undefined ? name : requireText(input.description, 'text-required', 'description')
-    return (target) => createNode(target, { nodeType: 'usecase', name, description })
+    return (target) => createNode(target, { nodeType: 'usecase', name, description }, input.at)
   })
 }
 
-export type AddClassifierInput = { kind?: ClassifierKind; name?: string }
+export type AddClassifierInput = NodePlacement & { kind?: ClassifierKind; name?: string }
 
 const DEFAULT_CLASSIFIER_NAME: Record<ClassifierKind, string> = { class: 'Class', interface: 'Interface', enum: 'Enum' }
 
@@ -58,7 +61,7 @@ export function addClassifier(doc: Y.Doc, diagramId: string, input: AddClassifie
         ? uniqueName(namesOf(parts, ['classifier']), (n) => `${DEFAULT_CLASSIFIER_NAME[kind]}${n}`)
         : requireText(input.name, 'name-required', 'class name')
     return (target) => {
-      const key = createNode(target, { nodeType: 'classifier', name, kind, isAbstract: kind === 'interface' })
+      const key = createNode(target, { nodeType: 'classifier', name, kind, isAbstract: kind === 'interface' }, input.at)
       const node = target.nodes.get(key) as YRecord
       attachMap(node, 'attributes')
       attachMap(node, 'methods')
@@ -68,12 +71,17 @@ export function addClassifier(doc: Y.Doc, diagramId: string, input: AddClassifie
   })
 }
 
-function createNode(parts: DiagramParts, fields: Record<string, string | boolean>): string {
+function createNode(parts: DiagramParts, fields: Record<string, string | boolean>, at: NodePlacement['at']): string {
   const key = newKey()
   const pos = nextPosition(parts.nodes)
   const node = attachMap(parts.nodes, key)
   for (const [field, value] of Object.entries(fields)) node.set(field, value)
   node.set('pos', pos)
+  if (at && Number.isFinite(at.x) && Number.isFinite(at.y)) {
+    const layout = attachMap(parts.layout, key)
+    layout.set('x', Math.round(at.x))
+    layout.set('y', Math.round(at.y))
+  }
   return key
 }
 

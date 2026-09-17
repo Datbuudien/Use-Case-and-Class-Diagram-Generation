@@ -1,13 +1,14 @@
 import { ReactFlowProvider } from '@xyflow/react'
 import { useCollab, useDiagramList } from '@/features/collab'
-import { DiagramCanvas } from './canvas/DiagramCanvas'
+import { ConditionDialog } from './ConditionDialog'
 import { DiagramTabs } from './DiagramTabs'
 import { DiagramToolbar } from './DiagramToolbar'
+import { DiagramWorkspace } from './DiagramWorkspace'
 import { useEditorStore } from './editor-store'
 
 export type DiagramEditorProps = { title?: string }
 
-/** Tabs over the diagrams of the shared document, a toolbar and the canvas of the active diagram. */
+/** Tabs over the diagrams of the shared document, a toolbar, and the workspace of the active diagram. */
 export function DiagramEditor({ title }: DiagramEditorProps) {
   const { doc, undo } = useCollab()
   const diagrams = useDiagramList(doc)
@@ -31,7 +32,8 @@ export function DiagramEditor({ title }: DiagramEditorProps) {
           </div>
           <DiagramToolbar activeDiagramId={active?.id} onSampleOpened={({ usecaseId }) => select(usecaseId)} />
         </header>
-        {active && <DiagramCanvas key={active.id} doc={doc} diagramId={active.id} />}
+        {active && <DiagramWorkspace key={active.id} doc={doc} diagramId={active.id} />}
+        <ConditionDialog />
       </div>
     </ReactFlowProvider>
   )

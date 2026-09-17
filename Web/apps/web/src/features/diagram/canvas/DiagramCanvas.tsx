@@ -1,55 +1,170 @@
+import { writeLayout } from '@uml/diagram-core'
 import {
   Background,
+  ConnectionMode,
   Controls,
   MiniMap,
   ReactFlow,
   useNodesInitialized,
   useReactFlow,
   ViewportPortal,
+  type Connection,
+  type Edge,
+  type OnSelectionChangeParams,
 } from '@xyflow/react'
-import { useEffect } from 'react'
-import type * as Y from 'yjs'
-import { useDiagramSnapshot } from '@/features/collab'
+import { useCallback, useEffect, useState, type DragEvent } from 'react'
+import { toast } from 'sonner'
+import { useCollab } from '@/features/collab'
 import { messages } from '@/messages/vi'
+import { runAction } from '../actions'
+import { EdgeContextMenu, type EdgeMenuState } from '../edges/EdgeContextMenu'
 import { UmlMarkerDefs } from '../edges/UmlMarkerDefs'
+import { useEditorStore } from '../editor-store'
+import { deleteSelection } from '../element-actions'
+import { addPaletteNode, isPaletteKind, PALETTE_MIME } from '../palette/palette-items'
+import { useEditorShortcuts } from '../shortcuts/use-editor-shortcuts'
+import { connectNodes, planConnection, type ConnectionPlan } from './connection'
+import { useDiagramContext } from './diagram-context'
+import type { UmlFlowNode } from './flow-types'
 import { edgeTypes, nodeTypes } from './registry'
 import { useDiagramFlow } from './use-diagram-flow'
 
-export type DiagramCanvasProps = { doc: Y.Doc; diagramId: string }
-
 /**
- * Fits the view whenever a different set of nodes has been rendered and measured. Deferred by a frame so the
- * canvas container and the system boundary (placed from measured use cases) have their final size.
+ * Fits the view once, when a diagram that already has content is opened (the workspace remounts per diagram, so
+ * opening a sample fits too). Adding elements never moves the view. Deferred by a frame so the canvas container
+ * and the system boundary (placed from measured use cases) have their final size.
  */
-function FitOnNewNodes({ signature }: { signature: string }) {
+function FitOnOpen({ hasContent }: { hasContent: boolean }) {
   const initialized = useNodesInitialized()
   const { fitView } = useReactFlow()
+  const [pending, setPending] = useState(hasContent)
   useEffect(() => {
-    if (!initialized) return
-    const frame = requestAnimationFrame(() => void fitView({ padding: 0.1 }))
+    if (!pending || !initialized) return
+    const frame = requestAnimationFrame(() => {
+      void fitView({ padding: 0.1, maxZoom: 1 })
+      setPending(false)
+    })
     return () => cancelAnimationFrame(frame)
-  }, [initialized, signature, fitView])
+  }, [pending, initialized, fitView])
   return null
 }
 
-export function DiagramCanvas({ doc, diagramId }: DiagramCanvasProps) {
-  const snapshot = useDiagramSnapshot(doc, diagramId)
-  const { nodes, edges, onNodesChange, isEmpty } = useDiagramFlow(snapshot)
-  const signature = nodes.map((node) => node.id).join('|')
+const rejectionMessage = (plan: Extract<ConnectionPlan, { ok: false }>, tool: string) =>
+  plan.reason === 'self'
+    ? messages.connection.self
+    : plan.reason === 'tool-not-allowed'
+      ? messages.connection.toolNotAllowed(tool)
+      : messages.connection.notAllowed
+
+export function DiagramCanvas() {
+  const { doc, diagramId, snapshot, canEdit } = useDiagramContext()
+  const { undo } = useCollab()
+  const { screenToFlowPosition } = useReactFlow<UmlFlowNode>()
+  const flow = useDiagramFlow(snapshot, canEdit)
+  const tool = useEditorStore((state) => state.tool)
+  const selection = useEditorStore((state) => state.selection)
+  const editingKey = useEditorStore((state) => state.editingKey)
+  const setSelection = useEditorStore((state) => state.setSelection)
+  const startEditing = useEditorStore((state) => state.startEditing)
+  const stopEditing = useEditorStore((state) => state.stopEditing)
+  const requestCondition = useEditorStore((state) => state.requestCondition)
+  const [menu, setMenu] = useState<EdgeMenuState | null>(null)
+
+  const onSelectionChange = useCallback(
+    ({ nodes, edges }: OnSelectionChangeParams) =>
+      setSelection({ nodes: nodes.map((node) => node.id), edges: edges.map((edge) => edge.id) }),
+    [setSelection],
+  )
+
+  const isValidConnection = useCallback(
+    (connection: Connection | Edge) => planConnection(doc, diagramId, connection.source, connection.target, tool).ok,
+    [doc, diagramId, tool],
+  )
+
+  const onConnect = useCallback(
+    ({ source, target }: Connection) => {
+      const outcome = runAction(() => connectNodes(doc, diagramId, source, target, tool))
+      if (outcome?.status === 'needs-condition') requestCondition({ kind: 'connect', diagramId, source, target })
+      if (outcome?.status === 'rejected') toast.error(rejectionMessage(outcome.plan, tool))
+    },
+    [doc, diagramId, tool, requestCondition],
+  )
+
+  const onNodeDragStop = useCallback(
+    (_event: unknown, _node: UmlFlowNode, dragged: UmlFlowNode[]) => {
+      const layout = Object.fromEntries(dragged.map((node) => [node.id, { x: node.position.x, y: node.position.y }]))
+      runAction(() => writeLayout(doc, diagramId, layout))
+    },
+    [doc, diagramId],
+  )
+
+  const onDragOver = (event: DragEvent) => {
+    if (!canEdit || !event.dataTransfer.types.includes(PALETTE_MIME)) return
+    event.preventDefault()
+    event.dataTransfer.dropEffect = 'copy'
+  }
+
+  const onDrop = (event: DragEvent) => {
+    const kind = event.dataTransfer.getData(PALETTE_MIME)
+    if (!canEdit || !isPaletteKind(kind)) return
+    event.preventDefault()
+    const center = screenToFlowPosition({ x: event.clientX, y: event.clientY })
+    runAction(() => addPaletteNode(doc, diagramId, kind, center))
+  }
+
+  const systemKeys = new Set(snapshot.nodes.filter((node) => node.nodeType === 'system').map((node) => node.key))
+  useEditorShortcuts({
+    delete: () => {
+      if (!canEdit) return
+      const keys = [...selection.nodes.filter((key) => !systemKeys.has(key)), ...selection.edges]
+      deleteSelection(doc, diagramId, keys)
+    },
+    undo: () => undo.undo(),
+    redo: () => undo.redo(),
+    selectAll: flow.selectAll,
+    escape: () => {
+      if (menu) setMenu(null)
+      else if (editingKey) stopEditing()
+      else flow.clearSelection()
+    },
+  })
 
   return (
-    <div className="relative min-h-0 flex-1" data-testid="diagram-canvas" data-diagram-type={snapshot?.type}>
+    <div
+      className="relative min-h-0 min-w-0 flex-1"
+      data-testid="diagram-canvas"
+      data-diagram-type={snapshot.type}
+      onDragOver={onDragOver}
+      onDrop={onDrop}
+    >
       <ReactFlow
-        nodes={nodes}
-        edges={edges}
+        nodes={flow.nodes}
+        edges={flow.edges}
         nodeTypes={nodeTypes}
         edgeTypes={edgeTypes}
-        onNodesChange={onNodesChange}
-        nodesDraggable={false}
-        nodesConnectable={false}
+        onNodesChange={flow.onNodesChange}
+        onEdgesChange={flow.onEdgesChange}
+        onSelectionChange={onSelectionChange}
+        onConnect={onConnect}
+        isValidConnection={isValidConnection}
+        onNodeDragStop={onNodeDragStop}
+        onNodeDoubleClick={(_event, node) => canEdit && startEditing(node.id)}
+        onEdgeContextMenu={(event, edge) => {
+          event.preventDefault()
+          if (canEdit) setMenu({ edgeKey: edge.id, x: event.clientX, y: event.clientY })
+        }}
+        onPaneClick={() => setMenu(null)}
+        connectionMode={ConnectionMode.Loose}
+        connectionRadius={30}
+        nodesDraggable={canEdit}
+        nodesConnectable={canEdit}
+        elementsSelectable
+        selectionKeyCode="Shift"
+        multiSelectionKeyCode={['Control', 'Meta']}
         deleteKeyCode={null}
+        zoomOnDoubleClick={false}
         minZoom={0.1}
-        fitView
+        maxZoom={2}
       >
         <ViewportPortal>
           <UmlMarkerDefs />
@@ -57,9 +172,10 @@ export function DiagramCanvas({ doc, diagramId }: DiagramCanvasProps) {
         <Background />
         <Controls showInteractive={false} />
         <MiniMap pannable zoomable />
-        <FitOnNewNodes signature={signature} />
+        <FitOnOpen hasContent={!flow.isEmpty} />
       </ReactFlow>
-      {isEmpty && (
+      <EdgeContextMenu state={menu} onClose={() => setMenu(null)} />
+      {flow.isEmpty && (
         <p className="pointer-events-none absolute inset-x-0 top-1/3 text-center text-sm text-muted-foreground">
           {messages.diagram.emptyCanvas}
         </p>

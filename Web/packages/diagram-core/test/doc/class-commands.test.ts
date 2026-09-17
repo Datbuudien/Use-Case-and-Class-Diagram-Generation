@@ -259,3 +259,12 @@ describe('class relation commands', () => {
     expect(codesOf(doc, id)).toEqual([])
   })
 })
+
+describe('classifier placement', () => {
+  it('places a new classifier where it was dropped', () => {
+    const { doc, id } = emptyDoc('class')
+    const key = addClassifier(doc, id, { kind: 'enum', at: { x: 120, y: 80 } })
+    expect(readDiagramSnapshot(doc, id).layout[key]).toEqual({ x: 120, y: 80 })
+    expect(codesOf(doc, id)).toEqual([])
+  })
+})

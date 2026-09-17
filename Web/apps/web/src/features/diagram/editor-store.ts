@@ -1,13 +1,58 @@
+import type { RelationType } from '@uml/diagram-core'
 import { create } from 'zustand'
+
+/** Relation created when connecting two nodes: a fixed type, or the first type the rules allow. */
+export type RelationTool = RelationType | 'auto'
+
+export type Selection = { nodes: readonly string[]; edges: readonly string[] }
+
+/** A pending extend relation waiting for its condition. */
+export type ConditionRequest =
+  | { kind: 'connect'; diagramId: string; source: string; target: string }
+  | { kind: 'change'; diagramId: string; edgeKey: string }
+
+const EMPTY_SELECTION: Selection = { nodes: [], edges: [] }
+
+const sameKeys = (a: readonly string[], b: readonly string[]) =>
+  a.length === b.length && a.every((key, index) => key === b[index])
 
 // UI state only — diagram data lives in the Yjs document.
 type EditorState = {
   /** Tab chosen by the user; the editor falls back to the first tab when it no longer exists. */
   activeDiagramId: string | null
+  tool: RelationTool
+  /** Node whose name is being edited inline. */
+  editingKey: string | null
+  selection: Selection
+  conditionRequest: ConditionRequest | null
   setActiveDiagram: (diagramId: string | null) => void
+  setTool: (tool: RelationTool) => void
+  startEditing: (key: string) => void
+  stopEditing: () => void
+  setSelection: (selection: Selection) => void
+  requestCondition: (request: ConditionRequest | null) => void
 }
 
 export const useEditorStore = create<EditorState>()((set) => ({
   activeDiagramId: null,
-  setActiveDiagram: (diagramId) => set({ activeDiagramId: diagramId }),
+  tool: 'auto',
+  editingKey: null,
+  selection: EMPTY_SELECTION,
+  conditionRequest: null,
+  setActiveDiagram: (diagramId) =>
+    set((state) =>
+      state.activeDiagramId === diagramId
+        ? state
+        : { activeDiagramId: diagramId, selection: EMPTY_SELECTION, editingKey: null, tool: 'auto' },
+    ),
+  setTool: (tool) => set({ tool }),
+  startEditing: (key) => set({ editingKey: key }),
+  stopEditing: () => set({ editingKey: null }),
+  setSelection: (selection) =>
+    set((state) =>
+      sameKeys(state.selection.nodes, selection.nodes) && sameKeys(state.selection.edges, selection.edges)
+        ? state
+        : { selection },
+    ),
+  requestCondition: (request) => set({ conditionRequest: request }),
 }))

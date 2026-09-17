@@ -9,26 +9,36 @@ const GRID = { columns: 6, width: 240, height: 200 }
 const USE_CASE_FALLBACK = { w: 160, h: 64 }
 const EMPTY_BOUNDARY: Box = { x: 0, y: 0, w: 320, h: 220 }
 
-function toFlowNode(node: NodeSnapshot, index: number, snapshot: DiagramSnapshot): UmlFlowNode {
+function toFlowNode(node: NodeSnapshot, index: number, snapshot: DiagramSnapshot, canEdit: boolean): UmlFlowNode {
   const stored = snapshot.layout[node.key]
   const position = stored
     ? { x: stored.x, y: stored.y }
     : { x: (index % GRID.columns) * GRID.width, y: Math.floor(index / GRID.columns) * GRID.height }
-  const base = { id: node.key, position, draggable: false, connectable: false }
+  const base = { id: node.key, position, draggable: canEdit, connectable: canEdit }
   switch (node.nodeType) {
     case 'actor':
       return { ...base, type: 'actor', data: { name: node.name, kind: node.kind } }
     case 'usecase':
       return { ...base, type: 'usecase', data: { name: node.name, description: node.description } }
     case 'system':
-      return { ...base, type: 'system', data: { name: node.name }, selectable: false, zIndex: -1 }
+      // Follows the use cases: selectable (to rename it) but never dragged or connected.
+      return {
+        ...base,
+        type: 'system',
+        data: { name: node.name },
+        draggable: false,
+        connectable: false,
+        zIndex: -1,
+        // Only the title catches the pointer (see SystemBoundaryNode); the frame lets clicks through.
+        style: { pointerEvents: 'none' },
+      }
     case 'classifier':
       return { ...base, type: 'classifier', data: { classifier: node } }
   }
 }
 
-export const toFlowNodes = (snapshot: DiagramSnapshot): UmlFlowNode[] =>
-  snapshot.nodes.map((node, index) => toFlowNode(node, index, snapshot))
+export const toFlowNodes = (snapshot: DiagramSnapshot, canEdit = false): UmlFlowNode[] =>
+  snapshot.nodes.map((node, index) => toFlowNode(node, index, snapshot, canEdit))
 
 /** Edges whose two nodes exist; parallel edges of a node pair get distinct signed offsets. */
 export function toFlowEdges(snapshot: DiagramSnapshot): UmlFlowEdge[] {
@@ -90,7 +100,10 @@ export function placeBoundary(nodes: readonly UmlFlowNode[], snapshot: DiagramSn
   })
 }
 
-/** Keeps what React Flow measured and selected when the document produces fresh nodes. */
+/**
+ * Keeps what React Flow measured and selected when the document produces fresh nodes. A node being dragged keeps
+ * its local position: the document only receives it on drag stop, and a remote update must not make it jump.
+ */
 export function mergeNodes(previous: readonly UmlFlowNode[], next: readonly UmlFlowNode[]): UmlFlowNode[] {
   const byId = new Map(previous.map((node) => [node.id, node]))
   return next.map((node) => {
@@ -98,10 +111,18 @@ export function mergeNodes(previous: readonly UmlFlowNode[], next: readonly UmlF
     if (!old) return node
     return {
       ...node,
+      position: old.dragging ? old.position : node.position,
+      dragging: old.dragging,
       measured: old.measured,
       selected: old.selected,
       width: old.width,
       height: old.height,
     } as UmlFlowNode
   })
+}
+
+/** Keeps edge selection across document updates. */
+export function mergeEdges(previous: readonly UmlFlowEdge[], next: readonly UmlFlowEdge[]): UmlFlowEdge[] {
+  const selected = new Set(previous.filter((edge) => edge.selected).map((edge) => edge.id))
+  return next.map((edge) => (selected.has(edge.id) ? { ...edge, selected: true } : edge))
 }

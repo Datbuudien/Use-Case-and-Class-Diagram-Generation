@@ -4,23 +4,21 @@ on:
   pull_request:
     paths:
       - 'Web/**'
-      - 'Sample/models.py'
-      - 'Sample/lint.py'
-      - 'Sample/test_samples.py'
-      - 'Sample/samples_src.py'
-      - 'Sample/sample_*.json'
-      - 'Sample/freeze_manifest.json'
+      - 'ml/schema/uml_schema/**'
+      - 'ml/schema/tests/test_samples.py'
+      - 'ml/schema/samples_src.py'
+      - 'ml/schema/samples/**'
+      - 'ml/schema/pyproject.toml'
       - '.github/workflows/web-ci.yml'
   push:
     branches: [main]
     paths:
       - 'Web/**'
-      - 'Sample/models.py'
-      - 'Sample/lint.py'
-      - 'Sample/test_samples.py'
-      - 'Sample/samples_src.py'
-      - 'Sample/sample_*.json'
-      - 'Sample/freeze_manifest.json'
+      - 'ml/schema/uml_schema/**'
+      - 'ml/schema/tests/test_samples.py'
+      - 'ml/schema/samples_src.py'
+      - 'ml/schema/samples/**'
+      - 'ml/schema/pyproject.toml'
       - '.github/workflows/web-ci.yml'
 
 permissions:
@@ -47,8 +45,8 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: '3.11'
-      - name: Install contract source requirements
-        run: python -m pip install -r ../Sample/requirements.txt
+      - name: Install the IR contract package
+        run: python -m pip install --editable '../ml/schema[dev]'
       - run: npm ci
       - run: npm run format:check
       - run: npm run lint

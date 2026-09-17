@@ -3,12 +3,12 @@ import { readdirSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import * as Y from 'yjs'
 import { applyIr, createDiagram, type ClassDiagram, type DiagramType, type UseCaseDiagram } from '../../src'
-import { contractSourceDir } from '../contract/source'
+import { contractSourceDir, SAMPLES_SUBDIR } from '../contract/source'
 
 export type Sample = { file: string; usecase: UseCaseDiagram; class: ClassDiagram }
 
 export function loadSamples(): Sample[] {
-  const dir = contractSourceDir()
+  const dir = path.join(contractSourceDir(), SAMPLES_SUBDIR)
   return readdirSync(dir)
     .filter((name) => /^sample_\d+\.json$/.test(name))
     .sort()

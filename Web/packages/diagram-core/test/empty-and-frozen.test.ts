@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { emptyClassDiagram, emptyUseCaseDiagram, lintClass, lintUseCase } from '../src'
-import { contractSourceDir } from './contract/source'
+import { contractSourceDir, SAMPLES_SUBDIR } from './contract/source'
 
 describe('empty diagrams', () => {
   it('are valid and lint-clean', () => {
@@ -36,15 +36,18 @@ type FreezeManifest = {
   samples: { id: string; path: string; sha256: string }[]
 }
 
-const manifestFile = path.join(contractSourceDir(), 'freeze_manifest.json')
+// Sample paths inside the manifest are relative to the manifest's own directory.
+const samplesDir = path.join(contractSourceDir(), SAMPLES_SUBDIR)
+const manifestFile = path.join(samplesDir, 'freeze_manifest.json')
 
-describe.skipIf(!existsSync(manifestFile))('frozen dataset', () => {
+describe('frozen dataset', () => {
   it('every golden sample matches its frozen semantic checksum', () => {
+    expect(existsSync(manifestFile), `${manifestFile} is missing`).toBe(true)
     const manifest = JSON.parse(readFileSync(manifestFile, 'utf8')) as FreezeManifest
     expect(manifest.status).toBe('frozen')
     expect(manifest.samples.length).toBeGreaterThan(0)
     for (const sample of manifest.samples) {
-      const content = JSON.parse(readFileSync(path.join(contractSourceDir(), sample.path), 'utf8')) as unknown
+      const content = JSON.parse(readFileSync(path.join(samplesDir, sample.path), 'utf8')) as unknown
       const digest = createHash('sha256').update(canonicalJson(content), 'utf8').digest('hex')
       expect({ id: sample.id, digest }).toEqual({ id: sample.id, digest: sample.sha256 })
     }

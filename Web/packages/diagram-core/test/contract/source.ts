@@ -1,5 +1,5 @@
 // The ONLY place that knows where the IR contract fixtures come from.
-// Today: golden cases generated from the Python contract source (Sample/) by scripts/gen-golden.py.
+// Today: golden cases generated from the Python contract source (ml/schema, package uml_schema) by scripts/gen-golden.py.
 // When the AI track publishes ml/schema/contract/, replace the body of loadContract() — tests stay unchanged.
 import { createHash } from 'node:crypto'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
@@ -41,22 +41,27 @@ type Header = {
 type RawCase =
   (Omit<DiagramCase, 'input'> & { input?: unknown; inputRef?: { file: string; key: DiagramType } }) | SampleLevelCase
 
-const HASHED_SOURCES = ['models.py', 'lint.py', 'test_samples.py', 'samples_src.py']
+const HASHED_SOURCES = ['uml_schema/models.py', 'uml_schema/lint.py', 'tests/test_samples.py', 'samples_src.py']
+/** Canonical samples and dataset manifests, relative to the contract source directory. */
+export const SAMPLES_SUBDIR = 'samples'
 export const REPO_ROOT = fileURLToPath(new URL('../../../../../', import.meta.url))
 const GOLDEN_FILE = fileURLToPath(new URL('../golden/lint-cases.jsonl', import.meta.url))
 
 const normalizedSha256 = (file: string) =>
   createHash('sha256').update(readFileSync(file, 'utf8').replace(/\r\n/g, '\n'), 'utf8').digest('hex')
 
-export const contractSourceDir = (): string => process.env.UML_IR_SOURCE_DIR ?? path.join(REPO_ROOT, 'Sample')
+export const contractSourceDir = (): string => process.env.UML_IR_SOURCE_DIR ?? path.join(REPO_ROOT, 'ml', 'schema')
 
 const fingerprint = (dir: string) => {
-  const names = [...HASHED_SOURCES, ...readdirSync(dir).filter((name) => /^sample_.*\.json$/.test(name))].sort()
+  const samples = readdirSync(path.join(dir, SAMPLES_SUBDIR))
+    .filter((name) => /^sample_.*\.json$/.test(name))
+    .map((name) => `${SAMPLES_SUBDIR}/${name}`)
+  const names = [...HASHED_SOURCES, ...samples].sort()
   const files = Object.fromEntries(names.map((name) => [name, normalizedSha256(path.join(dir, name))]))
   const combined = createHash('sha256')
     .update(names.map((name) => `${name}\0${files[name]}\n`).join(''), 'utf8')
     .digest('hex')
-  const freezeFile = path.join(dir, 'freeze_manifest.json')
+  const freezeFile = path.join(dir, SAMPLES_SUBDIR, 'freeze_manifest.json')
   return { combined, files, freezeManifest: existsSync(freezeFile) ? normalizedSha256(freezeFile) : null }
 }
 
@@ -65,7 +70,7 @@ export function loadContract(): Contract {
   if (existsSync(publishedContract)) {
     throw new Error(
       `${publishedContract} exists: switch loadContract() to the published contract fixtures ` +
-        'and retire scripts/gen-golden.py (the Sample/ source has moved).',
+        'and retire scripts/gen-golden.py.',
     )
   }
 

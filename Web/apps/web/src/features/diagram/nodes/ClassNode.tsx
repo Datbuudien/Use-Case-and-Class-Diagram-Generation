@@ -3,7 +3,8 @@ import type { NodeProps } from '@xyflow/react'
 import { memo, type ReactNode } from 'react'
 import { cn } from '@/shared/lib/utils'
 import type { ClassFlowNode } from '../canvas/flow-types'
-import { HiddenHandles } from './HiddenHandles'
+import { ConnectionHandles } from './ConnectionHandles'
+import { InlineName } from './InlineName'
 
 function Compartment({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -22,7 +23,7 @@ function Member({ line, testId }: { line: MemberLine; testId: string }) {
 }
 
 /** UML class box: header, attributes, methods — or literals for an enumeration. */
-export const ClassNode = memo(function ClassNode({ data, selected }: NodeProps<ClassFlowNode>) {
+export const ClassNode = memo(function ClassNode({ id, data, selected, isConnectable }: NodeProps<ClassFlowNode>) {
   const { classifier } = data
   const stereotype = stereotypeOf(classifier.kind)
   const isEnum = classifier.kind === 'enum'
@@ -30,7 +31,7 @@ export const ClassNode = memo(function ClassNode({ data, selected }: NodeProps<C
     <div
       data-testid="node-classifier"
       className={cn(
-        'min-w-40 rounded-sm border border-foreground bg-background font-mono text-[11px] leading-4',
+        'group min-w-40 rounded-sm border border-foreground bg-background font-mono text-[11px] leading-4',
         selected && 'ring-2 ring-ring',
       )}
     >
@@ -43,7 +44,7 @@ export const ClassNode = memo(function ClassNode({ data, selected }: NodeProps<C
             classifier.isAbstract && classifier.kind === 'class' && 'italic',
           )}
         >
-          {classifier.name}
+          <InlineName nodeKey={id} value={classifier.name} role="classifier" />
         </div>
       </div>
       {isEnum && (
@@ -69,7 +70,7 @@ export const ClassNode = memo(function ClassNode({ data, selected }: NodeProps<C
           ))}
         </Compartment>
       )}
-      <HiddenHandles />
+      <ConnectionHandles connectable={isConnectable} />
     </div>
   )
 })

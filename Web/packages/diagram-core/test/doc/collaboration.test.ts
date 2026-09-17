@@ -96,6 +96,20 @@ describe('undo', () => {
     expect(classNames(exportDiagram(a, id).ir)).toEqual(['Remote', 'Status', 'Local'])
   })
 
+  it('keeps commands made in quick succession as separate undo steps', () => {
+    const doc = new Y.Doc()
+    const id = createDiagram(doc, { type: 'class', name: 'Model' }, 'seed')
+    const undo = createUndoManager(doc)
+    const book = addClassifier(doc, id, { name: 'Book' })
+    renameNode(doc, id, book, 'Novel')
+    deleteElements(doc, id, [book])
+    expect(undo.undoStack).toHaveLength(3)
+    undo.undo()
+    expect(classNames(exportDiagram(doc, id).ir)).toEqual(['Novel'])
+    undo.undo()
+    expect(classNames(exportDiagram(doc, id).ir)).toEqual(['Book'])
+  })
+
   it('does not track changes applied with another origin', () => {
     const doc = new Y.Doc()
     const id = createDiagram(doc, { type: 'class', name: 'Model' }, 'seed')
