@@ -11,7 +11,7 @@ requires-python = ">=3.11"
 dependencies = ["pydantic>=2"]
 
 [project.optional-dependencies]
-dev = ["pytest>=7"]
+dev = ["pytest>=7", "jsonschema>=4.18"]
 
 [tool.setuptools]
 packages = ["uml_schema", "uml_prompt_source"]

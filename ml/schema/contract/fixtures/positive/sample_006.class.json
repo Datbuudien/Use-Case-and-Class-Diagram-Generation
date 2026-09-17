@@ -1,0 +1,520 @@
+{
+  "kind": "positive",
+  "name": "sample_006.class",
+  "diagram": "class",
+  "input": {
+    "schemaVersion": "1.2",
+    "classes": [
+      {
+        "id": "c1",
+        "name": "Controllable",
+        "kind": "interface",
+        "isAbstract": true,
+        "attributes": [],
+        "methods": [
+          {
+            "name": "turnOn",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          },
+          {
+            "name": "turnOff",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          },
+          {
+            "name": "isOn",
+            "returnType": "boolean",
+            "visibility": "public",
+            "params": []
+          }
+        ]
+      },
+      {
+        "id": "c2",
+        "name": "Device",
+        "kind": "class",
+        "isAbstract": true,
+        "attributes": [
+          {
+            "name": "id",
+            "type": "UUID",
+            "visibility": "protected"
+          },
+          {
+            "name": "name",
+            "type": "String",
+            "visibility": "protected"
+          },
+          {
+            "name": "status",
+            "type": "DeviceStatus",
+            "visibility": "protected"
+          },
+          {
+            "name": "isOn",
+            "type": "boolean",
+            "visibility": "protected"
+          }
+        ],
+        "methods": [
+          {
+            "name": "turnOn",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          },
+          {
+            "name": "turnOff",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          },
+          {
+            "name": "isOn",
+            "returnType": "boolean",
+            "visibility": "public",
+            "params": []
+          },
+          {
+            "name": "execute",
+            "returnType": "void",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "command",
+                "type": "DeviceCommand"
+              },
+              {
+                "name": "value",
+                "type": "float",
+                "isNullable": true
+              }
+            ]
+          },
+          {
+            "name": "recordReading",
+            "returnType": "void",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "reading",
+                "type": "EnergyReading"
+              }
+            ]
+          },
+          {
+            "name": "monthlyConsumption",
+            "returnType": "float",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "month",
+                "type": "int"
+              },
+              {
+                "name": "year",
+                "type": "int"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "c3",
+        "name": "SmartLight",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "brightness",
+            "type": "int",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "setBrightness",
+            "returnType": "void",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "level",
+                "type": "int"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "c4",
+        "name": "Thermostat",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "targetTemperature",
+            "type": "float",
+            "visibility": "private"
+          },
+          {
+            "name": "currentTemperature",
+            "type": "float",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "setTarget",
+            "returnType": "void",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "celsius",
+                "type": "float"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "c5",
+        "name": "AutomationRule",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "id",
+            "type": "UUID",
+            "visibility": "private"
+          },
+          {
+            "name": "name",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "isEnabled",
+            "type": "boolean",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "evaluate",
+            "returnType": "boolean",
+            "visibility": "public",
+            "params": []
+          },
+          {
+            "name": "executeActions",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          }
+        ]
+      },
+      {
+        "id": "c6",
+        "name": "RuleCondition",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "metric",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "operator",
+            "type": "ComparisonOperator",
+            "visibility": "private"
+          },
+          {
+            "name": "threshold",
+            "type": "float",
+            "visibility": "private"
+          },
+          {
+            "name": "usesWeather",
+            "type": "boolean",
+            "visibility": "private",
+            "isDerived": true
+          }
+        ],
+        "methods": [
+          {
+            "name": "isSatisfied",
+            "returnType": "boolean",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "currentValue",
+                "type": "float"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "c7",
+        "name": "RuleAction",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "command",
+            "type": "DeviceCommand",
+            "visibility": "private"
+          },
+          {
+            "name": "value",
+            "type": "float",
+            "visibility": "private",
+            "isNullable": true
+          }
+        ],
+        "methods": [
+          {
+            "name": "apply",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          }
+        ]
+      },
+      {
+        "id": "c8",
+        "name": "ScheduledCommand",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "id",
+            "type": "UUID",
+            "visibility": "private"
+          },
+          {
+            "name": "runAt",
+            "type": "DateTime",
+            "visibility": "private"
+          },
+          {
+            "name": "command",
+            "type": "DeviceCommand",
+            "visibility": "private"
+          },
+          {
+            "name": "value",
+            "type": "float",
+            "visibility": "private",
+            "isNullable": true
+          },
+          {
+            "name": "isExecuted",
+            "type": "boolean",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "execute",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          }
+        ]
+      },
+      {
+        "id": "c9",
+        "name": "EnergyReading",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "timestamp",
+            "type": "DateTime",
+            "visibility": "private"
+          },
+          {
+            "name": "kilowattHours",
+            "type": "float",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c10",
+        "name": "DeviceStatus",
+        "kind": "enum",
+        "isAbstract": false,
+        "attributes": [],
+        "methods": [],
+        "literals": [
+          "ONLINE",
+          "OFFLINE",
+          "ERROR"
+        ]
+      },
+      {
+        "id": "c11",
+        "name": "ComparisonOperator",
+        "kind": "enum",
+        "isAbstract": false,
+        "attributes": [],
+        "methods": [],
+        "literals": [
+          "LESS_THAN",
+          "GREATER_THAN",
+          "EQUALS"
+        ]
+      },
+      {
+        "id": "c12",
+        "name": "DeviceCommand",
+        "kind": "enum",
+        "isAbstract": false,
+        "attributes": [],
+        "methods": [],
+        "literals": [
+          "TURN_ON",
+          "TURN_OFF",
+          "SET_BRIGHTNESS",
+          "SET_TARGET_TEMPERATURE"
+        ]
+      }
+    ],
+    "relations": [
+      {
+        "id": "e1",
+        "type": "realization",
+        "from": "c2",
+        "to": "c1"
+      },
+      {
+        "id": "e2",
+        "type": "inheritance",
+        "from": "c3",
+        "to": "c2"
+      },
+      {
+        "id": "e3",
+        "type": "inheritance",
+        "from": "c4",
+        "to": "c2"
+      },
+      {
+        "id": "e4",
+        "type": "composition",
+        "from": "c5",
+        "to": "c6",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "1",
+        "label": "condition"
+      },
+      {
+        "id": "e5",
+        "type": "composition",
+        "from": "c5",
+        "to": "c7",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "1..*",
+        "label": "actions"
+      },
+      {
+        "id": "e6",
+        "type": "association",
+        "from": "c7",
+        "to": "c2",
+        "fromMultiplicity": "0..*",
+        "toMultiplicity": "1",
+        "label": "target"
+      },
+      {
+        "id": "e7",
+        "type": "association",
+        "from": "c8",
+        "to": "c2",
+        "fromMultiplicity": "0..*",
+        "toMultiplicity": "1",
+        "label": "target"
+      },
+      {
+        "id": "e8",
+        "type": "composition",
+        "from": "c2",
+        "to": "c9",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..*",
+        "label": "readings"
+      },
+      {
+        "id": "e9",
+        "type": "dependency",
+        "from": "c2",
+        "to": "c10"
+      },
+      {
+        "id": "e10",
+        "type": "dependency",
+        "from": "c6",
+        "to": "c11"
+      },
+      {
+        "id": "e11",
+        "type": "dependency",
+        "from": "c7",
+        "to": "c12"
+      },
+      {
+        "id": "e12",
+        "type": "dependency",
+        "from": "c8",
+        "to": "c12"
+      }
+    ],
+    "constraints": [
+      {
+        "id": "k1",
+        "target": "c5",
+        "category": "precondition",
+        "text": "evaluate() runs only if isEnabled = true; executeActions() runs only if evaluate() returned true."
+      },
+      {
+        "id": "k2",
+        "target": "c5",
+        "category": "postcondition",
+        "text": "executeActions() calls apply() on every RuleAction, which calls target.execute(command, value)."
+      },
+      {
+        "id": "k3",
+        "target": "c8",
+        "category": "precondition",
+        "text": "execute() is allowed once, when now >= runAt and isExecuted = false."
+      },
+      {
+        "id": "k4",
+        "target": "c8",
+        "category": "postcondition",
+        "text": "execute() calls target.execute(command, value) and sets isExecuted = true."
+      },
+      {
+        "id": "k5",
+        "target": "c7",
+        "category": "invariant",
+        "text": "SET_BRIGHTNESS requires target to be a SmartLight; SET_TARGET_TEMPERATURE requires a Thermostat; value is null exactly for TURN_ON/TURN_OFF (same rule for ScheduledCommand and for Device.execute)."
+      },
+      {
+        "id": "k6",
+        "target": "c6",
+        "category": "derivation",
+        "text": "usesWeather = true iff metric is an outdoor weather metric; recomputed whenever metric changes. When usesWeather is true, currentValue passed to isSatisfied() comes from the weather service."
+      }
+    ]
+  },
+  "errors": [],
+  "expect": null
+}

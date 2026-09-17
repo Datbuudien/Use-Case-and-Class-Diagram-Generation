@@ -1,0 +1,351 @@
+{
+  "kind": "positive",
+  "name": "sample_001.class",
+  "diagram": "class",
+  "input": {
+    "schemaVersion": "1.2",
+    "classes": [
+      {
+        "id": "c1",
+        "name": "Member",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "id",
+            "type": "UUID",
+            "visibility": "private"
+          },
+          {
+            "name": "name",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "email",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "joinedAt",
+            "type": "Date",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c2",
+        "name": "Book",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "isbn",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "title",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "author",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "publishedYear",
+            "type": "int",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "addCopy",
+            "returnType": "BookCopy",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "barcode",
+                "type": "String"
+              }
+            ]
+          },
+          {
+            "name": "removeCopy",
+            "returnType": "void",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "copy",
+                "type": "BookCopy"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "c3",
+        "name": "BookCopy",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "barcode",
+            "type": "String",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "isAvailable",
+            "returnType": "boolean",
+            "visibility": "public",
+            "params": []
+          }
+        ]
+      },
+      {
+        "id": "c4",
+        "name": "Loan",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "id",
+            "type": "UUID",
+            "visibility": "private"
+          },
+          {
+            "name": "borrowDate",
+            "type": "Date",
+            "visibility": "private"
+          },
+          {
+            "name": "dueDate",
+            "type": "Date",
+            "visibility": "private"
+          },
+          {
+            "name": "returnDate",
+            "type": "Date",
+            "visibility": "private",
+            "isNullable": true
+          },
+          {
+            "name": "status",
+            "type": "LoanStatus",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "isOverdue",
+            "returnType": "boolean",
+            "visibility": "public",
+            "params": []
+          },
+          {
+            "name": "overdueDays",
+            "returnType": "int",
+            "visibility": "public",
+            "params": []
+          },
+          {
+            "name": "assessReturn",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          },
+          {
+            "name": "close",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          }
+        ]
+      },
+      {
+        "id": "c5",
+        "name": "Fine",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "DAILY_RATE",
+            "type": "decimal",
+            "visibility": "public",
+            "isStatic": true,
+            "defaultValue": "0.50"
+          },
+          {
+            "name": "amount",
+            "type": "decimal",
+            "visibility": "private",
+            "isDerived": true
+          },
+          {
+            "name": "isPaid",
+            "type": "boolean",
+            "visibility": "private"
+          },
+          {
+            "name": "paidAt",
+            "type": "DateTime",
+            "visibility": "private",
+            "isNullable": true
+          }
+        ],
+        "methods": [
+          {
+            "name": "pay",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          }
+        ]
+      },
+      {
+        "id": "c6",
+        "name": "LoanStatus",
+        "kind": "enum",
+        "isAbstract": false,
+        "attributes": [],
+        "methods": [],
+        "literals": [
+          "ACTIVE",
+          "RETURNED",
+          "OVERDUE"
+        ]
+      }
+    ],
+    "relations": [
+      {
+        "id": "e1",
+        "type": "composition",
+        "from": "c2",
+        "to": "c3",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..*",
+        "label": "copies"
+      },
+      {
+        "id": "e2",
+        "type": "association",
+        "from": "c1",
+        "to": "c4",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..*",
+        "label": "borrows"
+      },
+      {
+        "id": "e3",
+        "type": "association",
+        "from": "c4",
+        "to": "c3",
+        "fromMultiplicity": "0..*",
+        "toMultiplicity": "1",
+        "label": "copy"
+      },
+      {
+        "id": "e4",
+        "type": "composition",
+        "from": "c4",
+        "to": "c5",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..1",
+        "label": "fine"
+      },
+      {
+        "id": "e5",
+        "type": "dependency",
+        "from": "c4",
+        "to": "c6"
+      }
+    ],
+    "constraints": [
+      {
+        "id": "k1",
+        "target": "c4",
+        "category": "derivation",
+        "text": "isOverdue() = returnDate is null and today > dueDate. overdueDays() = max(0, (returnDate if not null else today) - dueDate) in days."
+      },
+      {
+        "id": "k2",
+        "target": "c4",
+        "category": "invariant",
+        "text": "status = ACTIVE iff returnDate is null and today <= dueDate; status = OVERDUE iff isOverdue(); status = RETURNED iff returnDate is not null."
+      },
+      {
+        "id": "k3",
+        "target": "c4",
+        "category": "precondition",
+        "text": "assessReturn() requires returnDate null; close() requires assessReturn() to have run and, if isOverdue(), the associated Fine to have isPaid = true."
+      },
+      {
+        "id": "k4",
+        "target": "c4",
+        "category": "postcondition",
+        "text": "assessReturn() creates a Fine with amount = DAILY_RATE * overdueDays() if isOverdue() and no Fine exists; it creates nothing otherwise."
+      },
+      {
+        "id": "k5",
+        "target": "c4",
+        "category": "postcondition",
+        "text": "close() sets returnDate = today and status = RETURNED."
+      },
+      {
+        "id": "k6",
+        "target": "c4",
+        "category": "invariant",
+        "text": "Return flow: assessReturn() -> (Fine.pay() if a Fine exists) -> close()."
+      },
+      {
+        "id": "k7",
+        "target": "c3",
+        "category": "derivation",
+        "text": "isAvailable() = no Loan of this copy has returnDate null."
+      },
+      {
+        "id": "k8",
+        "target": "c3",
+        "category": "uniqueness",
+        "text": "A BookCopy has at most one Loan whose returnDate is null."
+      },
+      {
+        "id": "k9",
+        "target": "c2",
+        "category": "precondition",
+        "text": "removeCopy(copy) requires copy belongs to this Book and copy.isAvailable() = true."
+      },
+      {
+        "id": "k10",
+        "target": "c2",
+        "category": "postcondition",
+        "text": "removeCopy(copy) deletes the copy; its past Loans are kept as history."
+      },
+      {
+        "id": "k11",
+        "target": "c5",
+        "category": "derivation",
+        "text": "amount = DAILY_RATE * overdueDays() of the owning Loan, fixed when the Fine is created."
+      },
+      {
+        "id": "k12",
+        "target": "c5",
+        "category": "postcondition",
+        "text": "pay() sets isPaid = true and paidAt = now."
+      },
+      {
+        "id": "k13",
+        "target": "c5",
+        "category": "invariant",
+        "text": "isPaid = true iff paidAt is not null."
+      }
+    ]
+  },
+  "errors": [],
+  "expect": null
+}

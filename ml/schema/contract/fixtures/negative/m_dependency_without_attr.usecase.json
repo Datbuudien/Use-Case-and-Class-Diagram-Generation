@@ -1,0 +1,331 @@
+{
+  "kind": "negative",
+  "name": "m_dependency_without_attr.usecase",
+  "diagram": "usecase",
+  "input": {
+    "schemaVersion": "1.2",
+    "system": {
+      "name": "Ride-Hailing System"
+    },
+    "actors": [
+      {
+        "id": "a1",
+        "name": "Rider",
+        "kind": "primary"
+      },
+      {
+        "id": "a2",
+        "name": "Driver",
+        "kind": "primary"
+      },
+      {
+        "id": "a3",
+        "name": "Admin",
+        "kind": "primary"
+      },
+      {
+        "id": "a4",
+        "name": "Map Service",
+        "kind": "secondary"
+      },
+      {
+        "id": "a5",
+        "name": "Payment Gateway",
+        "kind": "secondary"
+      }
+    ],
+    "useCases": [
+      {
+        "id": "uc1",
+        "name": "Request Ride",
+        "description": "Enter pickup and drop-off to request a ride."
+      },
+      {
+        "id": "uc2",
+        "name": "Estimate Fare",
+        "description": "Obtain an estimated fare from the map service."
+      },
+      {
+        "id": "uc3",
+        "name": "Notify Nearby Drivers",
+        "description": "Dispatch the request to online drivers close to the pickup."
+      },
+      {
+        "id": "uc4",
+        "name": "Accept Ride",
+        "description": "Accept a pending ride request, creating a trip."
+      },
+      {
+        "id": "uc5",
+        "name": "Track Driver Location",
+        "description": "See the driver's live position."
+      },
+      {
+        "id": "uc6",
+        "name": "Cancel Ride",
+        "description": "Cancel a pending request or an accepted trip before pickup."
+      },
+      {
+        "id": "uc7",
+        "name": "Start Trip",
+        "description": "Begin the trip at pickup."
+      },
+      {
+        "id": "uc8",
+        "name": "Complete Trip",
+        "description": "Finish the trip at drop-off."
+      },
+      {
+        "id": "uc9",
+        "name": "Calculate Final Fare",
+        "description": "Compute base + distance + time fare."
+      },
+      {
+        "id": "uc10",
+        "name": "Pay Fare",
+        "description": "Pay the final fare with a payment method."
+      },
+      {
+        "id": "uc11",
+        "name": "Process Gateway Payment",
+        "description": "Charge a card or wallet through the payment gateway."
+      },
+      {
+        "id": "uc12",
+        "name": "Confirm Cash Payment",
+        "description": "Driver confirms cash received."
+      },
+      {
+        "id": "uc13",
+        "name": "Apply Promo Code",
+        "description": "Apply a percentage discount to the payment."
+      },
+      {
+        "id": "uc14",
+        "name": "Rate Trip",
+        "description": "Rate the other party after the trip."
+      },
+      {
+        "id": "uc15",
+        "name": "View Trip History",
+        "description": "List past trips."
+      },
+      {
+        "id": "uc16",
+        "name": "Register as Driver",
+        "description": "Sign up with a vehicle and upload documents."
+      },
+      {
+        "id": "uc17",
+        "name": "Verify Driver Documents",
+        "description": "Approve or reject uploaded documents."
+      }
+    ],
+    "relations": [
+      {
+        "id": "r1",
+        "type": "association",
+        "from": "a1",
+        "to": "uc1"
+      },
+      {
+        "id": "r2",
+        "type": "association",
+        "from": "a1",
+        "to": "uc5"
+      },
+      {
+        "id": "r3",
+        "type": "association",
+        "from": "a1",
+        "to": "uc6"
+      },
+      {
+        "id": "r4",
+        "type": "association",
+        "from": "a1",
+        "to": "uc10"
+      },
+      {
+        "id": "r5",
+        "type": "association",
+        "from": "a1",
+        "to": "uc14"
+      },
+      {
+        "id": "r6",
+        "type": "association",
+        "from": "a1",
+        "to": "uc15"
+      },
+      {
+        "id": "r7",
+        "type": "association",
+        "from": "a2",
+        "to": "uc3"
+      },
+      {
+        "id": "r8",
+        "type": "association",
+        "from": "a2",
+        "to": "uc4"
+      },
+      {
+        "id": "r9",
+        "type": "association",
+        "from": "a2",
+        "to": "uc6"
+      },
+      {
+        "id": "r10",
+        "type": "association",
+        "from": "a2",
+        "to": "uc7"
+      },
+      {
+        "id": "r11",
+        "type": "association",
+        "from": "a2",
+        "to": "uc8"
+      },
+      {
+        "id": "r12",
+        "type": "association",
+        "from": "a2",
+        "to": "uc12"
+      },
+      {
+        "id": "r13",
+        "type": "association",
+        "from": "a2",
+        "to": "uc14"
+      },
+      {
+        "id": "r14",
+        "type": "association",
+        "from": "a2",
+        "to": "uc15"
+      },
+      {
+        "id": "r15",
+        "type": "association",
+        "from": "a2",
+        "to": "uc16"
+      },
+      {
+        "id": "r16",
+        "type": "association",
+        "from": "a3",
+        "to": "uc17"
+      },
+      {
+        "id": "r17",
+        "type": "association",
+        "from": "a4",
+        "to": "uc2"
+      },
+      {
+        "id": "r18",
+        "type": "association",
+        "from": "a4",
+        "to": "uc5"
+      },
+      {
+        "id": "r19",
+        "type": "association",
+        "from": "a5",
+        "to": "uc11"
+      },
+      {
+        "id": "r20",
+        "type": "include",
+        "from": "uc1",
+        "to": "uc2"
+      },
+      {
+        "id": "r21",
+        "type": "include",
+        "from": "uc1",
+        "to": "uc3"
+      },
+      {
+        "id": "r22",
+        "type": "include",
+        "from": "uc8",
+        "to": "uc9"
+      },
+      {
+        "id": "r23",
+        "type": "extend",
+        "from": "uc11",
+        "to": "uc10",
+        "condition": "payment method is card or wallet"
+      },
+      {
+        "id": "r24",
+        "type": "extend",
+        "from": "uc12",
+        "to": "uc10",
+        "condition": "payment method is cash"
+      },
+      {
+        "id": "r25",
+        "type": "extend",
+        "from": "uc13",
+        "to": "uc10",
+        "condition": "rider enters a valid promo code"
+      }
+    ],
+    "constraints": [
+      {
+        "id": "k1",
+        "target": "uc10",
+        "category": "precondition",
+        "text": "Allowed only after the trip status is COMPLETED."
+      },
+      {
+        "id": "k2",
+        "target": "uc6",
+        "category": "precondition",
+        "text": "Rider: request PENDING, or trip ACCEPTED before pickup. Driver: trip ACCEPTED before pickup."
+      },
+      {
+        "id": "k3",
+        "target": "uc14",
+        "category": "precondition",
+        "text": "Allowed only when the trip status is COMPLETED; each party rates the other at most once per trip."
+      },
+      {
+        "id": "k4",
+        "target": "uc4",
+        "category": "precondition",
+        "text": "Driver is online, all three documents are APPROVED, and the request is PENDING."
+      },
+      {
+        "id": "k5",
+        "target": "uc4",
+        "category": "postcondition",
+        "text": "Request status becomes ACCEPTED and a Trip with status ACCEPTED is created atomically."
+      },
+      {
+        "id": "k6",
+        "target": "uc7",
+        "category": "precondition",
+        "text": "Trip status is ACCEPTED."
+      },
+      {
+        "id": "k7",
+        "target": "uc8",
+        "category": "precondition",
+        "text": "Trip status is IN_PROGRESS."
+      }
+    ]
+  },
+  "errors": [],
+  "expect": null,
+  "mutationExpectation": {
+    "code": "enum-dependency",
+    "pathContains": "relations[e99]"
+  },
+  "expectAppliesToDiagram": false
+}

@@ -1,0 +1,156 @@
+{
+  "kind": "positive",
+  "name": "sample_006.usecase",
+  "diagram": "usecase",
+  "input": {
+    "schemaVersion": "1.2",
+    "system": {
+      "name": "Smart Home Controller"
+    },
+    "actors": [
+      {
+        "id": "a1",
+        "name": "Homeowner",
+        "kind": "primary"
+      },
+      {
+        "id": "a2",
+        "name": "Weather Service",
+        "kind": "secondary"
+      },
+      {
+        "id": "a3",
+        "name": "Smart Device",
+        "kind": "secondary"
+      }
+    ],
+    "useCases": [
+      {
+        "id": "uc1",
+        "name": "Control Device",
+        "description": "Send an on/off or setting command to a device."
+      },
+      {
+        "id": "uc2",
+        "name": "Schedule Device Command",
+        "description": "Register a device command to run at a given time."
+      },
+      {
+        "id": "uc3",
+        "name": "Create Automation Rule",
+        "description": "Define a condition and actions across devices."
+      },
+      {
+        "id": "uc4",
+        "name": "Evaluate Automation Rule",
+        "description": "Check an enabled rule's condition."
+      },
+      {
+        "id": "uc5",
+        "name": "Execute Rule Actions",
+        "description": "Run the actions of a rule whose condition is true."
+      },
+      {
+        "id": "uc6",
+        "name": "Retrieve Weather Data",
+        "description": "Fetch current outdoor conditions."
+      },
+      {
+        "id": "uc7",
+        "name": "Report Energy Reading",
+        "description": "Receive a periodic energy reading from a device."
+      },
+      {
+        "id": "uc8",
+        "name": "View Energy Report",
+        "description": "See monthly energy consumption per device."
+      }
+    ],
+    "relations": [
+      {
+        "id": "r1",
+        "type": "association",
+        "from": "a1",
+        "to": "uc1"
+      },
+      {
+        "id": "r2",
+        "type": "association",
+        "from": "a1",
+        "to": "uc2"
+      },
+      {
+        "id": "r3",
+        "type": "association",
+        "from": "a1",
+        "to": "uc3"
+      },
+      {
+        "id": "r4",
+        "type": "association",
+        "from": "a1",
+        "to": "uc8"
+      },
+      {
+        "id": "r5",
+        "type": "association",
+        "from": "a3",
+        "to": "uc1"
+      },
+      {
+        "id": "r6",
+        "type": "association",
+        "from": "a3",
+        "to": "uc7"
+      },
+      {
+        "id": "r7",
+        "type": "association",
+        "from": "a2",
+        "to": "uc6"
+      },
+      {
+        "id": "r8",
+        "type": "include",
+        "from": "uc2",
+        "to": "uc1"
+      },
+      {
+        "id": "r9",
+        "type": "include",
+        "from": "uc5",
+        "to": "uc1"
+      },
+      {
+        "id": "r10",
+        "type": "extend",
+        "from": "uc5",
+        "to": "uc4",
+        "condition": "rule is enabled and its condition is true"
+      },
+      {
+        "id": "r11",
+        "type": "extend",
+        "from": "uc6",
+        "to": "uc4",
+        "condition": "rule condition refers to an outdoor weather metric"
+      }
+    ],
+    "constraints": [
+      {
+        "id": "k1",
+        "target": "uc4",
+        "category": "precondition",
+        "text": "Only rules with isEnabled = true are evaluated."
+      },
+      {
+        "id": "k2",
+        "target": "uc2",
+        "category": "postcondition",
+        "text": "At the scheduled time the command is executed once through Control Device."
+      }
+    ]
+  },
+  "errors": [],
+  "expect": null
+}

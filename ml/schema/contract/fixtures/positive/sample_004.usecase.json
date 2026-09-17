@@ -1,0 +1,105 @@
+{
+  "kind": "positive",
+  "name": "sample_004.usecase",
+  "diagram": "usecase",
+  "input": {
+    "schemaVersion": "1.2",
+    "system": {
+      "name": "Parking Lot System"
+    },
+    "actors": [
+      {
+        "id": "a1",
+        "name": "Driver",
+        "kind": "primary"
+      },
+      {
+        "id": "a2",
+        "name": "Parking Attendant",
+        "kind": "primary"
+      }
+    ],
+    "useCases": [
+      {
+        "id": "uc1",
+        "name": "Enter Parking Lot",
+        "description": "Get a spot assigned and receive a ticket."
+      },
+      {
+        "id": "uc2",
+        "name": "Exit Parking Lot",
+        "description": "Present the ticket, settle the fee and leave."
+      },
+      {
+        "id": "uc3",
+        "name": "Pay Parking Fee",
+        "description": "Pay the calculated fee at the exit terminal."
+      },
+      {
+        "id": "uc4",
+        "name": "View Available Spots",
+        "description": "See the number of free spots."
+      },
+      {
+        "id": "uc5",
+        "name": "Generate Daily Report",
+        "description": "Produce the daily revenue report."
+      }
+    ],
+    "relations": [
+      {
+        "id": "r1",
+        "type": "association",
+        "from": "a1",
+        "to": "uc1"
+      },
+      {
+        "id": "r2",
+        "type": "association",
+        "from": "a1",
+        "to": "uc2"
+      },
+      {
+        "id": "r3",
+        "type": "association",
+        "from": "a1",
+        "to": "uc4"
+      },
+      {
+        "id": "r4",
+        "type": "association",
+        "from": "a2",
+        "to": "uc4"
+      },
+      {
+        "id": "r5",
+        "type": "association",
+        "from": "a2",
+        "to": "uc5"
+      },
+      {
+        "id": "r6",
+        "type": "extend",
+        "from": "uc3",
+        "to": "uc2",
+        "condition": "calculated fee is greater than zero"
+      }
+    ],
+    "constraints": [
+      {
+        "id": "k1",
+        "target": "uc2",
+        "category": "postcondition",
+        "text": "Exit process: record exit time -> calculate fee -> (pay if fee > 0) -> close ticket -> open barrier."
+      },
+      {
+        "id": "k2",
+        "target": "uc1",
+        "category": "precondition",
+        "text": "A ticket is issued only if a free spot of the required type (or a large spot for a compact car) exists."
+      }
+    ]
+  },
+  "errors": [],
+  "expect": null
+}

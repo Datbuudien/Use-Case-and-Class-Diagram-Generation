@@ -152,6 +152,42 @@ services:
       retries: 30
       start_period: 40s
 
+  project:
+    # Projects, members and share links. It verifies tokens against the key set of auth and asks auth to mint the
+    # short-lived collaboration tokens, so it never holds a signing key itself.
+    build:
+      context: ../services/project
+    restart: unless-stopped
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/uml
+      DB_USER: project_svc
+      DB_PASSWORD: ${PROJECT_DB_PASSWORD:?set PROJECT_DB_PASSWORD in infra/.env}
+      RABBIT_HOST: rabbitmq
+      RABBIT_PORT: '5672'
+      RABBIT_USER: ${RABBITMQ_USER:?set RABBITMQ_USER in infra/.env}
+      RABBIT_PASSWORD: ${RABBITMQ_PASSWORD:?set RABBITMQ_PASSWORD in infra/.env}
+      JWKS_URL: http://auth:8081/.well-known/jwks.json
+      JWT_ISSUER: ${JWT_ISSUER:-uml-auth}
+      AUTH_BASE_URL: http://auth:8081
+      INTERNAL_TOKEN: ${INTERNAL_TOKEN:?set INTERNAL_TOKEN in infra/.env}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:5173}
+    ports:
+      # Until the gateway exists, this is how the service is tried out from the host.
+      - '127.0.0.1:8082:8082'
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      auth:
+        condition: service_healthy
+    healthcheck:
+      test: ['CMD', 'curl', '-fsS', 'http://localhost:8082/actuator/health/readiness']
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 40s
+
   ollama:
     # Optional: `docker compose --profile ollama up -d ollama`, then set OLLAMA_BASE_URL=http://ollama:11434.
     # On Windows a native Ollama install is usually simpler (GPU access) and is the default target above.

@@ -1,0 +1,167 @@
+{
+  "kind": "positive",
+  "name": "sample_010.usecase",
+  "diagram": "usecase",
+  "input": {
+    "schemaVersion": "1.2",
+    "system": {
+      "name": "Gym Membership System"
+    },
+    "actors": [
+      {
+        "id": "a1",
+        "name": "Member",
+        "kind": "primary"
+      },
+      {
+        "id": "a2",
+        "name": "Front Desk Staff",
+        "kind": "primary"
+      },
+      {
+        "id": "a3",
+        "name": "Trainer",
+        "kind": "primary"
+      }
+    ],
+    "useCases": [
+      {
+        "id": "uc1",
+        "name": "Purchase Membership",
+        "description": "Buy a membership plan."
+      },
+      {
+        "id": "uc2",
+        "name": "Check In",
+        "description": "Enter the gym by scanning the member card."
+      },
+      {
+        "id": "uc3",
+        "name": "Renew Membership",
+        "description": "Extend an expired membership."
+      },
+      {
+        "id": "uc4",
+        "name": "Freeze Membership",
+        "description": "Pause an active membership."
+      },
+      {
+        "id": "uc5",
+        "name": "Unfreeze Membership",
+        "description": "Resume a frozen membership."
+      },
+      {
+        "id": "uc6",
+        "name": "Book Class",
+        "description": "Reserve a place in a group class."
+      },
+      {
+        "id": "uc7",
+        "name": "Cancel Class Booking",
+        "description": "Release a booked place before the class starts."
+      },
+      {
+        "id": "uc8",
+        "name": "Manage Class Schedule",
+        "description": "Create and update group classes."
+      }
+    ],
+    "relations": [
+      {
+        "id": "r1",
+        "type": "association",
+        "from": "a1",
+        "to": "uc1"
+      },
+      {
+        "id": "r2",
+        "type": "association",
+        "from": "a1",
+        "to": "uc2"
+      },
+      {
+        "id": "r3",
+        "type": "association",
+        "from": "a1",
+        "to": "uc6"
+      },
+      {
+        "id": "r4",
+        "type": "association",
+        "from": "a1",
+        "to": "uc7"
+      },
+      {
+        "id": "r5",
+        "type": "association",
+        "from": "a2",
+        "to": "uc1"
+      },
+      {
+        "id": "r6",
+        "type": "association",
+        "from": "a2",
+        "to": "uc3"
+      },
+      {
+        "id": "r7",
+        "type": "association",
+        "from": "a2",
+        "to": "uc4"
+      },
+      {
+        "id": "r8",
+        "type": "association",
+        "from": "a2",
+        "to": "uc5"
+      },
+      {
+        "id": "r9",
+        "type": "association",
+        "from": "a3",
+        "to": "uc8"
+      },
+      {
+        "id": "r10",
+        "type": "extend",
+        "from": "uc3",
+        "to": "uc2",
+        "condition": "membership has expired"
+      }
+    ],
+    "constraints": [
+      {
+        "id": "k1",
+        "target": "uc7",
+        "category": "precondition",
+        "text": "Allowed only if now <= class start time - 1 hour."
+      },
+      {
+        "id": "k2",
+        "target": "uc6",
+        "category": "precondition",
+        "text": "Allowed only if the class has a free place and the member has no active booking for it."
+      },
+      {
+        "id": "k3",
+        "target": "uc2",
+        "category": "precondition",
+        "text": "Entry is granted and recorded only if the membership status is ACTIVE."
+      },
+      {
+        "id": "k4",
+        "target": "uc4",
+        "category": "precondition",
+        "text": "Allowed only for a membership with status ACTIVE."
+      },
+      {
+        "id": "k5",
+        "target": "uc5",
+        "category": "precondition",
+        "text": "Allowed only for a membership with status FROZEN."
+      }
+    ]
+  },
+  "errors": [],
+  "expect": null
+}

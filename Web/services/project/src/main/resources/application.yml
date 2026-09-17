@@ -1,0 +1,50 @@
+spring:
+  application.name: project
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/uml}
+    username: ${DB_USER:project_svc}
+    password: ${DB_PASSWORD:}
+  jpa:
+    open-in-view: false
+    hibernate.ddl-auto: validate
+    properties.hibernate.default_schema: project
+  flyway:
+    schemas: project
+    default-schema: project
+  rabbitmq:
+    host: ${RABBIT_HOST:localhost}
+    port: ${RABBIT_PORT:5672}
+    username: ${RABBIT_USER:uml}
+    password: ${RABBIT_PASSWORD:}
+  security.oauth2.resourceserver.jwt:
+    # Only the key set: issuer and audience are checked in SecurityConfig, there is no OIDC discovery document.
+    jwk-set-uri: ${JWKS_URL:http://localhost:8081/.well-known/jwks.json}
+
+server:
+  port: 8082
+  error.include-message: never
+  # Behind the gateway (from the gateway milestone on) the client address only arrives in X-Forwarded-For, which
+  # the request log reads; direct exposure keeps `none` so the header cannot be spoofed.
+  forward-headers-strategy: ${FORWARD_HEADERS_STRATEGY:none}
+
+management:
+  endpoints.web.exposure.include: health,info,prometheus
+  endpoint.health.probes.enabled: true
+
+springdoc.api-docs.enabled: ${OPENAPI_ENABLED:true}
+
+app:
+  jwt:
+    issuer: ${JWT_ISSUER:uml-auth}
+    # Access tokens only. Collaboration tokens (aud uml-collab) are for the WebSocket and are rejected here.
+    audience: uml-api
+  auth:
+    base-url: ${AUTH_BASE_URL:http://localhost:8081}
+    timeout: 2s
+  share-link:
+    default-days: 7
+    max-days: 30
+  events:
+    exchange: uml.events
+  internal-token: ${INTERNAL_TOKEN:}
+  cors-allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173}

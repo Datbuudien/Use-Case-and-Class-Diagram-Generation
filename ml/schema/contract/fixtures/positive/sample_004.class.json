@@ -1,0 +1,428 @@
+{
+  "kind": "positive",
+  "name": "sample_004.class",
+  "diagram": "class",
+  "input": {
+    "schemaVersion": "1.2",
+    "classes": [
+      {
+        "id": "c1",
+        "name": "ParkingLot",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "name",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "hourlyRate",
+            "type": "decimal",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "findFreeSpot",
+            "returnType": "ParkingSpot",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "type",
+                "type": "SpotType"
+              }
+            ]
+          },
+          {
+            "name": "availableCount",
+            "returnType": "int",
+            "visibility": "public",
+            "params": []
+          },
+          {
+            "name": "issueTicket",
+            "returnType": "ParkingTicket",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "vehicle",
+                "type": "Vehicle"
+              }
+            ]
+          },
+          {
+            "name": "generateDailyReport",
+            "returnType": "DailyRevenueReport",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "date",
+                "type": "Date"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "c2",
+        "name": "ParkingSpot",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "number",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "type",
+            "type": "SpotType",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "isOccupied",
+            "returnType": "boolean",
+            "visibility": "public",
+            "params": []
+          }
+        ]
+      },
+      {
+        "id": "c3",
+        "name": "Vehicle",
+        "kind": "class",
+        "isAbstract": true,
+        "attributes": [
+          {
+            "name": "licensePlate",
+            "type": "String",
+            "visibility": "protected"
+          }
+        ],
+        "methods": [
+          {
+            "name": "requiredSpotType",
+            "returnType": "SpotType",
+            "visibility": "public",
+            "params": []
+          }
+        ]
+      },
+      {
+        "id": "c4",
+        "name": "Car",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "isCompact",
+            "type": "boolean",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c5",
+        "name": "Motorbike",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [],
+        "methods": []
+      },
+      {
+        "id": "c6",
+        "name": "ParkingTicket",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "FREE_MINUTES",
+            "type": "int",
+            "visibility": "public",
+            "isStatic": true,
+            "defaultValue": "15"
+          },
+          {
+            "name": "id",
+            "type": "UUID",
+            "visibility": "private"
+          },
+          {
+            "name": "entryTime",
+            "type": "DateTime",
+            "visibility": "private"
+          },
+          {
+            "name": "exitTime",
+            "type": "DateTime",
+            "visibility": "private",
+            "isNullable": true
+          },
+          {
+            "name": "fee",
+            "type": "decimal",
+            "visibility": "private",
+            "isNullable": true,
+            "isDerived": true
+          },
+          {
+            "name": "isClosed",
+            "type": "boolean",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "beginExit",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          },
+          {
+            "name": "calculateFee",
+            "returnType": "decimal",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "hourlyRate",
+                "type": "decimal"
+              }
+            ]
+          },
+          {
+            "name": "close",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          }
+        ]
+      },
+      {
+        "id": "c7",
+        "name": "ParkingPayment",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "id",
+            "type": "UUID",
+            "visibility": "private"
+          },
+          {
+            "name": "amount",
+            "type": "decimal",
+            "visibility": "private"
+          },
+          {
+            "name": "paidAt",
+            "type": "DateTime",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c8",
+        "name": "DailyRevenueReport",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "date",
+            "type": "Date",
+            "visibility": "private"
+          },
+          {
+            "name": "ticketCount",
+            "type": "int",
+            "visibility": "private",
+            "isDerived": true
+          },
+          {
+            "name": "totalRevenue",
+            "type": "decimal",
+            "visibility": "private",
+            "isDerived": true
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c9",
+        "name": "SpotType",
+        "kind": "enum",
+        "isAbstract": false,
+        "attributes": [],
+        "methods": [],
+        "literals": [
+          "COMPACT",
+          "LARGE",
+          "MOTORBIKE"
+        ]
+      }
+    ],
+    "relations": [
+      {
+        "id": "e1",
+        "type": "composition",
+        "from": "c1",
+        "to": "c2",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "1..*",
+        "label": "spots"
+      },
+      {
+        "id": "e2",
+        "type": "composition",
+        "from": "c1",
+        "to": "c6",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..*",
+        "label": "tickets"
+      },
+      {
+        "id": "e3",
+        "type": "composition",
+        "from": "c1",
+        "to": "c8",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..*",
+        "label": "reports"
+      },
+      {
+        "id": "e4",
+        "type": "inheritance",
+        "from": "c4",
+        "to": "c3"
+      },
+      {
+        "id": "e5",
+        "type": "inheritance",
+        "from": "c5",
+        "to": "c3"
+      },
+      {
+        "id": "e6",
+        "type": "association",
+        "from": "c6",
+        "to": "c3",
+        "fromMultiplicity": "0..*",
+        "toMultiplicity": "1",
+        "label": "vehicle"
+      },
+      {
+        "id": "e7",
+        "type": "association",
+        "from": "c6",
+        "to": "c2",
+        "fromMultiplicity": "0..*",
+        "toMultiplicity": "1",
+        "label": "spot"
+      },
+      {
+        "id": "e8",
+        "type": "composition",
+        "from": "c6",
+        "to": "c7",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..1",
+        "label": "payment"
+      },
+      {
+        "id": "e9",
+        "type": "association",
+        "from": "c8",
+        "to": "c6",
+        "fromMultiplicity": "0..1",
+        "toMultiplicity": "0..*",
+        "label": "includes"
+      },
+      {
+        "id": "e10",
+        "type": "dependency",
+        "from": "c2",
+        "to": "c9"
+      }
+    ],
+    "constraints": [
+      {
+        "id": "k1",
+        "target": "c1",
+        "category": "derivation",
+        "text": "findFreeSpot(type) returns a spot with isOccupied() = false and spot.type = type; if type = COMPACT and none is free it returns a free LARGE spot; otherwise null. availableCount() = number of spots with isOccupied() = false."
+      },
+      {
+        "id": "k2",
+        "target": "c1",
+        "category": "postcondition",
+        "text": "issueTicket(vehicle) creates a ParkingTicket with entryTime = now, exitTime = null, fee = null, isClosed = false, linked to findFreeSpot(vehicle.requiredSpotType())."
+      },
+      {
+        "id": "k3",
+        "target": "c2",
+        "category": "derivation",
+        "text": "isOccupied() = a ParkingTicket references this spot and has isClosed = false."
+      },
+      {
+        "id": "k4",
+        "target": "c2",
+        "category": "uniqueness",
+        "text": "A ParkingSpot has at most one ParkingTicket with isClosed = false."
+      },
+      {
+        "id": "k5",
+        "target": "c3",
+        "category": "derivation",
+        "text": "requiredSpotType(): Motorbike -> MOTORBIKE; Car with isCompact -> COMPACT; other Car -> LARGE."
+      },
+      {
+        "id": "k6",
+        "target": "c6",
+        "category": "invariant",
+        "text": "exitTime and fee are null until beginExit() is called and not null afterwards."
+      },
+      {
+        "id": "k7",
+        "target": "c6",
+        "category": "precondition",
+        "text": "beginExit() requires exitTime null and isClosed = false, so it can run at most once."
+      },
+      {
+        "id": "k8",
+        "target": "c6",
+        "category": "postcondition",
+        "text": "beginExit() sets exitTime = now and fee = calculateFee(lot.hourlyRate)."
+      },
+      {
+        "id": "k9",
+        "target": "c6",
+        "category": "derivation",
+        "text": "fee = calculateFee(hourlyRate): durationMinutes = exitTime - entryTime; 0 if durationMinutes <= FREE_MINUTES, otherwise ceil(durationMinutes / 60) * hourlyRate; computed once by beginExit() and never recomputed."
+      },
+      {
+        "id": "k10",
+        "target": "c6",
+        "category": "precondition",
+        "text": "close() requires exitTime not null and (fee = 0 or a ParkingPayment with amount = fee exists)."
+      },
+      {
+        "id": "k11",
+        "target": "c6",
+        "category": "postcondition",
+        "text": "close() sets isClosed = true; the barrier opens only after close()."
+      },
+      {
+        "id": "k12",
+        "target": "c8",
+        "category": "derivation",
+        "text": "ticketCount = count of tickets with isClosed = true and exitTime on date; totalRevenue = sum of payment.amount over those tickets; both stored when the report is generated."
+      }
+    ]
+  },
+  "errors": [],
+  "expect": null
+}

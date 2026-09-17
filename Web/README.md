@@ -121,6 +121,31 @@ curl -X POST http://localhost:8081/auth/register \
 The host port 8081 is a development convenience; from the gateway milestone on, the browser only ever talks to
 `/api/auth/**`.
 
+### Project service
+
+```bash
+cd services/project
+./mvnw verify            # PowerShell: .\mvnw.cmd verify — needs Docker for the Testcontainers tests
+./mvnw spring-boot:run
+```
+
+It owns projects, their members and the invitation links that add new ones. One permission table (owner, editor,
+viewer) decides every request, and a caller who is not a member is answered like a project that does not exist.
+Diagrams are not stored here: they live in the collaboration document, so there is only one source of truth for
+their content. Deleting a project is a soft delete and announces `project.deleted` once the change is committed.
+
+```bash
+npm run stack:up                                      # starts it with Postgres, RabbitMQ and auth
+TOKEN=...                                             # an access token from POST /auth/login
+curl -X POST http://localhost:8082/projects \
+  -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+  -d '{"name":"Hệ thống bán vé"}'
+```
+
+Share links are handed out once and stored only as a digest: `POST /projects/{id}/share-links` answers with the raw
+token, `POST /share/{token}/redeem` turns whoever holds it into a member, and redeeming never lowers a role somebody
+already has. The host port 8082 is a development convenience, like 8081 for auth.
+
 ### Local infrastructure
 
 ```bash

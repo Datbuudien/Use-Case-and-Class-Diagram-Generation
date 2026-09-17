@@ -1,0 +1,309 @@
+{
+  "kind": "positive",
+  "name": "sample_007.usecase",
+  "diagram": "usecase",
+  "input": {
+    "schemaVersion": "1.2",
+    "system": {
+      "name": "E-Learning Platform"
+    },
+    "actors": [
+      {
+        "id": "a1",
+        "name": "Visitor",
+        "kind": "primary"
+      },
+      {
+        "id": "a2",
+        "name": "Student",
+        "kind": "primary"
+      },
+      {
+        "id": "a3",
+        "name": "Instructor",
+        "kind": "primary"
+      },
+      {
+        "id": "a4",
+        "name": "Admin",
+        "kind": "primary"
+      },
+      {
+        "id": "a5",
+        "name": "Payment Gateway",
+        "kind": "secondary"
+      }
+    ],
+    "useCases": [
+      {
+        "id": "uc1",
+        "name": "Register Account",
+        "description": "Create a new user account."
+      },
+      {
+        "id": "uc2",
+        "name": "Browse Courses",
+        "description": "View the course catalog."
+      },
+      {
+        "id": "uc3",
+        "name": "Enroll in Course",
+        "description": "Join a course as a student."
+      },
+      {
+        "id": "uc4",
+        "name": "Pay Course Fee",
+        "description": "Pay for a paid course."
+      },
+      {
+        "id": "uc5",
+        "name": "Apply Coupon",
+        "description": "Apply a coupon code during payment."
+      },
+      {
+        "id": "uc6",
+        "name": "Watch Lesson",
+        "description": "View a lesson's content."
+      },
+      {
+        "id": "uc7",
+        "name": "Take Quiz",
+        "description": "Answer quiz questions and get an automatic score."
+      },
+      {
+        "id": "uc8",
+        "name": "Submit Assignment",
+        "description": "Upload a file for an assignment."
+      },
+      {
+        "id": "uc9",
+        "name": "Grade Assignment",
+        "description": "Score a submission and give feedback."
+      },
+      {
+        "id": "uc10",
+        "name": "Create Course",
+        "description": "Set up a course with modules."
+      },
+      {
+        "id": "uc16",
+        "name": "Publish Course",
+        "description": "Make a course visible in the catalog and open for enrollment."
+      },
+      {
+        "id": "uc11",
+        "name": "Upload Lesson",
+        "description": "Add a video or text lesson to a module."
+      },
+      {
+        "id": "uc12",
+        "name": "Issue Certificate",
+        "description": "Complete the enrollment and generate its certificate."
+      },
+      {
+        "id": "uc13",
+        "name": "Post in Forum",
+        "description": "Write a message in the course forum."
+      },
+      {
+        "id": "uc14",
+        "name": "Manage Users",
+        "description": "Suspend, delete or change the role of accounts."
+      },
+      {
+        "id": "uc15",
+        "name": "Cancel Enrollment",
+        "description": "Leave a course; no refund."
+      }
+    ],
+    "relations": [
+      {
+        "id": "r1",
+        "type": "association",
+        "from": "a1",
+        "to": "uc1"
+      },
+      {
+        "id": "r2",
+        "type": "association",
+        "from": "a2",
+        "to": "uc2"
+      },
+      {
+        "id": "r3",
+        "type": "association",
+        "from": "a2",
+        "to": "uc3"
+      },
+      {
+        "id": "r4",
+        "type": "association",
+        "from": "a2",
+        "to": "uc6"
+      },
+      {
+        "id": "r5",
+        "type": "association",
+        "from": "a2",
+        "to": "uc7"
+      },
+      {
+        "id": "r6",
+        "type": "association",
+        "from": "a2",
+        "to": "uc8"
+      },
+      {
+        "id": "r7",
+        "type": "association",
+        "from": "a2",
+        "to": "uc13"
+      },
+      {
+        "id": "r8",
+        "type": "association",
+        "from": "a2",
+        "to": "uc15"
+      },
+      {
+        "id": "r9",
+        "type": "association",
+        "from": "a3",
+        "to": "uc9"
+      },
+      {
+        "id": "r10",
+        "type": "association",
+        "from": "a3",
+        "to": "uc10"
+      },
+      {
+        "id": "r11",
+        "type": "association",
+        "from": "a3",
+        "to": "uc11"
+      },
+      {
+        "id": "r12",
+        "type": "association",
+        "from": "a3",
+        "to": "uc13"
+      },
+      {
+        "id": "r13",
+        "type": "association",
+        "from": "a3",
+        "to": "uc16"
+      },
+      {
+        "id": "r14",
+        "type": "association",
+        "from": "a4",
+        "to": "uc14"
+      },
+      {
+        "id": "r15",
+        "type": "association",
+        "from": "a5",
+        "to": "uc4"
+      },
+      {
+        "id": "r16",
+        "type": "extend",
+        "from": "uc4",
+        "to": "uc3",
+        "condition": "course is paid"
+      },
+      {
+        "id": "r17",
+        "type": "extend",
+        "from": "uc5",
+        "to": "uc4",
+        "condition": "student enters a coupon code"
+      },
+      {
+        "id": "r18",
+        "type": "extend",
+        "from": "uc12",
+        "to": "uc7",
+        "condition": "student passes the final quiz of the course"
+      }
+    ],
+    "constraints": [
+      {
+        "id": "k1",
+        "target": "uc3",
+        "category": "uniqueness",
+        "text": "A student can enroll in a given course only once."
+      },
+      {
+        "id": "k2",
+        "target": "uc6",
+        "category": "precondition",
+        "text": "Requires an ACTIVE enrollment of the student in the lesson's course."
+      },
+      {
+        "id": "k3",
+        "target": "uc7",
+        "category": "precondition",
+        "text": "Requires an ACTIVE enrollment of the student in the quiz's course."
+      },
+      {
+        "id": "k4",
+        "target": "uc8",
+        "category": "precondition",
+        "text": "Requires an ACTIVE enrollment of the student in the assignment's course."
+      },
+      {
+        "id": "k5",
+        "target": "uc12",
+        "category": "postcondition",
+        "text": "The enrollment status becomes COMPLETED, then the certificate is issued."
+      },
+      {
+        "id": "k6",
+        "target": "uc11",
+        "category": "precondition",
+        "text": "Allowed at any time after the course exists; not part of course creation."
+      },
+      {
+        "id": "k7",
+        "target": "uc14",
+        "category": "authorization",
+        "text": "Only users with role ADMIN."
+      },
+      {
+        "id": "k8",
+        "target": "uc14",
+        "category": "precondition",
+        "text": "Changing a role is allowed only if the user owns no Course as instructor and has no ACTIVE Enrollment."
+      },
+      {
+        "id": "k9",
+        "target": "uc15",
+        "category": "precondition",
+        "text": "Requires an ACTIVE enrollment of the student."
+      },
+      {
+        "id": "k10",
+        "target": "uc3",
+        "category": "postcondition",
+        "text": "The enrollment is created with status ACTIVE."
+      },
+      {
+        "id": "k11",
+        "target": "uc3",
+        "category": "precondition",
+        "text": "The course must be published."
+      },
+      {
+        "id": "k12",
+        "target": "uc2",
+        "category": "invariant",
+        "text": "Only published courses are listed."
+      }
+    ]
+  },
+  "errors": [],
+  "expect": null
+}

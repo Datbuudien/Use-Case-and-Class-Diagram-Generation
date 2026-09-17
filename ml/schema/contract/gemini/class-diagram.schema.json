@@ -1,0 +1,419 @@
+{
+  "$id": "https://uml-schema.local/class-diagram.gemini.schema.json",
+  "$defs": {
+    "Attribute": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "type": {
+          "title": "Type",
+          "type": "string"
+        },
+        "visibility": {
+          "enum": [
+            "public",
+            "private",
+            "protected",
+            "package"
+          ],
+          "title": "Visibility",
+          "type": "string"
+        },
+        "isStatic": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Isstatic"
+        },
+        "isNullable": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Isnullable"
+        },
+        "isDerived": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Isderived"
+        },
+        "defaultValue": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Defaultvalue"
+        }
+      },
+      "required": [
+        "name",
+        "type",
+        "visibility"
+      ],
+      "title": "Attribute",
+      "type": "object",
+      "propertyOrdering": [
+        "name",
+        "type",
+        "visibility",
+        "isStatic",
+        "isNullable",
+        "isDerived",
+        "defaultValue"
+      ]
+    },
+    "ClRelation": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "type": {
+          "enum": [
+            "association",
+            "aggregation",
+            "composition",
+            "inheritance",
+            "realization",
+            "dependency"
+          ],
+          "title": "Type",
+          "type": "string"
+        },
+        "from": {
+          "title": "From",
+          "type": "string"
+        },
+        "to": {
+          "title": "To",
+          "type": "string"
+        },
+        "fromMultiplicity": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Frommultiplicity"
+        },
+        "toMultiplicity": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Tomultiplicity"
+        },
+        "label": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Label"
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "from",
+        "to"
+      ],
+      "title": "ClRelation",
+      "type": "object",
+      "propertyOrdering": [
+        "id",
+        "type",
+        "from",
+        "to",
+        "fromMultiplicity",
+        "toMultiplicity",
+        "label"
+      ]
+    },
+    "Classifier": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "class",
+            "interface",
+            "enum"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "isAbstract": {
+          "title": "Isabstract",
+          "type": "boolean"
+        },
+        "attributes": {
+          "items": {
+            "$ref": "#/$defs/Attribute"
+          },
+          "title": "Attributes",
+          "type": "array"
+        },
+        "methods": {
+          "items": {
+            "$ref": "#/$defs/Method"
+          },
+          "title": "Methods",
+          "type": "array"
+        },
+        "literals": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Literals"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "kind",
+        "isAbstract",
+        "attributes",
+        "methods"
+      ],
+      "title": "Classifier",
+      "type": "object",
+      "propertyOrdering": [
+        "id",
+        "name",
+        "kind",
+        "isAbstract",
+        "attributes",
+        "methods",
+        "literals"
+      ]
+    },
+    "Constraint": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "target": {
+          "title": "Target",
+          "type": "string"
+        },
+        "category": {
+          "enum": [
+            "precondition",
+            "postcondition",
+            "invariant",
+            "derivation",
+            "uniqueness",
+            "authorization"
+          ],
+          "title": "Category",
+          "type": "string"
+        },
+        "text": {
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "target",
+        "category",
+        "text"
+      ],
+      "title": "Constraint",
+      "type": "object",
+      "propertyOrdering": [
+        "id",
+        "target",
+        "category",
+        "text"
+      ]
+    },
+    "Method": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "returnType": {
+          "title": "Returntype",
+          "type": "string"
+        },
+        "visibility": {
+          "enum": [
+            "public",
+            "private",
+            "protected",
+            "package"
+          ],
+          "title": "Visibility",
+          "type": "string"
+        },
+        "isStatic": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Isstatic"
+        },
+        "params": {
+          "items": {
+            "$ref": "#/$defs/Param"
+          },
+          "title": "Params",
+          "type": "array"
+        }
+      },
+      "required": [
+        "name",
+        "returnType",
+        "visibility",
+        "params"
+      ],
+      "title": "Method",
+      "type": "object",
+      "propertyOrdering": [
+        "name",
+        "returnType",
+        "visibility",
+        "isStatic",
+        "params"
+      ]
+    },
+    "Param": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "type": {
+          "title": "Type",
+          "type": "string"
+        },
+        "isNullable": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Isnullable"
+        }
+      },
+      "required": [
+        "name",
+        "type"
+      ],
+      "title": "Param",
+      "type": "object",
+      "propertyOrdering": [
+        "name",
+        "type",
+        "isNullable"
+      ]
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": {
+      "enum": [
+        "1.2"
+      ],
+      "title": "Schemaversion",
+      "type": "string"
+    },
+    "classes": {
+      "items": {
+        "$ref": "#/$defs/Classifier"
+      },
+      "title": "Classes",
+      "type": "array"
+    },
+    "relations": {
+      "items": {
+        "$ref": "#/$defs/ClRelation"
+      },
+      "title": "Relations",
+      "type": "array"
+    },
+    "constraints": {
+      "items": {
+        "$ref": "#/$defs/Constraint"
+      },
+      "title": "Constraints",
+      "type": "array"
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "classes",
+    "relations",
+    "constraints"
+  ],
+  "title": "ClassDiagram",
+  "type": "object",
+  "propertyOrdering": [
+    "schemaVersion",
+    "classes",
+    "relations",
+    "constraints"
+  ]
+}

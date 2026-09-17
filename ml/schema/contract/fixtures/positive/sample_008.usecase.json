@@ -1,0 +1,194 @@
+{
+  "kind": "positive",
+  "name": "sample_008.usecase",
+  "diagram": "usecase",
+  "input": {
+    "schemaVersion": "1.2",
+    "system": {
+      "name": "Hospital Appointment System"
+    },
+    "actors": [
+      {
+        "id": "a1",
+        "name": "Patient",
+        "kind": "primary"
+      },
+      {
+        "id": "a2",
+        "name": "Receptionist",
+        "kind": "primary"
+      },
+      {
+        "id": "a3",
+        "name": "Doctor",
+        "kind": "primary"
+      },
+      {
+        "id": "a4",
+        "name": "SMS Gateway",
+        "kind": "secondary"
+      }
+    ],
+    "useCases": [
+      {
+        "id": "uc1",
+        "name": "Register Patient",
+        "description": "Create a patient profile."
+      },
+      {
+        "id": "uc2",
+        "name": "Book Appointment",
+        "description": "Reserve a free time slot with a doctor."
+      },
+      {
+        "id": "uc3",
+        "name": "Reschedule Appointment",
+        "description": "Move an appointment to another free slot."
+      },
+      {
+        "id": "uc4",
+        "name": "Cancel Appointment",
+        "description": "Cancel a scheduled appointment and free its slot."
+      },
+      {
+        "id": "uc5",
+        "name": "Check Doctor Availability",
+        "description": "Look up free time slots of a doctor."
+      },
+      {
+        "id": "uc6",
+        "name": "Manage Doctor Schedule",
+        "description": "Define a doctor's weekly time slots."
+      },
+      {
+        "id": "uc7",
+        "name": "Send Reminder",
+        "description": "Send the SMS 24 hours before the appointment."
+      },
+      {
+        "id": "uc8",
+        "name": "View Medical Record",
+        "description": "Read a patient's consultation history."
+      },
+      {
+        "id": "uc9",
+        "name": "Update Medical Record",
+        "description": "Add a consultation note."
+      },
+      {
+        "id": "uc10",
+        "name": "Prescribe Medication",
+        "description": "Attach a prescription to a consultation."
+      }
+    ],
+    "relations": [
+      {
+        "id": "r1",
+        "type": "association",
+        "from": "a1",
+        "to": "uc1"
+      },
+      {
+        "id": "r2",
+        "type": "association",
+        "from": "a1",
+        "to": "uc2"
+      },
+      {
+        "id": "r3",
+        "type": "association",
+        "from": "a1",
+        "to": "uc3"
+      },
+      {
+        "id": "r4",
+        "type": "association",
+        "from": "a1",
+        "to": "uc4"
+      },
+      {
+        "id": "r5",
+        "type": "association",
+        "from": "a2",
+        "to": "uc2"
+      },
+      {
+        "id": "r6",
+        "type": "association",
+        "from": "a2",
+        "to": "uc3"
+      },
+      {
+        "id": "r7",
+        "type": "association",
+        "from": "a2",
+        "to": "uc4"
+      },
+      {
+        "id": "r8",
+        "type": "association",
+        "from": "a2",
+        "to": "uc6"
+      },
+      {
+        "id": "r9",
+        "type": "association",
+        "from": "a3",
+        "to": "uc8"
+      },
+      {
+        "id": "r10",
+        "type": "association",
+        "from": "a3",
+        "to": "uc9"
+      },
+      {
+        "id": "r11",
+        "type": "association",
+        "from": "a4",
+        "to": "uc7"
+      },
+      {
+        "id": "r12",
+        "type": "include",
+        "from": "uc2",
+        "to": "uc5"
+      },
+      {
+        "id": "r13",
+        "type": "include",
+        "from": "uc3",
+        "to": "uc5"
+      },
+      {
+        "id": "r14",
+        "type": "extend",
+        "from": "uc10",
+        "to": "uc9",
+        "condition": "treatment requires medication"
+      }
+    ],
+    "constraints": [
+      {
+        "id": "k1",
+        "target": "uc7",
+        "category": "invariant",
+        "text": "Exactly one reminder per appointment; it is created at booking, sent once per scheduled time, and re-sent after a reschedule."
+      },
+      {
+        "id": "k2",
+        "target": "uc3",
+        "category": "precondition",
+        "text": "Allowed only for appointments with status SCHEDULED or RESCHEDULED."
+      },
+      {
+        "id": "k3",
+        "target": "uc4",
+        "category": "postcondition",
+        "text": "The appointment status becomes CANCELLED and its time slot is free again."
+      }
+    ]
+  },
+  "errors": [],
+  "expect": null
+}

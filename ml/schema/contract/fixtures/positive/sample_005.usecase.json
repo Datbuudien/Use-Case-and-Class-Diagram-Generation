@@ -1,0 +1,223 @@
+{
+  "kind": "positive",
+  "name": "sample_005.usecase",
+  "diagram": "usecase",
+  "input": {
+    "schemaVersion": "1.2",
+    "system": {
+      "name": "Hotel Reservation System"
+    },
+    "actors": [
+      {
+        "id": "a1",
+        "name": "Guest",
+        "kind": "primary"
+      },
+      {
+        "id": "a2",
+        "name": "Receptionist",
+        "kind": "primary"
+      },
+      {
+        "id": "a3",
+        "name": "Housekeeping Staff",
+        "kind": "primary"
+      },
+      {
+        "id": "a4",
+        "name": "Payment Gateway",
+        "kind": "secondary"
+      }
+    ],
+    "useCases": [
+      {
+        "id": "uc1",
+        "name": "Search Rooms",
+        "description": "Find available rooms for a date range."
+      },
+      {
+        "id": "uc2",
+        "name": "Make Reservation",
+        "description": "Reserve a room for a date range."
+      },
+      {
+        "id": "uc3",
+        "name": "Confirm Reservation",
+        "description": "Turn a pending reservation into a confirmed one."
+      },
+      {
+        "id": "uc4",
+        "name": "Cancel Reservation",
+        "description": "Cancel a reservation before check-in."
+      },
+      {
+        "id": "uc5",
+        "name": "Check In",
+        "description": "Open a stay and an invoice for a reservation."
+      },
+      {
+        "id": "uc6",
+        "name": "Check Out",
+        "description": "Settle the invoice, then close the stay and complete the reservation."
+      },
+      {
+        "id": "uc7",
+        "name": "Pay Bill",
+        "description": "Pay the invoice total."
+      },
+      {
+        "id": "uc8",
+        "name": "Apply Loyalty Discount",
+        "description": "Reduce the bill for loyalty members."
+      },
+      {
+        "id": "uc9",
+        "name": "Request Room Service",
+        "description": "Order a service that is billed on the invoice."
+      },
+      {
+        "id": "uc10",
+        "name": "Update Room Status",
+        "description": "Set the housekeeping status of a room."
+      },
+      {
+        "id": "uc11",
+        "name": "Manage Room Rates",
+        "description": "Update nightly rates per room type."
+      }
+    ],
+    "relations": [
+      {
+        "id": "r1",
+        "type": "association",
+        "from": "a1",
+        "to": "uc1"
+      },
+      {
+        "id": "r2",
+        "type": "association",
+        "from": "a1",
+        "to": "uc2"
+      },
+      {
+        "id": "r3",
+        "type": "association",
+        "from": "a1",
+        "to": "uc4"
+      },
+      {
+        "id": "r4",
+        "type": "association",
+        "from": "a1",
+        "to": "uc7"
+      },
+      {
+        "id": "r5",
+        "type": "association",
+        "from": "a1",
+        "to": "uc9"
+      },
+      {
+        "id": "r6",
+        "type": "association",
+        "from": "a2",
+        "to": "uc2"
+      },
+      {
+        "id": "r7",
+        "type": "association",
+        "from": "a2",
+        "to": "uc3"
+      },
+      {
+        "id": "r8",
+        "type": "association",
+        "from": "a2",
+        "to": "uc4"
+      },
+      {
+        "id": "r9",
+        "type": "association",
+        "from": "a2",
+        "to": "uc5"
+      },
+      {
+        "id": "r10",
+        "type": "association",
+        "from": "a2",
+        "to": "uc6"
+      },
+      {
+        "id": "r11",
+        "type": "association",
+        "from": "a2",
+        "to": "uc11"
+      },
+      {
+        "id": "r12",
+        "type": "association",
+        "from": "a3",
+        "to": "uc10"
+      },
+      {
+        "id": "r13",
+        "type": "association",
+        "from": "a4",
+        "to": "uc7"
+      },
+      {
+        "id": "r14",
+        "type": "include",
+        "from": "uc2",
+        "to": "uc1"
+      },
+      {
+        "id": "r15",
+        "type": "include",
+        "from": "uc6",
+        "to": "uc7"
+      },
+      {
+        "id": "r16",
+        "type": "extend",
+        "from": "uc8",
+        "to": "uc7",
+        "condition": "guest is a loyalty program member"
+      }
+    ],
+    "constraints": [
+      {
+        "id": "k1",
+        "target": "uc5",
+        "category": "precondition",
+        "text": "Allowed only for a reservation with status CONFIRMED and no existing stay."
+      },
+      {
+        "id": "k2",
+        "target": "uc4",
+        "category": "precondition",
+        "text": "Allowed only if status is PENDING, or CONFIRMED with no stay opened."
+      },
+      {
+        "id": "k3",
+        "target": "uc3",
+        "category": "precondition",
+        "text": "Allowed only for a reservation with status PENDING."
+      },
+      {
+        "id": "k4",
+        "target": "uc2",
+        "category": "postcondition",
+        "text": "The reservation is created with status PENDING."
+      },
+      {
+        "id": "k5",
+        "target": "uc1",
+        "category": "precondition",
+        "text": "from < to."
+      }
+    ]
+  },
+  "errors": [],
+  "expect": null
+}

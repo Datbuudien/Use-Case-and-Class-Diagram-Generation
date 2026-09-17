@@ -1,0 +1,189 @@
+{
+  "kind": "positive",
+  "name": "sample_002.usecase",
+  "diagram": "usecase",
+  "input": {
+    "schemaVersion": "1.2",
+    "system": {
+      "name": "Cinema Ticket Booking System"
+    },
+    "actors": [
+      {
+        "id": "a1",
+        "name": "Customer",
+        "kind": "primary"
+      },
+      {
+        "id": "a2",
+        "name": "Registered Member",
+        "kind": "primary"
+      },
+      {
+        "id": "a3",
+        "name": "Admin",
+        "kind": "primary"
+      },
+      {
+        "id": "a4",
+        "name": "Payment Gateway",
+        "kind": "secondary"
+      }
+    ],
+    "useCases": [
+      {
+        "id": "uc1",
+        "name": "Browse Showtimes",
+        "description": "View showtimes filtered by movie, cinema and date."
+      },
+      {
+        "id": "uc2",
+        "name": "Select Seats",
+        "description": "Pick available seats for a showtime."
+      },
+      {
+        "id": "uc3",
+        "name": "Book Tickets",
+        "description": "Create a booking containing one or more tickets."
+      },
+      {
+        "id": "uc4",
+        "name": "Make Payment",
+        "description": "Pay the booking total via the payment gateway."
+      },
+      {
+        "id": "uc5",
+        "name": "Apply Discount Code",
+        "description": "Apply a valid discount code to the total."
+      },
+      {
+        "id": "uc6",
+        "name": "Cancel Booking",
+        "description": "Cancel a booking at least two hours before the showtime."
+      },
+      {
+        "id": "uc7",
+        "name": "Refund Payment",
+        "description": "Return the paid amount through the payment gateway."
+      },
+      {
+        "id": "uc8",
+        "name": "View Booking History",
+        "description": "List past and upcoming bookings."
+      },
+      {
+        "id": "uc9",
+        "name": "Manage Movies",
+        "description": "Create, update and remove movies."
+      },
+      {
+        "id": "uc10",
+        "name": "Manage Showtimes",
+        "description": "Schedule showtimes in auditoriums."
+      }
+    ],
+    "relations": [
+      {
+        "id": "r1",
+        "type": "generalization",
+        "from": "a2",
+        "to": "a1"
+      },
+      {
+        "id": "r2",
+        "type": "association",
+        "from": "a1",
+        "to": "uc1"
+      },
+      {
+        "id": "r3",
+        "type": "association",
+        "from": "a1",
+        "to": "uc3"
+      },
+      {
+        "id": "r4",
+        "type": "association",
+        "from": "a2",
+        "to": "uc6"
+      },
+      {
+        "id": "r5",
+        "type": "association",
+        "from": "a2",
+        "to": "uc8"
+      },
+      {
+        "id": "r6",
+        "type": "association",
+        "from": "a3",
+        "to": "uc9"
+      },
+      {
+        "id": "r7",
+        "type": "association",
+        "from": "a3",
+        "to": "uc10"
+      },
+      {
+        "id": "r8",
+        "type": "association",
+        "from": "a4",
+        "to": "uc4"
+      },
+      {
+        "id": "r9",
+        "type": "association",
+        "from": "a4",
+        "to": "uc7"
+      },
+      {
+        "id": "r10",
+        "type": "include",
+        "from": "uc3",
+        "to": "uc2"
+      },
+      {
+        "id": "r11",
+        "type": "include",
+        "from": "uc3",
+        "to": "uc4"
+      },
+      {
+        "id": "r12",
+        "type": "extend",
+        "from": "uc5",
+        "to": "uc4",
+        "condition": "customer enters a valid discount code"
+      },
+      {
+        "id": "r13",
+        "type": "extend",
+        "from": "uc7",
+        "to": "uc6",
+        "condition": "booking has a succeeded payment"
+      }
+    ],
+    "constraints": [
+      {
+        "id": "k1",
+        "target": "uc6",
+        "category": "precondition",
+        "text": "Allowed only if the booking status is PENDING or CONFIRMED and now <= showtime start time - 2 hours."
+      },
+      {
+        "id": "k2",
+        "target": "uc2",
+        "category": "precondition",
+        "text": "Only seats without a ticket in a CONFIRMED or non-expired PENDING booking for the showtime can be selected."
+      },
+      {
+        "id": "k3",
+        "target": "uc3",
+        "category": "postcondition",
+        "text": "The booking is created with status PENDING and its seats are held for 10 minutes."
+      }
+    ]
+  },
+  "errors": [],
+  "expect": null
+}

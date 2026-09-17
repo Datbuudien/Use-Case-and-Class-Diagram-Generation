@@ -1,0 +1,682 @@
+{
+  "kind": "positive",
+  "name": "sample_005.class",
+  "diagram": "class",
+  "input": {
+    "schemaVersion": "1.2",
+    "classes": [
+      {
+        "id": "c1",
+        "name": "Hotel",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "name",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "address",
+            "type": "String",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "findAvailableRooms",
+            "returnType": "List<Room>",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "from",
+                "type": "Date"
+              },
+              {
+                "name": "to",
+                "type": "Date"
+              },
+              {
+                "name": "type",
+                "type": "RoomType"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "c2",
+        "name": "Room",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "number",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "floor",
+            "type": "int",
+            "visibility": "private"
+          },
+          {
+            "name": "status",
+            "type": "RoomStatus",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "updateStatus",
+            "returnType": "void",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "status",
+                "type": "RoomStatus"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "c3",
+        "name": "RoomType",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "name",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "nightlyRate",
+            "type": "decimal",
+            "visibility": "private"
+          },
+          {
+            "name": "capacity",
+            "type": "int",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "updateRate",
+            "returnType": "void",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "rate",
+                "type": "decimal"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "c4",
+        "name": "Guest",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "id",
+            "type": "UUID",
+            "visibility": "private"
+          },
+          {
+            "name": "fullName",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "email",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "isLoyaltyMember",
+            "type": "boolean",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c5",
+        "name": "Reservation",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "id",
+            "type": "UUID",
+            "visibility": "private"
+          },
+          {
+            "name": "checkInDate",
+            "type": "Date",
+            "visibility": "private"
+          },
+          {
+            "name": "checkOutDate",
+            "type": "Date",
+            "visibility": "private"
+          },
+          {
+            "name": "status",
+            "type": "ReservationStatus",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "confirm",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          },
+          {
+            "name": "cancel",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          },
+          {
+            "name": "nights",
+            "returnType": "int",
+            "visibility": "public",
+            "params": []
+          },
+          {
+            "name": "overlaps",
+            "returnType": "boolean",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "from",
+                "type": "Date"
+              },
+              {
+                "name": "to",
+                "type": "Date"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "c6",
+        "name": "Stay",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "id",
+            "type": "UUID",
+            "visibility": "private"
+          },
+          {
+            "name": "actualCheckIn",
+            "type": "DateTime",
+            "visibility": "private"
+          },
+          {
+            "name": "actualCheckOut",
+            "type": "DateTime",
+            "visibility": "private",
+            "isNullable": true
+          }
+        ],
+        "methods": [
+          {
+            "name": "addServiceRequest",
+            "returnType": "ServiceRequest",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "description",
+                "type": "String"
+              },
+              {
+                "name": "price",
+                "type": "decimal"
+              }
+            ]
+          },
+          {
+            "name": "close",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          }
+        ]
+      },
+      {
+        "id": "c7",
+        "name": "Invoice",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "id",
+            "type": "UUID",
+            "visibility": "private"
+          },
+          {
+            "name": "subtotal",
+            "type": "decimal",
+            "visibility": "private",
+            "isDerived": true
+          },
+          {
+            "name": "discount",
+            "type": "decimal",
+            "visibility": "private",
+            "isDerived": true
+          },
+          {
+            "name": "total",
+            "type": "decimal",
+            "visibility": "private",
+            "isDerived": true
+          }
+        ],
+        "methods": [
+          {
+            "name": "addLine",
+            "returnType": "InvoiceLine",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "description",
+                "type": "String"
+              },
+              {
+                "name": "amount",
+                "type": "decimal"
+              }
+            ]
+          },
+          {
+            "name": "applyLoyaltyDiscount",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          },
+          {
+            "name": "recalculateTotal",
+            "returnType": "void",
+            "visibility": "package",
+            "params": []
+          },
+          {
+            "name": "isPaid",
+            "returnType": "boolean",
+            "visibility": "public",
+            "params": []
+          }
+        ]
+      },
+      {
+        "id": "c8",
+        "name": "InvoiceLine",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "description",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "amount",
+            "type": "decimal",
+            "visibility": "private"
+          },
+          {
+            "name": "createdAt",
+            "type": "DateTime",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c9",
+        "name": "ServiceRequest",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "id",
+            "type": "UUID",
+            "visibility": "private"
+          },
+          {
+            "name": "description",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "price",
+            "type": "decimal",
+            "visibility": "private"
+          },
+          {
+            "name": "requestedAt",
+            "type": "DateTime",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c10",
+        "name": "Payment",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "id",
+            "type": "UUID",
+            "visibility": "private"
+          },
+          {
+            "name": "amount",
+            "type": "decimal",
+            "visibility": "private"
+          },
+          {
+            "name": "status",
+            "type": "PaymentStatus",
+            "visibility": "private"
+          },
+          {
+            "name": "createdAt",
+            "type": "DateTime",
+            "visibility": "private"
+          },
+          {
+            "name": "gatewayRef",
+            "type": "String",
+            "visibility": "private",
+            "isNullable": true
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c11",
+        "name": "RoomStatus",
+        "kind": "enum",
+        "isAbstract": false,
+        "attributes": [],
+        "methods": [],
+        "literals": [
+          "AVAILABLE",
+          "OCCUPIED",
+          "CLEANING",
+          "MAINTENANCE"
+        ]
+      },
+      {
+        "id": "c12",
+        "name": "ReservationStatus",
+        "kind": "enum",
+        "isAbstract": false,
+        "attributes": [],
+        "methods": [],
+        "literals": [
+          "PENDING",
+          "CONFIRMED",
+          "CANCELLED",
+          "COMPLETED"
+        ]
+      },
+      {
+        "id": "c13",
+        "name": "PaymentStatus",
+        "kind": "enum",
+        "isAbstract": false,
+        "attributes": [],
+        "methods": [],
+        "literals": [
+          "SUCCEEDED",
+          "FAILED"
+        ]
+      }
+    ],
+    "relations": [
+      {
+        "id": "e1",
+        "type": "composition",
+        "from": "c1",
+        "to": "c2",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "1..*",
+        "label": "rooms"
+      },
+      {
+        "id": "e2",
+        "type": "association",
+        "from": "c2",
+        "to": "c3",
+        "fromMultiplicity": "0..*",
+        "toMultiplicity": "1",
+        "label": "type"
+      },
+      {
+        "id": "e3",
+        "type": "association",
+        "from": "c5",
+        "to": "c4",
+        "fromMultiplicity": "0..*",
+        "toMultiplicity": "1",
+        "label": "guest"
+      },
+      {
+        "id": "e4",
+        "type": "association",
+        "from": "c5",
+        "to": "c2",
+        "fromMultiplicity": "0..*",
+        "toMultiplicity": "1",
+        "label": "room"
+      },
+      {
+        "id": "e5",
+        "type": "association",
+        "from": "c6",
+        "to": "c5",
+        "fromMultiplicity": "0..1",
+        "toMultiplicity": "1",
+        "label": "reservation"
+      },
+      {
+        "id": "e6",
+        "type": "composition",
+        "from": "c6",
+        "to": "c7",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "1",
+        "label": "invoice"
+      },
+      {
+        "id": "e7",
+        "type": "composition",
+        "from": "c7",
+        "to": "c8",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "1..*",
+        "label": "lines"
+      },
+      {
+        "id": "e8",
+        "type": "association",
+        "from": "c9",
+        "to": "c6",
+        "fromMultiplicity": "0..*",
+        "toMultiplicity": "1",
+        "label": "stay"
+      },
+      {
+        "id": "e9",
+        "type": "association",
+        "from": "c9",
+        "to": "c8",
+        "fromMultiplicity": "0..1",
+        "toMultiplicity": "1",
+        "label": "billedAs"
+      },
+      {
+        "id": "e10",
+        "type": "association",
+        "from": "c7",
+        "to": "c10",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..*",
+        "label": "payments"
+      },
+      {
+        "id": "e11",
+        "type": "dependency",
+        "from": "c2",
+        "to": "c11"
+      },
+      {
+        "id": "e12",
+        "type": "dependency",
+        "from": "c5",
+        "to": "c12"
+      },
+      {
+        "id": "e13",
+        "type": "dependency",
+        "from": "c10",
+        "to": "c13"
+      }
+    ],
+    "constraints": [
+      {
+        "id": "k1",
+        "target": "c1",
+        "category": "derivation",
+        "text": "findAvailableRooms(from, to, type) = rooms of the given type with no Reservation r such that r.status != CANCELLED and r.overlaps(from, to)."
+      },
+      {
+        "id": "k2",
+        "target": "c1",
+        "category": "precondition",
+        "text": "findAvailableRooms() requires from < to."
+      },
+      {
+        "id": "k3",
+        "target": "c5",
+        "category": "invariant",
+        "text": "checkInDate < checkOutDate."
+      },
+      {
+        "id": "k4",
+        "target": "c5",
+        "category": "derivation",
+        "text": "overlaps(from, to) = checkInDate < to and from < checkOutDate (interval [checkInDate, checkOutDate) )."
+      },
+      {
+        "id": "k5",
+        "target": "c5",
+        "category": "uniqueness",
+        "text": "Two Reservations of the same Room with status != CANCELLED never overlap."
+      },
+      {
+        "id": "k6",
+        "target": "c5",
+        "category": "postcondition",
+        "text": "A newly created Reservation has status PENDING."
+      },
+      {
+        "id": "k7",
+        "target": "c5",
+        "category": "precondition",
+        "text": "confirm() requires status PENDING; cancel() requires status PENDING, or CONFIRMED with no Stay."
+      },
+      {
+        "id": "k8",
+        "target": "c5",
+        "category": "postcondition",
+        "text": "confirm() sets status CONFIRMED; cancel() sets CANCELLED; Stay.close() sets the reservation COMPLETED."
+      },
+      {
+        "id": "k9",
+        "target": "c5",
+        "category": "invariant",
+        "text": "A Reservation has a Stay only if its status is CONFIRMED or COMPLETED."
+      },
+      {
+        "id": "k10",
+        "target": "c6",
+        "category": "invariant",
+        "text": "actualCheckOut is null exactly while the stay is open."
+      },
+      {
+        "id": "k11",
+        "target": "c6",
+        "category": "postcondition",
+        "text": "Opening a Stay creates its Invoice with one InvoiceLine per night at the room type's nightly rate."
+      },
+      {
+        "id": "k12",
+        "target": "c6",
+        "category": "postcondition",
+        "text": "addServiceRequest() creates a ServiceRequest and exactly one InvoiceLine with amount = price on the Stay's Invoice."
+      },
+      {
+        "id": "k13",
+        "target": "c6",
+        "category": "precondition",
+        "text": "close() requires actualCheckOut null and invoice.isPaid() = true."
+      },
+      {
+        "id": "k14",
+        "target": "c6",
+        "category": "postcondition",
+        "text": "close() sets actualCheckOut = now and reservation.status = COMPLETED."
+      },
+      {
+        "id": "k15",
+        "target": "c7",
+        "category": "derivation",
+        "text": "subtotal = sum of line amounts; discount = loyalty discount if applied, else 0; total = subtotal - discount; all three are recalculated by recalculateTotal() after every change to lines or discount."
+      },
+      {
+        "id": "k16",
+        "target": "c7",
+        "category": "derivation",
+        "text": "isPaid() = some Payment of this invoice has status SUCCEEDED."
+      },
+      {
+        "id": "k17",
+        "target": "c7",
+        "category": "precondition",
+        "text": "applyLoyaltyDiscount() is allowed only if the Guest.isLoyaltyMember is true and isPaid() = false."
+      },
+      {
+        "id": "k18",
+        "target": "c7",
+        "category": "uniqueness",
+        "text": "An Invoice has at most one Payment with status SUCCEEDED."
+      },
+      {
+        "id": "k19",
+        "target": "c10",
+        "category": "invariant",
+        "text": "amount = invoice.total at the time the Payment is created; a Payment is created only while invoice.isPaid() = false."
+      }
+    ]
+  },
+  "errors": [],
+  "expect": null
+}

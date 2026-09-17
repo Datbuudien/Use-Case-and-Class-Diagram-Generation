@@ -1,0 +1,2 @@
+# Local credentials. Never commit these files.
+.env.gemini.local

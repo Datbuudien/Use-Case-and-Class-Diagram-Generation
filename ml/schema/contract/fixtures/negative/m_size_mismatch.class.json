@@ -1,0 +1,860 @@
+{
+  "kind": "negative",
+  "name": "m_size_mismatch.class",
+  "diagram": "class",
+  "input": {
+    "schemaVersion": "1.2",
+    "classes": [
+      {
+        "id": "c1",
+        "name": "User",
+        "kind": "class",
+        "isAbstract": true,
+        "attributes": [
+          {
+            "name": "id",
+            "type": "UUID",
+            "visibility": "protected"
+          },
+          {
+            "name": "name",
+            "type": "String",
+            "visibility": "protected"
+          },
+          {
+            "name": "phone",
+            "type": "String",
+            "visibility": "protected"
+          },
+          {
+            "name": "email",
+            "type": "String",
+            "visibility": "protected"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c2",
+        "name": "Rider",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "defaultPaymentMethod",
+            "type": "PaymentMethod",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c3",
+        "name": "Driver",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "isOnline",
+            "type": "boolean",
+            "visibility": "private"
+          },
+          {
+            "name": "currentLocation",
+            "type": "Location",
+            "visibility": "private",
+            "isNullable": true
+          }
+        ],
+        "methods": [
+          {
+            "name": "goOnline",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          },
+          {
+            "name": "goOffline",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          },
+          {
+            "name": "isVerified",
+            "returnType": "boolean",
+            "visibility": "public",
+            "params": []
+          },
+          {
+            "name": "acceptRequest",
+            "returnType": "Trip",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "request",
+                "type": "RideRequest"
+              }
+            ]
+          },
+          {
+            "name": "confirmCash",
+            "returnType": "void",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "payment",
+                "type": "Payment"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "c4",
+        "name": "Admin",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [],
+        "methods": [
+          {
+            "name": "verifyDocument",
+            "returnType": "void",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "document",
+                "type": "DriverDocument"
+              },
+              {
+                "name": "approved",
+                "type": "boolean"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "c5",
+        "name": "Vehicle",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "plate",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "model",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "color",
+            "type": "String",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c6",
+        "name": "DriverDocument",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "id",
+            "type": "UUID",
+            "visibility": "private"
+          },
+          {
+            "name": "type",
+            "type": "DocumentType",
+            "visibility": "private"
+          },
+          {
+            "name": "fileUrl",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "status",
+            "type": "DocumentStatus",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c7",
+        "name": "Location",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "latitude",
+            "type": "double",
+            "visibility": "private"
+          },
+          {
+            "name": "longitude",
+            "type": "double",
+            "visibility": "private"
+          },
+          {
+            "name": "address",
+            "type": "String",
+            "visibility": "private",
+            "isNullable": true
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c8",
+        "name": "RideRequest",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "TIMEOUT_MINUTES",
+            "type": "int",
+            "visibility": "public",
+            "isStatic": true,
+            "defaultValue": "5"
+          },
+          {
+            "name": "id",
+            "type": "UUID",
+            "visibility": "private"
+          },
+          {
+            "name": "requestedAt",
+            "type": "DateTime",
+            "visibility": "private"
+          },
+          {
+            "name": "estimatedFare",
+            "type": "decimal",
+            "visibility": "private",
+            "isDerived": true
+          },
+          {
+            "name": "status",
+            "type": "RideRequestStatus",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "cancel",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          },
+          {
+            "name": "expire",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          }
+        ]
+      },
+      {
+        "id": "c9",
+        "name": "Trip",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "id",
+            "type": "UUID",
+            "visibility": "private"
+          },
+          {
+            "name": "startedAt",
+            "type": "DateTime",
+            "visibility": "private",
+            "isNullable": true
+          },
+          {
+            "name": "completedAt",
+            "type": "DateTime",
+            "visibility": "private",
+            "isNullable": true
+          },
+          {
+            "name": "distanceKm",
+            "type": "double",
+            "visibility": "private",
+            "isNullable": true
+          },
+          {
+            "name": "status",
+            "type": "TripStatus",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "start",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          },
+          {
+            "name": "complete",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          },
+          {
+            "name": "cancel",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          }
+        ]
+      },
+      {
+        "id": "c10",
+        "name": "Fare",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "PER_KM_RATE",
+            "type": "decimal",
+            "visibility": "public",
+            "isStatic": true,
+            "defaultValue": "0.80"
+          },
+          {
+            "name": "PER_MINUTE_RATE",
+            "type": "decimal",
+            "visibility": "public",
+            "isStatic": true,
+            "defaultValue": "0.20"
+          },
+          {
+            "name": "baseAmount",
+            "type": "decimal",
+            "visibility": "private"
+          },
+          {
+            "name": "distanceAmount",
+            "type": "decimal",
+            "visibility": "private",
+            "isDerived": true
+          },
+          {
+            "name": "timeAmount",
+            "type": "decimal",
+            "visibility": "private",
+            "isDerived": true
+          }
+        ],
+        "methods": [
+          {
+            "name": "total",
+            "returnType": "decimal",
+            "visibility": "public",
+            "params": []
+          }
+        ]
+      },
+      {
+        "id": "c11",
+        "name": "Payment",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "id",
+            "type": "UUID",
+            "visibility": "private"
+          },
+          {
+            "name": "amount",
+            "type": "decimal",
+            "visibility": "private",
+            "isDerived": true
+          },
+          {
+            "name": "method",
+            "type": "PaymentMethod",
+            "visibility": "private"
+          },
+          {
+            "name": "paidAt",
+            "type": "DateTime",
+            "visibility": "private",
+            "isNullable": true
+          },
+          {
+            "name": "gatewayRef",
+            "type": "String",
+            "visibility": "private",
+            "isNullable": true
+          }
+        ],
+        "methods": [
+          {
+            "name": "applyPromo",
+            "returnType": "void",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "promo",
+                "type": "PromoCode"
+              }
+            ]
+          },
+          {
+            "name": "completeViaGateway",
+            "returnType": "void",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "gatewayRef",
+                "type": "String"
+              }
+            ]
+          },
+          {
+            "name": "completeCash",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          }
+        ]
+      },
+      {
+        "id": "c12",
+        "name": "PromoCode",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "code",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "discountPercent",
+            "type": "int",
+            "visibility": "private"
+          },
+          {
+            "name": "expiresAt",
+            "type": "Date",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "isValid",
+            "returnType": "boolean",
+            "visibility": "public",
+            "params": []
+          }
+        ]
+      },
+      {
+        "id": "c13",
+        "name": "Rating",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "stars",
+            "type": "int",
+            "visibility": "private"
+          },
+          {
+            "name": "comment",
+            "type": "String",
+            "visibility": "private",
+            "isNullable": true
+          },
+          {
+            "name": "createdAt",
+            "type": "DateTime",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c14",
+        "name": "RideRequestStatus",
+        "kind": "enum",
+        "isAbstract": false,
+        "attributes": [],
+        "methods": [],
+        "literals": [
+          "PENDING",
+          "ACCEPTED",
+          "CANCELLED",
+          "EXPIRED"
+        ]
+      },
+      {
+        "id": "c15",
+        "name": "TripStatus",
+        "kind": "enum",
+        "isAbstract": false,
+        "attributes": [],
+        "methods": [],
+        "literals": [
+          "ACCEPTED",
+          "IN_PROGRESS",
+          "COMPLETED",
+          "CANCELLED"
+        ]
+      },
+      {
+        "id": "c16",
+        "name": "PaymentMethod",
+        "kind": "enum",
+        "isAbstract": false,
+        "attributes": [],
+        "methods": [],
+        "literals": [
+          "CASH",
+          "CARD",
+          "WALLET"
+        ]
+      },
+      {
+        "id": "c17",
+        "name": "DocumentType",
+        "kind": "enum",
+        "isAbstract": false,
+        "attributes": [],
+        "methods": [],
+        "literals": [
+          "DRIVING_LICENSE",
+          "INSURANCE",
+          "VEHICLE_REGISTRATION"
+        ]
+      },
+      {
+        "id": "c18",
+        "name": "DocumentStatus",
+        "kind": "enum",
+        "isAbstract": false,
+        "attributes": [],
+        "methods": [],
+        "literals": [
+          "PENDING",
+          "APPROVED",
+          "REJECTED"
+        ]
+      }
+    ],
+    "relations": [
+      {
+        "id": "e1",
+        "type": "inheritance",
+        "from": "c2",
+        "to": "c1"
+      },
+      {
+        "id": "e2",
+        "type": "inheritance",
+        "from": "c3",
+        "to": "c1"
+      },
+      {
+        "id": "e3",
+        "type": "inheritance",
+        "from": "c4",
+        "to": "c1"
+      },
+      {
+        "id": "e4",
+        "type": "association",
+        "from": "c3",
+        "to": "c5",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "1",
+        "label": "vehicle"
+      },
+      {
+        "id": "e5",
+        "type": "composition",
+        "from": "c3",
+        "to": "c6",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "3",
+        "label": "documents"
+      },
+      {
+        "id": "e6",
+        "type": "association",
+        "from": "c8",
+        "to": "c2",
+        "fromMultiplicity": "0..*",
+        "toMultiplicity": "1",
+        "label": "rider"
+      },
+      {
+        "id": "e7",
+        "type": "association",
+        "from": "c8",
+        "to": "c7",
+        "fromMultiplicity": "0..*",
+        "toMultiplicity": "1",
+        "label": "pickup"
+      },
+      {
+        "id": "e8",
+        "type": "association",
+        "from": "c8",
+        "to": "c7",
+        "fromMultiplicity": "0..*",
+        "toMultiplicity": "1",
+        "label": "dropoff"
+      },
+      {
+        "id": "e9",
+        "type": "association",
+        "from": "c9",
+        "to": "c8",
+        "fromMultiplicity": "0..1",
+        "toMultiplicity": "1",
+        "label": "request"
+      },
+      {
+        "id": "e10",
+        "type": "association",
+        "from": "c9",
+        "to": "c3",
+        "fromMultiplicity": "0..*",
+        "toMultiplicity": "1",
+        "label": "driver"
+      },
+      {
+        "id": "e11",
+        "type": "composition",
+        "from": "c9",
+        "to": "c10",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..1",
+        "label": "fare"
+      },
+      {
+        "id": "e12",
+        "type": "association",
+        "from": "c10",
+        "to": "c11",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..1",
+        "label": "payment"
+      },
+      {
+        "id": "e13",
+        "type": "association",
+        "from": "c11",
+        "to": "c12",
+        "fromMultiplicity": "0..*",
+        "toMultiplicity": "0..1",
+        "label": "promo"
+      },
+      {
+        "id": "e14",
+        "type": "composition",
+        "from": "c9",
+        "to": "c13",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..2",
+        "label": "ratings"
+      },
+      {
+        "id": "e15",
+        "type": "association",
+        "from": "c13",
+        "to": "c1",
+        "fromMultiplicity": "0..*",
+        "toMultiplicity": "1",
+        "label": "rater"
+      },
+      {
+        "id": "e16",
+        "type": "association",
+        "from": "c13",
+        "to": "c1",
+        "fromMultiplicity": "0..*",
+        "toMultiplicity": "1",
+        "label": "ratedUser"
+      },
+      {
+        "id": "e17",
+        "type": "dependency",
+        "from": "c2",
+        "to": "c16"
+      },
+      {
+        "id": "e18",
+        "type": "dependency",
+        "from": "c8",
+        "to": "c14"
+      },
+      {
+        "id": "e19",
+        "type": "dependency",
+        "from": "c9",
+        "to": "c15"
+      },
+      {
+        "id": "e20",
+        "type": "dependency",
+        "from": "c11",
+        "to": "c16"
+      },
+      {
+        "id": "e21",
+        "type": "dependency",
+        "from": "c6",
+        "to": "c17"
+      },
+      {
+        "id": "e22",
+        "type": "dependency",
+        "from": "c6",
+        "to": "c18"
+      }
+    ],
+    "constraints": [
+      {
+        "id": "k1",
+        "target": "c6",
+        "category": "uniqueness",
+        "text": "A Driver has exactly one DriverDocument per DocumentType."
+      },
+      {
+        "id": "k2",
+        "target": "c3",
+        "category": "derivation",
+        "text": "isVerified() = all three documents have status APPROVED."
+      },
+      {
+        "id": "k3",
+        "target": "c3",
+        "category": "precondition",
+        "text": "goOnline() requires isVerified(); acceptRequest() requires isOnline, isVerified() and request.status = PENDING."
+      },
+      {
+        "id": "k4",
+        "target": "c3",
+        "category": "postcondition",
+        "text": "acceptRequest() atomically sets request.status = ACCEPTED and creates a Trip with status ACCEPTED for this driver; goOnline() sets isOnline = true; goOffline() sets isOnline = false; confirmCash(payment) calls payment.completeCash() and requires payment.trip.driver = this."
+      },
+      {
+        "id": "k5",
+        "target": "c4",
+        "category": "postcondition",
+        "text": "verifyDocument(document, approved) sets document.status = APPROVED if approved, else REJECTED; requires document.status = PENDING."
+      },
+      {
+        "id": "k6",
+        "target": "c8",
+        "category": "derivation",
+        "text": "estimatedFare = the estimate returned by the map service when the request is created; stored once and never recomputed."
+      },
+      {
+        "id": "k7",
+        "target": "c8",
+        "category": "postcondition",
+        "text": "A new RideRequest has status PENDING."
+      },
+      {
+        "id": "k8",
+        "target": "c8",
+        "category": "precondition",
+        "text": "cancel() is allowed only while status is PENDING; expire() is allowed only while status is PENDING and now > requestedAt + TIMEOUT_MINUTES minutes."
+      },
+      {
+        "id": "k9",
+        "target": "c8",
+        "category": "postcondition",
+        "text": "cancel() sets status CANCELLED; expire() sets status EXPIRED."
+      },
+      {
+        "id": "k10",
+        "target": "c9",
+        "category": "precondition",
+        "text": "start() requires ACCEPTED; cancel() requires ACCEPTED (before start()); complete() requires IN_PROGRESS."
+      },
+      {
+        "id": "k11",
+        "target": "c9",
+        "category": "postcondition",
+        "text": "start() sets status IN_PROGRESS and startedAt = now; complete() sets status COMPLETED, completedAt = now, distanceKm and creates the Fare; cancel() sets status CANCELLED and request.status CANCELLED."
+      },
+      {
+        "id": "k12",
+        "target": "c9",
+        "category": "invariant",
+        "text": "A Trip exists only if request.status is ACCEPTED or CANCELLED; a RideRequest has at most one Trip."
+      },
+      {
+        "id": "k13",
+        "target": "c10",
+        "category": "derivation",
+        "text": "distanceAmount = PER_KM_RATE * trip.distanceKm; timeAmount = PER_MINUTE_RATE * minutes between startedAt and completedAt; total() = baseAmount + distanceAmount + timeAmount; computed once when the Fare is created."
+      },
+      {
+        "id": "k14",
+        "target": "c11",
+        "category": "postcondition",
+        "text": "A new Payment has paidAt = null and gatewayRef = null; a Trip has at most one Payment."
+      },
+      {
+        "id": "k15",
+        "target": "c11",
+        "category": "precondition",
+        "text": "Creating a Payment requires trip.status = COMPLETED; applyPromo(promo) requires promo.isValid(), no promo attached yet and paidAt null; completeViaGateway() requires method CARD or WALLET and paidAt null; completeCash() requires method CASH and paidAt null."
+      },
+      {
+        "id": "k16",
+        "target": "c11",
+        "category": "postcondition",
+        "text": "completeViaGateway(gatewayRef) sets gatewayRef and paidAt = now; completeCash() sets paidAt = now."
+      },
+      {
+        "id": "k17",
+        "target": "c11",
+        "category": "derivation",
+        "text": "amount = fare.total() * (1 - promo.discountPercent / 100) if a promo is attached, else fare.total(); recomputed when a promo is attached and fixed once paidAt is set."
+      },
+      {
+        "id": "k18",
+        "target": "c11",
+        "category": "invariant",
+        "text": "gatewayRef is not null iff method is CARD or WALLET and paidAt is not null."
+      },
+      {
+        "id": "k19",
+        "target": "c13",
+        "category": "precondition",
+        "text": "Creating a Rating requires trip.status = COMPLETED."
+      },
+      {
+        "id": "k20",
+        "target": "c13",
+        "category": "invariant",
+        "text": "1 <= stars <= 5; rater != ratedUser; {rater, ratedUser} = {trip.request.rider, trip.driver}; at most one Rating per rater per Trip."
+      }
+    ]
+  },
+  "errors": [],
+  "expect": null,
+  "mutationExpectation": {
+    "code": "size-mismatch",
+    "pathContains": "size"
+  },
+  "expectAppliesToDiagram": false
+}

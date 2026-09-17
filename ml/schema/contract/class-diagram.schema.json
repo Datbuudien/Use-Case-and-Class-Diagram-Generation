@@ -1,0 +1,393 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://uml-schema.local/class-diagram.schema.json",
+  "$defs": {
+    "Attribute": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "title": "Name",
+          "type": "string"
+        },
+        "type": {
+          "title": "Type",
+          "type": "string",
+          "pattern": "^(List<)?([A-Z][A-Za-z0-9]*|int|long|double|float|decimal|boolean)>?$"
+        },
+        "visibility": {
+          "enum": [
+            "public",
+            "private",
+            "protected",
+            "package"
+          ],
+          "title": "Visibility",
+          "type": "string"
+        },
+        "isStatic": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Isstatic"
+        },
+        "isNullable": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Isnullable"
+        },
+        "isDerived": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Isderived"
+        },
+        "defaultValue": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Defaultvalue"
+        }
+      },
+      "required": [
+        "name",
+        "type",
+        "visibility"
+      ],
+      "title": "Attribute",
+      "type": "object"
+    },
+    "ClRelation": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string",
+          "pattern": "^e\\d+$"
+        },
+        "type": {
+          "enum": [
+            "association",
+            "aggregation",
+            "composition",
+            "inheritance",
+            "realization",
+            "dependency"
+          ],
+          "title": "Type",
+          "type": "string"
+        },
+        "from": {
+          "title": "From",
+          "type": "string",
+          "pattern": "^c\\d+$"
+        },
+        "to": {
+          "title": "To",
+          "type": "string",
+          "pattern": "^c\\d+$"
+        },
+        "fromMultiplicity": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^(\\d+|\\*)(\\.\\.(\\d+|\\*))?$"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Frommultiplicity"
+        },
+        "toMultiplicity": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": "^(\\d+|\\*)(\\.\\.(\\d+|\\*))?$"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Tomultiplicity"
+        },
+        "label": {
+          "anyOf": [
+            {
+              "type": "string",
+              "pattern": ".*\\S.*"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Label"
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "from",
+        "to"
+      ],
+      "title": "ClRelation",
+      "type": "object"
+    },
+    "Classifier": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string",
+          "pattern": "^c\\d+$"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string",
+          "pattern": "^[A-Z][A-Za-z0-9]*$"
+        },
+        "kind": {
+          "enum": [
+            "class",
+            "interface",
+            "enum"
+          ],
+          "title": "Kind",
+          "type": "string"
+        },
+        "isAbstract": {
+          "title": "Isabstract",
+          "type": "boolean"
+        },
+        "attributes": {
+          "items": {
+            "$ref": "#/$defs/Attribute"
+          },
+          "title": "Attributes",
+          "type": "array"
+        },
+        "methods": {
+          "items": {
+            "$ref": "#/$defs/Method"
+          },
+          "title": "Methods",
+          "type": "array"
+        },
+        "literals": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Literals"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "kind",
+        "isAbstract",
+        "attributes",
+        "methods"
+      ],
+      "title": "Classifier",
+      "type": "object"
+    },
+    "Constraint": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string",
+          "pattern": "^k\\d+$"
+        },
+        "target": {
+          "title": "Target",
+          "type": "string",
+          "pattern": "^(?:a|uc|c|r|e)\\d+$"
+        },
+        "category": {
+          "enum": [
+            "precondition",
+            "postcondition",
+            "invariant",
+            "derivation",
+            "uniqueness",
+            "authorization"
+          ],
+          "title": "Category",
+          "type": "string"
+        },
+        "text": {
+          "title": "Text",
+          "type": "string",
+          "pattern": ".*\\S.*"
+        }
+      },
+      "required": [
+        "id",
+        "target",
+        "category",
+        "text"
+      ],
+      "title": "Constraint",
+      "type": "object"
+    },
+    "Method": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "title": "Name",
+          "type": "string",
+          "pattern": "^[a-z][A-Za-z0-9]*$"
+        },
+        "returnType": {
+          "title": "Returntype",
+          "type": "string",
+          "pattern": "^(?:void|(List<)?([A-Z][A-Za-z0-9]*|int|long|double|float|decimal|boolean)>?)$"
+        },
+        "visibility": {
+          "enum": [
+            "public",
+            "private",
+            "protected",
+            "package"
+          ],
+          "title": "Visibility",
+          "type": "string"
+        },
+        "isStatic": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Isstatic"
+        },
+        "params": {
+          "items": {
+            "$ref": "#/$defs/Param"
+          },
+          "title": "Params",
+          "type": "array"
+        }
+      },
+      "required": [
+        "name",
+        "returnType",
+        "visibility",
+        "params"
+      ],
+      "title": "Method",
+      "type": "object"
+    },
+    "Param": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "title": "Name",
+          "type": "string",
+          "pattern": "^[a-z][A-Za-z0-9]*$"
+        },
+        "type": {
+          "title": "Type",
+          "type": "string",
+          "pattern": "^(List<)?([A-Z][A-Za-z0-9]*|int|long|double|float|decimal|boolean)>?$"
+        },
+        "isNullable": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Isnullable"
+        }
+      },
+      "required": [
+        "name",
+        "type"
+      ],
+      "title": "Param",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": {
+      "const": "1.2",
+      "title": "Schemaversion",
+      "type": "string"
+    },
+    "classes": {
+      "items": {
+        "$ref": "#/$defs/Classifier"
+      },
+      "title": "Classes",
+      "type": "array"
+    },
+    "relations": {
+      "items": {
+        "$ref": "#/$defs/ClRelation"
+      },
+      "title": "Relations",
+      "type": "array"
+    },
+    "constraints": {
+      "items": {
+        "$ref": "#/$defs/Constraint"
+      },
+      "title": "Constraints",
+      "type": "array"
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "classes",
+    "relations",
+    "constraints"
+  ],
+  "title": "ClassDiagram",
+  "type": "object"
+}

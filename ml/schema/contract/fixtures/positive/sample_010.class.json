@@ -1,0 +1,454 @@
+{
+  "kind": "positive",
+  "name": "sample_010.class",
+  "diagram": "class",
+  "input": {
+    "schemaVersion": "1.2",
+    "classes": [
+      {
+        "id": "c1",
+        "name": "Member",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "id",
+            "type": "UUID",
+            "visibility": "private"
+          },
+          {
+            "name": "fullName",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "cardNumber",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "phone",
+            "type": "String",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "hasActiveMembership",
+            "returnType": "boolean",
+            "visibility": "public",
+            "params": []
+          },
+          {
+            "name": "checkIn",
+            "returnType": "CheckInRecord",
+            "visibility": "public",
+            "params": []
+          },
+          {
+            "name": "purchaseMembership",
+            "returnType": "Membership",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "plan",
+                "type": "MembershipPlan"
+              }
+            ]
+          },
+          {
+            "name": "bookClass",
+            "returnType": "ClassBooking",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "gymClass",
+                "type": "GymClass"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "c2",
+        "name": "MembershipPlan",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "name",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "durationMonths",
+            "type": "int",
+            "visibility": "private"
+          },
+          {
+            "name": "price",
+            "type": "decimal",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c3",
+        "name": "Membership",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "id",
+            "type": "UUID",
+            "visibility": "private"
+          },
+          {
+            "name": "startDate",
+            "type": "Date",
+            "visibility": "private"
+          },
+          {
+            "name": "endDate",
+            "type": "Date",
+            "visibility": "private"
+          },
+          {
+            "name": "status",
+            "type": "MembershipStatus",
+            "visibility": "private"
+          },
+          {
+            "name": "frozenAt",
+            "type": "Date",
+            "visibility": "private",
+            "isNullable": true
+          }
+        ],
+        "methods": [
+          {
+            "name": "renew",
+            "returnType": "void",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "plan",
+                "type": "MembershipPlan"
+              }
+            ]
+          },
+          {
+            "name": "isExpired",
+            "returnType": "boolean",
+            "visibility": "public",
+            "params": []
+          },
+          {
+            "name": "freeze",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          },
+          {
+            "name": "unfreeze",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          }
+        ]
+      },
+      {
+        "id": "c4",
+        "name": "CheckInRecord",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "id",
+            "type": "UUID",
+            "visibility": "private"
+          },
+          {
+            "name": "checkedInAt",
+            "type": "DateTime",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c5",
+        "name": "Trainer",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "id",
+            "type": "UUID",
+            "visibility": "private"
+          },
+          {
+            "name": "fullName",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "specialty",
+            "type": "String",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c6",
+        "name": "GymClass",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "id",
+            "type": "UUID",
+            "visibility": "private"
+          },
+          {
+            "name": "name",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "startTime",
+            "type": "DateTime",
+            "visibility": "private"
+          },
+          {
+            "name": "capacity",
+            "type": "int",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "activeBookings",
+            "returnType": "int",
+            "visibility": "public",
+            "params": []
+          },
+          {
+            "name": "hasFreePlace",
+            "returnType": "boolean",
+            "visibility": "public",
+            "params": []
+          }
+        ]
+      },
+      {
+        "id": "c7",
+        "name": "ClassBooking",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "id",
+            "type": "UUID",
+            "visibility": "private"
+          },
+          {
+            "name": "bookedAt",
+            "type": "DateTime",
+            "visibility": "private"
+          },
+          {
+            "name": "isCancelled",
+            "type": "boolean",
+            "visibility": "private"
+          },
+          {
+            "name": "cancelledAt",
+            "type": "DateTime",
+            "visibility": "private",
+            "isNullable": true
+          }
+        ],
+        "methods": [
+          {
+            "name": "cancel",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          }
+        ]
+      },
+      {
+        "id": "c8",
+        "name": "MembershipStatus",
+        "kind": "enum",
+        "isAbstract": false,
+        "attributes": [],
+        "methods": [],
+        "literals": [
+          "ACTIVE",
+          "EXPIRED",
+          "FROZEN"
+        ]
+      }
+    ],
+    "relations": [
+      {
+        "id": "e1",
+        "type": "association",
+        "from": "c3",
+        "to": "c1",
+        "fromMultiplicity": "0..*",
+        "toMultiplicity": "1",
+        "label": "member"
+      },
+      {
+        "id": "e2",
+        "type": "association",
+        "from": "c3",
+        "to": "c2",
+        "fromMultiplicity": "0..*",
+        "toMultiplicity": "1",
+        "label": "plan"
+      },
+      {
+        "id": "e3",
+        "type": "composition",
+        "from": "c1",
+        "to": "c4",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..*",
+        "label": "checkIns"
+      },
+      {
+        "id": "e4",
+        "type": "association",
+        "from": "c6",
+        "to": "c5",
+        "fromMultiplicity": "0..*",
+        "toMultiplicity": "1",
+        "label": "trainer"
+      },
+      {
+        "id": "e5",
+        "type": "association",
+        "from": "c7",
+        "to": "c1",
+        "fromMultiplicity": "0..*",
+        "toMultiplicity": "1",
+        "label": "member"
+      },
+      {
+        "id": "e6",
+        "type": "association",
+        "from": "c7",
+        "to": "c6",
+        "fromMultiplicity": "0..*",
+        "toMultiplicity": "1",
+        "label": "class"
+      },
+      {
+        "id": "e7",
+        "type": "dependency",
+        "from": "c3",
+        "to": "c8"
+      }
+    ],
+    "constraints": [
+      {
+        "id": "k1",
+        "target": "c1",
+        "category": "derivation",
+        "text": "hasActiveMembership() = some Membership of this member has status ACTIVE."
+      },
+      {
+        "id": "k2",
+        "target": "c1",
+        "category": "precondition",
+        "text": "checkIn() fails without creating a CheckInRecord unless hasActiveMembership() is true."
+      },
+      {
+        "id": "k3",
+        "target": "c1",
+        "category": "postcondition",
+        "text": "checkIn() creates a CheckInRecord with checkedInAt = now."
+      },
+      {
+        "id": "k4",
+        "target": "c1",
+        "category": "postcondition",
+        "text": "purchaseMembership(plan) creates a Membership with startDate = today, endDate = today + plan.durationMonths, status ACTIVE, frozenAt null, linked to plan."
+      },
+      {
+        "id": "k5",
+        "target": "c1",
+        "category": "precondition",
+        "text": "bookClass(gymClass) requires gymClass.hasFreePlace() and no ClassBooking of this member for gymClass with isCancelled = false."
+      },
+      {
+        "id": "k6",
+        "target": "c1",
+        "category": "postcondition",
+        "text": "bookClass(gymClass) creates a ClassBooking with bookedAt = now, isCancelled = false, cancelledAt = null."
+      },
+      {
+        "id": "k7",
+        "target": "c3",
+        "category": "derivation",
+        "text": "isExpired() = status != FROZEN and today > endDate."
+      },
+      {
+        "id": "k8",
+        "target": "c3",
+        "category": "invariant",
+        "text": "status = EXPIRED iff isExpired(); status = FROZEN iff frozenAt is not null; otherwise status = ACTIVE."
+      },
+      {
+        "id": "k9",
+        "target": "c3",
+        "category": "precondition",
+        "text": "renew() requires status EXPIRED; freeze() requires ACTIVE; unfreeze() requires FROZEN."
+      },
+      {
+        "id": "k10",
+        "target": "c3",
+        "category": "postcondition",
+        "text": "renew(plan) sets this.plan = plan (the chosen plan, same or different), endDate = today + plan.durationMonths and status ACTIVE; freeze() sets status FROZEN and frozenAt = today; unfreeze() sets endDate = endDate + (today - frozenAt) days, frozenAt = null and status ACTIVE."
+      },
+      {
+        "id": "k11",
+        "target": "c6",
+        "category": "invariant",
+        "text": "capacity > 0."
+      },
+      {
+        "id": "k12",
+        "target": "c6",
+        "category": "derivation",
+        "text": "activeBookings() = count of bookings with isCancelled = false; hasFreePlace() = activeBookings() < capacity."
+      },
+      {
+        "id": "k13",
+        "target": "c7",
+        "category": "precondition",
+        "text": "cancel() is allowed only if isCancelled = false and now <= class.startTime - 1 hour."
+      },
+      {
+        "id": "k14",
+        "target": "c7",
+        "category": "postcondition",
+        "text": "cancel() sets isCancelled = true and cancelledAt = now."
+      },
+      {
+        "id": "k15",
+        "target": "c7",
+        "category": "uniqueness",
+        "text": "A Member has at most one ClassBooking with isCancelled = false per GymClass."
+      }
+    ]
+  },
+  "errors": [],
+  "expect": null
+}

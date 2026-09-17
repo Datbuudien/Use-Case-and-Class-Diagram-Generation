@@ -9,12 +9,15 @@ Status: **frozen golden seed** since 2026-09-16. All findings from rounds 1–6 
 
 | File | Role |
 |---|---|
-| `pyproject.toml` | Installable `uml_schema` package metadata; Python ≥ 3.11, Pydantic v2, and a `dev` pytest extra. |
+| `pyproject.toml` | Installable `uml_schema` package metadata; Python ≥ 3.11, Pydantic v2, and a `dev` pytest/JSON-Schema extra. |
 | `uml_schema/models.py` | **Executable schema.** Pydantic v2 models, `extra="forbid"`, strict types, ID/name/type/multiplicity formats. |
 | `uml_schema/lint.py` | `lint(sample)`, `lint_usecase(diagram)` and `lint_class(diagram)`. Shape/type errors use code `schema`; public lint functions never raise. |
 | `uml_schema/__init__.py` | Stable public imports: schema/lint APIs, PlantUML renderer, prompt builders and `PROMPT_VERSION`. |
 | `uml_schema/plantuml.py` | Layout-free `render(...)` API shared by visualization, data validation and product export. |
 | `uml_schema/prompts.py` | Deterministic usecase/class/edit/repair message builders; loads the one versioned prompt spec in `ml/prompts/`. |
+| `uml_schema/export_contract.py` | Deterministically exports/checks the cross-language JSON Schema, Gemini and lint-parity contract. |
+| `uml_schema/verify_gemini_contract.py` | Makes one real structured-output proof call per diagram; reads credentials only from the environment or ignored local file. |
+| `contract/` | Generated Draft 2020-12 schemas, Gemini structured-output variants, complete diagram parity fixtures, rule map and SHA-256 manifest. |
 | `samples_src.py` | **Source of truth** for the samples. Edit here, then regenerate. |
 | `generate.py` | Safe default is check-only. It lints the complete batch, detects drift/strays and stages output before replacement; writing into this frozen release requires explicit `--write --force-frozen`. |
 | `generate_and_lint.py` | Backward-compatible wrapper for `generate.py`, `uml_schema.lint` and `samples_src.py`; the retired schema-v1.1 generator can no longer overwrite this release. |
@@ -35,10 +38,16 @@ python3 -m pytest ml/schema/tests -q                  # CI gate 2
 python3 ml/schema/visualize_samples.py --plantuml-jar <path/to/plantuml.jar>
 python3 ml/schema/visualize_samples.py --plantuml-jar <path/to/plantuml.jar> --check  # CI gate 3
 python3 ml/schema/freeze_dataset.py --check           # CI gate 4
+python3 -m uml_schema.export_contract --check         # CI gate 5
 ```
-All four gates exit non-zero on failure. Visualization additionally requires Java and a PlantUML jar; `PLANTUML_JAR` or a `plantuml` command on `PATH` may be used instead of `--plantuml-jar`.
+All five gates exit non-zero on failure. Visualization additionally requires Java and a PlantUML jar; `PLANTUML_JAR` or a `plantuml` command on `PATH` may be used instead of `--plantuml-jar`.
 
-The legacy commands `python3 ml/schema/generate_and_lint.py --check` and `python3 ml/schema/tests/test_lint.py` remain supported, but new automation should call the four gates above directly. For a deliberately versioned dataset update, bump `datasetVersion`, run `python3 ml/schema/generate.py --write --force-frozen`, review all gates/artifacts, then replace the lock with `python3 ml/schema/freeze_dataset.py --write --frozen-on YYYY-MM-DD --force`. The freeze tool rejects changed content under an unchanged dataset version.
+The legacy commands `python3 ml/schema/generate_and_lint.py --check` and `python3 ml/schema/tests/test_lint.py` remain supported, but new automation should call the five gates above directly. For a deliberately versioned dataset update, bump `datasetVersion`, run `python3 ml/schema/generate.py --write --force-frozen`, review all gates/artifacts, then replace the lock with `python3 ml/schema/freeze_dataset.py --write --frozen-on YYYY-MM-DD --force`. The freeze tool rejects changed content under an unchanged dataset version.
+
+For an optional live Gemini contract proof, copy `.env.gemini.example` to the Git-ignored `.env.gemini.local`, set
+`GEMINI_API_KEY`, then run `python3 -m uml_schema.verify_gemini_contract`. The key is sent only in the `x-goog-api-key`
+header and is never printed or placed in a URL. The current proof default is `gemini-3.1-pro-preview`; use `--model`
+to override it. Prefer a shell/CI secret environment variable outside local development.
 
 The canonical SVGs were rendered with the official [`plantuml-1.2026.8.jar`](https://github.com/plantuml/plantuml/releases/download/v1.2026.8/plantuml-1.2026.8.jar), SHA-256 `5e1ecfa8ecd32c90b03bbf3b1eb6f020943f98ab0fcf4032be31a0002ee2c462`; use that pinned version for byte-for-byte `--check`. The class diagrams show nullable types with `?`, derived attributes with `/`, static members underlined, defaults after `=`, element/relation IDs, multiplicities, relation kinds and every class constraint. Use Case diagrams show actor kinds, element/relation IDs, descriptions, `include`/`extend` conditions and every use-case constraint. Open `visualizations/index.html` to review requirements and both diagrams together.
 

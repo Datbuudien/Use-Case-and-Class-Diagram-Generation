@@ -1,0 +1,116 @@
+{
+  "kind": "positive",
+  "name": "sample_001.usecase",
+  "diagram": "usecase",
+  "input": {
+    "schemaVersion": "1.2",
+    "system": {
+      "name": "Library Management System"
+    },
+    "actors": [
+      {
+        "id": "a1",
+        "name": "Member",
+        "kind": "primary"
+      },
+      {
+        "id": "a2",
+        "name": "Librarian",
+        "kind": "primary"
+      }
+    ],
+    "useCases": [
+      {
+        "id": "uc1",
+        "name": "Search Catalog",
+        "description": "Find books by title, author or ISBN."
+      },
+      {
+        "id": "uc2",
+        "name": "Borrow Book",
+        "description": "Check out a copy for 14 days."
+      },
+      {
+        "id": "uc3",
+        "name": "Check Copy Availability",
+        "description": "Verify that a copy is not currently on loan."
+      },
+      {
+        "id": "uc4",
+        "name": "Return Book",
+        "description": "Assess the returned copy, settle any late fee and close the loan."
+      },
+      {
+        "id": "uc5",
+        "name": "Pay Late Fee",
+        "description": "Pay the fine for an overdue copy."
+      },
+      {
+        "id": "uc6",
+        "name": "Manage Catalog",
+        "description": "Add titles, register copies and remove damaged copies."
+      }
+    ],
+    "relations": [
+      {
+        "id": "r1",
+        "type": "association",
+        "from": "a1",
+        "to": "uc1"
+      },
+      {
+        "id": "r2",
+        "type": "association",
+        "from": "a1",
+        "to": "uc2"
+      },
+      {
+        "id": "r3",
+        "type": "association",
+        "from": "a1",
+        "to": "uc4"
+      },
+      {
+        "id": "r4",
+        "type": "association",
+        "from": "a2",
+        "to": "uc4"
+      },
+      {
+        "id": "r5",
+        "type": "association",
+        "from": "a2",
+        "to": "uc6"
+      },
+      {
+        "id": "r6",
+        "type": "include",
+        "from": "uc2",
+        "to": "uc3"
+      },
+      {
+        "id": "r7",
+        "type": "extend",
+        "from": "uc5",
+        "to": "uc4",
+        "condition": "copy is returned after its due date"
+      }
+    ],
+    "constraints": [
+      {
+        "id": "k1",
+        "target": "uc4",
+        "category": "precondition",
+        "text": "If the copy is overdue, the late fee must be paid before the return is completed."
+      },
+      {
+        "id": "k2",
+        "target": "uc2",
+        "category": "postcondition",
+        "text": "A loan is created with status ACTIVE and dueDate = borrowDate + 14 days."
+      }
+    ]
+  },
+  "errors": [],
+  "expect": null
+}

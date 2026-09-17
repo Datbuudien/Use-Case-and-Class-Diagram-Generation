@@ -1,0 +1,217 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://uml-schema.local/usecase-diagram.schema.json",
+  "$defs": {
+    "Actor": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string",
+          "pattern": "^a\\d+$"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string",
+          "pattern": ".*\\S.*"
+        },
+        "kind": {
+          "enum": [
+            "primary",
+            "secondary"
+          ],
+          "title": "Kind",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "kind"
+      ],
+      "title": "Actor",
+      "type": "object"
+    },
+    "Constraint": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string",
+          "pattern": "^k\\d+$"
+        },
+        "target": {
+          "title": "Target",
+          "type": "string",
+          "pattern": "^(?:a|uc|c|r|e)\\d+$"
+        },
+        "category": {
+          "enum": [
+            "precondition",
+            "postcondition",
+            "invariant",
+            "derivation",
+            "uniqueness",
+            "authorization"
+          ],
+          "title": "Category",
+          "type": "string"
+        },
+        "text": {
+          "title": "Text",
+          "type": "string",
+          "pattern": ".*\\S.*"
+        }
+      },
+      "required": [
+        "id",
+        "target",
+        "category",
+        "text"
+      ],
+      "title": "Constraint",
+      "type": "object"
+    },
+    "SystemBox": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "title": "Name",
+          "type": "string",
+          "pattern": ".*\\S.*"
+        }
+      },
+      "required": [
+        "name"
+      ],
+      "title": "SystemBox",
+      "type": "object"
+    },
+    "UcRelation": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string",
+          "pattern": "^r\\d+$"
+        },
+        "type": {
+          "enum": [
+            "association",
+            "include",
+            "extend",
+            "generalization"
+          ],
+          "title": "Type",
+          "type": "string"
+        },
+        "from": {
+          "title": "From",
+          "type": "string",
+          "pattern": "^(?:a|uc)\\d+$"
+        },
+        "to": {
+          "title": "To",
+          "type": "string",
+          "pattern": "^(?:a|uc)\\d+$"
+        },
+        "condition": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Condition"
+        }
+      },
+      "required": [
+        "id",
+        "type",
+        "from",
+        "to"
+      ],
+      "title": "UcRelation",
+      "type": "object"
+    },
+    "UseCase": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string",
+          "pattern": "^uc\\d+$"
+        },
+        "name": {
+          "title": "Name",
+          "type": "string",
+          "pattern": ".*\\S.*"
+        },
+        "description": {
+          "title": "Description",
+          "type": "string",
+          "pattern": ".*\\S.*"
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "description"
+      ],
+      "title": "UseCase",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schemaVersion": {
+      "const": "1.2",
+      "title": "Schemaversion",
+      "type": "string"
+    },
+    "system": {
+      "$ref": "#/$defs/SystemBox"
+    },
+    "actors": {
+      "items": {
+        "$ref": "#/$defs/Actor"
+      },
+      "title": "Actors",
+      "type": "array"
+    },
+    "useCases": {
+      "items": {
+        "$ref": "#/$defs/UseCase"
+      },
+      "title": "Usecases",
+      "type": "array"
+    },
+    "relations": {
+      "items": {
+        "$ref": "#/$defs/UcRelation"
+      },
+      "title": "Relations",
+      "type": "array"
+    },
+    "constraints": {
+      "items": {
+        "$ref": "#/$defs/Constraint"
+      },
+      "title": "Constraints",
+      "type": "array"
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "system",
+    "actors",
+    "useCases",
+    "relations",
+    "constraints"
+  ],
+  "title": "UseCaseDiagram",
+  "type": "object"
+}

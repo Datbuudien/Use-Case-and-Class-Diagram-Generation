@@ -1,0 +1,235 @@
+{
+  "kind": "positive",
+  "name": "sample_003.usecase",
+  "diagram": "usecase",
+  "input": {
+    "schemaVersion": "1.2",
+    "system": {
+      "name": "Food Delivery Platform"
+    },
+    "actors": [
+      {
+        "id": "a1",
+        "name": "Customer",
+        "kind": "primary"
+      },
+      {
+        "id": "a2",
+        "name": "Restaurant Owner",
+        "kind": "primary"
+      },
+      {
+        "id": "a3",
+        "name": "Delivery Driver",
+        "kind": "primary"
+      },
+      {
+        "id": "a4",
+        "name": "Payment Gateway",
+        "kind": "secondary"
+      }
+    ],
+    "useCases": [
+      {
+        "id": "uc1",
+        "name": "Browse Restaurants",
+        "description": "View restaurants and their menus."
+      },
+      {
+        "id": "uc2",
+        "name": "Place Order",
+        "description": "Create an order with items from one restaurant and a delivery address."
+      },
+      {
+        "id": "uc3",
+        "name": "Authorize Payment",
+        "description": "Authorize the order total on the customer's payment method."
+      },
+      {
+        "id": "uc4",
+        "name": "Apply Promotion",
+        "description": "Apply a percentage promotion code before paying."
+      },
+      {
+        "id": "uc5",
+        "name": "Cancel Order",
+        "description": "Cancel an order that has not been accepted."
+      },
+      {
+        "id": "uc6",
+        "name": "Track Order",
+        "description": "Follow the order status in real time."
+      },
+      {
+        "id": "uc7",
+        "name": "Rate Order",
+        "description": "Leave a 1-5 star rating after delivery."
+      },
+      {
+        "id": "uc8",
+        "name": "Manage Menu",
+        "description": "Add, edit or disable menu items."
+      },
+      {
+        "id": "uc9",
+        "name": "Accept or Reject Order",
+        "description": "Decide on an incoming order; accepting captures the payment, rejecting voids it."
+      },
+      {
+        "id": "uc10",
+        "name": "Mark Order Preparing",
+        "description": "Signal that the kitchen has started the order."
+      },
+      {
+        "id": "uc11",
+        "name": "Update Delivery Status",
+        "description": "Report pickup and delivery."
+      },
+      {
+        "id": "uc12",
+        "name": "Capture Payment",
+        "description": "Charge the authorized amount."
+      },
+      {
+        "id": "uc13",
+        "name": "Void Payment",
+        "description": "Release the authorized amount."
+      }
+    ],
+    "relations": [
+      {
+        "id": "r1",
+        "type": "association",
+        "from": "a1",
+        "to": "uc1"
+      },
+      {
+        "id": "r2",
+        "type": "association",
+        "from": "a1",
+        "to": "uc2"
+      },
+      {
+        "id": "r3",
+        "type": "association",
+        "from": "a1",
+        "to": "uc5"
+      },
+      {
+        "id": "r4",
+        "type": "association",
+        "from": "a1",
+        "to": "uc6"
+      },
+      {
+        "id": "r5",
+        "type": "association",
+        "from": "a1",
+        "to": "uc7"
+      },
+      {
+        "id": "r6",
+        "type": "association",
+        "from": "a2",
+        "to": "uc8"
+      },
+      {
+        "id": "r7",
+        "type": "association",
+        "from": "a2",
+        "to": "uc9"
+      },
+      {
+        "id": "r8",
+        "type": "association",
+        "from": "a2",
+        "to": "uc10"
+      },
+      {
+        "id": "r9",
+        "type": "association",
+        "from": "a3",
+        "to": "uc11"
+      },
+      {
+        "id": "r10",
+        "type": "association",
+        "from": "a4",
+        "to": "uc3"
+      },
+      {
+        "id": "r11",
+        "type": "association",
+        "from": "a4",
+        "to": "uc12"
+      },
+      {
+        "id": "r12",
+        "type": "association",
+        "from": "a4",
+        "to": "uc13"
+      },
+      {
+        "id": "r13",
+        "type": "include",
+        "from": "uc2",
+        "to": "uc3"
+      },
+      {
+        "id": "r14",
+        "type": "include",
+        "from": "uc5",
+        "to": "uc13"
+      },
+      {
+        "id": "r15",
+        "type": "extend",
+        "from": "uc4",
+        "to": "uc2",
+        "condition": "customer has a promotion code"
+      },
+      {
+        "id": "r16",
+        "type": "extend",
+        "from": "uc12",
+        "to": "uc9",
+        "condition": "owner accepts the order"
+      },
+      {
+        "id": "r17",
+        "type": "extend",
+        "from": "uc13",
+        "to": "uc9",
+        "condition": "owner rejects the order"
+      }
+    ],
+    "constraints": [
+      {
+        "id": "k1",
+        "target": "uc7",
+        "category": "precondition",
+        "text": "Allowed only when the order status is DELIVERED."
+      },
+      {
+        "id": "k2",
+        "target": "uc5",
+        "category": "precondition",
+        "text": "Allowed only while the order status is PLACED."
+      },
+      {
+        "id": "k3",
+        "target": "uc4",
+        "category": "precondition",
+        "text": "Allowed only before the payment is authorized."
+      },
+      {
+        "id": "k4",
+        "target": "uc2",
+        "category": "invariant",
+        "text": "All items in an order belong to the same restaurant."
+      }
+    ]
+  },
+  "errors": [],
+  "expect": null
+}
