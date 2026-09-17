@@ -22,11 +22,12 @@ import os
 import shutil
 import subprocess
 import tempfile
-import textwrap
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Iterable
+
+from uml_schema.plantuml import render
 
 
 ROOT = Path(__file__).resolve().parent
@@ -51,268 +52,6 @@ def load_samples(input_dir: Path) -> list[dict[str, Any]]:
     if not samples:
         raise SystemExit(f"No sample_*.json files found in {input_dir}")
     return samples
-
-
-def plantuml_inline(value: Any) -> str:
-    """Escape text used inside a quoted PlantUML label."""
-    return (
-        str(value)
-        .replace("\\", "\\\\")
-        .replace('"', '\\"')
-        .replace("\r", " ")
-        .replace("\n", "\\n")
-    )
-
-
-def plantuml_note(value: Any) -> str:
-    """Escape free text shown inside a PlantUML legend/note."""
-    return (
-        str(value)
-        .replace("\\", "\\\\")
-        .replace("<=", "≤")
-        .replace(">=", "≥")
-    )
-
-
-def display_name(name: str, element_id: str) -> str:
-    return (
-        f"{plantuml_inline(name)}\\n"
-        f"<size:10><color:#64748b>[{plantuml_inline(element_id)}]</color></size>"
-    )
-
-
-def visibility_symbol(value: str) -> str:
-    return {"public": "+", "private": "-", "protected": "#", "package": "~"}.get(
-        value, "~"
-    )
-
-
-def nullable_type(type_name: str, nullable: bool | None) -> str:
-    return f"{type_name}?" if nullable else type_name
-
-
-def wrapped_note_lines(value: str, width: int = 112) -> list[str]:
-    return [
-        plantuml_note(line)
-        for line in textwrap.wrap(
-            value,
-            width=width,
-            break_long_words=False,
-            break_on_hyphens=False,
-        )
-    ] or [""]
-
-
-def legend_sections(
-    sections: Iterable[tuple[str, Iterable[tuple[str, str]]]],
-) -> list[str]:
-    populated = [(title, list(items)) for title, items in sections]
-    populated = [(title, items) for title, items in populated if items]
-    if not populated:
-        return []
-    lines = ["legend bottom"]
-    for index, (title, items) in enumerate(populated):
-        if index:
-            lines.append("----")
-        lines.append(f"<b>{plantuml_note(title)}</b>")
-        for heading, body in items:
-            lines.append(f"<b>{plantuml_note(heading)}</b>")
-            lines.extend(wrapped_note_lines(body))
-    lines.append("endlegend")
-    return lines
-
-
-def common_header(title: str) -> list[str]:
-    return [
-        "@startuml",
-        f"title {plantuml_note(title)}",
-        "skinparam shadowing false",
-        "skinparam backgroundColor white",
-        "skinparam defaultFontName Arial",
-        "skinparam defaultFontSize 12",
-        "skinparam ArrowColor #475569",
-        "skinparam ArrowThickness 1.1",
-        "skinparam NoteBackgroundColor #fff7ed",
-        "skinparam NoteBorderColor #fdba74",
-        "skinparam LegendBackgroundColor #f8fafc",
-        "skinparam LegendBorderColor #cbd5e1",
-    ]
-
-
-def usecase_plantuml(sample: dict[str, Any]) -> str:
-    diagram = sample["usecase"]
-    actor_names = {actor["id"]: actor["name"] for actor in diagram["actors"]}
-    use_case_names = {item["id"]: item["name"] for item in diagram["useCases"]}
-    target_names = {**actor_names, **use_case_names}
-    lines = common_header(f"{sample['id']} - Use Case Diagram - {sample['domain']}")
-    lines.extend(
-        [
-            "left to right direction",
-            "skinparam packageStyle rectangle",
-            "skinparam ActorBorderColor #0f766e",
-            "skinparam ActorFontColor #134e4a",
-            "skinparam UsecaseBackgroundColor #dbeafe",
-            "skinparam UsecaseBorderColor #2563eb",
-            "skinparam UsecaseFontColor #172554",
-        ]
-    )
-
-    for actor in diagram["actors"]:
-        lines.append(
-            f'actor "{display_name(actor["name"], actor["id"])}" as '
-            f'{actor["id"]} <<{actor["kind"]}>>'
-        )
-
-    lines.append(f'rectangle "{plantuml_inline(diagram["system"]["name"])}" {{')
-    for use_case in diagram["useCases"]:
-        lines.append(
-            f'  usecase "{display_name(use_case["name"], use_case["id"])}" as '
-            f'{use_case["id"]}'
-        )
-    lines.append("}")
-
-    for relation in diagram["relations"]:
-        source = relation["from"]
-        target = relation["to"]
-        relation_type = relation["type"]
-        relation_id = plantuml_inline(relation["id"])
-        if relation_type == "association":
-            lines.append(f"{source} -- {target} : [{relation_id}]")
-        elif relation_type == "generalization":
-            lines.append(f"{source} --|> {target} : [{relation_id}]")
-        elif relation_type in {"include", "extend"}:
-            label = f"[{relation_id}]\\n<<{relation_type}>>"
-            if relation.get("condition"):
-                label += f"\\n[{plantuml_inline(relation['condition'])}]"
-            lines.append(f"{source} ..> {target} : {label}")
-
-    descriptions = [
-        (f"[{item['id']}] {item['name']}", item["description"])
-        for item in diagram["useCases"]
-    ]
-    constraints = [
-        (
-            f"[{item['id']}] {item['category']} @ {item['target']} "
-            f"({target_names.get(item['target'], 'unknown')})",
-            item["text"],
-        )
-        for item in diagram["constraints"]
-    ]
-    lines.extend(
-        legend_sections(
-            (("Use-case descriptions", descriptions), ("Use-case constraints", constraints))
-        )
-    )
-    lines.extend(["@enduml", ""])
-    return "\n".join(lines)
-
-
-def attribute_plantuml(attribute: dict[str, Any]) -> str:
-    static_prefix = "{static} " if attribute.get("isStatic") else ""
-    derived_prefix = "/" if attribute.get("isDerived") else ""
-    type_name = nullable_type(attribute["type"], attribute.get("isNullable"))
-    default = (
-        f" = {plantuml_inline(attribute['defaultValue'])}"
-        if attribute.get("defaultValue") is not None
-        else ""
-    )
-    return (
-        f"{visibility_symbol(attribute.get('visibility', 'package'))} "
-        f"{static_prefix}{derived_prefix}{plantuml_inline(attribute['name'])}: "
-        f"{plantuml_inline(type_name)}{default}"
-    )
-
-
-def method_plantuml(method: dict[str, Any]) -> str:
-    static_prefix = "{static} " if method.get("isStatic") else ""
-    params = ", ".join(
-        f"{plantuml_inline(parameter['name'])}: "
-        f"{plantuml_inline(nullable_type(parameter['type'], parameter.get('isNullable')))}"
-        for parameter in method.get("params", [])
-    )
-    return (
-        f"{visibility_symbol(method.get('visibility', 'package'))} {static_prefix}"
-        f"{plantuml_inline(method['name'])}({params}): "
-        f"{plantuml_inline(method.get('returnType', 'void'))}"
-    )
-
-
-def classifier_members(item: dict[str, Any]) -> Iterable[str]:
-    if item.get("kind") == "enum":
-        yield from (plantuml_inline(value) for value in item.get("literals", []))
-        return
-    yield from (attribute_plantuml(value) for value in item.get("attributes", []))
-    if item.get("attributes") and item.get("methods"):
-        yield "--"
-    yield from (method_plantuml(value) for value in item.get("methods", []))
-
-
-def class_plantuml(sample: dict[str, Any]) -> str:
-    diagram = sample["class"]
-    class_names = {item["id"]: item["name"] for item in diagram["classes"]}
-    lines = common_header(f"{sample['id']} - Class Diagram - {sample['domain']}")
-    lines.extend(
-        [
-            "skinparam classAttributeIconSize 0",
-            "skinparam ClassBackgroundColor #eff6ff",
-            "skinparam ClassBorderColor #2563eb",
-            "skinparam ClassFontColor #172554",
-            "hide empty members",
-        ]
-    )
-
-    for item in diagram["classes"]:
-        kind = item.get("kind", "class")
-        declaration = "interface" if kind == "interface" else "enum" if kind == "enum" else "class"
-        if item.get("isAbstract") and kind == "class":
-            declaration = "abstract class"
-        lines.append(
-            f'{declaration} "{display_name(item["name"], item["id"])}" as '
-            f'{item["id"]} {{'
-        )
-        lines.extend(f"  {member}" for member in classifier_members(item))
-        lines.append("}")
-
-    arrows = {
-        "association": "--",
-        "aggregation": "o--",
-        "composition": "*--",
-        "inheritance": "--|>",
-        "realization": "..|>",
-        "dependency": "..>",
-    }
-    for relation in diagram["relations"]:
-        source = relation["from"]
-        target = relation["to"]
-        left = (
-            f' "{plantuml_inline(relation["fromMultiplicity"])}"'
-            if relation.get("fromMultiplicity")
-            else ""
-        )
-        right = (
-            f' "{plantuml_inline(relation["toMultiplicity"])}"'
-            if relation.get("toMultiplicity")
-            else ""
-        )
-        label_parts = [f"[{plantuml_inline(relation['id'])}]"]
-        if relation.get("label"):
-            label_parts.append(plantuml_inline(relation["label"]))
-        label = " : " + " ".join(label_parts)
-        lines.append(
-            f"{source}{left} {arrows.get(relation['type'], '--')}{right} {target}{label}"
-        )
-
-    constraints = [
-        (
-            f"[{item['id']}] {item['category']} @ {item['target']} "
-            f"({class_names.get(item['target'], 'unknown')})",
-            item["text"],
-        )
-        for item in diagram["constraints"]
-    ]
-    lines.extend(legend_sections((("Class constraints", constraints),)))
-    lines.extend(["@enduml", ""])
-    return "\n".join(lines)
 
 
 def html_table(headers: list[str], rows: Iterable[Iterable[Any]]) -> str:
@@ -489,7 +228,20 @@ def build_artifacts(samples: list[dict[str, Any]], stage: Path, renderer: Render
     puml_files: list[Path] = []
     for sample in samples:
         sample_id = sample["id"]
-        sources = {"usecase": usecase_plantuml(sample), "class": class_plantuml(sample)}
+        sources = {
+            "usecase": render(
+                "usecase",
+                sample["usecase"],
+                title=f"{sample_id} - Use Case Diagram - {sample['domain']}",
+                subtitle=None,
+            ),
+            "class": render(
+                "class",
+                sample["class"],
+                title=f"{sample_id} - Class Diagram - {sample['domain']}",
+                subtitle=None,
+            ),
+        }
         for kind, source in sources.items():
             path = stage / f"{sample_id}_{kind}.puml"
             path.write_text(source, encoding="utf-8")

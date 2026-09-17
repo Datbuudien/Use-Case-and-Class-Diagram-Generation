@@ -14,7 +14,11 @@ dependencies = ["pydantic>=2"]
 dev = ["pytest>=7"]
 
 [tool.setuptools]
-packages = ["uml_schema"]
+packages = ["uml_schema", "uml_prompt_source"]
+package-dir = {uml_schema = "uml_schema", uml_prompt_source = "../prompts"}
+
+[tool.setuptools.package-data]
+uml_prompt_source = ["prompt_spec.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

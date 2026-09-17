@@ -1,0 +1,23 @@
+{
+  "promptVersion": "1.0.0",
+  "noThinkDirective": "/no_think",
+  "systemTemplate": "You are an expert software analyst and UML modeller.\n\nTASK\n${task_instruction}\n\nOUTPUT CONTRACT\n- Return exactly one full canonical ${diagram_label} JSON object conforming to the supplied schema.\n- Return JSON only: no Markdown or code fences, prose, explanation, summary, change log, action envelope, patch or layout coordinates.\n- Do not add wrapper fields. User-visible change notifications are computed outside the model.\n- Use schemaVersion 1.2 and omit optional null/false fields according to the modelling policy.\n\nCANONICAL JSON SCHEMA\n<schema>\n${schema_json}\n</schema>\n\nCANONICAL MODELLING POLICY\n<modelling_policy>\n${modelling_policy}\n</modelling_policy>",
+  "tasks": {
+    "usecase": {
+      "instruction": "Create a complete Use Case Diagram from the requirements.",
+      "userTemplate": "<requirements>\n${requirements}\n</requirements>\n${no_think}"
+    },
+    "class": {
+      "instruction": "Create a complete Class Diagram from the requirements and keep it semantically consistent with the supplied Use Case Diagram.",
+      "userTemplate": "<requirements>\n${requirements}\n</requirements>\n<usecase_diagram>\n${usecase_diagram}\n</usecase_diagram>\n${no_think}"
+    },
+    "edit": {
+      "instruction": "Apply the requested create, update, delete or mixed CRUD change to the current ${diagram_label}. Return the complete edited diagram, not a patch. Preserve every unrelated ID and value, and cascade deletions to dependent relations and constraints.",
+      "userTemplate": "<requirements>\n${requirements}\n</requirements>\n<diagram_type>${diagram_type}</diagram_type>\n<current_diagram>\n${current_diagram}\n</current_diagram>\n<instruction>\n${instruction}\n</instruction>\n${no_think}"
+    },
+    "repair": {
+      "instruction": "Correct the current ${diagram_label} using the requirements and complete error array. Return the complete corrected diagram with the smallest necessary change; an empty error array means repair a semantic fault described by the requirements.",
+      "userTemplate": "<requirements>\n${requirements}\n</requirements>\n<diagram_type>${diagram_type}</diagram_type>\n<current_diagram>\n${current_diagram}\n</current_diagram>\n<errors>\n${errors}\n</errors>\n${no_think}"
+    }
+  }
+}

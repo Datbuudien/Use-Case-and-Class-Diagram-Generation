@@ -1,0 +1,21 @@
+{
+  "promptVersion": "1.0.0",
+  "tasks": {
+    "usecase": {
+      "bytes": 7095,
+      "sha256": "95711087061b9462b645f745d6f4091ca6e5887340e6eb1f5ea305e99651d0c5"
+    },
+    "class": {
+      "bytes": 10844,
+      "sha256": "4a2940a1502a9a8b381791ea25af41467c284716f4a8fe07919fa2fd790615d6"
+    },
+    "edit": {
+      "bytes": 14996,
+      "sha256": "5bed8571b1d0e738d2cb5cafcaee966c83cd1ba76657501f3b3e878801a71e96"
+    },
+    "repair": {
+      "bytes": 9353,
+      "sha256": "e56e05842da68e2534b6396bf37633244f003cafee5fec8da93269fd6488c3bf"
+    }
+  }
+}

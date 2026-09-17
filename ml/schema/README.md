@@ -12,7 +12,9 @@ Status: **frozen golden seed** since 2026-09-16. All findings from rounds 1–6 
 | `pyproject.toml` | Installable `uml_schema` package metadata; Python ≥ 3.11, Pydantic v2, and a `dev` pytest extra. |
 | `uml_schema/models.py` | **Executable schema.** Pydantic v2 models, `extra="forbid"`, strict types, ID/name/type/multiplicity formats. |
 | `uml_schema/lint.py` | `lint(sample)`, `lint_usecase(diagram)` and `lint_class(diagram)`. Shape/type errors use code `schema`; public lint functions never raise. |
-| `uml_schema/__init__.py` | Stable public imports: `models`, `SCHEMA_VERSION`, `lint`, `lint_usecase`, and `lint_class`. |
+| `uml_schema/__init__.py` | Stable public imports: schema/lint APIs, PlantUML renderer, prompt builders and `PROMPT_VERSION`. |
+| `uml_schema/plantuml.py` | Layout-free `render(...)` API shared by visualization, data validation and product export. |
+| `uml_schema/prompts.py` | Deterministic usecase/class/edit/repair message builders; loads the one versioned prompt spec in `ml/prompts/`. |
 | `samples_src.py` | **Source of truth** for the samples. Edit here, then regenerate. |
 | `generate.py` | Safe default is check-only. It lints the complete batch, detects drift/strays and stages output before replacement; writing into this frozen release requires explicit `--write --force-frozen`. |
 | `generate_and_lint.py` | Backward-compatible wrapper for `generate.py`, `uml_schema.lint` and `samples_src.py`; the retired schema-v1.1 generator can no longer overwrite this release. |
@@ -39,6 +41,48 @@ All four gates exit non-zero on failure. Visualization additionally requires Jav
 The legacy commands `python3 ml/schema/generate_and_lint.py --check` and `python3 ml/schema/tests/test_lint.py` remain supported, but new automation should call the four gates above directly. For a deliberately versioned dataset update, bump `datasetVersion`, run `python3 ml/schema/generate.py --write --force-frozen`, review all gates/artifacts, then replace the lock with `python3 ml/schema/freeze_dataset.py --write --frozen-on YYYY-MM-DD --force`. The freeze tool rejects changed content under an unchanged dataset version.
 
 The canonical SVGs were rendered with the official [`plantuml-1.2026.8.jar`](https://github.com/plantuml/plantuml/releases/download/v1.2026.8/plantuml-1.2026.8.jar), SHA-256 `5e1ecfa8ecd32c90b03bbf3b1eb6f020943f98ab0fcf4032be31a0002ee2c462`; use that pinned version for byte-for-byte `--check`. The class diagrams show nullable types with `?`, derived attributes with `/`, static members underlined, defaults after `=`, element/relation IDs, multiplicities, relation kinds and every class constraint. Use Case diagrams show actor kinds, element/relation IDs, descriptions, `include`/`extend` conditions and every use-case constraint. Open `visualizations/index.html` to review requirements and both diagrams together.
+
+### Public rendering and prompt APIs
+
+```python
+from uml_schema import PROMPT_VERSION, plantuml
+from uml_schema.prompts import (
+    build_usecase_messages, build_class_messages,
+    build_edit_messages, build_repair_messages,
+)
+
+plantuml.render(diagram_type, ir, title="...", subtitle=None, show_ids=True, legend=True)
+build_usecase_messages(requirements)
+build_class_messages(requirements, usecase_diagram)
+build_edit_messages(requirements, current_diagram, instruction)
+build_repair_messages(requirements, current_diagram, errors)
+```
+
+All builders return a fresh `list[{"role": ..., "content": ...}]`. JSON context is serialized deterministically; XML-tag
+content is escaped; edit and repair always request one full diagram. `PROMPT_VERSION` is independent of schema/dataset versions.
+
+## Canonical modelling policy for prompts
+
+The text between the markers below is the source embedded verbatim in every model prompt. Update policy here, bump
+`PROMPT_VERSION`, and refresh prompt snapshots together; do not copy these rules into another template.
+The single prompt specification is `ml/prompts/prompt_spec.json`. Every builder appends `/no_think` to the user message;
+training, evaluation and inference must use those exact messages rather than independently toggling Qwen3 thinking.
+
+<!-- PROMPT_POLICY_START -->
+- Output names, descriptions and constraint text in English even when requirements are Vietnamese; preserve the original domain meaning.
+- Model business/domain concepts only. Do not create UI screens, controllers, repositories, database tables, framework classes or implementation services unless the requirements explicitly make them domain concepts.
+- Do not turn every actor into a class mechanically. A human/domain-role actor becomes a class only when the requirements give it persistent domain data or behaviour; an external system/device remains only an actor unless it is also explicitly modelled as a domain object.
+- Add attributes, methods, use cases, relations and constraints only when supported by stated requirements. Do not invent speculative helpers, generic getters/setters or CRUD methods. A method must represent behaviour stated in the requirements.
+- Use English PascalCase classifier names, camelCase attribute/method/parameter names and concise verb-phrase use-case names. Static attributes are UPPER_SNAKE and have a string `defaultValue` stated in the requirements.
+- IDs restart inside each diagram and use the schema prefixes. Preserve existing IDs and all unrelated content during edit/repair; allocate a new non-conflicting ID only for a new element.
+- Omit optional booleans and null fields; only `isAbstract` is always present. Follow schema field order in output. Never emit layout coordinates.
+- Use-case associations go actor → use case. `include` goes base → included; `extend` goes extending → base and has a non-empty condition; generalization goes child → parent and joins the same kind.
+- Class inheritance goes child → parent; realization goes class → interface; aggregation/composition goes whole (`from`) → part (`to`) and carries both multiplicities plus a role `label`. Composition has whole-side multiplicity `1` or `0..1`. Dependency is reserved for class → enum when an attribute uses that enum.
+- Multiplicities use only `1`, `0..*`, `0..1` or `1..*`. Attribute/parameter/return types follow the documented type grammar.
+- A derived attribute has `isDerived: true` and a derivation constraint on its class naming the attribute and when it is computed or recomputed. A value computed only on read is represented by a method with a derivation constraint.
+- Constraint categories are only precondition, postcondition, invariant, derivation, uniqueness and authorization. Numeric constants and all other gold labels must be derivable from the requirements.
+- Deleting an element also removes or updates every dependent relation and constraint so the returned full diagram remains valid. Never change an unrelated element merely to reformat or renumber it.
+<!-- PROMPT_POLICY_END -->
 
 ## Schema changes v1.1 → v1.2
 

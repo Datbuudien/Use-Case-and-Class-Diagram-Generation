@@ -36,19 +36,21 @@ Key design decisions:
 
 ## Repository layout
 
-| Path                                           | Contents                                                     | Status                 |
-| ---------------------------------------------- | ------------------------------------------------------------ | ---------------------- |
-| `packages/diagram-core`                        | IR schema (zod), lint, Yjs document model and commands, ELK  | ✅                     |
-| `infra/`                                       | Docker Compose stack, Postgres init, LiteLLM config, scripts | ✅ infrastructure only |
-| `apps/web`                                     | React + Vite editor                                          | ✅ local editor        |
-| `services/gateway`, `auth`, `project`, `stats` | Spring Boot services                                         | planned                |
-| `services/collab`                              | Hocuspocus collaboration server                              | planned                |
-| `services/ai`                                  | FastAPI AI orchestration                                     | planned                |
-| `e2e/`                                         | Playwright end-to-end and load tests                         | ✅ editor smoke test   |
+| Path                                   | Contents                                                     | Status                 |
+| -------------------------------------- | ------------------------------------------------------------ | ---------------------- |
+| `packages/diagram-core`                | IR schema (zod), lint, Yjs document model and commands, ELK  | ✅                     |
+| `infra/`                               | Docker Compose stack, Postgres init, LiteLLM config, scripts | ✅ infrastructure only |
+| `apps/web`                             | React + Vite editor                                          | ✅ local editor        |
+| `services/auth`                        | Accounts, sessions, JWT signing and JWKS                     | ✅                     |
+| `services/gateway`, `project`, `stats` | Spring Boot services                                         | planned                |
+| `services/collab`                      | Hocuspocus collaboration server                              | planned                |
+| `services/ai`                          | FastAPI AI orchestration                                     | planned                |
+| `e2e/`                                 | Playwright end-to-end and load tests                         | ✅ editor smoke test   |
 
 ## Prerequisites
 
 - Node.js **22.13+** and npm (22.22+ recommended: some web dependencies declare it)
+- JDK **21+** for the Java services (the Maven wrapper in each service needs no local Maven)
 - Python **3.11+** (only to regenerate IR parity fixtures)
 - Docker Desktop / Docker Engine with Compose v2 (local stack)
 - Git Bash or another POSIX shell for `infra/scripts/*.sh` on Windows
@@ -97,13 +99,35 @@ npm run check:golden     # CI gate: fails if the golden file is stale
 The parity test fails with an explicit message when any contract source file changes, and verifies every golden
 sample against the frozen dataset checksums (`freeze_manifest.json`) when present.
 
+### Auth service
+
+```bash
+cd services/auth
+./mvnw verify            # PowerShell: .\mvnw.cmd verify — needs Docker for the Testcontainers tests
+./mvnw spring-boot:run   # reads the key pair from ../../infra/secrets
+```
+
+It signs every JWT of the platform (access tokens for the API, collaboration tokens for the WebSocket) and publishes
+the public key at `/.well-known/jwks.json`; every other service verifies tokens against it. Sessions are opaque
+refresh tokens kept in Redis as hashes and rotated on every use.
+
+```bash
+npm run stack:up                                     # starts it with Postgres and Redis
+curl -X POST http://localhost:8081/auth/register \
+  -H 'Content-Type: application/json' \
+  -d '{"email":"me@uml.local","password":"correct horse battery","displayName":"Me"}'
+```
+
+The host port 8081 is a development convenience; from the gateway milestone on, the browser only ever talks to
+`/api/auth/**`.
+
 ### Local infrastructure
 
 ```bash
-npm run stack:up         # first run creates infra/.env with random local secrets, then waits for health checks
+npm run stack:up         # first run creates infra/.env and the JWT key pair, then waits for health checks
 npm run stack:ps
 npm run stack:down       # add `-- -v` to also delete volumes
-bash infra/scripts/gen-jwt-keys.sh   # RS256 key pair for the auth service (infra/secrets/, git-ignored)
+bash infra/scripts/gen-jwt-keys.sh   # the same RS256 key pair with openssl, if you prefer (infra/secrets/, git-ignored)
 ```
 
 | Service    | Local URL                                                               |

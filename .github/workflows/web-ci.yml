@@ -55,6 +55,25 @@ jobs:
         run: npm run check:golden
       - run: npm test
 
+  java:
+    name: ${{ matrix.service }} · verify
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        service: [auth]
+    defaults:
+      run:
+        working-directory: Web/services/${{ matrix.service }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: maven
+      # Unit tests and the Testcontainers integration tests (Docker is available on the runner).
+      - run: ./mvnw -B verify
+
   e2e:
     name: editor smoke (Playwright)
     runs-on: ubuntu-latest

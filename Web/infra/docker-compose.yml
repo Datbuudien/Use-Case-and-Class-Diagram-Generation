@@ -1,5 +1,5 @@
-# Local stack for the web platform. Application services (gateway, auth, project, stats, collab, ai, web)
-# are added in later milestones; this file currently provides the shared infrastructure.
+# Local stack for the web platform. The remaining application services (gateway, project, stats, collab, ai, web)
+# are added in later milestones.
 #
 #   npm run stack:up      # creates infra/.env with random secrets on first run, then waits for health checks
 #   npm run stack:down
@@ -116,6 +116,41 @@ services:
       timeout: 5s
       retries: 30
       start_period: 30s
+
+  auth:
+    # Accounts, sessions and the only JWT signer of the platform (mounts the key pair read-only).
+    build:
+      context: ../services/auth
+    restart: unless-stopped
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/uml
+      DB_USER: auth_svc
+      DB_PASSWORD: ${AUTH_DB_PASSWORD:?set AUTH_DB_PASSWORD in infra/.env}
+      REDIS_HOST: redis
+      REDIS_PORT: '6379'
+      JWT_ISSUER: ${JWT_ISSUER:-uml-auth}
+      JWT_PRIVATE_KEY_PATH: /run/secrets/jwt-private.pem
+      JWT_PUBLIC_KEY_PATH: /run/secrets/jwt-public.pem
+      INTERNAL_TOKEN: ${INTERNAL_TOKEN:?set INTERNAL_TOKEN in infra/.env}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:5173}
+      ADMIN_EMAILS: ${ADMIN_EMAILS:-}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+    volumes:
+      - ./secrets:/run/secrets:ro
+    ports:
+      # Until the gateway exists, this is how the service is tried out from the host.
+      - '127.0.0.1:8081:8081'
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ['CMD', 'curl', '-fsS', 'http://localhost:8081/actuator/health/readiness']
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 40s
 
   ollama:
     # Optional: `docker compose --profile ollama up -d ollama`, then set OLLAMA_BASE_URL=http://ollama:11434.

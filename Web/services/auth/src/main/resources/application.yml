@@ -1,0 +1,48 @@
+spring:
+  application.name: auth
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/uml}
+    username: ${DB_USER:auth_svc}
+    password: ${DB_PASSWORD:}
+  jpa:
+    open-in-view: false
+    hibernate.ddl-auto: validate
+    properties.hibernate.default_schema: auth
+  flyway:
+    schemas: auth
+    default-schema: auth
+  data.redis:
+    host: ${REDIS_HOST:localhost}
+    port: ${REDIS_PORT:6379}
+
+server:
+  port: 8081
+  error.include-message: never
+
+management:
+  endpoints.web.exposure.include: health,info,prometheus
+  endpoint.health.probes.enabled: true
+
+springdoc.api-docs.enabled: ${OPENAPI_ENABLED:true}
+
+app:
+  jwt:
+    issuer: ${JWT_ISSUER:uml-auth}
+    api-audience: uml-api
+    collab-audience: uml-collab
+    private-key-path: ${JWT_PRIVATE_KEY_PATH:../../infra/secrets/jwt-private.pem}
+    public-key-path: ${JWT_PUBLIC_KEY_PATH:../../infra/secrets/jwt-public.pem}
+    access-ttl: 15m
+    collab-ttl: 5m
+  refresh:
+    ttl: 7d
+    # Path as the browser sees it (through the gateway), not the path of this service.
+    cookie-path: /api/auth
+    secure-cookie: ${COOKIE_SECURE:false}
+  login:
+    max-failures: 5
+    failure-window: 15m
+  # Accounts that get the ADMIN role, at registration and at start-up.
+  admin-emails: ${ADMIN_EMAILS:}
+  internal-token: ${INTERNAL_TOKEN:}
+  cors-allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173}
