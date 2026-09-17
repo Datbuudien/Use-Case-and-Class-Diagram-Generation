@@ -18,6 +18,9 @@ spring:
 server:
   port: 8081
   error.include-message: never
+  # Login throttling counts per client IP. Behind the gateway (from the gateway milestone on) that IP only arrives in
+  # X-Forwarded-For, so the deployment sets this to `framework`; direct exposure keeps `none` and cannot be spoofed.
+  forward-headers-strategy: ${FORWARD_HEADERS_STRATEGY:none}
 
 management:
   endpoints.web.exposure.include: health,info,prometheus
