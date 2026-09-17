@@ -46,7 +46,7 @@ The legacy commands `python3 ml/schema/generate_and_lint.py --check` and `python
 
 For an optional live Gemini contract proof, copy `.env.gemini.example` to the Git-ignored `.env.gemini.local`, set
 `GEMINI_API_KEY`, then run `python3 -m uml_schema.verify_gemini_contract`. The key is sent only in the `x-goog-api-key`
-header and is never printed or placed in a URL. The current proof default is `gemini-3.1-pro-preview`; use `--model`
+header and is never printed or placed in a URL. The current proof default is `gemini-3.6-flash`; use `--model`
 to override it. Prefer a shell/CI secret environment variable outside local development.
 
 The canonical SVGs were rendered with the official [`plantuml-1.2026.8.jar`](https://github.com/plantuml/plantuml/releases/download/v1.2026.8/plantuml-1.2026.8.jar), SHA-256 `5e1ecfa8ecd32c90b03bbf3b1eb6f020943f98ab0fcf4032be31a0002ee2c462`; use that pinned version for byte-for-byte `--check`. The class diagrams show nullable types with `?`, derived attributes with `/`, static members underlined, defaults after `=`, element/relation IDs, multiplicities, relation kinds and every class constraint. Use Case diagrams show actor kinds, element/relation IDs, descriptions, `include`/`extend` conditions and every use-case constraint. Open `visualizations/index.html` to review requirements and both diagrams together.

@@ -19,7 +19,7 @@ from .models import ClassDiagram, UseCaseDiagram
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 CONTRACT_DIR = PROJECT_ROOT / "contract"
 LOCAL_ENV_FILE = PROJECT_ROOT / ".env.gemini.local"
-DEFAULT_MODEL = "gemini-3.1-pro-preview"
+DEFAULT_MODEL = "gemini-3.6-flash"
 
 PROOFS = {
     "usecase": {
