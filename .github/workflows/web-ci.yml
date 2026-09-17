@@ -55,6 +55,34 @@ jobs:
         run: npm run check:golden
       - run: npm test
 
+  e2e:
+    name: editor smoke (Playwright)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: Web
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: Web/package-lock.json
+      - run: npm ci
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Editor smoke test (Vite dev server, no backend)
+        run: npm run test:e2e
+      - name: Upload the Playwright report
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report
+          path: |
+            Web/e2e/playwright-report
+            Web/e2e/test-results
+          retention-days: 7
+
   infra:
     name: compose config
     runs-on: ubuntu-latest

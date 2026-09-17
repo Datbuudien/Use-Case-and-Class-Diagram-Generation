@@ -1,0 +1,106 @@
+import { ChevronDown, ChevronUp, Trash2 } from 'lucide-react'
+import { useState } from 'react'
+import { messages } from '@/messages/vi'
+import { cn } from '@/shared/lib/utils'
+import { Button } from '@/shared/ui/button'
+import { useDiagramContext } from '../canvas/diagram-context'
+import { useFocusElements } from '../canvas/use-focus-elements'
+import { deleteSelection } from '../element-actions'
+import { useLintReport } from './lint-context'
+import type { Problem } from './problem-map'
+
+const COLUMNS = 'grid min-w-0 flex-1 grid-cols-[9rem_16rem_minmax(0,1fr)] gap-3 text-left'
+
+function ProblemText({ problem }: { problem: Problem }) {
+  const { code, path, message } = problem.error
+  return (
+    <>
+      <span className="truncate font-mono font-semibold text-destructive">{code}</span>
+      <span className="truncate font-mono text-muted-foreground" title={path}>
+        {path}
+      </span>
+      <span className="break-words">{message}</span>
+    </>
+  )
+}
+
+function ProblemRow({ problem, onFocus }: { problem: Problem; onFocus: (problem: Problem) => void }) {
+  const { doc, diagramId, canEdit } = useDiagramContext()
+  const dangling = problem.danglingEdgeKey
+  return (
+    <li data-testid="problem-row" data-code={problem.error.code} className="flex items-center gap-2 border-t px-3 py-1">
+      {problem.targets.length > 0 ? (
+        <button
+          type="button"
+          title={messages.lint.focus}
+          className={cn(COLUMNS, 'rounded-sm hover:bg-accent focus-visible:bg-accent focus-visible:outline-none')}
+          onClick={() => onFocus(problem)}
+        >
+          <ProblemText problem={problem} />
+        </button>
+      ) : (
+        <div className={COLUMNS} title={dangling ? messages.lint.danglingHint : undefined}>
+          <ProblemText problem={problem} />
+        </div>
+      )}
+      {dangling && (
+        <Button
+          type="button"
+          size="xs"
+          variant="outline"
+          className="text-destructive"
+          disabled={!canEdit}
+          onClick={() => deleteSelection(doc, diagramId, [dangling])}
+        >
+          <Trash2 /> {messages.lint.deleteDangling}
+        </Button>
+      )}
+    </li>
+  )
+}
+
+/** Bottom panel listing the lint errors of the open diagram as {code, path, message}. */
+export function ProblemsPanel() {
+  const { problems } = useLintReport()
+  const focusElements = useFocusElements()
+  const [open, setOpen] = useState(true)
+
+  return (
+    <section
+      aria-label={messages.lint.title}
+      data-testid="problems-panel"
+      data-count={problems.length}
+      className="flex max-h-52 shrink-0 flex-col border-t text-xs"
+    >
+      <div className="flex items-center justify-between px-3 py-1.5">
+        <h2 className={cn('font-semibold', problems.length > 0 && 'text-destructive')}>
+          {messages.lint.summary(problems.length)}
+        </h2>
+        {problems.length > 0 && (
+          <Button
+            type="button"
+            size="icon-xs"
+            variant="ghost"
+            aria-expanded={open}
+            aria-label={open ? messages.lint.collapse : messages.lint.expand}
+            onClick={() => setOpen(!open)}
+          >
+            {open ? <ChevronDown /> : <ChevronUp />}
+          </Button>
+        )}
+      </div>
+      {open && problems.length > 0 && (
+        <ul className="overflow-y-auto border-t">
+          <li aria-hidden="true" className={cn(COLUMNS, 'px-3 py-1 text-[11px] text-muted-foreground')}>
+            <span>code</span>
+            <span>path</span>
+            <span>message</span>
+          </li>
+          {problems.map((problem) => (
+            <ProblemRow key={problem.id} problem={problem} onFocus={(row) => focusElements(row.targets)} />
+          ))}
+        </ul>
+      )}
+    </section>
+  )
+}

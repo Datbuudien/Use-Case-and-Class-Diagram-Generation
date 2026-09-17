@@ -102,6 +102,26 @@ export const messages = {
     derivedDependencyKept:
       'Quan hệ dependency tới enum được tạo lại vì vẫn còn attribute dùng enum đó — đổi type của attribute trước.',
   },
+  export: {
+    menu: 'Xuất',
+    json: 'IR JSON (.json)',
+    png: 'Ảnh PNG',
+    svg: 'Ảnh SVG',
+    done: (fileName: string) => `Đã xuất ${fileName}`,
+    withProblems: (fileName: string, count: number) => `Đã xuất ${fileName} — sơ đồ còn ${count} vấn đề.`,
+    empty: 'Sơ đồ trống, chưa có gì để xuất ảnh.',
+    imageFailed: 'Không xuất được ảnh sơ đồ.',
+  },
+  lint: {
+    title: 'Vấn đề',
+    summary: (count: number) => (count === 0 ? 'Không có vấn đề' : `Vấn đề (${count})`),
+    badge: (count: number) => `${count} vấn đề`,
+    collapse: 'Thu gọn danh sách vấn đề',
+    expand: 'Mở danh sách vấn đề',
+    focus: 'Chọn và hiển thị phần tử',
+    danglingHint: 'Quan hệ trỏ tới phần tử đã bị xoá nên không vẽ được trên sơ đồ.',
+    deleteDangling: 'Xoá quan hệ',
+  },
   errors: {
     'diagram-not-found': 'Sơ đồ không còn tồn tại.',
     'wrong-diagram-type': 'Thao tác không áp dụng cho loại sơ đồ này.',

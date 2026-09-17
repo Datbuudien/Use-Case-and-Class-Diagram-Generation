@@ -30,7 +30,7 @@ export function DiagramEditor({ title }: DiagramEditorProps) {
             {title && <h1 className="truncate text-sm font-semibold">{title}</h1>}
             <DiagramTabs diagrams={diagrams} activeId={active?.id} onSelect={select} />
           </div>
-          <DiagramToolbar activeDiagramId={active?.id} onSampleOpened={({ usecaseId }) => select(usecaseId)} />
+          <DiagramToolbar activeDiagram={active} onSampleOpened={({ usecaseId }) => select(usecaseId)} />
         </header>
         {active && <DiagramWorkspace key={active.id} doc={doc} diagramId={active.id} />}
         <ConditionDialog />

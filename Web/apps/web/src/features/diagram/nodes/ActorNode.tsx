@@ -3,18 +3,23 @@ import { memo } from 'react'
 import { messages } from '@/messages/vi'
 import { cn } from '@/shared/lib/utils'
 import type { ActorFlowNode } from '../canvas/flow-types'
+import { useElementProblems } from '../lint/lint-context'
+import { LintBadge } from '../lint/LintBadge'
 import { ConnectionHandles } from './ConnectionHandles'
 import { InlineName } from './InlineName'
+import { lintState, nodeFrame } from './node-frame'
 
 const figure = { stroke: 'var(--foreground)', strokeWidth: 2, fill: 'none', strokeLinecap: 'round' } as const
 
 export const ActorNode = memo(function ActorNode({ id, data, selected, isConnectable }: NodeProps<ActorFlowNode>) {
+  const problems = useElementProblems(id)
   return (
     <div
       data-testid="node-actor"
+      data-lint={lintState(problems)}
       className={cn(
         'group flex w-24 flex-col items-center gap-1 rounded-md px-1 py-1 text-center text-xs',
-        selected && 'ring-2 ring-ring',
+        nodeFrame(selected, problems),
       )}
     >
       <svg width="36" height="60" viewBox="0 0 36 60" aria-hidden="true">
@@ -26,6 +31,7 @@ export const ActorNode = memo(function ActorNode({ id, data, selected, isConnect
       )}
       <InlineName nodeKey={id} value={data.name} role="free" className="font-medium break-words" />
       <ConnectionHandles connectable={isConnectable} />
+      <LintBadge problems={problems} className="-top-2 -right-2" />
     </div>
   )
 })

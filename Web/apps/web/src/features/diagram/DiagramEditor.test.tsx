@@ -2,9 +2,11 @@ import { readDiagramSnapshot, listDiagrams } from '@uml/diagram-core'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it } from 'vitest'
+import * as Y from 'yjs'
 import { CollabProvider, useCollab, type CollabState } from '@/features/collab'
 import { messages } from '@/messages/vi'
 import { TooltipProvider } from '@/shared/ui/tooltip'
+import { danglingEdgeDoc } from '@/test/diagram-fixtures'
 import { DiagramEditor } from './DiagramEditor'
 import { useEditorStore } from './editor-store'
 import { openSample } from './open-sample'
@@ -189,5 +191,54 @@ describe('DiagramEditor', () => {
     expect(readDiagramSnapshot(doc, usecaseId).edges).toEqual([
       expect.objectContaining({ type: 'extend', from: extension!.key, to: base!.key, condition: 'late return' }),
     ])
+  })
+
+  it('lists lint problems, marks the element and selects it from the problems panel', async () => {
+    const captured = renderEditor()
+    await screen.findAllByRole('tab')
+    const doc = captured.state!.doc
+    const panel = screen.getByTestId('problems-panel')
+    expect(panel).toHaveTextContent(messages.lint.summary(0))
+
+    await userEvent.click(screen.getByTestId('palette-usecase'))
+    const usecaseId = listDiagrams(doc)[0]!.id
+    const useCase = readDiagramSnapshot(doc, usecaseId).nodes.find((node) => node.nodeType === 'usecase')!
+    const row = await within(panel).findByTestId('problem-row')
+    expect(row).toHaveAttribute('data-code', 'orphan-usecase')
+    expect(row).toHaveTextContent(`usecase.useCases[uc1]`)
+    const node = within(screen.getByTestId('diagram-canvas')).getByTestId('node-usecase')
+    expect(node).toHaveAttribute('data-lint', 'error')
+    // React Flow keeps unmeasured nodes hidden in jsdom, so query by test id rather than by role.
+    expect(within(node.parentElement!).getByTestId('lint-badge')).toHaveAttribute('aria-label', messages.lint.badge(1))
+
+    await userEvent.click(within(row).getByRole('button'))
+    await waitFor(() => expect(useEditorStore.getState().selection).toEqual({ nodes: [useCase.key], edges: [] }))
+    expect(within(screen.getByTestId('inspector')).getByLabelText('description')).toBeInTheDocument()
+  })
+
+  it('deletes a relation whose endpoint was deleted concurrently from the problems panel', async () => {
+    const captured = renderEditor()
+    await screen.findAllByRole('tab')
+    const doc = captured.state!.doc
+    const fixture = danglingEdgeDoc()
+    act(() => {
+      Y.applyUpdate(doc, Y.encodeStateAsUpdate(fixture.doc))
+      useEditorStore.getState().setActiveDiagram(fixture.diagramId)
+    })
+
+    const panel = screen.getByTestId('problems-panel')
+    const row = await within(panel).findByTestId('problem-row')
+    expect(row).toHaveAttribute('data-code', 'missing-endpoint')
+    // Not drawn on the canvas, so the row cannot focus it.
+    expect(
+      within(row)
+        .getAllByRole('button')
+        .map((button) => button.textContent?.trim()),
+    ).toEqual([messages.lint.deleteDangling])
+    expect(within(screen.getByTestId('diagram-canvas')).getAllByTestId('node-classifier')).toHaveLength(1)
+
+    await userEvent.click(within(row).getByRole('button', { name: messages.lint.deleteDangling }))
+    expect(readDiagramSnapshot(doc, fixture.diagramId).edges).toEqual([])
+    await waitFor(() => expect(panel).toHaveTextContent(messages.lint.summary(0)))
   })
 })

@@ -3,8 +3,11 @@ import type { NodeProps } from '@xyflow/react'
 import { memo, type ReactNode } from 'react'
 import { cn } from '@/shared/lib/utils'
 import type { ClassFlowNode } from '../canvas/flow-types'
+import { useElementProblems } from '../lint/lint-context'
+import { LintBadge } from '../lint/LintBadge'
 import { ConnectionHandles } from './ConnectionHandles'
 import { InlineName } from './InlineName'
+import { lintState, nodeFrame } from './node-frame'
 
 function Compartment({ label, children }: { label: string; children: ReactNode }) {
   return (
@@ -27,12 +30,14 @@ export const ClassNode = memo(function ClassNode({ id, data, selected, isConnect
   const { classifier } = data
   const stereotype = stereotypeOf(classifier.kind)
   const isEnum = classifier.kind === 'enum'
+  const problems = useElementProblems(id)
   return (
     <div
       data-testid="node-classifier"
+      data-lint={lintState(problems)}
       className={cn(
         'group min-w-40 rounded-sm border border-foreground bg-background font-mono text-[11px] leading-4',
-        selected && 'ring-2 ring-ring',
+        nodeFrame(selected, problems),
       )}
     >
       <div className="px-2 py-1 text-center">
@@ -71,6 +76,7 @@ export const ClassNode = memo(function ClassNode({ id, data, selected, isConnect
         </Compartment>
       )}
       <ConnectionHandles connectable={isConnectable} />
+      <LintBadge problems={problems} className="-top-2 -right-2" />
     </div>
   )
 })

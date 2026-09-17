@@ -2,6 +2,8 @@ import { BaseEdge, EdgeLabelRenderer, useInternalNode, type EdgeProps, type Inte
 import { memo } from 'react'
 import { edgeGeometry, endLabelPoint, type EdgeEnd, type Point } from '../canvas/geometry'
 import type { UmlFlowEdge, UmlFlowNode } from '../canvas/flow-types'
+import { useElementProblems } from '../lint/lint-context'
+import { LintBadge } from '../lint/LintBadge'
 import { edgeStyle } from './edge-style'
 
 const endOf = (node: InternalNode<UmlFlowNode>): EdgeEnd => ({
@@ -26,10 +28,14 @@ function Label({ at, text, testId }: { at: Point; text: string; testId: string }
   )
 }
 
+/** Room between the middle label and the lint badge above it. */
+const BADGE_LIFT = 18
+
 /** Floating UML edge: ends on the node outlines, UML markers, stereotype/label/condition and multiplicities. */
 export const UmlEdge = memo(function UmlEdge({ id, source, target, data, selected }: EdgeProps<UmlFlowEdge>) {
   const sourceNode = useInternalNode<UmlFlowNode>(source)
   const targetNode = useInternalNode<UmlFlowNode>(target)
+  const problems = useElementProblems(id)
   if (!sourceNode || !targetNode || !data) return null
 
   const geometry = edgeGeometry(endOf(sourceNode), endOf(targetNode), data.offset)
@@ -44,13 +50,21 @@ export const UmlEdge = memo(function UmlEdge({ id, source, target, data, selecte
         path={geometry.path}
         markerStart={style.markerStart && `url(#${style.markerStart})`}
         markerEnd={style.markerEnd && `url(#${style.markerEnd})`}
+        data-lint={problems.length > 0 ? 'error' : undefined}
+        // Lint and selection go through variables that an image export resets (see index.css).
         style={{
-          stroke: 'var(--foreground)',
-          strokeWidth: selected ? 2.25 : 1.25,
+          stroke: problems.length > 0 ? 'var(--uml-edge-lint-stroke)' : 'var(--foreground)',
+          strokeWidth: selected ? 'var(--uml-edge-selected-width)' : 1.25,
           strokeDasharray: style.dashed ? '6 4' : undefined,
         }}
       />
       <EdgeLabelRenderer>
+        <LintBadge
+          problems={problems}
+          style={{
+            transform: `translate(-50%, -50%) translate(${geometry.label.x}px, ${geometry.label.y - BADGE_LIFT}px)`,
+          }}
+        />
         {middle && <Label at={geometry.label} text={middle} testId={`edge-label-${id}`} />}
         {data.fromMultiplicity && (
           <Label

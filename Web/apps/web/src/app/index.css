@@ -116,6 +116,30 @@
   --sidebar-ring: oklch(0.556 0 0);
 }
 
+/*
+ * Image export (features/export) marks the React Flow root while it captures: selection outlines, lint rings and
+ * red lint strokes are not part of the diagram. Unlayered rules win over the Tailwind utilities.
+ *
+ * html-to-image copies <svg> subtrees as markup, without their computed styles, so edge paths cannot be restyled by
+ * a selector: they read these variables instead, which HTML ancestors carry into the copy. The variables must be
+ * declared on :root, where html-to-image lists the properties to copy.
+ */
+:root {
+  --uml-edge-lint-stroke: var(--destructive);
+  --uml-edge-selected-width: 2.25px;
+}
+
+.react-flow[data-exporting='true'] {
+  --uml-edge-lint-stroke: var(--foreground);
+  --uml-edge-selected-width: 1.25px;
+}
+
+.react-flow[data-exporting='true'] .uml-frame,
+.react-flow[data-exporting='true'] .react-flow__node {
+  outline: none;
+  box-shadow: none;
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;

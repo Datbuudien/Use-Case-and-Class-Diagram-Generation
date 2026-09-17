@@ -1,8 +1,10 @@
+import type { DiagramInfo } from '@uml/diagram-core'
 import { useReactFlow } from '@xyflow/react'
 import { FolderOpen, LayoutGrid, Redo2, Undo2 } from 'lucide-react'
 import { useRef, useState, type ChangeEvent } from 'react'
 import { toast } from 'sonner'
 import { useCollab, useUndoState } from '@/features/collab'
+import { ExportMenu } from '@/features/export'
 import { messages } from '@/messages/vi'
 import { Button } from '@/shared/ui/button'
 import { autoLayout, type MeasuredSizes } from './auto-layout'
@@ -10,11 +12,12 @@ import type { UmlFlowNode } from './canvas/flow-types'
 import { openSample, SampleFileError, type OpenedSample } from './open-sample'
 
 export type DiagramToolbarProps = {
-  activeDiagramId: string | undefined
+  activeDiagram: DiagramInfo | undefined
   onSampleOpened: (opened: OpenedSample) => void
 }
 
-export function DiagramToolbar({ activeDiagramId, onSampleOpened }: DiagramToolbarProps) {
+export function DiagramToolbar({ activeDiagram, onSampleOpened }: DiagramToolbarProps) {
+  const activeDiagramId = activeDiagram?.id
   const { doc, undo } = useCollab()
   const { canUndo, canRedo } = useUndoState(undo)
   const { getNodes } = useReactFlow<UmlFlowNode>()
@@ -85,6 +88,7 @@ export function DiagramToolbar({ activeDiagramId, onSampleOpened }: DiagramToolb
       <Button variant="ghost" size="sm" disabled={!canRedo} onClick={() => undo.redo()}>
         <Redo2 /> {messages.diagram.redo}
       </Button>
+      <ExportMenu diagram={activeDiagram} />
     </div>
   )
 }

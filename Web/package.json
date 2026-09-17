@@ -16,6 +16,7 @@
     "lint": "eslint .",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "test": "npm run test --workspaces --if-present",
+    "test:e2e": "npm run e2e -w e2e",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "setup:python": "node scripts/setup-python.mjs",

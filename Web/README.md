@@ -4,8 +4,9 @@ Web part of the graduation project **"Collaborative Use Case & Class Diagram des
 manual editing of both diagrams, realtime collaboration, and generation/editing of diagrams from a requirements text by
 a fine-tuned LLM served behind an AI gateway.
 
-> Status: **foundation** — monorepo, shared IR package (`@uml/diagram-core`) and local infrastructure.
-> Editor, services and AI integration are added milestone by milestone.
+> Status: **manual editor** — shared IR package (`@uml/diagram-core`), local infrastructure and the browser editor for
+> both diagrams on a local document (lint overlay, JSON/PNG/SVG export). Services, realtime collaboration and AI
+> integration are added milestone by milestone.
 
 ## Architecture
 
@@ -37,17 +38,17 @@ Key design decisions:
 
 | Path                                           | Contents                                                     | Status                 |
 | ---------------------------------------------- | ------------------------------------------------------------ | ---------------------- |
-| `packages/diagram-core`                        | IR schema (zod), lint rules, relation rules, parity fixtures | ✅                     |
+| `packages/diagram-core`                        | IR schema (zod), lint, Yjs document model and commands, ELK  | ✅                     |
 | `infra/`                                       | Docker Compose stack, Postgres init, LiteLLM config, scripts | ✅ infrastructure only |
-| `apps/web`                                     | React + Vite editor                                          | planned                |
+| `apps/web`                                     | React + Vite editor                                          | ✅ local editor        |
 | `services/gateway`, `auth`, `project`, `stats` | Spring Boot services                                         | planned                |
 | `services/collab`                              | Hocuspocus collaboration server                              | planned                |
 | `services/ai`                                  | FastAPI AI orchestration                                     | planned                |
-| `e2e/`                                         | Playwright end-to-end and load tests                         | planned                |
+| `e2e/`                                         | Playwright end-to-end and load tests                         | ✅ editor smoke test   |
 
 ## Prerequisites
 
-- Node.js **22.13+** and npm
+- Node.js **22.13+** and npm (22.22+ recommended: some web dependencies declare it)
 - Python **3.11+** (only to regenerate IR parity fixtures)
 - Docker Desktop / Docker Engine with Compose v2 (local stack)
 - Git Bash or another POSIX shell for `infra/scripts/*.sh` on Windows
@@ -60,13 +61,35 @@ npm install
 npm run lint && npm run typecheck && npm test
 ```
 
+### Editor
+
+```bash
+npm run dev -w apps/web  # http://localhost:5173/playground
+```
+
+The playground (development builds only) edits a document kept in the browser tab — nothing is sent to a server or
+stored. Open `../ml/schema/samples/sample_*.json` from the toolbar to load both diagrams of a dataset sample, edit
+them, check the problems panel (the same lint rules as the dataset), then export the open diagram as IR JSON, PNG or
+SVG.
+
+### End-to-end tests
+
+```bash
+npx playwright install chromium   # once per machine
+npm run test:e2e                  # starts the Vite dev server itself when it is not already running
+```
+
+The smoke test opens `sample_007.json`, checks every node and relation against the file, adds a class with an
+inheritance and verifies that the exported IR passes lint. The report of a failed run is in `e2e/playwright-report`.
+
 ### IR contract parity
 
-The Python schema and lint rules of the dataset (`../Sample/models.py`, `../Sample/lint.py`) are the source of truth.
+The Python schema and lint rules of the dataset (`../ml/schema/uml_schema/models.py`, `../ml/schema/uml_schema/lint.py`)
+are the source of truth.
 `@uml/diagram-core` ports them to TypeScript and proves equivalence with golden cases generated **by the Python code**:
 
 ```bash
-npm run setup:python     # creates Web/.venv with the contract source requirements
+npm run setup:python     # creates Web/.venv and installs the uml_schema package from ../ml/schema
 npm run gen:golden       # regenerate packages/diagram-core/test/golden/lint-cases.jsonl
 npm run check:golden     # CI gate: fails if the golden file is stale
 ```
