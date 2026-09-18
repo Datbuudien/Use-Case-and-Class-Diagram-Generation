@@ -1,5 +1,5 @@
-# Local stack for the web platform. The remaining application services (stats, collab, ai, web) are added in
-# later milestones.
+# Local stack for the web platform. The remaining application services (stats, ai, web) are added in later
+# milestones.
 #
 #   npm run stack:up      # creates infra/.env with random secrets on first run, then waits for health checks
 #   npm run stack:down
@@ -220,6 +220,39 @@ services:
       timeout: 5s
       retries: 30
       start_period: 40s
+
+  collab:
+    # Realtime editing: one Yjs document per project, persisted to Postgres. The browser reaches it through the
+    # gateway at /ws/collab; it authenticates the socket itself with the short-lived collaboration token.
+    build:
+      context: ..
+      dockerfile: services/collab/Dockerfile
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql://collab_svc:${COLLAB_DB_PASSWORD:?set COLLAB_DB_PASSWORD in infra/.env}@postgres:5432/uml
+      JWKS_URL: http://auth:8081/.well-known/jwks.json
+      JWT_ISSUER: ${JWT_ISSUER:-uml-auth}
+      # Set REDIS_URL to run more than one instance. The gateway would then have to send every socket of a project to
+      # the same instance (sticky routing) or the two would fight over the same document; left unset, one instance
+      # owns every document and the question does not arise.
+      REDIS_URL: ${COLLAB_REDIS_URL:-}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      auth:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://localhost:1234/health').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 20s
 
   ollama:
     # Optional: `docker compose --profile ollama up -d ollama`, then set OLLAMA_BASE_URL=http://ollama:11434.

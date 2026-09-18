@@ -46,7 +46,7 @@ Key design decisions:
 | `services/gateway`      | Spring Cloud Gateway: the single entry point                 | ✅                     |
 | `services/project`      | Projects, members, share links, collaboration tokens         | ✅                     |
 | `services/stats`        | Usage and quota dashboards                                   | planned                |
-| `services/collab`       | Hocuspocus collaboration server                              | planned                |
+| `services/collab`       | Hocuspocus collaboration server (Yjs, one doc per project)   | ✅                     |
 | `services/ai`           | FastAPI AI orchestration                                     | planned                |
 | `e2e/`                  | Playwright: API suite through the gateway, editor smoke test | ✅                     |
 
@@ -87,6 +87,27 @@ The playground (development builds only) edits a document kept in the browser ta
 stored, and no account is needed. Open `../ml/schema/samples/sample_*.json` from the toolbar to load both diagrams of
 a dataset sample, edit them, check the problems panel (the same lint rules as the dataset), then export the open
 diagram as IR JSON, PNG or SVG.
+
+### Collaboration server
+
+```bash
+cd services/collab
+npm test                 # needs Docker: the tests start Postgres and a real server on a random port
+npm run dev              # tsx, reads DATABASE_URL and JWKS_URL from the environment
+```
+
+One Yjs document per project, named by the project id. A socket is opened with the short-lived collaboration token
+the project service hands out: the server checks it against the key set of auth, refuses a token minted for another
+project, and marks a viewer's connection read-only so their edits are dropped rather than trusted not to happen.
+
+Each document is written to `collab.documents` a few seconds after the last change — both as Yjs state and as the
+diagrams exported to IR, so the other services can read a project with plain SQL instead of loading a CRDT. A project
+opened for the first time is given one use case and one class diagram by the server, not by the browser, so two
+people opening it at the same moment do not create two pairs.
+
+It has no port on the host: the browser reaches it through the gateway at `/ws/collab`. Setting `COLLAB_REDIS_URL`
+turns on the Redis extension so several instances can serve the same document, which then requires the gateway to
+send every socket of a project to the same instance.
 
 ### API end-to-end suite
 

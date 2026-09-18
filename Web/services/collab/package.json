@@ -1,0 +1,32 @@
+{
+  "name": "@uml/collab",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Realtime collaboration server: one Yjs document per project, persisted to Postgres",
+  "scripts": {
+    "dev": "tsx watch src/server.ts",
+    "build": "node build.mjs",
+    "start": "node dist/server.js",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@hocuspocus/provider": "^4.7.0",
+    "@testcontainers/postgresql": "^12.1.0",
+    "@types/pg": "^8.23.1",
+    "esbuild": "^0.28.2",
+    "vitest": "^5.0.1"
+  },
+  "dependencies": {
+    "@hocuspocus/extension-database": "^4.7.0",
+    "@hocuspocus/extension-redis": "^4.7.0",
+    "@hocuspocus/server": "^4.7.0",
+    "@uml/diagram-core": "^0.1.0",
+    "jose": "^6.2.12",
+    "pg": "^8.23.0",
+    "yjs": "^13.6.32",
+    "zod": "^4.6.5"
+  }
+}
