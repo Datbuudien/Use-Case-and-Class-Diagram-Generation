@@ -243,6 +243,21 @@ describe('applying what the model produced', () => {
     client.close()
   })
 
+  it('refuses an unknown diagram before it writes any of the others', async () => {
+    const { projectId, client, diagrams } = await openProject()
+    const classDiagram = diagramOf(diagrams, 'class')
+
+    const response = await apply(projectId, [
+      { type: 'class', diagramId: classDiagram, ir: modelIr, mode: 'replace' },
+      { type: 'usecase', diagramId: 'not-a-diagram', ir: libraryIr, mode: 'replace' },
+    ])
+
+    expect(response.status).toBe(404)
+    // A Yjs transaction cannot be undone, so the check has to come first: the class diagram is untouched.
+    expect(readDiagramSnapshot(client.doc, classDiagram).nodes).toEqual([])
+    client.close()
+  })
+
   it('refuses a body that does not match the contract', async () => {
     const { projectId, client } = await openProject()
 

@@ -2,8 +2,10 @@
 // connection, so people with the project open see the result as it happens.
 import {
   applyIr,
+  DiagramError,
   createDiagram,
   exportDiagram,
+  findDiagram,
   getAiBatches,
   attachMap,
   listDiagrams,
@@ -149,6 +151,14 @@ export async function applyDiagrams(
   try {
     const doc = connection.document
     if (!doc) throw new Error(`document ${projectId} could not be opened`)
+
+    // Every named diagram is checked before the first write. A Yjs transaction cannot be rolled back, so finding
+    // out halfway through that the second diagram does not exist would leave the first one already rewritten.
+    for (const item of request.diagrams) {
+      if (item.diagramId !== undefined && !findDiagram(doc, item.diagramId)) {
+        throw new DiagramError('diagram-not-found', `diagram ${item.diagramId} is not in this project`)
+      }
+    }
 
     const snapshot = await createSnapshot(db, projectId, doc, {
       reason: 'before_ai',
