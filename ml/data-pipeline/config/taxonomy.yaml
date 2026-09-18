@@ -1,0 +1,55 @@
+version: 1
+language: en
+requirementsWords:
+  min: 120
+  max: 400
+domains:
+  - id: ecommerce
+    name: e-commerce
+  - id: banking
+    name: retail banking
+  - id: healthcare
+    name: healthcare clinic
+  - id: education
+    name: online education
+  - id: logistics
+    name: logistics and delivery
+  - id: iot
+    name: industrial IoT monitoring
+  - id: gaming
+    name: multiplayer gaming
+  - id: hr
+    name: human resources
+  - id: real_estate
+    name: real estate
+  - id: travel
+    name: travel booking
+  - id: manufacturing
+    name: manufacturing operations
+  - id: public_services
+    name: public services
+sizes:
+  - id: small
+    minClasses: 4
+    maxClasses: 7
+    minUseCases: 3
+    maxUseCases: 5
+  - id: medium
+    minClasses: 8
+    maxClasses: 14
+    minUseCases: 6
+    maxUseCases: 10
+  - id: large
+    minClasses: 15
+    maxClasses: 25
+    minUseCases: 11
+    maxUseCases: 15
+styles:
+  - id: prose
+    instruction: Write connected prose with explicit business rules.
+  - id: bullet_list
+    sampleValue: bullet list
+    instruction: Write concise bullet points grouped by actor and workflow.
+  - id: user_stories
+    sampleValue: user stories
+    instruction: Write user stories followed by acceptance rules.

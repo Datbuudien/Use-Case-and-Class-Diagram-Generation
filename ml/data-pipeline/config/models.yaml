@@ -1,0 +1,117 @@
+version: 1
+provider: google-ai-studio
+reserveRatio: 0.9
+resetTimezone: America/Los_Angeles
+models:
+  - id: gemma-4-31b-it
+    roles: [requirements, ir_fallback]
+    capabilities: [text]
+    priority: 10
+    weight: 100
+    thinkingLevel: minimal
+    quota: {rpm: 30, tpm: 16000, rpd: 14400}
+  - id: gemma-4-26b-a4b-it
+    roles: [requirements, ir_fallback]
+    capabilities: [text]
+    priority: 20
+    weight: 100
+    thinkingLevel: minimal
+    quota: {rpm: 30, tpm: 16000, rpd: 14400}
+  - id: gemini-3.5-flash-lite
+    roles: [structured_ir]
+    capabilities: [text, structured_output]
+    priority: 10
+    weight: 70 # initial planning weight; update only from controlled pilot evidence
+    thinkingLevel: low
+    quota: {rpm: 15, tpm: 250000, rpd: 500}
+  - id: gemini-3.1-flash-lite
+    roles: [structured_ir]
+    capabilities: [text, structured_output]
+    priority: 10
+    weight: 30 # initial planning weight; update only from controlled pilot evidence
+    thinkingLevel: low
+    quota: {rpm: 15, tpm: 250000, rpd: 500}
+  - id: gemini-3.8-flash
+    roles: [repair, judge]
+    capabilities: [text, structured_output]
+    priority: 10
+    weight: 100
+    thinkingLevel: medium
+    quota: {rpm: 5, tpm: 250000, rpd: 20}
+  - id: gemini-3.7-flash
+    roles: [repair, judge]
+    capabilities: [text, structured_output]
+    priority: 20
+    weight: 100
+    thinkingLevel: medium
+    quota: {rpm: 5, tpm: 250000, rpd: 20}
+  - id: gemini-3.6-flash
+    roles: [repair, judge]
+    capabilities: [text, structured_output]
+    priority: 30
+    weight: 100
+    thinkingLevel: medium
+    quota: {rpm: 5, tpm: 250000, rpd: 20}
+  - id: gemini-3.5-flash
+    roles: [repair, judge]
+    capabilities: [text, structured_output]
+    priority: 40
+    weight: 100
+    thinkingLevel: medium
+    quota: {rpm: 5, tpm: 250000, rpd: 20}
+  - id: gemini-3-flash
+    roles: [repair, judge]
+    capabilities: [text, structured_output]
+    priority: 50
+    weight: 100
+    thinkingLevel: medium
+    enabled: false
+    disabledReason: observed HTTP 404 during 2026-09-18 health check
+    quota: {rpm: 5, tpm: 250000, rpd: 20}
+  - id: gemini-2.5-flash-lite
+    roles: [repair, judge]
+    capabilities: [text, structured_output]
+    priority: 60
+    weight: 100
+    thinkingBudget: 0
+    quota: {rpm: 10, tpm: 250000, rpd: 20}
+  - id: gemini-2.5-flash
+    roles: [repair, judge]
+    capabilities: [text, structured_output]
+    priority: 70
+    weight: 100
+    enabled: false
+    disabledReason: observed HTTP 404 for this project
+    quota: {rpm: 5, tpm: 250000, rpd: 20}
+  - id: gemini-2-flash
+    roles: [repair, judge]
+    capabilities: [text, structured_output]
+    priority: 80
+    weight: 100
+    enabled: false
+    disabledReason: project quota is zero
+    quota: {rpm: 0, tpm: 0, rpd: 0}
+  - id: gemini-2-flash-lite
+    roles: [repair, judge]
+    capabilities: [text, structured_output]
+    priority: 90
+    weight: 100
+    enabled: false
+    disabledReason: project quota is zero
+    quota: {rpm: 0, tpm: 0, rpd: 0}
+  - id: gemini-2.5-pro
+    roles: [repair, judge]
+    capabilities: [text, structured_output]
+    priority: 100
+    weight: 100
+    enabled: false
+    disabledReason: project quota is zero or endpoint unavailable
+    quota: {rpm: 0, tpm: 0, rpd: 0}
+  - id: gemini-3.1-pro-preview
+    roles: [repair, judge]
+    capabilities: [text, structured_output]
+    priority: 110
+    weight: 100
+    enabled: false
+    disabledReason: project free-tier quota is zero
+    quota: {rpm: 0, tpm: 0, rpd: 0}

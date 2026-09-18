@@ -1,0 +1,1 @@
+{"code":"requirements.word_count","errors":[{"code":"requirements.word_count","message":"requirements contain 562 words; expected 120-400","path":""}],"jobId":"job_1b19e87b3eb777b1cf6a","sampleId":"sample_100","seed":{"domain":"ecommerce","domainName":"e-commerce","index":0,"size":"small","style":"prose"}}
