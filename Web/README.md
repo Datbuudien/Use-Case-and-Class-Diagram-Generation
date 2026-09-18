@@ -4,9 +4,10 @@ Web part of the graduation project **"Collaborative Use Case & Class Diagram des
 manual editing of both diagrams, realtime collaboration, and generation/editing of diagrams from a requirements text by
 a fine-tuned LLM served behind an AI gateway.
 
-> Status: **manual editor** — shared IR package (`@uml/diagram-core`), local infrastructure and the browser editor for
-> both diagrams on a local document (lint overlay, JSON/PNG/SVG export). Services, realtime collaboration and AI
-> integration are added milestone by milestone.
+> Status: **editor and API** — shared IR package (`@uml/diagram-core`), the browser editor for both diagrams on a
+> local document (lint overlay, JSON/PNG/SVG export), and the first half of the platform behind one gateway:
+> accounts and sessions, projects, members and share links. Realtime collaboration, AI generation and the statistics
+> dashboard are added milestone by milestone.
 
 ## Architecture
 
@@ -36,16 +37,18 @@ Key design decisions:
 
 ## Repository layout
 
-| Path                                   | Contents                                                     | Status                 |
-| -------------------------------------- | ------------------------------------------------------------ | ---------------------- |
-| `packages/diagram-core`                | IR schema (zod), lint, Yjs document model and commands, ELK  | ✅                     |
-| `infra/`                               | Docker Compose stack, Postgres init, LiteLLM config, scripts | ✅ infrastructure only |
-| `apps/web`                             | React + Vite editor                                          | ✅ local editor        |
-| `services/auth`                        | Accounts, sessions, JWT signing and JWKS                     | ✅                     |
-| `services/gateway`, `project`, `stats` | Spring Boot services                                         | planned                |
-| `services/collab`                      | Hocuspocus collaboration server                              | planned                |
-| `services/ai`                          | FastAPI AI orchestration                                     | planned                |
-| `e2e/`                                 | Playwright end-to-end and load tests                         | ✅ editor smoke test   |
+| Path                    | Contents                                                     | Status                 |
+| ----------------------- | ------------------------------------------------------------ | ---------------------- |
+| `packages/diagram-core` | IR schema (zod), lint, Yjs document model and commands, ELK  | ✅                     |
+| `infra/`                | Docker Compose stack, Postgres init, LiteLLM config, scripts | ✅ infrastructure only |
+| `apps/web`              | React + Vite editor                                          | ✅ local editor        |
+| `services/auth`         | Accounts, sessions, JWT signing and JWKS                     | ✅                     |
+| `services/gateway`      | Spring Cloud Gateway: the single entry point                 | ✅                     |
+| `services/project`      | Projects, members, share links, collaboration tokens         | ✅                     |
+| `services/stats`        | Usage and quota dashboards                                   | planned                |
+| `services/collab`       | Hocuspocus collaboration server                              | planned                |
+| `services/ai`           | FastAPI AI orchestration                                     | planned                |
+| `e2e/`                  | Playwright end-to-end and load tests                         | ✅ editor smoke test   |
 
 ## Prerequisites
 
@@ -113,13 +116,13 @@ refresh tokens kept in Redis as hashes and rotated on every use.
 
 ```bash
 npm run stack:up                                     # starts it with Postgres and Redis
-curl -X POST http://localhost:8081/auth/register \
+curl -X POST http://localhost:8080/api/auth/register \
   -H 'Content-Type: application/json' \
   -d '{"email":"me@uml.local","password":"correct horse battery","displayName":"Me"}'
 ```
 
-The host port 8081 is a development convenience; from the gateway milestone on, the browser only ever talks to
-`/api/auth/**`.
+The service has no port of its own on the host: every call reaches it through the gateway, exactly as the browser
+does.
 
 ### Project service
 
@@ -136,15 +139,38 @@ their content. Deleting a project is a soft delete and announces `project.delete
 
 ```bash
 npm run stack:up                                      # starts it with Postgres, RabbitMQ and auth
-TOKEN=...                                             # an access token from POST /auth/login
-curl -X POST http://localhost:8082/projects \
+TOKEN=...                                             # an access token from POST /api/auth/login
+curl -X POST http://localhost:8080/api/projects \
   -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
   -d '{"name":"Hệ thống bán vé"}'
 ```
 
 Share links are handed out once and stored only as a digest: `POST /projects/{id}/share-links` answers with the raw
-token, `POST /share/{token}/redeem` turns whoever holds it into a member, and redeeming never lowers a role somebody
-already has. The host port 8082 is a development convenience, like 8081 for auth.
+token, `POST /api/share/{token}/redeem` turns whoever holds it into a member, and redeeming never lowers a role
+somebody already has.
+
+### Gateway
+
+```bash
+cd services/gateway
+./mvnw verify            # PowerShell: .\mvnw.cmd verify — needs Docker for the Testcontainers tests
+```
+
+Every call from the browser goes through it on port 8080, and no other service publishes a port. It verifies the
+token against the key set of auth before anything is routed, throws away the `X-User-*`, `X-Internal-*` and
+`X-Forwarded-*` headers a client may have sent, and writes its own, so a service can trust who is calling (and
+verifies the token a second time regardless). Internal and management endpoints answer 404 whoever asks. Calls are
+rate limited in Redis: per address where nobody is signed in yet, per account everywhere else.
+
+```bash
+curl -i http://localhost:8080/api/projects                      # 401, a problem document
+curl -i http://localhost:8080/internal/tokens/collab            # 404, as if it did not exist
+curl -i http://localhost:8080/api/ai/jobs -H "Authorization: Bearer $TOKEN"   # 503 until the AI service exists
+```
+
+Routes for the AI and statistics services are declared already; until those services run, a call to them says the
+feature is unavailable rather than returning anything invented. `/ws/collab` is forwarded to the collaboration
+server, which authenticates the socket with its own short-lived token.
 
 ### Local infrastructure
 

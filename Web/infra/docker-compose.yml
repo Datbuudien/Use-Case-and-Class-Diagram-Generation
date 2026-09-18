@@ -1,5 +1,5 @@
-# Local stack for the web platform. The remaining application services (gateway, project, stats, collab, ai, web)
-# are added in later milestones.
+# Local stack for the web platform. The remaining application services (stats, collab, ai, web) are added in
+# later milestones.
 #
 #   npm run stack:up      # creates infra/.env with random secrets on first run, then waits for health checks
 #   npm run stack:down
@@ -135,11 +135,11 @@ services:
       CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:5173}
       ADMIN_EMAILS: ${ADMIN_EMAILS:-}
       COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      # The gateway is the only caller, so the client address arrives in X-Forwarded-For; the login throttle counts
+      # per address and would otherwise see one and the same address for everybody.
+      FORWARD_HEADERS_STRATEGY: framework
     volumes:
       - ./secrets:/run/secrets:ro
-    ports:
-      # Until the gateway exists, this is how the service is tried out from the host.
-      - '127.0.0.1:8081:8081'
     depends_on:
       postgres:
         condition: service_healthy
@@ -171,9 +171,6 @@ services:
       AUTH_BASE_URL: http://auth:8081
       INTERNAL_TOKEN: ${INTERNAL_TOKEN:?set INTERNAL_TOKEN in infra/.env}
       CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:5173}
-    ports:
-      # Until the gateway exists, this is how the service is tried out from the host.
-      - '127.0.0.1:8082:8082'
     depends_on:
       postgres:
         condition: service_healthy
@@ -183,6 +180,42 @@ services:
         condition: service_healthy
     healthcheck:
       test: ['CMD', 'curl', '-fsS', 'http://localhost:8082/actuator/health/readiness']
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 40s
+
+  gateway:
+    # The only way in. Everything the browser calls goes through here: it verifies the token, throws away the headers
+    # a client must not choose, rate limits per user or address, and hides every internal and management endpoint.
+    build:
+      context: ../services/gateway
+    restart: unless-stopped
+    environment:
+      REDIS_HOST: redis
+      REDIS_PORT: '6379'
+      JWKS_URL: http://auth:8081/.well-known/jwks.json
+      JWT_ISSUER: ${JWT_ISSUER:-uml-auth}
+      AUTH_URL: http://auth:8081
+      PROJECT_URL: http://project:8082
+      # Declared before these services exist: a call answers 503 rather than something invented.
+      AI_URL: ${AI_URL:-http://ai:8000}
+      STATS_URL: ${STATS_URL:-http://stats:8083}
+      COLLAB_WS_URL: ${COLLAB_WS_URL:-ws://collab:1234}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:5173}
+      # One JSON object per line, so the logs of the whole stack can be read by a machine.
+      LOGGING_STRUCTURED_FORMAT_CONSOLE: ecs
+    ports:
+      - '127.0.0.1:8080:8080'
+    depends_on:
+      redis:
+        condition: service_healthy
+      auth:
+        condition: service_healthy
+      project:
+        condition: service_healthy
+    healthcheck:
+      test: ['CMD', 'curl', '-fsS', 'http://localhost:8080/actuator/health/readiness']
       interval: 10s
       timeout: 5s
       retries: 30

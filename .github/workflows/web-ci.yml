@@ -60,7 +60,7 @@ jobs:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        service: [auth, project]
+        service: [auth, project, gateway]
     defaults:
       run:
         working-directory: Web/services/${{ matrix.service }}
