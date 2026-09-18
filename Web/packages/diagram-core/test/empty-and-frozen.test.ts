@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { emptyClassDiagram, emptyUseCaseDiagram, lintClass, lintUseCase } from '../src'
-import { contractSourceDir, SAMPLES_SUBDIR } from './contract/source'
+import { datasetDir, SAMPLES_SUBDIR } from './contract/source'
 
 describe('empty diagrams', () => {
   it('are valid and lint-clean', () => {
@@ -37,7 +37,7 @@ type FreezeManifest = {
 }
 
 // Sample paths inside the manifest are relative to the manifest's own directory.
-const samplesDir = path.join(contractSourceDir(), SAMPLES_SUBDIR)
+const samplesDir = path.join(datasetDir(), SAMPLES_SUBDIR)
 const manifestFile = path.join(samplesDir, 'freeze_manifest.json')
 
 describe('frozen dataset', () => {

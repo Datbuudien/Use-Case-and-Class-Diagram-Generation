@@ -51,7 +51,7 @@ jobs:
       - run: npm run format:check
       - run: npm run lint
       - run: npm run typecheck
-      - name: Golden parity fixtures are up to date
+      - name: Supplementary lint fixtures are up to date
         run: npm run check:golden
       - run: npm test
 

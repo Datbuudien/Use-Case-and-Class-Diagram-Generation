@@ -1,25 +1,39 @@
-import { createBrowserRouter, Navigate, type RouteObject } from 'react-router'
-import { HomePage } from '@/pages/HomePage'
+import { createBrowserRouter, type RouteObject } from 'react-router'
+import { RequireAuth } from '@/features/auth'
+import { LoginPage } from '@/pages/LoginPage'
+import { ProjectsPage } from '@/pages/ProjectsPage'
+import { RegisterPage } from '@/pages/RegisterPage'
 import { RouteError } from './RouteError'
 import { RouteLoading } from './RouteLoading'
 
-// The playground runs the editor on a local document; it only exists in development builds.
-const playgroundRoutes: RouteObject[] = import.meta.env.DEV
-  ? [
-      { index: true, element: <Navigate to="/playground" replace /> },
-      {
-        path: 'playground',
-        lazy: async () => ({ Component: (await import('@/pages/PlaygroundPage')).PlaygroundPage }),
-      },
-    ]
-  : [{ index: true, Component: HomePage }]
+// The playground runs the editor on a local document, with no account and no server; it only exists in development
+// builds and is reached by its own path, never as the home page.
+const playgroundRoute: RouteObject[] = import.meta.env.DEV
+  ? [{ path: 'playground', lazy: async () => ({ Component: (await import('@/pages/PlaygroundPage')).PlaygroundPage }) }]
+  : []
 
-export const router = createBrowserRouter([
+/** Exported so tests can mount the same routes in a memory router. */
+export const routes: RouteObject[] = [
   {
     path: '/',
     ErrorBoundary: RouteError,
     // Shown while a lazy route (the editor) loads on the first navigation.
     HydrateFallback: RouteLoading,
-    children: [...playgroundRoutes, { path: '*', Component: RouteError }],
+    children: [
+      {
+        index: true,
+        element: (
+          <RequireAuth>
+            <ProjectsPage />
+          </RequireAuth>
+        ),
+      },
+      { path: 'login', Component: LoginPage },
+      { path: 'register', Component: RegisterPage },
+      ...playgroundRoute,
+      { path: '*', Component: RouteError },
+    ],
   },
-])
+]
+
+export const router = createBrowserRouter(routes)

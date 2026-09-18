@@ -6,6 +6,7 @@
   "description": "End-to-end tests of the web platform (Playwright)",
   "scripts": {
     "e2e": "playwright test",
+    "test:api": "playwright test -c playwright.api.config.ts",
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "devDependencies": {

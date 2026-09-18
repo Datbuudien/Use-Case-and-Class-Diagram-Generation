@@ -1,0 +1,5 @@
+/** Every cache key in one place, so an invalidation after a mutation cannot miss a query by a typo. */
+export const queryKeys = {
+  session: ['session'] as const,
+  projects: ['projects'] as const,
+}

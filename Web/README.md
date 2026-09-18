@@ -4,10 +4,10 @@ Web part of the graduation project **"Collaborative Use Case & Class Diagram des
 manual editing of both diagrams, realtime collaboration, and generation/editing of diagrams from a requirements text by
 a fine-tuned LLM served behind an AI gateway.
 
-> Status: **editor and API** — shared IR package (`@uml/diagram-core`), the browser editor for both diagrams on a
-> local document (lint overlay, JSON/PNG/SVG export), and the first half of the platform behind one gateway:
-> accounts and sessions, projects, members and share links. Realtime collaboration, AI generation and the statistics
-> dashboard are added milestone by milestone.
+> Status: **accounts, projects and the editor** — shared IR package (`@uml/diagram-core`), the browser editor for
+> both diagrams on a local document (lint overlay, JSON/PNG/SVG export), and the first half of the platform behind
+> one gateway: sign-in, sessions, projects, members and share links, with an end-to-end suite that drives it through
+> the gateway. Realtime collaboration, AI generation and the statistics dashboard are added milestone by milestone.
 
 ## Architecture
 
@@ -41,14 +41,14 @@ Key design decisions:
 | ----------------------- | ------------------------------------------------------------ | ---------------------- |
 | `packages/diagram-core` | IR schema (zod), lint, Yjs document model and commands, ELK  | ✅                     |
 | `infra/`                | Docker Compose stack, Postgres init, LiteLLM config, scripts | ✅ infrastructure only |
-| `apps/web`              | React + Vite editor                                          | ✅ local editor        |
+| `apps/web`              | React + Vite: accounts, project list, editor                 | ✅ sign-in + projects  |
 | `services/auth`         | Accounts, sessions, JWT signing and JWKS                     | ✅                     |
 | `services/gateway`      | Spring Cloud Gateway: the single entry point                 | ✅                     |
 | `services/project`      | Projects, members, share links, collaboration tokens         | ✅                     |
 | `services/stats`        | Usage and quota dashboards                                   | planned                |
 | `services/collab`       | Hocuspocus collaboration server                              | planned                |
 | `services/ai`           | FastAPI AI orchestration                                     | planned                |
-| `e2e/`                  | Playwright end-to-end and load tests                         | ✅ editor smoke test   |
+| `e2e/`                  | Playwright: API suite through the gateway, editor smoke test | ✅                     |
 
 ## Prerequisites
 
@@ -66,41 +66,79 @@ npm install
 npm run lint && npm run typecheck && npm test
 ```
 
-### Editor
+### Running the app
+
+```bash
+npm run stack:up         # the platform: Postgres, Redis, RabbitMQ, auth, project, gateway
+npm run dev -w apps/web  # http://localhost:5173
+```
+
+Register an account, sign in, and the home page lists the projects you own and the ones shared with you. The dev
+server proxies `/api` to the gateway on port 8080 so the browser talks to a single origin — the refresh cookie is
+`SameSite=Strict` and a cross-origin call would never carry it, which would sign you out on every reload.
+
+### Editor playground
 
 ```bash
 npm run dev -w apps/web  # http://localhost:5173/playground
 ```
 
 The playground (development builds only) edits a document kept in the browser tab — nothing is sent to a server or
-stored. Open `../ml/schema/samples/sample_*.json` from the toolbar to load both diagrams of a dataset sample, edit
-them, check the problems panel (the same lint rules as the dataset), then export the open diagram as IR JSON, PNG or
-SVG.
+stored, and no account is needed. Open `../ml/schema/samples/sample_*.json` from the toolbar to load both diagrams of
+a dataset sample, edit them, check the problems panel (the same lint rules as the dataset), then export the open
+diagram as IR JSON, PNG or SVG.
 
-### End-to-end tests
+### API end-to-end suite
+
+Exercises the running platform through the gateway and nothing else: registration, sign-in, refresh rotation and
+sign-out, then a project shared by link with a second account that may open it but not rename it, and the
+collaboration token that carries the viewer role.
+
+```bash
+npm run stack:up         # the suite refuses to start, with this instruction, if the platform is not up
+npm run test:api
+```
+
+It runs one test at a time on purpose: every test signs in, and a machine making a burst of sign-in attempts is
+exactly what the gateway rate limits. Where a call is refused with `Retry-After`, the suite waits and retries, as any
+client should.
+
+### Editor end-to-end test
 
 ```bash
 npx playwright install chromium   # once per machine
 npm run test:e2e                  # starts the Vite dev server itself when it is not already running
 ```
 
-The smoke test opens `sample_007.json`, checks every node and relation against the file, adds a class with an
-inheritance and verifies that the exported IR passes lint. The report of a failed run is in `e2e/playwright-report`.
+This one needs no backend. The smoke test opens `sample_007.json`, checks every node and relation against the file,
+adds a class with an inheritance and verifies that the exported IR passes lint. The report of a failed run is in
+`e2e/playwright-report`.
 
 ### IR contract parity
 
-The Python schema and lint rules of the dataset (`../ml/schema/uml_schema/models.py`, `../ml/schema/uml_schema/lint.py`)
-are the source of truth.
-`@uml/diagram-core` ports them to TypeScript and proves equivalence with golden cases generated **by the Python code**:
+The Python schema and lint rules of the dataset are the source of truth. `@uml/diagram-core` ports them to
+TypeScript, and the parity test replays fixtures through the TypeScript linter, comparing error by error against what
+the Python linter produced. The fixtures come from two places:
+
+- **`../ml/schema/contract/`** — the published contract: JSON Schema documents plus one fixture per sample and per
+  reviewed mutation. Authoritative, versioned and hashed; the test checks every file against `manifest.json` and
+  refuses to run if the manifest's schema version is not the one this package ports.
+- **`packages/diagram-core/test/golden/lint-cases.jsonl`** — extra mutations of the same samples, reaching the rules
+  the published fixtures happen not to trigger. Expectations are produced by running the **Python** linter, never
+  written by hand.
+
+Both are needed: the published contract alone exercises about half the rules, so a test asserts that the two
+together reach every rule the package ports.
 
 ```bash
 npm run setup:python     # creates Web/.venv and installs the uml_schema package from ../ml/schema
-npm run gen:golden       # regenerate packages/diagram-core/test/golden/lint-cases.jsonl
-npm run check:golden     # CI gate: fails if the golden file is stale
+npm run gen:golden       # regenerate the supplementary fixtures after the Python rules change
+npm run check:golden     # CI gate: fails if they are stale
 ```
 
-The parity test fails with an explicit message when any contract source file changes, and verifies every golden
-sample against the frozen dataset checksums (`freeze_manifest.json`) when present.
+Neither source is regenerated by the test run, so a fixture cannot quietly be made to agree with a drifting port.
+To verify the published contract from the dataset side, run `python -m uml_schema.export_contract --check` in
+`../ml/schema`.
 
 ### Auth service
 

@@ -13,6 +13,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@tanstack/react-query": "^5.103.1",
     "@uml/diagram-core": "*",
     "@xyflow/react": "^12.11.6",
     "class-variance-authority": "^0.7.1",
