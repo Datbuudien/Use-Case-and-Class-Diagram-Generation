@@ -86,19 +86,24 @@ public class ProjectService {
 	public ProjectMember changeMemberRole(UUID projectId, UUID actorId, UUID memberId, ProjectRole role) {
 		ProjectAccess granted = access.require(projectId, actorId, ProjectAction.MANAGE_MEMBERS);
 		ProjectMember member = member(projectId, memberId);
-		if (member.role() == ProjectRole.OWNER && role != ProjectRole.OWNER) {
+		ProjectRole previous = member.role();
+		if (previous == ProjectRole.OWNER && role != ProjectRole.OWNER) {
 			requireAnotherOwner(projectId, "A project cannot be left without an owner");
 		}
 		Instant now = clock.instant();
 		member.changeRole(role, now);
 		keepOwnerPointer(granted.project(), now);
+		if (!role.atLeast(previous)) {
+			// Weaker than before: the socket they have open still carries the old role until they reconnect.
+			events.publishEvent(new ProjectAccessRevokedEvent(projectId, memberId));
+		}
 		return member;
 	}
 
 	/**
 	 * Owners remove anyone; everybody else may remove themselves, which is how a member leaves a project. A member
-	 * who is already editing keeps their open connection until their collaboration token expires, at most five
-	 * minutes; closing it sooner needs the collaboration service, which arrives in a later milestone.
+	 * who is already editing has their sockets closed once this has committed, and the ticket they would reconnect
+	 * with is minted from the membership that no longer exists.
 	 */
 	@Transactional
 	public void removeMember(UUID projectId, UUID actorId, UUID memberId) {
@@ -112,6 +117,7 @@ public class ProjectService {
 		}
 		members.delete(member);
 		keepOwnerPointer(granted.project(), clock.instant());
+		events.publishEvent(new ProjectAccessRevokedEvent(projectId, memberId));
 	}
 
 	private ProjectMember member(UUID projectId, UUID memberId) {

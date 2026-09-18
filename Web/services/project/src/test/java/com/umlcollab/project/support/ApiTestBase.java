@@ -14,7 +14,10 @@ import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.context.TestPropertySource;
 
-/** A running service on a random port, backed by Postgres and RabbitMQ containers and the fake auth service. */
+/**
+ * A running service on a random port, backed by Postgres and RabbitMQ containers and by the fake auth and
+ * collaboration services.
+ */
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @Import(TestcontainersConfiguration.class)
 @TestPropertySource(properties = { "app.internal-token=" + FakeAuthServer.INTERNAL_TOKEN,
@@ -23,22 +26,26 @@ public abstract class ApiTestBase {
 
 	protected final FakeAuthServer auth = FakeAuthServer.instance();
 
+	protected final FakeCollabServer collab = FakeCollabServer.instance();
+
 	@LocalServerPort
 	protected int port;
 
 	protected HttpTestClient http;
 
 	@DynamicPropertySource
-	static void authService(DynamicPropertyRegistry registry) {
+	static void services(DynamicPropertyRegistry registry) {
 		FakeAuthServer auth = FakeAuthServer.instance();
 		registry.add("spring.security.oauth2.resourceserver.jwt.jwk-set-uri", auth::jwksUrl);
 		registry.add("app.auth.base-url", auth::baseUrl);
+		registry.add("app.collab.base-url", FakeCollabServer.instance()::baseUrl);
 	}
 
 	@BeforeEach
 	void createClient() {
 		http = new HttpTestClient(port);
 		auth.reset();
+		collab.reset();
 	}
 
 	protected TestUser newUser() {

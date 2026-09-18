@@ -7,10 +7,14 @@
   "scripts": {
     "e2e": "playwright test",
     "test:api": "playwright test -c playwright.api.config.ts",
+    "test:realtime": "playwright test -c playwright.realtime.config.ts",
+    "load:collab": "tsx load/collab-latency.ts",
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "devDependencies": {
+    "@hocuspocus/provider": "^4.7.0",
     "@playwright/test": "^1.63.0",
-    "@uml/diagram-core": "*"
+    "@uml/diagram-core": "*",
+    "yjs": "^13.6.32"
   }
 }

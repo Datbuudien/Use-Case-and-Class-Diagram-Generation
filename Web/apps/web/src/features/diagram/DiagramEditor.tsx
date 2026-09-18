@@ -13,10 +13,14 @@ import { DiagramToolbar } from './DiagramToolbar'
 import { DiagramWorkspace } from './DiagramWorkspace'
 import { useEditorStore } from './editor-store'
 
-export type DiagramEditorProps = { title?: string }
+export type DiagramEditorProps = {
+  title?: string
+  /** The project this document belongs to, when there is one: what the snapshot calls need. */
+  projectId?: string
+}
 
 /** Tabs over the diagrams of the shared document, a toolbar, and the workspace of the active diagram. */
-export function DiagramEditor({ title }: DiagramEditorProps) {
+export function DiagramEditor({ title, projectId }: DiagramEditorProps) {
   const collab = useCollab()
   const { doc, undo, provider } = collab
   const diagrams = useDiagramList(doc)
@@ -43,7 +47,11 @@ export function DiagramEditor({ title }: DiagramEditorProps) {
             <div className="flex flex-wrap items-center gap-3">
               <PresenceAvatars peers={people} />
               <CollabStatusBadge state={collab} />
-              <DiagramToolbar activeDiagram={active} onSampleOpened={({ usecaseId }) => select(usecaseId)} />
+              <DiagramToolbar
+                activeDiagram={active}
+                projectId={projectId}
+                onSampleOpened={({ usecaseId }) => select(usecaseId)}
+              />
             </div>
           </header>
           {active && <DiagramWorkspace key={active.id} doc={doc} diagramId={active.id} />}

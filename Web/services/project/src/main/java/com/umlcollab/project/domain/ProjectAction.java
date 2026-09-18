@@ -14,6 +14,7 @@ import static com.umlcollab.project.domain.ProjectRole.VIEWER;
  * READ                  |   x   |    x   |   x
  * OPEN_COLLAB           |   x   |    x   |   x     (viewers join the document read-only)
  * RENAME                |   x   |    x   |
+ * MANAGE_SNAPSHOTS      |   x   |    x   |         (viewers see the list, they do not write one)
  * MANAGE_SHARE_LINKS    |   x   |        |
  * MANAGE_MEMBERS        |   x   |        |
  * DELETE                |   x   |        |
@@ -24,6 +25,7 @@ public enum ProjectAction {
 	READ(VIEWER),
 	OPEN_COLLAB(VIEWER),
 	RENAME(EDITOR),
+	MANAGE_SNAPSHOTS(EDITOR),
 	MANAGE_SHARE_LINKS(OWNER),
 	MANAGE_MEMBERS(OWNER),
 	DELETE(OWNER);

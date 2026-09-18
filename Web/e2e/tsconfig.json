@@ -3,5 +3,13 @@
   "compilerOptions": {
     "types": ["node"]
   },
-  "include": ["playwright.config.ts", "tests"]
+  "include": [
+    "playwright.config.ts",
+    "playwright.api.config.ts",
+    "playwright.realtime.config.ts",
+    "tests",
+    "api",
+    "realtime",
+    "load"
+  ]
 }

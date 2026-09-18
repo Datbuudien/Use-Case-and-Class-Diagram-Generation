@@ -69,6 +69,16 @@ set. **The change set is runtime metadata: never an IR field, never produced by 
 - `POST …/disconnect` → `204`, closes every socket of the project. Staying out is up to whoever stops minting
   collaboration tokens.
 
+## Who calls this from the outside
+
+The project service is the only caller besides the AI service, and it never exposes any of this directly. It proxies
+`GET|POST /api/projects/{id}/snapshots` and `POST /api/projects/{id}/snapshots/{sid}/restore` after deciding who may
+ask (a viewer may read the list, an editor may write one or restore), and it calls `POST .../disconnect` after a
+member is removed or moved down to a weaker role. The internal contract above is unchanged by that.
+
+For W7 this matters in one place: the `snapshotId` the collaboration service answers an apply with is what an
+"undo the AI change" button restores, so the AI service should keep it on the job.
+
 ## For W7
 
 The lint here is the one the dataset is held to, so the repair loop must finish first: a warning is a refusal, and

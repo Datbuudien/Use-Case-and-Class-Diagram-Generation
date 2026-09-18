@@ -4,6 +4,7 @@ import com.umlcollab.project.domain.ProjectExceptions.ForbiddenException;
 import com.umlcollab.project.domain.ProjectExceptions.InvalidRequestException;
 import com.umlcollab.project.domain.ProjectExceptions.NotFoundException;
 import com.umlcollab.project.infra.auth.AuthUnavailableException;
+import com.umlcollab.project.infra.collab.CollabUnavailableException;
 import java.net.URI;
 import java.util.Map;
 import org.slf4j.Logger;
@@ -72,6 +73,14 @@ class ApiExceptionHandler {
 		log.error("The auth service did not issue a collaboration token", e);
 		return problem(HttpStatus.SERVICE_UNAVAILABLE, "service-unavailable",
 				"Collaboration tokens are temporarily unavailable");
+	}
+
+	/** Snapshots live in the collaboration service: without it they can neither be listed nor restored. */
+	@ExceptionHandler(CollabUnavailableException.class)
+	ProblemDetail collabDown(CollabUnavailableException e) {
+		log.error("The collaboration service could not be reached", e);
+		return problem(HttpStatus.SERVICE_UNAVAILABLE, "service-unavailable",
+				"The collaboration service is temporarily unavailable");
 	}
 
 	private static ProblemDetail problem(HttpStatus status, String type, String detail) {

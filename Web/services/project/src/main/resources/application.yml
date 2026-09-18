@@ -41,6 +41,14 @@ app:
   auth:
     base-url: ${AUTH_BASE_URL:http://localhost:8081}
     timeout: 2s
+  collab:
+    base-url: ${COLLAB_BASE_URL:http://localhost:1235}
+    connect-timeout: 2s
+    # A restore rewrites the live document and lays out what has no position yet, which takes longer than a read.
+    timeout: 15s
+    # Closing the sockets of a project after somebody lost access: a signal, waited on by a request that has
+    # already done its work.
+    signal-timeout: 3s
   share-link:
     default-days: 7
     max-days: 30

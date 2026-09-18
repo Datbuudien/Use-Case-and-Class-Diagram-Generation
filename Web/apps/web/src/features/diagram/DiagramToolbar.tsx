@@ -5,6 +5,7 @@ import { useRef, useState, type ChangeEvent } from 'react'
 import { toast } from 'sonner'
 import { useCollab, useUndoState } from '@/features/collab'
 import { ExportMenu } from '@/features/export'
+import { SnapshotsDialog } from '@/features/snapshots'
 import { messages } from '@/messages/vi'
 import { Button } from '@/shared/ui/button'
 import { autoLayout, type MeasuredSizes } from './auto-layout'
@@ -14,9 +15,11 @@ import { openSample, SampleFileError, type OpenedSample } from './open-sample'
 export type DiagramToolbarProps = {
   activeDiagram: DiagramInfo | undefined
   onSampleOpened: (opened: OpenedSample) => void
+  /** Set when the document belongs to a project on the server; the playground has no snapshots to offer. */
+  projectId?: string
 }
 
-export function DiagramToolbar({ activeDiagram, onSampleOpened }: DiagramToolbarProps) {
+export function DiagramToolbar({ activeDiagram, onSampleOpened, projectId }: DiagramToolbarProps) {
   const activeDiagramId = activeDiagram?.id
   const { doc, undo, role } = useCollab()
   const { canUndo, canRedo } = useUndoState(undo)
@@ -96,6 +99,7 @@ export function DiagramToolbar({ activeDiagram, onSampleOpened }: DiagramToolbar
       <Button variant="ghost" size="sm" disabled={!canEdit || !canRedo} onClick={() => undo.redo()}>
         <Redo2 /> {messages.diagram.redo}
       </Button>
+      {projectId && <SnapshotsDialog projectId={projectId} />}
       <ExportMenu diagram={activeDiagram} />
     </div>
   )

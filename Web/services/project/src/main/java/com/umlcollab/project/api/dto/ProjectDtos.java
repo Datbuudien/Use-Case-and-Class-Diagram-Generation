@@ -8,12 +8,17 @@ import com.umlcollab.project.domain.Project;
 import com.umlcollab.project.domain.ProjectMember;
 import com.umlcollab.project.domain.ShareLink;
 import com.umlcollab.project.infra.auth.AuthTokenClient.CollabToken;
+import com.umlcollab.project.infra.collab.CollabClient.RestoreResult;
+import com.umlcollab.project.infra.collab.CollabClient.RestoredDiagram;
+import com.umlcollab.project.infra.collab.CollabClient.SnapshotDiagram;
+import com.umlcollab.project.infra.collab.CollabClient.SnapshotSummary;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
+import java.util.function.Function;
 
 /**
  * Request and response bodies. Roles travel in lower case (owner, editor, viewer), the same spelling the web app
@@ -119,5 +124,52 @@ public final class ProjectDtos {
 
 	/** Answer of the internal access endpoint, read by the AI and collaboration services. */
 	public record ProjectAccessResponse(String role) {
+	}
+
+	/**
+	 * A snapshot the project can be rolled back to. It is kept by the collaboration service next to the document it
+	 * belongs to; this service passes it on rather than keeping a second copy that could fall behind.
+	 */
+	public record SnapshotResponse(
+			UUID id,
+			String reason,
+			UUID createdBy,
+			Instant createdAt,
+			UUID jobId,
+			List<SnapshotDiagramResponse> diagrams) {
+
+		public static SnapshotResponse of(SnapshotSummary snapshot) {
+			return new SnapshotResponse(snapshot.id(), snapshot.reason(), snapshot.createdBy(), snapshot.createdAt(),
+					snapshot.jobId(), mapDiagrams(snapshot.diagrams(), SnapshotDiagramResponse::of));
+		}
+	}
+
+	/** The diagrams as they were when the snapshot was taken: enough to tell two snapshots apart. */
+	public record SnapshotDiagramResponse(String id, String type, String name) {
+
+		public static SnapshotDiagramResponse of(SnapshotDiagram diagram) {
+			return new SnapshotDiagramResponse(diagram.id(), diagram.type(), diagram.name());
+		}
+	}
+
+	/** `snapshotId` is the snapshot taken of the state that was replaced, so a restore can itself be undone. */
+	public record RestoreSnapshotResponse(UUID snapshotId, UUID restoredFrom, List<RestoredDiagramResponse> diagrams) {
+
+		public static RestoreSnapshotResponse of(RestoreResult result) {
+			return new RestoreSnapshotResponse(result.snapshotId(), result.restoredFrom(),
+					mapDiagrams(result.diagrams(), RestoredDiagramResponse::of));
+		}
+	}
+
+	public record RestoredDiagramResponse(String diagramId, String type, String name) {
+
+		public static RestoredDiagramResponse of(RestoredDiagram diagram) {
+			return new RestoredDiagramResponse(diagram.diagramId(), diagram.type(), diagram.name());
+		}
+	}
+
+	/** Another service may leave a list out of its answer; an answer of this API always has one. */
+	private static <S, T> List<T> mapDiagrams(List<S> source, Function<S, T> mapper) {
+		return source == null ? List.of() : source.stream().map(mapper).toList();
 	}
 }

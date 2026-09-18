@@ -22,7 +22,7 @@ export function ProjectEditorPage() {
       user={{ id: session.data?.id ?? '', displayName: session.data?.displayName ?? '' }}
     >
       <CollabGate>
-        <DiagramEditor title={project.data.name} />
+        <DiagramEditor title={project.data.name} projectId={projectId} />
       </CollabGate>
     </CollabProvider>
   )

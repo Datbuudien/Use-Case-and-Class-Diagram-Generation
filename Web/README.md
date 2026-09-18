@@ -37,18 +37,18 @@ Key design decisions:
 
 ## Repository layout
 
-| Path                    | Contents                                                     | Status                 |
-| ----------------------- | ------------------------------------------------------------ | ---------------------- |
-| `packages/diagram-core` | IR schema (zod), lint, Yjs document model and commands, ELK  | ✅                     |
-| `infra/`                | Docker Compose stack, Postgres init, LiteLLM config, scripts | ✅ infrastructure only |
-| `apps/web`              | React + Vite: accounts, project list, editor                 | ✅ sign-in + projects  |
-| `services/auth`         | Accounts, sessions, JWT signing and JWKS                     | ✅                     |
-| `services/gateway`      | Spring Cloud Gateway: the single entry point                 | ✅                     |
-| `services/project`      | Projects, members, share links, collaboration tokens         | ✅                     |
-| `services/stats`        | Usage and quota dashboards                                   | planned                |
-| `services/collab`       | Hocuspocus collaboration server (Yjs, one doc per project)   | ✅                     |
-| `services/ai`           | FastAPI AI orchestration                                     | planned                |
-| `e2e/`                  | Playwright: API suite through the gateway, editor smoke test | ✅                     |
+| Path                    | Contents                                                             | Status                 |
+| ----------------------- | -------------------------------------------------------------------- | ---------------------- |
+| `packages/diagram-core` | IR schema (zod), lint, Yjs document model and commands, ELK          | ✅                     |
+| `infra/`                | Docker Compose stack, Postgres init, LiteLLM config, scripts         | ✅ infrastructure only |
+| `apps/web`              | React + Vite: accounts, project list, editor                         | ✅ sign-in + projects  |
+| `services/auth`         | Accounts, sessions, JWT signing and JWKS                             | ✅                     |
+| `services/gateway`      | Spring Cloud Gateway: the single entry point                         | ✅                     |
+| `services/project`      | Projects, members, share links, collaboration tokens                 | ✅                     |
+| `services/stats`        | Usage and quota dashboards                                           | planned                |
+| `services/collab`       | Hocuspocus collaboration server (Yjs, one doc per project)           | ✅                     |
+| `services/ai`           | FastAPI AI orchestration                                             | planned                |
+| `e2e/`                  | Playwright: API, realtime and editor suites; collaboration load test | ✅                     |
 
 ## Prerequisites
 
@@ -152,6 +152,33 @@ It runs one test at a time on purpose: every test signs in, and a machine making
 exactly what the gateway rate limits. Where a call is refused with `Retry-After`, the suite waits and retries, as any
 client should.
 
+### Realtime end-to-end suite
+
+Two and three browser contexts against the whole platform: what one person adds appears for the other, a reload
+keeps both the session and the diagram, a viewer can watch but not edit, and a snapshot taken by one of them is
+restored for everybody at once.
+
+```bash
+npm run stack:up
+npx playwright install chromium   # once per machine
+npm run test:realtime             # starts the Vite dev server itself when it is not already running
+```
+
+The browser reaches the platform through the dev server on its own origin, never the gateway directly: the refresh
+cookie is `SameSite=Strict` and the collaboration socket is proxied on the same origin, so any other route would
+fail for reasons that have nothing to do with the feature under test.
+
+### Collaboration latency
+
+```bash
+npm run stack:up
+npm run load:collab -- --clients 2,10 --seconds 60
+```
+
+One account per client, all joined to one project through a share link, each with its own socket through the
+gateway. One writes a timestamp five times a second; the others record how long it took to arrive. Results, with
+the machine they were taken on and what the numbers do and do not say, are in `docs/measurements`.
+
 ### Editor end-to-end test
 
 ```bash
@@ -235,6 +262,12 @@ curl -X POST http://localhost:8080/api/projects \
 Share links are handed out once and stored only as a digest: `POST /projects/{id}/share-links` answers with the raw
 token, `POST /api/share/{token}/redeem` turns whoever holds it into a member, and redeeming never lowers a role
 somebody already has.
+
+Snapshots are proxied, not stored: `GET|POST /api/projects/{id}/snapshots` and `POST .../{snapshotId}/restore` check
+the role here and pass the question to the collaboration service, which keeps them with the document they belong to.
+Losing access reaches an open tab the same way — removing a member, or moving them down to a weaker role, closes the
+sockets of that project once the change is committed, and the ticket everyone reconnects with is minted from the
+membership as it is now.
 
 ### Gateway
 

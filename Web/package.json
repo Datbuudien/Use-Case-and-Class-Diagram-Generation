@@ -18,6 +18,8 @@
     "test": "npm run test --workspaces --if-present",
     "test:e2e": "npm run e2e -w e2e",
     "test:api": "npm run test:api -w e2e",
+    "test:realtime": "npm run test:realtime -w e2e",
+    "load:collab": "npm run load:collab -w e2e --",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "setup:python": "node scripts/setup-python.mjs",

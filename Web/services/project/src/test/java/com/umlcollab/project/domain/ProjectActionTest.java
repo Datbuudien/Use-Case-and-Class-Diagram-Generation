@@ -18,18 +18,21 @@ class ProjectActionTest {
 			"VIEWER, READ,               true",
 			"VIEWER, OPEN_COLLAB,        true",
 			"VIEWER, RENAME,             false",
+			"VIEWER, MANAGE_SNAPSHOTS,   false",
 			"VIEWER, MANAGE_SHARE_LINKS, false",
 			"VIEWER, MANAGE_MEMBERS,     false",
 			"VIEWER, DELETE,             false",
 			"EDITOR, READ,               true",
 			"EDITOR, OPEN_COLLAB,        true",
 			"EDITOR, RENAME,             true",
+			"EDITOR, MANAGE_SNAPSHOTS,   true",
 			"EDITOR, MANAGE_SHARE_LINKS, false",
 			"EDITOR, MANAGE_MEMBERS,     false",
 			"EDITOR, DELETE,             false",
 			"OWNER,  READ,               true",
 			"OWNER,  OPEN_COLLAB,        true",
 			"OWNER,  RENAME,             true",
+			"OWNER,  MANAGE_SNAPSHOTS,   true",
 			"OWNER,  MANAGE_SHARE_LINKS, true",
 			"OWNER,  MANAGE_MEMBERS,     true",
 			"OWNER,  DELETE,             true" })
@@ -40,7 +43,7 @@ class ProjectActionTest {
 	@Test
 	void everyActionHasARowInTheTableAbove() {
 		assertThat(Arrays.stream(ProjectAction.values()).map(Enum::name))
-				.containsExactlyInAnyOrder("READ", "OPEN_COLLAB", "RENAME", "MANAGE_SHARE_LINKS", "MANAGE_MEMBERS",
-						"DELETE");
+				.containsExactlyInAnyOrder("READ", "OPEN_COLLAB", "RENAME", "MANAGE_SNAPSHOTS",
+						"MANAGE_SHARE_LINKS", "MANAGE_MEMBERS", "DELETE");
 	}
 }

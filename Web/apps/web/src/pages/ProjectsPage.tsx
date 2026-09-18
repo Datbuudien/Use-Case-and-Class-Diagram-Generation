@@ -4,6 +4,7 @@ import { ownedBy, sharedWith, useProjects } from '@/features/projects/queries'
 import type { Project } from '@/features/projects/api'
 import { messages } from '@/messages/vi'
 import { errorMessage } from '@/shared/api/error-message'
+import { formatDateTime } from '@/shared/lib/format-date'
 import { Button } from '@/shared/ui/button'
 
 export function ProjectsPage() {
@@ -72,7 +73,8 @@ function ProjectGroup({ title, projects, empty }: { title: string; projects: Pro
               >
                 <span className="font-medium">{project.name}</span>
                 <span className="text-muted-foreground shrink-0 text-xs">
-                  {messages.projects.roles[project.role]} · {messages.projects.updatedAt(formatDate(project.updatedAt))}
+                  {messages.projects.roles[project.role]} ·{' '}
+                  {messages.projects.updatedAt(formatDateTime(project.updatedAt))}
                 </span>
               </Link>
             </li>
@@ -82,7 +84,3 @@ function ProjectGroup({ title, projects, empty }: { title: string; projects: Pro
     </section>
   )
 }
-
-const dateFormat = new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short', timeStyle: 'short' })
-
-const formatDate = (iso: string) => dateFormat.format(new Date(iso))
