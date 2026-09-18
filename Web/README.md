@@ -125,6 +125,18 @@ It has no port on the host: the browser reaches it through the gateway at `/ws/c
 turns on the Redis extension so several instances can serve the same document, which then requires the gateway to
 send every socket of a project to the same instance.
 
+A second port, `1235`, carries the API the other services call: reading a diagram as IR, writing what the AI
+produced, and managing snapshots. It is not published either, and the gateway answers 404 to every `/internal` path,
+so nothing from a browser can reach it; a caller proves itself with the `X-Internal-Token` every service shares. An
+apply refuses IR that would not pass the lint, takes a `before_ai` snapshot, writes the diagrams in one transaction,
+places the nodes the model gave no coordinates for, and records what changed so the open editors can mark it. The
+exact contract is in `docs/handoff/W5-WEB.md`, with examples in `services/collab/contract/`.
+
+Snapshots (`collab.snapshots`) are how an AI change is taken back: changes that arrive over the network are in
+nobody's undo stack. A restore is applied to the live document as a new change, never by putting the old document in
+place of the one people are editing. Deleting a project publishes `project.deleted`, and the service then closes the
+sockets and forgets the document and its snapshots.
+
 ### API end-to-end suite
 
 Exercises the running platform through the gateway and nothing else: registration, sign-in, refresh rotation and

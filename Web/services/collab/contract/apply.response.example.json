@@ -1,0 +1,76 @@
+{
+  "snapshotId": "8b1f3c2d-0e4a-4d6b-9f7c-2a5e8d1b4c60",
+  "batchId": "Zq3NvLm7kQ0d",
+  "diagrams": [
+    {
+      "diagramId": "RmVjTlWZDyYq",
+      "type": "usecase",
+      "idToKey": {
+        "a1": "pws_xwf9Sohk",
+        "uc1": "MjCS4aURX2jb",
+        "r1": "kQ7ZpLm3Nv0d"
+      },
+      "createdKeys": [],
+      "updatedKeys": ["pws_xwf9Sohk", "MjCS4aURX2jb"],
+      "deletedKeys": [],
+      "layoutKeys": []
+    },
+    {
+      "diagramId": "WhJdqTlWZDyY",
+      "type": "class",
+      "idToKey": {
+        "c1": "N7vLm3kQ0dZq"
+      },
+      "createdKeys": ["N7vLm3kQ0dZq"],
+      "updatedKeys": [],
+      "deletedKeys": [],
+      "layoutKeys": ["N7vLm3kQ0dZq"]
+    }
+  ],
+  "changeSet": [
+    {
+      "op": "updated",
+      "diagram": "usecase",
+      "diagramId": "RmVjTlWZDyYq",
+      "kind": "system",
+      "ref": "system",
+      "name": "Library"
+    },
+    {
+      "op": "updated",
+      "diagram": "usecase",
+      "diagramId": "RmVjTlWZDyYq",
+      "kind": "usecase",
+      "ref": "uc1",
+      "name": "Borrow Book",
+      "key": "MjCS4aURX2jb"
+    },
+    {
+      "op": "added",
+      "diagram": "class",
+      "diagramId": "WhJdqTlWZDyY",
+      "kind": "class",
+      "ref": "c1",
+      "name": "Book",
+      "key": "N7vLm3kQ0dZq"
+    },
+    {
+      "op": "added",
+      "diagram": "class",
+      "diagramId": "WhJdqTlWZDyY",
+      "kind": "attribute",
+      "ref": "c1.attributes[title]",
+      "name": "title",
+      "key": "N7vLm3kQ0dZq"
+    },
+    {
+      "op": "deleted",
+      "diagram": "usecase",
+      "diagramId": "RmVjTlWZDyYq",
+      "kind": "relation",
+      "ref": "r2",
+      "name": "include",
+      "key": "vLm3kQ0dZq7N"
+    }
+  ]
+}

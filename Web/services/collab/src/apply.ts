@@ -1,0 +1,213 @@
+// The one way the AI service writes into a document. Everything it does is on the live document through a direct
+// connection, so people with the project open see the result as it happens.
+import {
+  applyIr,
+  createDiagram,
+  exportDiagram,
+  getAiBatches,
+  attachMap,
+  listDiagrams,
+  lintDiagram,
+  readString,
+  writeLayout,
+  type ApplyMode,
+  type DiagramType,
+  type IdToKey,
+  type LintError,
+} from '@uml/diagram-core'
+import { newKey } from '@uml/diagram-core'
+import type { Document } from '@hocuspocus/server'
+import type * as Y from 'yjs'
+import { batchKeys, diffDiagram, type Change } from './change-set'
+import type { CollabServer } from './server'
+import type { Db } from './db'
+import { AI_ORIGIN } from './document'
+import { layoutMissingNodes } from './layout'
+import { log } from './log'
+import { createSnapshot } from './snapshots'
+
+export type ApplyDiagramRequest = {
+  /** The diagram to write into; left out, the first one of that type is used, and one is created if there is none. */
+  diagramId?: string
+  type: DiagramType
+  ir: unknown
+  /** Mapping from the export the model worked from, so elements keep their keys, members and layout. */
+  idToKey?: IdToKey
+  mode: ApplyMode
+}
+
+export type ApplyRequest = {
+  jobId: string
+  userId: string
+  diagrams: ApplyDiagramRequest[]
+}
+
+export type AppliedDiagram = {
+  diagramId: string
+  type: DiagramType
+  /** IR id → key of the document as it is now; the AI service needs it for the next edit on this diagram. */
+  idToKey: IdToKey
+  createdKeys: string[]
+  updatedKeys: string[]
+  deletedKeys: string[]
+  /** Nodes that had no position and were placed by the layout. */
+  layoutKeys: string[]
+}
+
+export type ApplyResponse = {
+  snapshotId: string
+  batchId: string
+  diagrams: AppliedDiagram[]
+  changeSet: Change[]
+}
+
+export class IrRejected extends Error {
+  constructor(readonly problems: LintError[]) {
+    super('the diagrams were refused')
+    this.name = 'IrRejected'
+  }
+}
+
+/**
+ * Refuses the whole request before anything is opened if any diagram would not pass the lint the dataset is held to.
+ *
+ * <p>The AI service repairs its output against the same rules, so this is the second reader rather than the first:
+ * it is what keeps a bug there from writing a diagram nobody can export. What is checked is the IR that arrives, not
+ * the document that results — a `merge` can still produce a duplicate name against what is already there, and
+ * undoing a Yjs transaction to reject it afterwards is not something the format offers.
+ */
+function checkAll(request: ApplyRequest): void {
+  const problems = request.diagrams.flatMap((diagram, index) =>
+    lintDiagram(diagram.type, diagram.ir).map((problem) => ({
+      ...problem,
+      path: `diagrams[${index}].${problem.path}`,
+    })),
+  )
+  if (problems.length > 0) throw new IrRejected(problems)
+}
+
+/** The diagram to write into: the one named, else the first of that type, else a new one. */
+function resolveDiagram(doc: Y.Doc, request: ApplyDiagramRequest): string {
+  if (request.diagramId !== undefined) return request.diagramId
+  const existing = listDiagrams(doc).find((diagram) => diagram.type === request.type)
+  if (existing) return existing.id
+  const name = request.type === 'usecase' ? 'Use Case' : 'Class'
+  return createDiagram(doc, { type: request.type, name }, AI_ORIGIN)
+}
+
+/**
+ * Records what the AI just did, in the document, because that is the only place every client can see it: a Yjs
+ * transaction origin exists solely in the browser that made the change and never travels (KI-002).
+ */
+function recordBatch(doc: Y.Doc, request: ApplyRequest, changes: Change[], batchTtlMs: number): string {
+  const batches = getAiBatches(doc)
+  const batchId = newKey()
+  const now = Date.now()
+  const { nodeKeys, edgeKeys } = batchKeys(changes)
+
+  // Old records are dead weight: the editor only marks recent ones, and the document would otherwise carry every
+  // run the project has ever had.
+  for (const [id, record] of batches.entries()) {
+    const at = Date.parse(readString(record, 'at') ?? '')
+    if (Number.isNaN(at) || now - at > batchTtlMs) batches.delete(id)
+  }
+
+  const record = attachMap(batches, batchId)
+  record.set('at', new Date(now).toISOString())
+  record.set('userId', request.userId)
+  record.set('jobId', request.jobId)
+  // One record per apply. `diagramId` is the first diagram written, for a reader that expects a single one; the
+  // change set is where each entry names the diagram it belongs to.
+  record.set('diagramId', changes[0]?.diagramId ?? '')
+  record.set('nodeKeys', nodeKeys)
+  record.set('edgeKeys', edgeKeys)
+  record.set('changeSet', changes)
+  return batchId
+}
+
+export type ApplyDeps = { server: CollabServer; db: Db; batchTtlMs: number }
+
+/**
+ * Writes the model's diagrams into the project document.
+ *
+ * <p>Order matters: the IR is checked before anything is touched, the snapshot is taken before the first write (an
+ * AI change carries no undo step for anyone — KI-004 — so the snapshot is the only way back), the semantic write is
+ * one transaction, and the layout follows in a second one because ELK is asynchronous and a Yjs transaction is not.
+ */
+export async function applyDiagrams(
+  { server, db, batchTtlMs }: ApplyDeps,
+  projectId: string,
+  request: ApplyRequest,
+): Promise<ApplyResponse> {
+  checkAll(request)
+
+  const connection = await server.hocuspocus.openDirectConnection(projectId, {
+    userId: request.userId,
+    projectId,
+    role: 'editor',
+  })
+  try {
+    const doc = connection.document
+    if (!doc) throw new Error(`document ${projectId} could not be opened`)
+
+    const snapshot = await createSnapshot(db, projectId, doc, {
+      reason: 'before_ai',
+      userId: request.userId,
+      jobId: request.jobId,
+    })
+
+    const targets: { diagramId: string; request: ApplyDiagramRequest }[] = []
+    const before = new Map<string, ReturnType<typeof exportDiagram>>()
+    const applied: AppliedDiagram[] = []
+
+    await connection.transact((document) => {
+      for (const item of request.diagrams) {
+        const diagramId = resolveDiagram(document, item)
+        targets.push({ diagramId, request: item })
+        before.set(diagramId, exportDiagram(document, diagramId))
+        const result = applyIr(document, diagramId, item.ir, {
+          mode: item.mode,
+          idToKey: item.idToKey,
+          origin: AI_ORIGIN,
+        })
+        applied.push({ diagramId, type: item.type, layoutKeys: [], ...result })
+      }
+    })
+
+    const changeSet: Change[] = []
+    for (const [index, target] of targets.entries()) {
+      const after = exportDiagram(doc, target.diagramId)
+      changeSet.push(...diffDiagram(before.get(target.diagramId)!, after, target.diagramId))
+      applied[index]!.idToKey = after.idToKey
+    }
+
+    // ELK is asynchronous, so it runs between the two transactions rather than inside one.
+    const layouts = await Promise.all(targets.map((target) => layoutMissingNodes(doc, target.diagramId)))
+
+    let batchId = ''
+    await connection.transact((document) => {
+      layouts.forEach((layout, index) => {
+        const keys = Object.keys(layout)
+        if (keys.length === 0) return
+        writeLayout(document, targets[index]!.diagramId, layout, AI_ORIGIN)
+        applied[index]!.layoutKeys = keys
+      })
+      batchId = recordBatch(document, request, changeSet, batchTtlMs)
+    })
+
+    log.info('applied AI result', {
+      projectId,
+      jobId: request.jobId,
+      userId: request.userId,
+      diagrams: applied.length,
+      changes: changeSet.length,
+      snapshotId: snapshot.id,
+    })
+
+    return { snapshotId: snapshot.id, batchId, diagrams: applied, changeSet }
+  } finally {
+    await connection.disconnect()
+  }
+}
+
+export type { Document }

@@ -1,0 +1,40 @@
+{
+  "jobId": "6f1b0a7e-6d8e-4a2a-9e9e-4c3b2a1d0e5f",
+  "userId": "1c73fd4a-13b7-433c-b964-3fdf03ee0973",
+  "diagrams": [
+    {
+      "diagramId": "RmVjTlWZDyYq",
+      "type": "usecase",
+      "mode": "replace",
+      "idToKey": { "a1": "pws_xwf9Sohk", "uc1": "MjCS4aURX2jb", "r1": "kQ7ZpLm3Nv0d" },
+      "ir": {
+        "schemaVersion": "1.2",
+        "system": { "name": "Library" },
+        "actors": [{ "id": "a1", "name": "Member", "kind": "primary" }],
+        "useCases": [{ "id": "uc1", "name": "Borrow Book", "description": "A member borrows a book." }],
+        "relations": [{ "id": "r1", "type": "association", "from": "a1", "to": "uc1" }],
+        "constraints": []
+      }
+    },
+    {
+      "diagramId": "WhJdqTlWZDyY",
+      "type": "class",
+      "mode": "merge",
+      "ir": {
+        "schemaVersion": "1.2",
+        "classes": [
+          {
+            "id": "c1",
+            "name": "Book",
+            "kind": "class",
+            "isAbstract": false,
+            "attributes": [{ "name": "title", "type": "String", "visibility": "private" }],
+            "methods": [{ "name": "borrow", "returnType": "void", "visibility": "public", "params": [] }]
+          }
+        ],
+        "relations": [],
+        "constraints": []
+      }
+    }
+  ]
+}

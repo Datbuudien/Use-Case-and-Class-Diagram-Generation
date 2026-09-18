@@ -12,7 +12,11 @@ const projectId = randomUUID()
 beforeAll(async () => {
   auth = await FakeAuthServer.start()
   verify = createTokenVerifier(
-    loadConfig({ DATABASE_URL: 'postgres://unused', JWKS_URL: auth.jwksUrl } as NodeJS.ProcessEnv),
+    loadConfig({
+      DATABASE_URL: 'postgres://unused',
+      JWKS_URL: auth.jwksUrl,
+      INTERNAL_TOKEN: 'internal-token-for-tests-0123456789',
+    } as NodeJS.ProcessEnv),
   )
 })
 

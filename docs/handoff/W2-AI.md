@@ -1,44 +1,44 @@
 # AI-W2 final handoff
 
 ## Built
-- W2.1: moved the frozen source to installable `uml_schema`; public sample/diagram lint APIs preserve full error parity.
-- W2.2: shared layout-free PlantUML renderer and deterministic IR-only prompts for usecase/class/edit/repair.
-- W2.3: 3 Draft schemas, Gemini variants, 108 parity fixtures, README and SHA manifest (116 contract files total).
-- W2.4: installable `uml-data-pipeline==0.1.0`; 12×3×3 English taxonomy and config-only multi-model registry.
-- Added READY/COOLDOWN/EXHAUSTED_TODAY/DISABLED state, 90% quota reserve and deterministic 70/30 Lite routing.
-- Error policy: minute 429 defers, daily 429 falls back, 404 disables, 401/403 stops provider, 5xx retries twice.
-- Added Google REST and deterministic fake/scripted providers; live credentials are never logged and require rotation marker.
-- Added Gemma requirements → few-shot Use Case → Class, repair ≤2, strict JSON/Pydantic/lint/sample/PlantUML gates.
-- Added fail-closed split/golden-similarity checks, full attempt hashes/errors/tokens/latency and append-safe idempotent resume.
-- Outputs: samples/rejects/attempts JSONL, checkpoint, health snapshot and reproducible distribution/SHA manifest.
+- W2.1: installable `uml_schema`, frozen samples, sample/diagram lint APIs with parity.
+- W2.2: layout-free PlantUML API and deterministic IR-only usecase/class/edit/repair prompts.
+- W2.3: 3 Draft schemas, Gemini variants, 108 parity fixtures and SHA manifest (116 files).
+- W2.4: English 12×3×3 taxonomy, configurable provider/model registry and resumable generation pipeline.
+- Routing implements 90% quota reserve, READY/COOLDOWN/EXHAUSTED_TODAY/DISABLED, retry/fallback and health gates.
+- Pipeline is Gemma requirements → manifest-only few-shot Use Case → Class → schema/lint/sample/PlantUML → repair ≤2.
+- Added strict output/leakage gates, full attempt hashes/errors/tokens/latency/finish reason and per-stage checkpoints.
+- Live findings added hard 45s timeout, 300s failure cooldown, thought filtering and full-sample class-count repair.
 
 ## How to run / exact results
-- Install: `python -m pip install --no-build-isolation -e "ml/data-pipeline[dev]"` -> success.
-- Full tests: `python -B -m pytest ml/schema/tests ml/data-pipeline/tests -q -p no:cacheprovider` -> 157 passed in 7.73s.
-- Schema generate/freeze -> 11/11 OK; samples-v1.5 fingerprint remains
+- Install: `python -m pip install --no-build-isolation -e "ml/data-pipeline[dev]"`.
+- Full tests: `python -B -m pytest ml/schema/tests ml/data-pipeline/tests -q -p no:cacheprovider` → 161 passed.
+- Generate/freeze → 11/11 OK; samples-v1.5 fingerprint remains
   `7e0279f7753642a638155b8e901febf3b7c5a237d6a85e5c09c14e82627445cc`.
-- Contract/visualization checks -> 116 contract files OK; 45 artifacts current and valid.
-- Fake health -> 10 enabled ready, 5 configured disabled; no network call.
-- Fake run `--n 12` -> 12 accepted, 0 rejected/deferred, 36 attempts; rerun -> 12 skipped, no duplicates.
-- Fake calls: Gemma 31B 12, Gemini 3.5 Lite 13, Gemini 3.1 Lite 11; fake tokens are in `reports/v0.md`.
+- Contract/visualization → 116 contract files OK; 45 artifacts valid.
+- Live health → 8/8 enabled metadata endpoints HTTP 200; health snapshot is `reports/health-v0.json`.
+- Fake run → 12 accepted, 0 rejected, 36 attempts; rerun → 12 skipped.
+- Controlled 3.5 Lite artifact → 5 decided: 3 accepted, 2 rejected, 65 calls, 17 stage checkpoints.
+- Exact live model/token/latency/error funnel is in `reports/v0.md`.
 
 ## Not done
-- No real health/quota snapshot, 50-attempt/model pilot, weight adjustment or up-to-300 real batch.
-- `python -B -m pipeline health` was blocked before network: the session requires replacement of the key exposed in chat.
-- Consequently no real acceptance, token, latency, throughput or observed-429 metric is claimed; AI-W3 must not start yet.
+- 3.5 Lite pilot is 5/50; 3.1 Lite pilot is 0/50; weights remain 70/30; 300-record batch not started.
+- Live work stopped after 3.6/3.7 returned daily-quota 429 (20 RPD); 2.5 Lite generation returned 404 and is disabled.
+- Human semantic review/dedup/risk judge and W3 have not started.
 
 ## Decisions / open questions
-- Diagram prompts are composed only from `uml_schema.prompts`; requirements prompt has separate version `1.0.0`.
-- RPM/TPM does not immediately spill load; RPD/unavailable/exhausted-5xx may use a compatible fallback.
-- Planning quota values are config metadata, never evidence of current quota. Open blocker: user rotates the API key.
+- Keep the current ignored local key as directed; never log, persist or commit it.
+- Metadata health 200 is availability only, not generation-quota proof.
+- Resume after daily reset; alter weights only after both 50-record controlled pilots complete.
+- Open: whether to retain Gemma as final IR fallback after its two schema-invalid repairs in this pilot.
 
 ## Contract changes for the web track
-- W2 public contract is now complete: installable `uml_schema`, lint APIs, four prompt builders and `plantuml.render`.
-- Machine contract remains `ml/schema/contract/` with schema 1.2/dataset samples-v1.5; W2.4 changed no Web API/schema.
-- `ml/data-pipeline/**` is offline-only and must not be imported or copied into `Web/**`.
+- No schema/Web API change: schema 1.2, samples-v1.5 and all W2 public `uml_schema` APIs remain stable.
+- W2.4 outputs are offline data artifacts only; Web must not import `ml/data-pipeline/**`.
+- `Web/**` was not edited by the AI track.
 
 ## Proposed commits
-- `feat(data): add resumable multi-model UML pipeline v0` — pyproject, pipeline modules, model/taxonomy config, ignore rules.
-- `test(data): cover routing validation leakage and resume` — `ml/data-pipeline/tests/**`.
-- `docs(ai): report and hand off AI week two` — pipeline README, `reports/v0.md`, this handoff.
-- `AGENTS.md` status was updated locally; it is excluded from Git by repository policy.
+- `fix(data): harden live routing and resumable stage checkpoints` — pipeline/config code and tests.
+- `data(ai): record controlled Gemini 3.5 pilot evidence` — controlled artifact and health snapshot.
+- `docs(ai): finalize W2 pipeline report and handoff` — README, `reports/v0.md`, this handoff.
+- `AGENTS.md` status was updated locally; repository policy excludes it from Git.

@@ -1,5 +1,7 @@
 import { loadConfig } from './config'
 import { createPool, migrate } from './db'
+import { startEventConsumer } from './events'
+import { createInternalApi } from './internal-api'
 import { log } from './log'
 import { createCollabServer } from './server'
 
@@ -12,6 +14,13 @@ const server = createCollabServer({ config, db })
 const hocuspocus = await server.listen()
 log.info('collaboration server listening', { port: server.address.port })
 
+// A second server, on a port of its own, for the calls that come from inside the network rather than from a browser.
+const internal = createInternalApi({ config, db, server })
+await new Promise<void>((ready) => internal.listen(config.INTERNAL_PORT, ready))
+log.info('internal API listening', { port: config.INTERNAL_PORT })
+
+const events = await startEventConsumer({ server, db, config })
+
 /**
  * On the way out, write what has not been written yet. Without the flush, up to STORE_DEBOUNCE_MS of everybody's
  * work would be lost on an ordinary restart or redeploy.
@@ -21,6 +30,8 @@ for (const signal of ['SIGINT', 'SIGTERM'] as const) {
     void (async () => {
       log.info('shutting down', { signal })
       try {
+        await events?.stop()
+        internal.close()
         hocuspocus.flushPendingStores()
         await server.destroy()
         await db.end()

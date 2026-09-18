@@ -397,31 +397,33 @@ class PipelineRunner:
         if count < 1 or count > 900:
             raise ValueError("count must be between 1 and 900")
         stats = RunStats(requested=count)
-        for seed in seeds(self.taxonomy, count):
-            if self.store.is_completed(seed.job_id):
-                stats.skipped += 1
-                continue
-            try:
-                await self._one(seed)
-                stats.accepted += 1
-            except OutputRejected as error:
-                self.store.reject(
-                    {
-                        "jobId": seed.job_id,
-                        "sampleId": seed.sample_id,
-                        "seed": seed.as_dict(),
-                        "code": error.code,
-                        "errors": error.errors,
-                    }
-                )
-                stats.rejected += 1
-            except RoutingDeferred as error:
-                stats.deferred += 1
-                stats.blocker = f"cooldown: retry after {error.retry_after_seconds:.1f}s"
-                break
-            except RoutingUnavailable as error:
-                stats.deferred += 1
-                stats.blocker = str(error)
-                break
-        self.store.build_manifest(registry_state=self.router.registry.state_snapshot())
+        try:
+            for seed in seeds(self.taxonomy, count):
+                if self.store.is_completed(seed.job_id):
+                    stats.skipped += 1
+                    continue
+                try:
+                    await self._one(seed)
+                    stats.accepted += 1
+                except OutputRejected as error:
+                    self.store.reject(
+                        {
+                            "jobId": seed.job_id,
+                            "sampleId": seed.sample_id,
+                            "seed": seed.as_dict(),
+                            "code": error.code,
+                            "errors": error.errors,
+                        }
+                    )
+                    stats.rejected += 1
+                except RoutingDeferred as error:
+                    stats.deferred += 1
+                    stats.blocker = f"cooldown: retry after {error.retry_after_seconds:.1f}s"
+                    break
+                except RoutingUnavailable as error:
+                    stats.deferred += 1
+                    stats.blocker = str(error)
+                    break
+        finally:
+            self.store.build_manifest(registry_state=self.router.registry.state_snapshot())
         return stats

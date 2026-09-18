@@ -49,12 +49,6 @@
       "ok": true,
       "status_code": 200,
       "detail": "model metadata available"
-    },
-    {
-      "model_id": "gemini-2.5-flash-lite",
-      "ok": true,
-      "status_code": 200,
-      "detail": "model metadata available"
     }
   ],
   "registryState": [
@@ -78,8 +72,8 @@
     },
     {
       "modelId": "gemini-2.5-flash-lite",
-      "state": "READY",
-      "reason": null,
+      "state": "DISABLED",
+      "reason": "generation HTTP 404 for new users on 2026-09-18",
       "cooldownUntil": null
     },
     {

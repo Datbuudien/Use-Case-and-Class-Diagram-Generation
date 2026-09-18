@@ -33,11 +33,13 @@ python -B -m pipeline generate --n 50 --structured-model gemini-3.1-flash-lite -
 ```
 
 Live generation waits through minute-level cooldowns while retaining one complete ordered attempt ledger. Daily exhaustion still
-stops or falls back according to the role configuration; restarting a completed output directory is idempotent.
+stops or falls back according to the role configuration. Requirements, Use Case, Class and final-repair stages are checkpointed,
+so an interrupted job resumes without repeating completed provider calls.
 
 Model ids, roles, capabilities, planning quotas and fallback priority live in `config/models.yaml`. Dashboard limits are planning
 inputs; health/probe results and observed errors are the run evidence. RPM/TPM cooldown stops the current job for later resume;
 daily exhaustion, 404 and exhausted 5xx retries may move to the next compatible model.
 
-Outputs are `samples.jsonl`, `rejects.jsonl`, `attempts.jsonl`, `checkpoint.json` and `manifest.json`. Every write is idempotent by
-stable id. Only accepted sample records may proceed to later clean/train stages.
+Outputs are `samples.jsonl`, `rejects.jsonl`, `attempts.jsonl`, `stages.jsonl`, `checkpoint.json` and `manifest.json`. Every write is
+idempotent by stable id. Only accepted sample records may proceed to later clean/train stages. The current live measurements and
+quota blockers are recorded in `reports/v0.md`.

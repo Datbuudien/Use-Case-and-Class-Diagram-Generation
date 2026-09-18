@@ -76,6 +76,8 @@ models:
     priority: 60
     weight: 100
     thinkingBudget: 0
+    enabled: false
+    disabledReason: generation HTTP 404 for new users on 2026-09-18
     quota: {rpm: 10, tpm: 250000, rpd: 20}
   - id: gemini-2.5-flash
     roles: [repair, judge]

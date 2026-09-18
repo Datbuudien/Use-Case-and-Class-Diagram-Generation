@@ -5,6 +5,15 @@ import { log } from './log'
 /** Marks the changes this server makes itself, so a client can tell them from its own edits. */
 export const SERVER_ORIGIN = 'collab-server'
 
+/**
+ * Marks what the AI wrote. Like every origin it stays on this side of the wire (KI-002), so the editors are told
+ * through the `aiBatches` record instead; it is here to keep the server's own writes apart in the logs and in tests.
+ */
+export const AI_ORIGIN = 'ai-apply'
+
+/** Marks the writes of a snapshot restore. */
+export const RESTORE_ORIGIN = 'collab-restore'
+
 /** The two diagrams a project starts with; the editor shows them as tabs. */
 const INITIAL_DIAGRAMS = [
   { type: 'usecase', name: 'Use Case' },
