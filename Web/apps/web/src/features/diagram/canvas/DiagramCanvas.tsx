@@ -12,9 +12,9 @@ import {
   type Edge,
   type OnSelectionChangeParams,
 } from '@xyflow/react'
-import { useCallback, useEffect, useState, type DragEvent } from 'react'
+import { useCallback, useEffect, useMemo, useState, type DragEvent, type PointerEvent } from 'react'
 import { toast } from 'sonner'
-import { useCollab } from '@/features/collab'
+import { RemoteCursors, useAiHighlight, useCollab, usePeerSelection, usePublishPresence } from '@/features/collab'
 import { messages } from '@/messages/vi'
 import { runAction } from '../actions'
 import { EdgeContextMenu, type EdgeMenuState } from '../edges/EdgeContextMenu'
@@ -24,6 +24,7 @@ import { deleteSelection } from '../element-actions'
 import { addPaletteNode, isPaletteKind, PALETTE_MIME } from '../palette/palette-items'
 import { useEditorShortcuts } from '../shortcuts/use-editor-shortcuts'
 import { connectNodes, planConnection, type ConnectionPlan } from './connection'
+import { decorateEdges, decorateNodes } from './decorate'
 import { useDiagramContext } from './diagram-context'
 import type { UmlFlowNode } from './flow-types'
 import { edgeTypes, nodeTypes } from './registry'
@@ -58,7 +59,7 @@ const rejectionMessage = (plan: Extract<ConnectionPlan, { ok: false }>, tool: st
 
 export function DiagramCanvas() {
   const { doc, diagramId, snapshot, canEdit } = useDiagramContext()
-  const { undo } = useCollab()
+  const { undo, provider } = useCollab()
   const { screenToFlowPosition } = useReactFlow<UmlFlowNode>()
   const flow = useDiagramFlow(snapshot, canEdit)
   const tool = useEditorStore((state) => state.tool)
@@ -69,6 +70,19 @@ export function DiagramCanvas() {
   const stopEditing = useEditorStore((state) => state.stopEditing)
   const requestCondition = useEditorStore((state) => state.requestCondition)
   const [menu, setMenu] = useState<EdgeMenuState | null>(null)
+
+  const peerSelection = usePeerSelection(provider, diagramId)
+  const aiTouched = useAiHighlight()
+  const selectedKeys = useMemo(() => [...selection.nodes, ...selection.edges], [selection])
+  const { publishCursor } = usePublishPresence(provider, diagramId, selectedKeys)
+  const decoration = useMemo(() => ({ peerSelection, aiTouched }), [peerSelection, aiTouched])
+  const nodes = useMemo(() => decorateNodes(flow.nodes, decoration), [flow.nodes, decoration])
+  const edges = useMemo(() => decorateEdges(flow.edges, decoration), [flow.edges, decoration])
+
+  const onPointerMove = useCallback(
+    (event: PointerEvent) => publishCursor(screenToFlowPosition({ x: event.clientX, y: event.clientY })),
+    [publishCursor, screenToFlowPosition],
+  )
 
   const onSelectionChange = useCallback(
     ({ nodes, edges }: OnSelectionChangeParams) =>
@@ -136,10 +150,12 @@ export function DiagramCanvas() {
       data-diagram-type={snapshot.type}
       onDragOver={onDragOver}
       onDrop={onDrop}
+      onPointerMove={onPointerMove}
+      onPointerLeave={() => publishCursor(null)}
     >
       <ReactFlow
-        nodes={flow.nodes}
-        edges={flow.edges}
+        nodes={nodes}
+        edges={edges}
         nodeTypes={nodeTypes}
         edgeTypes={edgeTypes}
         onNodesChange={flow.onNodesChange}
@@ -169,6 +185,7 @@ export function DiagramCanvas() {
         <ViewportPortal>
           <UmlMarkerDefs />
         </ViewportPortal>
+        <RemoteCursors provider={provider} diagramId={diagramId} />
         <Background />
         <Controls showInteractive={false} />
         <MiniMap pannable zoomable />

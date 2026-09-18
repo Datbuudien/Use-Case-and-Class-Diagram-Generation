@@ -1,5 +1,12 @@
 import { ReactFlowProvider } from '@xyflow/react'
-import { useCollab, useDiagramList } from '@/features/collab'
+import {
+  AiHighlightProvider,
+  CollabStatusBadge,
+  PresenceAvatars,
+  usePresencePeople,
+  useCollab,
+  useDiagramList,
+} from '@/features/collab'
 import { ConditionDialog } from './ConditionDialog'
 import { DiagramTabs } from './DiagramTabs'
 import { DiagramToolbar } from './DiagramToolbar'
@@ -10,8 +17,10 @@ export type DiagramEditorProps = { title?: string }
 
 /** Tabs over the diagrams of the shared document, a toolbar, and the workspace of the active diagram. */
 export function DiagramEditor({ title }: DiagramEditorProps) {
-  const { doc, undo } = useCollab()
+  const collab = useCollab()
+  const { doc, undo, provider } = collab
   const diagrams = useDiagramList(doc)
+  const people = usePresencePeople(provider)
   const chosenId = useEditorStore((state) => state.activeDiagramId)
   const setActiveDiagram = useEditorStore((state) => state.setActiveDiagram)
   const active = diagrams.find((diagram) => diagram.id === chosenId) ?? diagrams[0]
@@ -24,17 +33,23 @@ export function DiagramEditor({ title }: DiagramEditorProps) {
 
   return (
     <ReactFlowProvider>
-      <div className="flex h-svh flex-col bg-background text-foreground">
-        <header className="flex flex-wrap items-center justify-between gap-2 border-b px-3 py-2">
-          <div className="flex min-w-0 items-center gap-3">
-            {title && <h1 className="truncate text-sm font-semibold">{title}</h1>}
-            <DiagramTabs diagrams={diagrams} activeId={active?.id} onSelect={select} />
-          </div>
-          <DiagramToolbar activeDiagram={active} onSampleOpened={({ usecaseId }) => select(usecaseId)} />
-        </header>
-        {active && <DiagramWorkspace key={active.id} doc={doc} diagramId={active.id} />}
-        <ConditionDialog />
-      </div>
+      <AiHighlightProvider doc={doc}>
+        <div className="bg-background text-foreground flex h-svh flex-col">
+          <header className="flex flex-wrap items-center justify-between gap-2 border-b px-3 py-2">
+            <div className="flex min-w-0 items-center gap-3">
+              {title && <h1 className="truncate text-sm font-semibold">{title}</h1>}
+              <DiagramTabs diagrams={diagrams} activeId={active?.id} onSelect={select} />
+            </div>
+            <div className="flex flex-wrap items-center gap-3">
+              <PresenceAvatars peers={people} />
+              <CollabStatusBadge state={collab} />
+              <DiagramToolbar activeDiagram={active} onSampleOpened={({ usecaseId }) => select(usecaseId)} />
+            </div>
+          </header>
+          {active && <DiagramWorkspace key={active.id} doc={doc} diagramId={active.id} />}
+          <ConditionDialog />
+        </div>
+      </AiHighlightProvider>
     </ReactFlowProvider>
   )
 }

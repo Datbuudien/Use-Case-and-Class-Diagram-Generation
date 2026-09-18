@@ -1,5 +1,7 @@
 version: 1
 provider: google-ai-studio
+requestTimeoutSeconds: 45
+failureCooldownSeconds: 300
 reserveRatio: 0.9
 resetTimezone: America/Los_Angeles
 models:

@@ -51,6 +51,8 @@ def test_registry_rejects_a_structured_role_without_capability() -> None:
     source = {
         "version": 1,
         "provider": "test",
+        "requestTimeoutSeconds": 45,
+        "failureCooldownSeconds": 300,
         "reserveRatio": 0.9,
         "resetTimezone": "UTC",
         "models": [

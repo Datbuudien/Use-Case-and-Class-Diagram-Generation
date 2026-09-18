@@ -3,6 +3,7 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { messages } from '@/messages/vi'
 import { resetAccessTokenForTests } from '@/shared/api/access-token'
 import { fakeApi, json, problem } from '@/test/fake-api'
 import { routes } from './router'
@@ -162,5 +163,39 @@ describe('the application shell', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Dịch vụ tạm thời không sẵn sàng')
     expect(screen.getByRole('button', { name: 'Thử lại' })).toBeInTheDocument()
+  })
+
+  /**
+   * The editor waits for the document before it appears. The socket here never opens, which is what a slow or
+   * unreachable collaboration server looks like: the visitor gets the waiting screen, never an empty canvas they
+   * could draw on.
+   */
+  it('opens a project from the list and waits for the shared document', async () => {
+    vi.stubGlobal(
+      'WebSocket',
+      class NeverOpens {
+        static CONNECTING = 0
+        readyState = 0
+        binaryType = 'arraybuffer'
+        close() {}
+        send() {}
+        addEventListener() {}
+        removeEventListener() {}
+      },
+    )
+    fakeApi({
+      ...signedIn,
+      'GET /api/projects/p1': () => json({ ...PROJECTS[0], members: [] }),
+      'POST /api/projects/p1/collab-token': () => json({ token: 'collab-jwt', role: 'owner', expiresIn: 300 }),
+    })
+    const router = renderApp('/')
+
+    await userEvent.click(await screen.findByRole('link', { name: /Hệ thống bán vé/ }))
+
+    // The editor route is lazy: the location only moves once its module has loaded, which is the slowest import of
+    // the app (React Flow, Yjs, the provider) and needs more than the default timeout.
+    expect(await screen.findByText(messages.collab.opening, {}, { timeout: 10_000 })).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/p/p1')
+    expect(screen.queryByRole('toolbar')).not.toBeInTheDocument()
   })
 })

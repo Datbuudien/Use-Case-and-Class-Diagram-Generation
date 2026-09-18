@@ -59,6 +59,8 @@ class ModelConfig(StrictConfig):
 class RegistryConfig(StrictConfig):
     version: int
     provider: str
+    requestTimeoutSeconds: float = Field(gt=0, le=300)
+    failureCooldownSeconds: float = Field(gt=0, le=3600)
     reserveRatio: float = Field(gt=0, le=1)
     resetTimezone: str
     models: list[ModelConfig]

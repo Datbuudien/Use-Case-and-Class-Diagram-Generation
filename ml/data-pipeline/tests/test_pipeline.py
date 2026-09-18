@@ -11,6 +11,7 @@ from pipeline.generator import PipelineRunner
 from pipeline.provider import FakeProvider
 from pipeline.router import ModelRegistry, ModelRouter
 from pipeline.storage import PipelineStore
+from pipeline.types import ProviderError
 
 ROOT = Path(__file__).resolve().parents[3]
 PACKAGE = ROOT / "ml" / "data-pipeline"
@@ -40,6 +41,18 @@ class _SizeMismatchProvider(FakeProvider):
                 }
             )
         return replace(response, text=json.dumps(value, ensure_ascii=False, separators=(",", ":")))
+
+
+class _TaskTrackingProvider(FakeProvider):
+    def __init__(self, fail_class: bool = False) -> None:
+        self.tasks: list[str] = []
+        self.fail_class = fail_class
+
+    async def generate(self, model_id, request):
+        self.tasks.append(request.task)
+        if self.fail_class and request.task == "class":
+            raise ProviderError("stop provider", status_code=401)
+        return await super().generate(model_id, request)
 
 
 def _runner(output: Path, provider=None) -> PipelineRunner:
@@ -99,3 +112,17 @@ def test_full_sample_size_mismatch_enters_class_repair(tmp_path: Path) -> None:
     assert record["provenance"]["class"]["repaired"] == "true"
     attempts = [json.loads(line) for line in (tmp_path / "attempts.jsonl").read_text(encoding="utf-8").splitlines()]
     assert attempts[-1]["task"] == "repair_class_sample_1"
+
+
+def test_stage_checkpoint_resumes_without_repeating_completed_calls(tmp_path: Path) -> None:
+    first_provider = _TaskTrackingProvider(fail_class=True)
+    first = asyncio.run(_runner(tmp_path, first_provider).run(1))
+    assert first.deferred == 1
+    assert first_provider.tasks == ["requirements", "usecase", "class"]
+    stages = [json.loads(line)["stage"] for line in (tmp_path / "stages.jsonl").read_text(encoding="utf-8").splitlines()]
+    assert stages == ["requirements", "usecase"]
+
+    resumed_provider = _TaskTrackingProvider()
+    resumed = asyncio.run(_runner(tmp_path, resumed_provider).run(1))
+    assert resumed.accepted == 1
+    assert resumed_provider.tasks == ["class"]

@@ -38,6 +38,8 @@ def _attempt() -> AttemptRecord:
 def test_append_resume_and_manifest_are_idempotent(tmp_path: Path) -> None:
     store = PipelineStore(tmp_path)
     store.record_attempts([_attempt(), _attempt()])
+    assert store.record_stage("job-1", "requirements", {"requirements": "A requirement."})
+    assert not store.record_stage("job-1", "requirements", {"requirements": "Changed."})
     accepted = {
         "jobId": "job-1",
         "sample": {"domain": "domain", "size": "small", "style": "prose"},
@@ -48,9 +50,11 @@ def test_append_resume_and_manifest_are_idempotent(tmp_path: Path) -> None:
     assert store.is_completed("job-1")
     reloaded = PipelineStore(tmp_path)
     assert reloaded.is_completed("job-1")
+    assert reloaded.get_stage("job-1", "requirements")["requirements"] == "A requirement."
     manifest = reloaded.build_manifest(registry_state=[])
     assert manifest["accepted"] == 1
     assert manifest["attempts"] == 1
+    assert manifest["stages"] == 1
     assert manifest["distribution"]["model"] == {"model-a": 1}
     assert len((tmp_path / "samples.jsonl").read_text(encoding="utf-8").splitlines()) == 1
     assert len((tmp_path / "attempts.jsonl").read_text(encoding="utf-8").splitlines()) == 1

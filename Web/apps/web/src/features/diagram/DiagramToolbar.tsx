@@ -18,8 +18,11 @@ export type DiagramToolbarProps = {
 
 export function DiagramToolbar({ activeDiagram, onSampleOpened }: DiagramToolbarProps) {
   const activeDiagramId = activeDiagram?.id
-  const { doc, undo } = useCollab()
+  const { doc, undo, role } = useCollab()
   const { canUndo, canRedo } = useUndoState(undo)
+  // A viewer must not write even locally: the server drops the update and only acknowledges what it applied, so a
+  // rejected change would leave this tab reporting unsynced work forever (KI-033).
+  const canEdit = role !== 'viewer'
   const { getNodes } = useReactFlow<UmlFlowNode>()
   const fileInput = useRef<HTMLInputElement>(null)
   const [busy, setBusy] = useState(false)
@@ -73,19 +76,24 @@ export function DiagramToolbar({ activeDiagram, onSampleOpened }: DiagramToolbar
       <Button
         variant="outline"
         size="sm"
-        disabled={busy}
-        title={messages.diagram.openSampleHint}
+        disabled={busy || !canEdit}
+        title={canEdit ? messages.diagram.openSampleHint : messages.collab.viewerHint}
         onClick={() => fileInput.current?.click()}
       >
         <FolderOpen /> {messages.diagram.openSample}
       </Button>
-      <Button variant="outline" size="sm" disabled={busy || !activeDiagramId} onClick={() => void handleAutoLayout()}>
+      <Button
+        variant="outline"
+        size="sm"
+        disabled={busy || !canEdit || !activeDiagramId}
+        onClick={() => void handleAutoLayout()}
+      >
         <LayoutGrid /> {messages.diagram.autoLayout}
       </Button>
-      <Button variant="ghost" size="sm" disabled={!canUndo} onClick={() => undo.undo()}>
+      <Button variant="ghost" size="sm" disabled={!canEdit || !canUndo} onClick={() => undo.undo()}>
         <Undo2 /> {messages.diagram.undo}
       </Button>
-      <Button variant="ghost" size="sm" disabled={!canRedo} onClick={() => undo.redo()}>
+      <Button variant="ghost" size="sm" disabled={!canEdit || !canRedo} onClick={() => undo.redo()}>
         <Redo2 /> {messages.diagram.redo}
       </Button>
       <ExportMenu diagram={activeDiagram} />

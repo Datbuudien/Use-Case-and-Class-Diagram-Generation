@@ -127,6 +127,7 @@
 :root {
   --uml-edge-lint-stroke: var(--destructive);
   --uml-edge-selected-width: 2.25px;
+  --uml-ai-highlight: oklch(0.72 0.17 85);
 }
 
 .react-flow[data-exporting='true'] {
@@ -138,6 +139,54 @@
 .react-flow[data-exporting='true'] .react-flow__node {
   outline: none;
   box-shadow: none;
+}
+
+/*
+ * Collaboration marks: what someone else has selected (their own colour, carried by --uml-peer-color) and what the
+ * AI has just written. Both are about who is doing what right now, so an exported image leaves them out — as it
+ * does with remote cursors and avatars, which carry `export-exclude`.
+ */
+.react-flow__node.uml-peer-selected {
+  outline: 2px dashed var(--uml-peer-color, var(--ring));
+  outline-offset: 4px;
+}
+
+.react-flow__node.uml-ai-touched {
+  animation: uml-ai-pulse 1.2s ease-in-out infinite;
+  border-radius: 6px;
+}
+
+@keyframes uml-ai-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 3px color-mix(in oklch, var(--uml-ai-highlight) 65%, transparent);
+  }
+  50% {
+    box-shadow: 0 0 0 6px color-mix(in oklch, var(--uml-ai-highlight) 25%, transparent);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .react-flow__node.uml-ai-touched {
+    animation: none;
+    box-shadow: 0 0 0 3px var(--uml-ai-highlight);
+  }
+}
+
+.react-flow[data-exporting='true'] .uml-peer-selected,
+.react-flow[data-exporting='true'] .uml-ai-touched {
+  outline: none;
+  animation: none;
+  box-shadow: none;
+}
+
+/*
+ * Edge paths cannot be restyled by a selector in an exported image (their markup is copied without computed styles),
+ * so they read this variable, which only exists while capturing and then wins over the colour inlined on the path.
+ * It is set on the viewport because that is the element the exporter clones.
+ */
+.react-flow[data-exporting='true'] .react-flow__viewport {
+  --uml-collab-stroke: var(--foreground);
 }
 
 @layer base {

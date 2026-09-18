@@ -16,6 +16,10 @@ export type UmlEdgeData = {
   toMultiplicity?: string
   /** Signed offset among edges joining the same two nodes (0 when alone). */
   offset: number
+  /** Colour of the peer who has this edge selected, when someone else has (see canvas/decorate.ts). */
+  peerColor?: string
+  /** Whether a recent AI batch wrote this edge. */
+  aiTouched?: boolean
 }
 
 export type UmlFlowEdge = Edge<UmlEdgeData, 'uml'>

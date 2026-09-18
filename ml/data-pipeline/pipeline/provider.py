@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 import os
 import re
@@ -113,6 +114,7 @@ class GoogleAIStudioProvider:
     ) -> None:
         self._api_key = api_key
         self._thinking = thinking or {}
+        self._timeout = timeout
         self._owns_client = client is None
         self._client = client or httpx.AsyncClient(timeout=timeout)
 
@@ -152,12 +154,13 @@ class GoogleAIStudioProvider:
         if system_parts:
             payload["systemInstruction"] = {"parts": [{"text": "\n\n".join(system_parts)}]}
         try:
-            response = await self._client.post(
-                f"{API_ROOT}/models/{model_id}:generateContent",
-                headers=self._headers,
-                json=payload,
-            )
-        except httpx.RequestError as error:
+            async with asyncio.timeout(self._timeout):
+                response = await self._client.post(
+                    f"{API_ROOT}/models/{model_id}:generateContent",
+                    headers=self._headers,
+                    json=payload,
+                )
+        except (httpx.RequestError, TimeoutError) as error:
             raise ProviderError(type(error).__name__) from error
         if not response.is_success:
             raise provider_error(response)

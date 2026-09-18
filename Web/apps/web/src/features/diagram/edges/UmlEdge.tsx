@@ -31,6 +31,19 @@ function Label({ at, text, testId }: { at: Point; text: string; testId: string }
 /** Room between the middle label and the lint badge above it. */
 const BADGE_LIFT = 18
 
+/**
+ * A peer's selection colour wins over the AI mark, which wins over the lint red: the collaboration marks say what is
+ * happening right now, while the lint colour is also in the problems panel.
+ *
+ * <p>Both go through `--uml-collab-stroke`, which is only defined while an image is being captured: an exported
+ * diagram must not show who was clicking at the time (index.css, KI-024).
+ */
+const strokeOf = (peerColor: string | undefined, aiTouched: boolean | undefined, hasProblems: boolean): string => {
+  if (peerColor !== undefined) return `var(--uml-collab-stroke, ${peerColor})`
+  if (aiTouched === true) return 'var(--uml-collab-stroke, var(--uml-ai-highlight))'
+  return hasProblems ? 'var(--uml-edge-lint-stroke)' : 'var(--foreground)'
+}
+
 /** Floating UML edge: ends on the node outlines, UML markers, stereotype/label/condition and multiplicities. */
 export const UmlEdge = memo(function UmlEdge({ id, source, target, data, selected }: EdgeProps<UmlFlowEdge>) {
   const sourceNode = useInternalNode<UmlFlowNode>(source)
@@ -51,10 +64,12 @@ export const UmlEdge = memo(function UmlEdge({ id, source, target, data, selecte
         markerStart={style.markerStart && `url(#${style.markerStart})`}
         markerEnd={style.markerEnd && `url(#${style.markerEnd})`}
         data-lint={problems.length > 0 ? 'error' : undefined}
-        // Lint and selection go through variables that an image export resets (see index.css).
+        // Lint and selection go through variables that an image export resets (see index.css). The collaboration
+        // marks come through `data` because this edge draws its own stroke (see canvas/decorate.ts).
         style={{
-          stroke: problems.length > 0 ? 'var(--uml-edge-lint-stroke)' : 'var(--foreground)',
-          strokeWidth: selected ? 'var(--uml-edge-selected-width)' : 1.25,
+          stroke: strokeOf(data.peerColor, data.aiTouched, problems.length > 0),
+          strokeWidth:
+            selected || data.peerColor !== undefined || data.aiTouched ? 'var(--uml-edge-selected-width)' : 1.25,
           strokeDasharray: style.dashed ? '6 4' : undefined,
         }}
       />

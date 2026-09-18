@@ -408,8 +408,20 @@ class ModelRouter:
                 self.registry.disable_provider(f"provider HTTP {status}")
                 reason = "provider_auth_stopped"
             elif status is not None and 500 <= status < 600:
+                self.registry.transition(
+                    runtime.config.id,
+                    ProviderState.COOLDOWN,
+                    "provider 5xx retries exhausted",
+                    retry_after_seconds=self.registry.config.failureCooldownSeconds,
+                )
                 reason = "5xx_retries_exhausted"
             elif status is None:
+                self.registry.transition(
+                    runtime.config.id,
+                    ProviderState.COOLDOWN,
+                    "provider transport failure",
+                    retry_after_seconds=self.registry.config.failureCooldownSeconds,
+                )
                 reason = "transport_error"
             else:
                 self.registry.transition(runtime.config.id, ProviderState.DISABLED, f"provider HTTP {status}")

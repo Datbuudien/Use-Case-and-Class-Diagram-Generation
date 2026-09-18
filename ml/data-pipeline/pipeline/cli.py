@@ -70,7 +70,11 @@ async def _run(args: argparse.Namespace) -> int:
     provider = (
         FakeProvider()
         if args.fake
-        else GoogleAIStudioProvider(live_credentials(PROJECT_ROOT), thinking=thinking)
+        else GoogleAIStudioProvider(
+            live_credentials(PROJECT_ROOT),
+            thinking=thinking,
+            timeout=registry_config.requestTimeoutSeconds,
+        )
     )
     registry = ModelRegistry(registry_config)
     router = ModelRouter(

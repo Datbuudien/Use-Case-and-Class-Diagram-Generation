@@ -13,6 +13,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@hocuspocus/provider": "^4.7.0",
     "@tanstack/react-query": "^5.103.1",
     "@uml/diagram-core": "*",
     "@xyflow/react": "^12.11.6",

@@ -28,6 +28,20 @@ export const routes: RouteObject[] = [
           </RequireAuth>
         ),
       },
+      {
+        // The editor is the heavy part of the bundle: it is only fetched when a project is opened.
+        path: 'p/:projectId',
+        lazy: async () => {
+          const { ProjectEditorPage } = await import('@/pages/ProjectEditorPage')
+          return {
+            Component: () => (
+              <RequireAuth>
+                <ProjectEditorPage />
+              </RequireAuth>
+            ),
+          }
+        },
+      },
       { path: 'login', Component: LoginPage },
       { path: 'register', Component: RegisterPage },
       ...playgroundRoute,

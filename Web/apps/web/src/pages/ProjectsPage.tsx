@@ -1,3 +1,4 @@
+import { Link } from 'react-router'
 import { useSession, useSignOut } from '@/features/auth'
 import { ownedBy, sharedWith, useProjects } from '@/features/projects/queries'
 import type { Project } from '@/features/projects/api'
@@ -64,11 +65,16 @@ function ProjectGroup({ title, projects, empty }: { title: string; projects: Pro
       ) : (
         <ul className="grid gap-2">
           {projects.map((project) => (
-            <li key={project.id} className="flex items-baseline justify-between gap-4 rounded-md border px-4 py-3">
-              <span className="font-medium">{project.name}</span>
-              <span className="text-muted-foreground shrink-0 text-xs">
-                {messages.projects.roles[project.role]} · {messages.projects.updatedAt(formatDate(project.updatedAt))}
-              </span>
+            <li key={project.id}>
+              <Link
+                to={`/p/${project.id}`}
+                className="hover:bg-accent focus-visible:ring-ring flex items-baseline justify-between gap-4 rounded-md border px-4 py-3 focus-visible:ring-2 focus-visible:outline-none"
+              >
+                <span className="font-medium">{project.name}</span>
+                <span className="text-muted-foreground shrink-0 text-xs">
+                  {messages.projects.roles[project.role]} · {messages.projects.updatedAt(formatDate(project.updatedAt))}
+                </span>
+              </Link>
             </li>
           ))}
         </ul>

@@ -36,6 +36,8 @@ def _config(models: list[dict]) -> RegistryConfig:
         {
             "version": 1,
             "provider": "test",
+            "requestTimeoutSeconds": 45,
+            "failureCooldownSeconds": 300,
             "reserveRatio": 0.9,
             "resetTimezone": "America/Los_Angeles",
             "models": models,
@@ -137,6 +139,7 @@ def test_5xx_retries_twice_then_succeeds_or_falls_back() -> None:
     assert result2.model_id == "second"
     assert provider2.calls["first"] == 3
     assert result2.attempts[2].fallbackReason == "5xx_retries_exhausted"
+    assert router2.registry.models["first"].state == ProviderState.COOLDOWN
 
 
 def test_401_stops_entire_provider() -> None:

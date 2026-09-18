@@ -81,6 +81,7 @@ class PipelineStore:
         self.samples_path = output_dir / "samples.jsonl"
         self.rejects_path = output_dir / "rejects.jsonl"
         self.attempts_path = output_dir / "attempts.jsonl"
+        self.stages_path = output_dir / "stages.jsonl"
         self.checkpoint_path = output_dir / "checkpoint.json"
         self.manifest_path = output_dir / "manifest.json"
         self.lock_path = output_dir / ".pipeline.lock"
@@ -94,6 +95,11 @@ class PipelineStore:
             checkpoint = json.loads(self.checkpoint_path.read_text(encoding="utf-8"))
             completed.update(checkpoint.get("completed", {}))
         self.completed: dict[str, str] = completed
+        self.stages = {
+            str(record["stageId"]): record
+            for record in _read_jsonl(self.stages_path)
+            if "stageId" in record
+        }
 
     def is_completed(self, job_id: str) -> bool:
         return job_id in self.completed
@@ -112,6 +118,17 @@ class PipelineStore:
     def record_attempts(self, attempts: list[AttemptRecord]) -> None:
         for attempt in attempts:
             self._append_unique(self.attempts_path, attempt.as_dict(), "attemptId")
+
+    def record_stage(self, job_id: str, stage: str, value: dict[str, Any]) -> bool:
+        stage_id = f"{job_id}:{stage}"
+        record = {"stageId": stage_id, "jobId": job_id, "stage": stage, **value}
+        appended = self._append_unique(self.stages_path, record, "stageId")
+        if appended:
+            self.stages[stage_id] = record
+        return appended
+
+    def get_stage(self, job_id: str, stage: str) -> dict[str, Any] | None:
+        return self.stages.get(f"{job_id}:{stage}")
 
     def _mark_completed(self, job_id: str, status: str) -> None:
         self.completed[job_id] = status
@@ -147,7 +164,7 @@ class PipelineStore:
             rejection_codes[str(reject["code"])] += 1
         decided = len(samples) + len(rejects)
         files = {}
-        for path in (self.samples_path, self.rejects_path, self.attempts_path, self.checkpoint_path):
+        for path in (self.samples_path, self.rejects_path, self.attempts_path, self.stages_path, self.checkpoint_path):
             if path.is_file():
                 files[path.name] = {"sha256": _sha256(path), "bytes": path.stat().st_size}
         manifest = {
@@ -163,6 +180,7 @@ class PipelineStore:
                 for code, count in sorted(rejection_codes.items())
             },
             "attempts": len(attempts),
+            "stages": len(_read_jsonl(self.stages_path)),
             "distribution": {
                 "domain": dict(sorted(domains.items())),
                 "size": dict(sorted(sizes.items())),

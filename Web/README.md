@@ -75,7 +75,23 @@ npm run dev -w apps/web  # http://localhost:5173
 
 Register an account, sign in, and the home page lists the projects you own and the ones shared with you. The dev
 server proxies `/api` to the gateway on port 8080 so the browser talks to a single origin — the refresh cookie is
-`SameSite=Strict` and a cross-origin call would never carry it, which would sign you out on every reload.
+`SameSite=Strict` and a cross-origin call would never carry it, which would sign you out on every reload. `/ws` is
+proxied the same way, which is how the editor reaches the collaboration server.
+
+### Editing a project together
+
+Open a project from the list to edit it at `/p/<project id>`. The diagrams come from the collaboration server, so the
+same project opened in two windows (or by two accounts) is one document: each side sees the other's changes, their
+pointer on the canvas, their avatar in the header and an outline around what they have selected. Undo only ever takes
+back your own work.
+
+The editor appears once the document has arrived — never before, or an element added to a still-empty document would
+end up duplicated next to the real content. The header says whether the tab is connected and warns when changes have
+been waiting to reach the server; edits made while the connection is down are kept and sent on reconnect. Someone who
+was shared the project as a viewer gets the same diagrams with every editing action switched off.
+
+Set `VITE_COLLAB_WS_URL` only to reach a collaboration server that is not behind the gateway of this origin; by
+default the app connects to `/ws/collab` on the origin it is served from.
 
 ### Editor playground
 

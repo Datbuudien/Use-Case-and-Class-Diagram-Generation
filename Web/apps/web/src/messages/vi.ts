@@ -12,6 +12,25 @@ export const messages = {
   playground: {
     title: 'Sân thử editor (dữ liệu chỉ nằm trong tab trình duyệt này)',
   },
+  collab: {
+    opening: 'Đang mở dự án…',
+    connecting: 'Đang kết nối',
+    connected: 'Đã kết nối',
+    disconnected: 'Mất kết nối',
+    reconnecting: 'Mất kết nối — đang thử lại…',
+    offlineHint: 'Mất kết nối — các thay đổi sẽ được đồng bộ khi kết nối lại.',
+    unsynced: (count: number) => `${count} thay đổi chưa đồng bộ`,
+    synced: 'Đã đồng bộ',
+    viewer: 'Chỉ xem',
+    viewerHint: 'Bạn được chia sẻ ở quyền chỉ xem nên không sửa được sơ đồ.',
+    accessDenied: 'Không mở được dự án này. Có thể quyền truy cập đã bị thu hồi.',
+    people: 'Đang cùng mở',
+    you: 'Bạn',
+    backToProjects: 'Về danh sách dự án',
+  },
+  ai: {
+    applied: (count: number) => `AI vừa cập nhật ${count} phần tử`,
+  },
   diagram: {
     defaultUseCaseName: 'Use Case',
     defaultClassName: 'Class',

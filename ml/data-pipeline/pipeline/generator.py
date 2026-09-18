@@ -232,18 +232,29 @@ class PipelineRunner:
         current = draft_sample["class"]
         latest = rejection
         for round_number in range(1, 3):
+            repair_errors = [
+                *latest.errors,
+                {
+                    "code": "sample.target_class_count",
+                    "path": "class.classes",
+                    "message": (
+                        f"The sample size is fixed as {seed.size.id}; the corrected class diagram must contain "
+                        f"{seed.size.minClasses}-{seed.size.maxClasses} classes. Do not change the sample size."
+                    ),
+                },
+            ]
             request = GenerationRequest(
                 job_id=seed.job_id,
                 parent_id=seed.job_id,
                 task=f"repair_class_sample_{round_number}",
-                messages=build_repair_messages(requirements, current, latest.errors),
+                messages=build_repair_messages(requirements, current, repair_errors),
                 response_schema=self.schemas["class"],
                 metadata=self._metadata(
                     seed,
                     diagramType="class",
                     repairRound=round_number,
                     currentDiagram=current,
-                    fullSampleErrors=latest.errors,
+                    fullSampleErrors=repair_errors,
                 ),
             )
             try:
@@ -272,38 +283,69 @@ class PipelineRunner:
         raise latest
 
     async def _one(self, seed: Seed) -> None:
-        req_request = GenerationRequest(
-            job_id=seed.job_id,
-            parent_id=None,
-            task="requirements",
-            messages=build_requirements_messages(
-                seed.domain,
-                seed.size,
-                seed.style,
-                min_words=self.taxonomy.requirementsWords.min,
-                max_words=self.taxonomy.requirementsWords.max,
-            ),
-            metadata=self._metadata(seed),
-            max_output_tokens=1024,
-        )
-        req_result = await self._route(ModelRole.REQUIREMENTS, req_request, estimated_tokens=1200)
-        requirements = validate_requirements(
-            req_result.response.text,
-            self.taxonomy.requirementsWords.min,
-            self.taxonomy.requirementsWords.max,
-        )
+        req_stage = self.store.get_stage(seed.job_id, "requirements")
+        if req_stage is None:
+            req_request = GenerationRequest(
+                job_id=seed.job_id,
+                parent_id=None,
+                task="requirements",
+                messages=build_requirements_messages(
+                    seed.domain,
+                    seed.size,
+                    seed.style,
+                    min_words=self.taxonomy.requirementsWords.min,
+                    max_words=self.taxonomy.requirementsWords.max,
+                ),
+                metadata=self._metadata(seed),
+                max_output_tokens=1024,
+            )
+            req_result = await self._route(ModelRole.REQUIREMENTS, req_request, estimated_tokens=1200)
+            requirements = validate_requirements(
+                req_result.response.text,
+                self.taxonomy.requirementsWords.min,
+                self.taxonomy.requirementsWords.max,
+            )
+            requirements_model = req_result.model_id
+            self.store.record_stage(
+                seed.job_id,
+                "requirements",
+                {"requirements": requirements, "modelId": requirements_model},
+            )
+        else:
+            requirements = str(req_stage["requirements"])
+            requirements_model = str(req_stage["modelId"])
         closest_id, closest_score = assert_no_golden_similarity(requirements, self.few_shots.golden_requirements)
-        usecase, usecase_provenance = await self._diagram(
-            seed=seed,
-            requirements=requirements,
-            diagram_type="usecase",
-        )
-        class_diagram, class_provenance = await self._diagram(
-            seed=seed,
-            requirements=requirements,
-            diagram_type="class",
-            usecase_diagram=usecase,
-        )
+        usecase_stage = self.store.get_stage(seed.job_id, "usecase")
+        if usecase_stage is None:
+            usecase, usecase_provenance = await self._diagram(
+                seed=seed,
+                requirements=requirements,
+                diagram_type="usecase",
+            )
+            self.store.record_stage(
+                seed.job_id,
+                "usecase",
+                {"diagram": usecase, "provenance": usecase_provenance},
+            )
+        else:
+            usecase = usecase_stage["diagram"]
+            usecase_provenance = usecase_stage["provenance"]
+        class_stage = self.store.get_stage(seed.job_id, "class_final") or self.store.get_stage(seed.job_id, "class")
+        if class_stage is None:
+            class_diagram, class_provenance = await self._diagram(
+                seed=seed,
+                requirements=requirements,
+                diagram_type="class",
+                usecase_diagram=usecase,
+            )
+            self.store.record_stage(
+                seed.job_id,
+                "class",
+                {"diagram": class_diagram, "provenance": class_provenance},
+            )
+        else:
+            class_diagram = class_stage["diagram"]
+            class_provenance = class_stage["provenance"]
         draft_sample = {
             "schemaVersion": "1.2",
             "id": seed.sample_id,
@@ -330,6 +372,11 @@ class PipelineRunner:
             )
             class_provenance["final"] = repair_model
             class_provenance["repaired"] = "true"
+            self.store.record_stage(
+                seed.job_id,
+                "class_final",
+                {"diagram": class_diagram, "provenance": class_provenance},
+            )
         self.store.accept(
             {
                 "jobId": seed.job_id,
@@ -338,7 +385,7 @@ class PipelineRunner:
                     "pipelineVersion": PIPELINE_VERSION,
                     "promptVersion": PROMPT_VERSION,
                     "requirementsPromptVersion": REQUIREMENTS_PROMPT_VERSION,
-                    "requirementsModel": req_result.model_id,
+                    "requirementsModel": requirements_model,
                     "usecase": usecase_provenance,
                     "class": class_provenance,
                     "closestGolden": {"sampleId": closest_id, "jaccard5": round(closest_score, 6)},
