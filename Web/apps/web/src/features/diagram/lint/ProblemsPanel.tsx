@@ -1,4 +1,4 @@
-import { ChevronDown, ChevronUp, Trash2 } from 'lucide-react'
+import { ChevronDown, ChevronUp, Lightbulb, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { messages } from '@/messages/vi'
 import { cn } from '@/shared/lib/utils'
@@ -6,20 +6,34 @@ import { Button } from '@/shared/ui/button'
 import { useDiagramContext } from '../canvas/diagram-context'
 import { useFocusElements } from '../canvas/use-focus-elements'
 import { deleteSelection } from '../element-actions'
+import { fixHintFor } from './fix-hints'
 import { useLintReport } from './lint-context'
 import type { Problem } from './problem-map'
 
-const COLUMNS = 'grid min-w-0 flex-1 grid-cols-[9rem_16rem_minmax(0,1fr)] gap-3 text-left'
+const COLUMNS = 'grid grid-cols-[9rem_16rem_minmax(0,1fr)] gap-3 text-left'
+const ENTRY = 'flex min-w-0 flex-1 flex-col gap-0.5'
 
 function ProblemText({ problem }: { problem: Problem }) {
   const { code, path, message } = problem.error
+  const hint = fixHintFor(problem.error)
   return (
     <>
-      <span className="truncate font-mono font-semibold text-destructive">{code}</span>
-      <span className="truncate font-mono text-muted-foreground" title={path}>
-        {path}
+      <span className={COLUMNS}>
+        <span className="truncate font-mono font-semibold text-destructive">{code}</span>
+        <span className="truncate font-mono text-muted-foreground" title={path}>
+          {path}
+        </span>
+        <span className="break-words">{message}</span>
       </span>
-      <span className="break-words">{message}</span>
+      {hint && (
+        <span className="flex items-start gap-1 text-[11px] text-muted-foreground">
+          <Lightbulb aria-hidden className="mt-px size-3 shrink-0" />
+          <span className="break-words">
+            <span className="sr-only">{messages.lint.hintLabel}: </span>
+            {hint}
+          </span>
+        </span>
+      )}
     </>
   )
 }
@@ -33,13 +47,13 @@ function ProblemRow({ problem, onFocus }: { problem: Problem; onFocus: (problem:
         <button
           type="button"
           title={messages.lint.focus}
-          className={cn(COLUMNS, 'rounded-sm hover:bg-accent focus-visible:bg-accent focus-visible:outline-none')}
+          className={cn(ENTRY, 'rounded-sm hover:bg-accent focus-visible:bg-accent focus-visible:outline-none')}
           onClick={() => onFocus(problem)}
         >
           <ProblemText problem={problem} />
         </button>
       ) : (
-        <div className={COLUMNS} title={dangling ? messages.lint.danglingHint : undefined}>
+        <div className={ENTRY} title={dangling ? messages.lint.danglingHint : undefined}>
           <ProblemText problem={problem} />
         </div>
       )}
@@ -59,7 +73,7 @@ function ProblemRow({ problem, onFocus }: { problem: Problem; onFocus: (problem:
   )
 }
 
-/** Bottom panel listing the lint errors of the open diagram as {code, path, message}. */
+/** Bottom panel listing the lint errors of the open diagram as {code, path, message}, each with a way to fix it. */
 export function ProblemsPanel() {
   const { problems } = useLintReport()
   const focusElements = useFocusElements()
@@ -72,11 +86,13 @@ export function ProblemsPanel() {
       data-count={problems.length}
       className="flex max-h-52 shrink-0 flex-col border-t text-xs"
     >
-      <div className="flex items-center justify-between px-3 py-1.5">
+      <div className="flex items-center justify-between gap-3 px-3 py-1.5">
         <h2 className={cn('font-semibold', problems.length > 0 && 'text-destructive')}>
           {messages.lint.summary(problems.length)}
         </h2>
-        {problems.length > 0 && (
+        {problems.length === 0 ? (
+          <p className="truncate text-[11px] text-muted-foreground">{messages.lint.empty}</p>
+        ) : (
           <Button
             type="button"
             size="icon-xs"
@@ -92,9 +108,9 @@ export function ProblemsPanel() {
       {open && problems.length > 0 && (
         <ul className="overflow-y-auto border-t">
           <li aria-hidden="true" className={cn(COLUMNS, 'px-3 py-1 text-[11px] text-muted-foreground')}>
-            <span>code</span>
-            <span>path</span>
-            <span>message</span>
+            <span>{messages.lint.columns.code}</span>
+            <span>{messages.lint.columns.path}</span>
+            <span>{messages.lint.columns.message}</span>
           </li>
           {problems.map((problem) => (
             <ProblemRow key={problem.id} problem={problem} onFocus={(row) => focusElements(row.targets)} />

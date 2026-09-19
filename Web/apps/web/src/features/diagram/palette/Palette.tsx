@@ -50,10 +50,7 @@ export function Palette() {
   }
 
   return (
-    <aside
-      aria-label={messages.palette.title}
-      className="flex w-44 shrink-0 flex-col gap-3 overflow-y-auto border-r p-3"
-    >
+    <aside aria-label={messages.palette.title} className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-3">
       <div className="flex flex-col gap-1.5">
         <h2 className="text-xs font-semibold">{messages.palette.title}</h2>
         <p className="text-[11px] text-muted-foreground">{messages.palette.hint}</p>

@@ -1,8 +1,13 @@
 import '@testing-library/jest-dom/vitest'
-import { cleanup } from '@testing-library/react'
+import { cleanup, configure } from '@testing-library/react'
 import { afterEach } from 'vitest'
 
 afterEach(() => cleanup())
+
+// Testing Library waits one second by default. Importing a file lays the diagram out with ELK, and while the whole
+// suite runs in parallel that has taken longer than a second on this machine — a slow machine is not a failed
+// assertion, so the deadline is generous; nothing waits for it when the expectation is already true.
+configure({ asyncUtilTimeout: 5000 })
 
 // React Flow measures nodes with ResizeObserver and reads the viewport transform with DOMMatrixReadOnly;
 // jsdom implements neither.

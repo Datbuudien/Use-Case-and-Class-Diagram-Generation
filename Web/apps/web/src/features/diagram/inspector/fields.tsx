@@ -6,6 +6,7 @@ import { Button } from '@/shared/ui/button'
 import { Checkbox } from '@/shared/ui/checkbox'
 import { Input } from '@/shared/ui/input'
 import { Label } from '@/shared/ui/label'
+import { NativeSelect } from '@/shared/ui/native-select'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/ui/select'
 import { Textarea } from '@/shared/ui/textarea'
 
@@ -88,6 +89,77 @@ export function CommitField({
 }
 
 export type SelectOption = { value: string; label: string }
+export type SelectGroup = { label: string; options: readonly SelectOption[] }
+
+export type NativeSelectFieldProps = {
+  label: string
+  value: string
+  /** Flat list of choices, or `groups` when the choices are of more than one kind. */
+  options?: readonly SelectOption[]
+  groups?: readonly SelectGroup[]
+  onChange: (value: string) => void
+  disabled?: boolean
+  /** One sentence about the chosen value, under the control. */
+  hint?: string
+  /** Label for a value that is no longer among the choices; without it such a value would silently look like another. */
+  unknownLabel?: (value: string) => string
+}
+
+/**
+ * A `<select>` for a field whose choices are a short, closed list (KI-038: the Radix Select cannot be driven in
+ * jsdom, and these are the fields a test has to drive). It keeps a value that has disappeared from the choices
+ * visible as a disabled entry rather than showing the first option as if it had been chosen.
+ */
+export function NativeSelectField({
+  label,
+  value,
+  options,
+  groups,
+  onChange,
+  disabled,
+  hint,
+  unknownLabel,
+}: NativeSelectFieldProps) {
+  const id = useId()
+  const all = groups ? groups.flatMap((group) => group.options) : (options ?? [])
+  const unknown = unknownLabel && !all.some((option) => option.value === value)
+  return (
+    <div className="flex min-w-0 flex-col gap-1">
+      <Label htmlFor={id} className="font-mono text-[11px] text-muted-foreground">
+        {label}
+      </Label>
+      <NativeSelect
+        id={id}
+        value={value}
+        disabled={disabled}
+        className="h-7 text-xs"
+        onChange={(event) => onChange(event.target.value)}
+      >
+        {unknown && (
+          <option value={value} disabled>
+            {unknownLabel(value)}
+          </option>
+        )}
+        {groups
+          ? groups.map((group) => (
+              <optgroup key={group.label} label={group.label}>
+                {group.options.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </optgroup>
+            ))
+          : all.map((option) => (
+              <option key={option.value} value={option.value}>
+                {option.label}
+              </option>
+            ))}
+      </NativeSelect>
+      {hint && <span className="text-[10px] leading-3 text-muted-foreground">{hint}</span>}
+    </div>
+  )
+}
 
 export function SelectField({
   label,

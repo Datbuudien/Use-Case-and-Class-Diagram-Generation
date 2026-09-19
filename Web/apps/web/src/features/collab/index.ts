@@ -5,6 +5,7 @@ export { CollabContext, type CollabRole, type CollabState, type CollabStatus } f
 export { CollabGate, CollabProblem } from './CollabGate'
 export { CollabStatusBadge } from './CollabStatusBadge'
 export { PresenceAvatars } from './PresenceAvatars'
+export { ReconnectBanner } from './ReconnectBanner'
 export { RemoteCursors } from './RemoteCursors'
 export {
   cursorsOn,

@@ -1,8 +1,15 @@
 // What a viewer may do in the editor. The collaboration server is the real gate — it drops a viewer's updates — but
 // it only acknowledges what it applied, so an edit made here anyway would leave the tab reporting unsynced work for
 // good (KI-033). The UI therefore has to refuse the edit itself.
-import { addClassifier, createUndoManager, initDoc, listDiagrams, readDiagramSnapshot } from '@uml/diagram-core'
-import { render, screen, within } from '@testing-library/react'
+import {
+  addClassifier,
+  addConstraint,
+  createUndoManager,
+  initDoc,
+  listDiagrams,
+  readDiagramSnapshot,
+} from '@uml/diagram-core'
+import { act, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it } from 'vitest'
 import * as Y from 'yjs'
@@ -50,6 +57,7 @@ beforeEach(() =>
     editingKey: null,
     selection: { nodes: [], edges: [] },
     conditionRequest: null,
+    shortcutsOpen: false,
   }),
 )
 
@@ -73,12 +81,36 @@ describe('a viewer', () => {
     for (const item of within(palette).getAllByRole('button')) expect(item).toBeDisabled()
   })
 
+  it('still reads the keyboard map, which writes nothing', async () => {
+    renderEditorAs('viewer')
+    await userEvent.click(screen.getByTestId('open-shortcuts'))
+    expect(await screen.findByTestId('shortcuts-dialog')).toBeInTheDocument()
+  })
+
+  it('is told an empty diagram is empty, without being invited to fill it', () => {
+    const { doc } = renderEditorAs('viewer')
+    const usecase = listDiagrams(doc).find((diagram) => diagram.type === 'usecase')!
+    act(() => useEditorStore.getState().setActiveDiagram(usecase.id))
+
+    expect(screen.getByTestId('empty-diagram')).toHaveTextContent(messages.diagram.emptyCanvasViewer)
+    expect(screen.queryByText(messages.diagram.onboardingTitle)).toBeNull()
+  })
+
   it('cannot edit the properties of an element', async () => {
     const { book } = renderEditorAs('viewer')
     useEditorStore.setState({ selection: { nodes: [book], edges: [] } })
     const name = await screen.findByLabelText('name')
     expect(name).toBeDisabled()
     expect(screen.getByRole('button', { name: messages.inspector.deleteElement })).toBeDisabled()
+  })
+
+  it('cannot edit a constraint of the element either', async () => {
+    const { doc, classDiagramId, book } = renderEditorAs('viewer')
+    addConstraint(doc, classDiagramId, { target: book, category: 'invariant', text: 'copies >= 0' })
+    act(() => useEditorStore.getState().setSelection({ nodes: [book], edges: [] }))
+
+    const row = await within(screen.getByTestId('inspector')).findByTestId('constraint-row')
+    for (const field of ['target', 'category', 'text']) expect(within(row).getByLabelText(field)).toBeDisabled()
   })
 
   it('cannot drag a node', () => {

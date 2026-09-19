@@ -1,6 +1,27 @@
 // Editor keyboard shortcuts. They never fire while the user types in a field, a menu or a dialog.
 
-export type ShortcutAction = 'delete' | 'undo' | 'redo' | 'selectAll' | 'escape'
+export type ShortcutAction = 'delete' | 'undo' | 'redo' | 'selectAll' | 'escape' | 'help'
+
+/**
+ * What the keyboard map lists, in the order it is shown. The first five are handled here; the rest are the
+ * behaviour of React Flow and of the form fields, listed so the map is the whole truth about the keyboard.
+ */
+export const SHORTCUT_ROWS = [
+  'undo',
+  'redo',
+  'selectAll',
+  'delete',
+  'escape',
+  'help',
+  'rename',
+  'commit',
+  'newline',
+  'multiSelect',
+  'boxSelect',
+  'edgeMenu',
+] as const
+
+export type ShortcutRow = (typeof SHORTCUT_ROWS)[number]
 
 export type ShortcutEvent = Pick<KeyboardEvent, 'key' | 'ctrlKey' | 'metaKey' | 'shiftKey' | 'altKey' | 'target'>
 
@@ -20,6 +41,8 @@ export function shortcutFor(event: ShortcutEvent): ShortcutAction | null {
   if (!modifier) {
     if (event.key === 'Delete' || event.key === 'Backspace') return 'delete'
     if (event.key === 'Escape') return 'escape'
+    // '?' is Shift+/ on the usual layouts, so the key itself is what to look at, not the modifier.
+    if (event.key === '?') return 'help'
     return null
   }
   const key = event.key.toLowerCase()

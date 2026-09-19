@@ -73,6 +73,7 @@ describe('DiagramEditor', () => {
       editingKey: null,
       selection: { nodes: [], edges: [] },
       conditionRequest: null,
+      shortcutsOpen: false,
     }),
   )
 
@@ -83,7 +84,7 @@ describe('DiagramEditor', () => {
       messages.diagram.defaultUseCaseName,
       messages.diagram.defaultClassName,
     ])
-    expect(screen.getByText(messages.diagram.emptyCanvas)).toBeInTheDocument()
+    expect(screen.getByTestId('empty-diagram')).toHaveTextContent(messages.diagram.onboardingTitle)
     expect(screen.getByRole('button', { name: messages.diagram.undo })).toBeDisabled()
   })
 
@@ -206,6 +207,7 @@ describe('DiagramEditor', () => {
     const row = await within(panel).findByTestId('problem-row')
     expect(row).toHaveAttribute('data-code', 'orphan-usecase')
     expect(row).toHaveTextContent(`usecase.useCases[uc1]`)
+    expect(row).toHaveTextContent(messages.lint.hints['orphan-usecase'])
     const node = within(screen.getByTestId('diagram-canvas')).getByTestId('node-usecase')
     expect(node).toHaveAttribute('data-lint', 'error')
     // React Flow keeps unmeasured nodes hidden in jsdom, so query by test id rather than by role.
@@ -240,5 +242,34 @@ describe('DiagramEditor', () => {
     await userEvent.click(within(row).getByRole('button', { name: messages.lint.deleteDangling }))
     expect(readDiagramSnapshot(doc, fixture.diagramId).edges).toEqual([])
     await waitFor(() => expect(panel).toHaveTextContent(messages.lint.summary(0)))
+  })
+
+  it('opens the keyboard map from the toolbar and from the keyboard', async () => {
+    renderEditor()
+    await screen.findAllByRole('tab')
+
+    await userEvent.click(screen.getByTestId('open-shortcuts'))
+    expect(await screen.findByTestId('shortcuts-dialog')).toHaveTextContent(messages.shortcuts.keys.undo)
+
+    await userEvent.click(screen.getByRole('button', { name: messages.shortcuts.close }))
+    await waitFor(() => expect(screen.queryByTestId('shortcuts-dialog')).toBeNull())
+
+    fireEvent.keyDown(document.body, { key: '?', shiftKey: true })
+    expect(await screen.findByTestId('shortcuts-dialog')).toBeInTheDocument()
+  })
+
+  it('shows what to do on an empty diagram, and the AI panel as a promise for later', async () => {
+    renderEditor()
+    await screen.findAllByRole('tab')
+
+    const onboarding = screen.getByTestId('empty-diagram')
+    for (const step of messages.diagram.onboardingSteps.usecase) expect(onboarding).toHaveTextContent(step)
+
+    const ai = screen.getByTestId('ai-panel')
+    expect(ai).toHaveTextContent(messages.ai.comingSoon)
+    expect(within(ai).getByRole('button', { name: messages.ai.generate })).toBeDisabled()
+
+    await userEvent.click(screen.getByTestId('palette-actor'))
+    expect(screen.queryByTestId('empty-diagram')).toBeNull()
   })
 })

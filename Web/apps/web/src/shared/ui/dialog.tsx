@@ -4,6 +4,9 @@ import { Dialog as DialogPrimitive } from 'radix-ui'
 
 import { Button } from '@/shared/ui/button'
 import { XIcon } from 'lucide-react'
+// The only hand-made change to this generated primitive: its two labels are read by users (one of them only by a
+// screen reader), so they come from the messages file like every other string.
+import { messages } from '@/messages/vi'
 
 function Dialog({ ...props }: React.ComponentProps<typeof DialogPrimitive.Root>) {
   return <DialogPrimitive.Root data-slot="dialog" {...props} />
@@ -58,7 +61,7 @@ function DialogContent({
           <DialogPrimitive.Close data-slot="dialog-close" asChild>
             <Button variant="ghost" className="absolute top-2 right-2" size="icon-sm">
               <XIcon />
-              <span className="sr-only">Close</span>
+              <span className="sr-only">{messages.app.closeDialog}</span>
             </Button>
           </DialogPrimitive.Close>
         )}
@@ -91,7 +94,7 @@ function DialogFooter({
       {children}
       {showCloseButton && (
         <DialogPrimitive.Close asChild>
-          <Button variant="outline">Close</Button>
+          <Button variant="outline">{messages.app.close}</Button>
         </DialogPrimitive.Close>
       )}
     </div>

@@ -3,6 +3,7 @@ import {
   AiHighlightProvider,
   CollabStatusBadge,
   PresenceAvatars,
+  ReconnectBanner,
   usePresencePeople,
   useCollab,
   useDiagramList,
@@ -12,6 +13,7 @@ import { DiagramTabs } from './DiagramTabs'
 import { DiagramToolbar } from './DiagramToolbar'
 import { DiagramWorkspace } from './DiagramWorkspace'
 import { useEditorStore } from './editor-store'
+import { ShortcutsDialog } from './shortcuts/ShortcutsDialog'
 
 export type DiagramEditorProps = {
   title?: string
@@ -57,8 +59,10 @@ export function DiagramEditor({ title, projectId, projectName }: DiagramEditorPr
               />
             </div>
           </header>
+          <ReconnectBanner state={collab} />
           {active && <DiagramWorkspace key={active.id} doc={doc} diagramId={active.id} />}
           <ConditionDialog />
+          <ShortcutsDialog />
         </div>
       </AiHighlightProvider>
     </ReactFlowProvider>

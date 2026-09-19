@@ -22,6 +22,8 @@ describe('shortcutFor', () => {
     expect(shortcutFor(key({ key: 'y', ctrlKey: true }))).toBe('redo')
     expect(shortcutFor(key({ key: 'a', ctrlKey: true }))).toBe('selectAll')
     expect(shortcutFor(key({ key: 'Escape' }))).toBe('escape')
+    expect(shortcutFor(key({ key: '?', shiftKey: true }))).toBe('help')
+    expect(shortcutFor(key({ key: '?', ctrlKey: true }))).toBeNull()
     expect(shortcutFor(key({ key: 'a' }))).toBeNull()
     expect(shortcutFor(key({ key: 'z', ctrlKey: true, altKey: true }))).toBeNull()
     expect(shortcutFor(key({ key: 'd', ctrlKey: true }))).toBeNull()
@@ -45,6 +47,7 @@ describe('shortcutFor', () => {
         key({ key: 'z', ctrlKey: true, target }),
         key({ key: 'a', ctrlKey: true, target }),
         key({ key: 'Escape', target }),
+        key({ key: '?', shiftKey: true, target }),
       ]) {
         expect(shortcutFor(event)).toBeNull()
       }
@@ -61,7 +64,14 @@ function ShortcutProbe({ handlers }: { handlers: ShortcutHandlers }) {
 
 describe('useEditorShortcuts', () => {
   it('runs the handler from the canvas but not from a focused input', () => {
-    const handlers = { delete: vi.fn(), undo: vi.fn(), redo: vi.fn(), selectAll: vi.fn(), escape: vi.fn() }
+    const handlers = {
+      delete: vi.fn(),
+      undo: vi.fn(),
+      redo: vi.fn(),
+      selectAll: vi.fn(),
+      escape: vi.fn(),
+      help: vi.fn(),
+    }
     const { unmount } = render(<ShortcutProbe handlers={handlers} />)
     fireEvent.keyDown(screen.getByLabelText('field'), { key: 'Backspace' })
     fireEvent.keyDown(screen.getByLabelText('field'), { key: 'z', ctrlKey: true })

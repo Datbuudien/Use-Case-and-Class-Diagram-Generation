@@ -1,6 +1,6 @@
 import type { DiagramInfo } from '@uml/diagram-core'
 import { useReactFlow } from '@xyflow/react'
-import { LayoutGrid, Redo2, Undo2 } from 'lucide-react'
+import { Keyboard, LayoutGrid, Redo2, Undo2 } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { useCollab, useUndoState } from '@/features/collab'
@@ -10,6 +10,7 @@ import { messages } from '@/messages/vi'
 import { Button } from '@/shared/ui/button'
 import { autoLayout, type MeasuredSizes } from './auto-layout'
 import type { UmlFlowNode } from './canvas/flow-types'
+import { useEditorStore } from './editor-store'
 
 export type DiagramToolbarProps = {
   activeDiagram: DiagramInfo | undefined
@@ -28,6 +29,7 @@ export function DiagramToolbar({ activeDiagram, onImported, projectId, projectNa
   // rejected change would leave this tab reporting unsynced work forever (KI-033).
   const canEdit = role !== 'viewer'
   const { getNodes } = useReactFlow<UmlFlowNode>()
+  const openShortcuts = useEditorStore((state) => state.setShortcutsOpen)
   const [busy, setBusy] = useState(false)
 
   const handleAutoLayout = async () => {
@@ -66,6 +68,17 @@ export function DiagramToolbar({ activeDiagram, onImported, projectId, projectNa
       </Button>
       <Button variant="ghost" size="sm" disabled={!canEdit || !canRedo} onClick={() => undo.redo()}>
         <Redo2 /> {messages.diagram.redo}
+      </Button>
+      {/* Reading the keyboard map changes nothing, so it stays open to a viewer. */}
+      <Button
+        variant="ghost"
+        size="icon-sm"
+        aria-label={messages.shortcuts.open}
+        title={messages.shortcuts.open}
+        data-testid="open-shortcuts"
+        onClick={() => openShortcuts(true)}
+      >
+        <Keyboard />
       </Button>
       {projectId && <SnapshotsDialog projectId={projectId} />}
       <ExportMenu diagram={activeDiagram} projectName={projectName} />

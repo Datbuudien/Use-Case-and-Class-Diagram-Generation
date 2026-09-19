@@ -1,5 +1,7 @@
 import { useMemo } from 'react'
 import type * as Y from 'yjs'
+import { ErrorBoundary } from '@/app/ErrorBoundary'
+import { AiPanel } from '@/features/ai'
 import { useCollab, useDiagramSnapshot } from '@/features/collab'
 import { DiagramCanvas } from './canvas/DiagramCanvas'
 import { DiagramContext } from './canvas/diagram-context'
@@ -25,14 +27,22 @@ export function DiagramWorkspace({ doc, diagramId }: DiagramWorkspaceProps) {
   return (
     <DiagramContext.Provider value={context}>
       <LintContext.Provider value={lint}>
-        <div className="flex min-h-0 flex-1">
-          <Palette />
-          <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-            <DiagramCanvas />
-            <ProblemsPanel />
+        {/* A view that throws is contained here: the document, the tabs and the toolbar above stay as they are.
+            Opening another diagram remounts this whole subtree anyway (the editor keys it by diagram), so the
+            reset key only matters if that ever changes. */}
+        <ErrorBoundary resetKey={diagramId}>
+          <div className="flex min-h-0 flex-1">
+            <div className="flex w-52 shrink-0 flex-col border-r">
+              <Palette />
+              <AiPanel />
+            </div>
+            <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+              <DiagramCanvas />
+              <ProblemsPanel />
+            </div>
+            <Inspector />
           </div>
-          <Inspector />
-        </div>
+        </ErrorBoundary>
       </LintContext.Provider>
     </DiagramContext.Provider>
   )

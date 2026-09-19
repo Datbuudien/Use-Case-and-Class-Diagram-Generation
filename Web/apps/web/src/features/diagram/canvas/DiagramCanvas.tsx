@@ -26,6 +26,7 @@ import { useEditorShortcuts } from '../shortcuts/use-editor-shortcuts'
 import { connectNodes, planConnection, type ConnectionPlan } from './connection'
 import { decorateEdges, decorateNodes } from './decorate'
 import { useDiagramContext } from './diagram-context'
+import { EmptyDiagramHint } from './EmptyDiagramHint'
 import type { UmlFlowNode } from './flow-types'
 import { edgeTypes, nodeTypes } from './registry'
 import { useDiagramFlow } from './use-diagram-flow'
@@ -69,6 +70,7 @@ export function DiagramCanvas() {
   const startEditing = useEditorStore((state) => state.startEditing)
   const stopEditing = useEditorStore((state) => state.stopEditing)
   const requestCondition = useEditorStore((state) => state.requestCondition)
+  const setShortcutsOpen = useEditorStore((state) => state.setShortcutsOpen)
   const [menu, setMenu] = useState<EdgeMenuState | null>(null)
 
   const peerSelection = usePeerSelection(provider, diagramId)
@@ -136,6 +138,7 @@ export function DiagramCanvas() {
     undo: () => undo.undo(),
     redo: () => undo.redo(),
     selectAll: flow.selectAll,
+    help: () => setShortcutsOpen(true),
     escape: () => {
       if (menu) setMenu(null)
       else if (editingKey) stopEditing()
@@ -192,11 +195,7 @@ export function DiagramCanvas() {
         <FitOnOpen hasContent={!flow.isEmpty} />
       </ReactFlow>
       <EdgeContextMenu state={menu} onClose={() => setMenu(null)} />
-      {flow.isEmpty && (
-        <p className="pointer-events-none absolute inset-x-0 top-1/3 text-center text-sm text-muted-foreground">
-          {messages.diagram.emptyCanvas}
-        </p>
-      )}
+      {flow.isEmpty && <EmptyDiagramHint type={snapshot.type} canEdit={canEdit} />}
     </div>
   )
 }

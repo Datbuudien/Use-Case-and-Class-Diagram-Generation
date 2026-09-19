@@ -25,12 +25,15 @@ type EditorState = {
   editingKey: string | null
   selection: Selection
   conditionRequest: ConditionRequest | null
+  /** The keyboard map, which is opened from the toolbar and from the keyboard itself. */
+  shortcutsOpen: boolean
   setActiveDiagram: (diagramId: string | null) => void
   setTool: (tool: RelationTool) => void
   startEditing: (key: string) => void
   stopEditing: () => void
   setSelection: (selection: Selection) => void
   requestCondition: (request: ConditionRequest | null) => void
+  setShortcutsOpen: (open: boolean) => void
 }
 
 export const useEditorStore = create<EditorState>()((set) => ({
@@ -39,6 +42,7 @@ export const useEditorStore = create<EditorState>()((set) => ({
   editingKey: null,
   selection: EMPTY_SELECTION,
   conditionRequest: null,
+  shortcutsOpen: false,
   setActiveDiagram: (diagramId) =>
     set((state) =>
       state.activeDiagramId === diagramId
@@ -55,4 +59,5 @@ export const useEditorStore = create<EditorState>()((set) => ({
         : { selection },
     ),
   requestCondition: (request) => set({ conditionRequest: request }),
+  setShortcutsOpen: (shortcutsOpen) => set({ shortcutsOpen }),
 }))
