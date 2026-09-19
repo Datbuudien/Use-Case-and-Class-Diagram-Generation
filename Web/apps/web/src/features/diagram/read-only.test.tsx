@@ -61,7 +61,7 @@ describe('a viewer', () => {
 
   it('cannot reach any action that would write to the document', () => {
     renderEditorAs('viewer')
-    expect(button(messages.diagram.openSample)).toBeDisabled()
+    expect(button(messages.import.menu)).toBeDisabled()
     expect(button(messages.diagram.autoLayout)).toBeDisabled()
     expect(button(messages.diagram.undo)).toBeDisabled()
     expect(button(messages.diagram.redo)).toBeDisabled()
@@ -99,7 +99,7 @@ describe('an editor', () => {
   it('keeps the actions a viewer does not get', () => {
     renderEditorAs('editor')
     expect(screen.queryByText(messages.collab.viewer)).not.toBeInTheDocument()
-    expect(button(messages.diagram.openSample)).toBeEnabled()
+    expect(button(messages.import.menu)).toBeEnabled()
     expect(button(messages.diagram.autoLayout)).toBeEnabled()
     const palette = screen.getByRole('complementary', { name: messages.palette.title })
     expect(

@@ -4,12 +4,12 @@ import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it } from 'vitest'
 import * as Y from 'yjs'
 import { CollabProvider, useCollab, type CollabState } from '@/features/collab'
+import { applyImport, planImport } from '@/features/export'
 import { messages } from '@/messages/vi'
 import { TooltipProvider } from '@/shared/ui/tooltip'
 import { danglingEdgeDoc } from '@/test/diagram-fixtures'
 import { DiagramEditor } from './DiagramEditor'
 import { useEditorStore } from './editor-store'
-import { openSample } from './open-sample'
 import { ensureDefaultDiagrams } from './seed'
 
 const sample = {
@@ -91,8 +91,8 @@ describe('DiagramEditor', () => {
     const captured = renderEditor()
     await screen.findAllByRole('tab')
     await act(async () => {
-      const { usecaseId } = await openSample(captured.state!.doc, JSON.stringify(sample))
-      useEditorStore.getState().setActiveDiagram(usecaseId)
+      const { activeId } = applyImport(captured.state!.doc, await planImport(JSON.stringify(sample)))
+      useEditorStore.getState().setActiveDiagram(activeId)
     })
 
     const canvas = await screen.findByTestId('diagram-canvas')

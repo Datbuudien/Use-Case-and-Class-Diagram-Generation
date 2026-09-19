@@ -1,6 +1,6 @@
 import type { DiagramInfo } from '@uml/diagram-core'
 import { useReactFlow, useStoreApi } from '@xyflow/react'
-import { Download, FileJson, ImageDown, Image as ImageIcon } from 'lucide-react'
+import { Download, FileJson, FolderDown, ImageDown, Image as ImageIcon } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { useCollab } from '@/features/collab'
@@ -11,22 +11,36 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { renderDiagramImage, type ImageFormat } from './export-image'
 import { irJsonFile } from './export-json'
 import { fileNameFor } from './file-name'
+import { projectJsonFile } from './project-file'
 
-export type ExportMenuProps = { diagram: DiagramInfo | undefined }
+export type ExportMenuProps = {
+  diagram: DiagramInfo | undefined
+  /** Named on the project file and used for its file name; absent in the playground. */
+  projectName?: string
+}
 
-/** Downloads the open diagram as IR JSON, PNG or SVG. Everything happens in the browser. */
-export function ExportMenu({ diagram }: ExportMenuProps) {
+/** Downloads the open diagram as IR JSON, PNG or SVG, or the whole project as one JSON. All of it in the browser. */
+export function ExportMenu({ diagram, projectName }: ExportMenuProps) {
   const { doc } = useCollab()
   const flowStore = useStoreApi()
   const { getNodes, getNodesBounds } = useReactFlow()
   const [busy, setBusy] = useState(false)
 
+  const saveJson = (file: { fileName: string; text: string }) =>
+    downloadBlob(new Blob([file.text], { type: 'application/json' }), file.fileName)
+
   const exportJson = () => {
     if (!diagram) return
     const file = irJsonFile(doc, diagram)
-    downloadBlob(new Blob([file.text], { type: 'application/json' }), file.fileName)
+    saveJson(file)
     if (file.problemCount > 0) toast.warning(messages.export.withProblems(file.fileName, file.problemCount))
     else toast.success(messages.export.done(file.fileName))
+  }
+
+  const exportProject = () => {
+    const file = projectJsonFile(doc, projectName)
+    saveJson(file)
+    toast.success(messages.export.projectDone(file.fileName, file.diagramCount))
   }
 
   const exportImage = async (format: ImageFormat) => {
@@ -60,6 +74,9 @@ export function ExportMenu({ diagram }: ExportMenuProps) {
       <DropdownMenuContent align="end">
         <DropdownMenuItem data-testid="export-json" onSelect={exportJson}>
           <FileJson /> {messages.export.json}
+        </DropdownMenuItem>
+        <DropdownMenuItem data-testid="export-project" onSelect={exportProject}>
+          <FolderDown /> {messages.export.project}
         </DropdownMenuItem>
         <DropdownMenuItem data-testid="export-png" onSelect={() => void exportImage('png')}>
           <ImageIcon /> {messages.export.png}

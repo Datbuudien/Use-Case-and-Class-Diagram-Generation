@@ -30,7 +30,7 @@ test('opens sample_007, adds an inheritance and exports lint-clean IR', async ({
   })
 
   await page.goto('/playground')
-  await page.getByTestId('open-sample-input').setInputFiles(SAMPLE_PATH)
+  await page.getByTestId('import-input').setInputFiles(SAMPLE_PATH)
   const canvas = page.getByTestId('diagram-canvas')
   const problems = page.getByTestId('problems-panel')
 

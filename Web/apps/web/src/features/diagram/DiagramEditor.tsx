@@ -17,10 +17,12 @@ export type DiagramEditorProps = {
   title?: string
   /** The project this document belongs to, when there is one: what the snapshot calls need. */
   projectId?: string
+  /** The project name on its own, for the exported project file (the title may be a sentence). */
+  projectName?: string
 }
 
 /** Tabs over the diagrams of the shared document, a toolbar, and the workspace of the active diagram. */
-export function DiagramEditor({ title, projectId }: DiagramEditorProps) {
+export function DiagramEditor({ title, projectId, projectName }: DiagramEditorProps) {
   const collab = useCollab()
   const { doc, undo, provider } = collab
   const diagrams = useDiagramList(doc)
@@ -50,7 +52,8 @@ export function DiagramEditor({ title, projectId }: DiagramEditorProps) {
               <DiagramToolbar
                 activeDiagram={active}
                 projectId={projectId}
-                onSampleOpened={({ usecaseId }) => select(usecaseId)}
+                projectName={projectName}
+                onImported={({ activeId }) => activeId && select(activeId)}
               />
             </div>
           </header>

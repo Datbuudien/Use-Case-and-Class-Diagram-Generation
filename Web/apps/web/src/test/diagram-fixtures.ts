@@ -26,3 +26,47 @@ export function danglingEdgeDoc() {
   other.destroy()
   return { doc, diagramId, book, edge }
 }
+
+/** A dataset sample file (usecase + class), the shape of `ml/schema/samples/sample_*.json`. Lint-clean. */
+export const sampleFile = {
+  schemaVersion: '1.2',
+  id: 'sample_test',
+  usecase: {
+    schemaVersion: '1.2',
+    system: { name: 'Library' },
+    actors: [
+      { id: 'a1', name: 'Member', kind: 'primary' },
+      { id: 'a2', name: 'Payment Gateway', kind: 'secondary' },
+    ],
+    useCases: [
+      { id: 'uc1', name: 'Borrow Book', description: 'Member borrows a copy.' },
+      { id: 'uc2', name: 'Pay Fine', description: 'Member pays a late fee.' },
+    ],
+    relations: [
+      { id: 'r1', type: 'association', from: 'a1', to: 'uc1' },
+      { id: 'r2', type: 'extend', from: 'uc2', to: 'uc1', condition: 'book returned late' },
+      { id: 'r3', type: 'association', from: 'a2', to: 'uc2' },
+    ],
+    constraints: [],
+  },
+  class: {
+    schemaVersion: '1.2',
+    classes: [
+      { id: 'c1', name: 'Item', kind: 'class', isAbstract: true, attributes: [], methods: [] },
+      {
+        id: 'c2',
+        name: 'Book',
+        kind: 'class',
+        isAbstract: false,
+        attributes: [{ name: 'status', type: 'Status', visibility: 'private' }],
+        methods: [],
+      },
+      { id: 'c3', name: 'Status', kind: 'enum', isAbstract: false, attributes: [], methods: [], literals: ['OK'] },
+    ],
+    relations: [
+      { id: 'e1', type: 'inheritance', from: 'c2', to: 'c1' },
+      { id: 'e2', type: 'dependency', from: 'c2', to: 'c3' },
+    ],
+    constraints: [],
+  },
+}
