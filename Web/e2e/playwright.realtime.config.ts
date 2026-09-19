@@ -9,6 +9,9 @@ import { defineConfig, devices } from '@playwright/test'
  */
 export const gatewayUrl = process.env.E2E_GATEWAY_URL ?? 'http://localhost:8080'
 
+// Naming an address says the app is already being served — by `npm run stack:e2e`, or by a dev server somebody
+// started by hand. Without one, this config starts the dev server itself.
+const servedElsewhere = Boolean(process.env.E2E_BASE_URL)
 const baseURL = process.env.E2E_BASE_URL ?? 'http://localhost:5173'
 const onCi = Boolean(process.env.CI)
 
@@ -30,12 +33,16 @@ export default defineConfig({
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'], viewport: { width: 1400, height: 900 } } }],
   // The browser talks to the platform through this dev server, never to the gateway directly: the refresh cookie is
   // SameSite=Strict, and the collaboration socket is proxied on the same origin (see apps/web/vite.config.ts).
-  webServer: {
-    command: 'npm run dev -w apps/web',
-    cwd: fileURLToPath(new URL('..', import.meta.url)),
-    url: `${baseURL}/login`,
-    reuseExistingServer: !onCi,
-    timeout: 120_000,
-    env: { VITE_GATEWAY_URL: gatewayUrl },
-  },
+  ...(servedElsewhere
+    ? {}
+    : {
+        webServer: {
+          command: 'npm run dev -w apps/web',
+          cwd: fileURLToPath(new URL('..', import.meta.url)),
+          url: `${baseURL}/login`,
+          reuseExistingServer: !onCi,
+          timeout: 120_000,
+          env: { VITE_GATEWAY_URL: gatewayUrl },
+        },
+      }),
 })

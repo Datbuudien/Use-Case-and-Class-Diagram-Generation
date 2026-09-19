@@ -1,5 +1,9 @@
 import { expect, type APIResponse, type Browser, type BrowserContext, type Page } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
+import { addNamedNode, namedNode, waitForEditor } from '../../support/editor'
+
+// Driving the editor is the same work in every browser suite; the specs here keep importing it from one place.
+export { addNamedNode, namedNode, waitForEditor }
 
 const PASSWORD = 'correct horse battery staple'
 
@@ -74,28 +78,6 @@ export async function redeemShareLink(person: Person, token: string, expectedRol
 export async function openEditor(person: Person, projectId: string): Promise<Page> {
   const page = await person.context.newPage()
   await page.goto(`/p/${projectId}`)
-  await expect(page.getByTestId('diagram-canvas')).toBeVisible()
-  await expect(page.getByTestId('collab-status').locator('[data-status]')).toHaveAttribute('data-status', 'connected')
+  await waitForEditor(page)
   return page
 }
-
-/** Adds a node from the palette and gives it a name, the way a person does: double-click, type, Enter. */
-export async function addNamedNode(page: Page, kind: 'actor' | 'usecase', name: string): Promise<void> {
-  const canvas = page.getByTestId('diagram-canvas')
-  const before = await canvas.getByTestId(`node-${kind}`).count()
-  await page.getByTestId(`palette-${kind}`).click()
-  await expect(canvas.getByTestId(`node-${kind}`)).toHaveCount(before + 1)
-
-  // Double-clicking a node opens its name for editing; the inspector has a field of the same name, so the input is
-  // looked for inside the node.
-  const added = canvas.getByTestId(`node-${kind}`).nth(before)
-  await added.getByTestId('node-name').dblclick()
-  const field = added.getByLabel('name')
-  await field.fill(name)
-  await field.press('Enter')
-  await expect(added.getByTestId('node-name')).toHaveText(name)
-}
-
-/** The node of a diagram that carries this name, whoever put it there. */
-export const namedNode = (page: Page, kind: 'actor' | 'usecase', name: string) =>
-  page.getByTestId('diagram-canvas').getByTestId(`node-${kind}`).filter({ hasText: name })

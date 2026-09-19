@@ -1,0 +1,47 @@
+# The stack as the end-to-end suite meets it: everything in docker-compose.yml, plus the web app itself served the
+# way it is deployed — a production build behind nginx, which also proxies /api and /ws to the gateway. No Vite dev
+# server is involved, so the suite exercises the bundle that would actually ship.
+#
+#   npm run stack:e2e          # base + this file, only the services the suite needs
+#   npm run test:flow          # the full-flow suite against it
+#   npm run stack:e2e:down
+#
+# It is an overlay of the same compose project, not a second stack: a second one would fight over every published
+# port. A later plain `stack:up` therefore leaves this `web` container running and only reports it as an orphan —
+# `stack:e2e:down` is what stops it.
+
+services:
+  web:
+    build:
+      context: ..
+      dockerfile: apps/web/Dockerfile
+    restart: unless-stopped
+    environment:
+      GATEWAY_ORIGIN: http://gateway:8080
+    ports:
+      - '127.0.0.1:${E2E_WEB_PORT:-5180}:80'
+    depends_on:
+      gateway:
+        # nginx resolves the name of the gateway when it starts and refuses to start if it is not there yet.
+        condition: service_healthy
+    healthcheck:
+      # By address, not by name: this configuration listens on IPv4 only, and `localhost` in the container is ::1
+      # first — which would make a perfectly healthy nginx look dead.
+      test: ['CMD', 'wget', '-q', '-O', '/dev/null', 'http://127.0.0.1/']
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  # Both origins are allowed, so switching between `stack:up` and `stack:e2e` needs no other change. In practice
+  # neither is used: the browser only ever calls the origin it was served from, and nginx passes that Host through.
+  gateway:
+    environment:
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:5173},http://localhost:${E2E_WEB_PORT:-5180}
+
+  auth:
+    environment:
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:5173},http://localhost:${E2E_WEB_PORT:-5180}
+
+  project:
+    environment:
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:5173},http://localhost:${E2E_WEB_PORT:-5180}

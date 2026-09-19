@@ -7,9 +7,12 @@
     "playwright.config.ts",
     "playwright.api.config.ts",
     "playwright.realtime.config.ts",
+    "playwright.stack.config.ts",
     "tests",
     "api",
     "realtime",
+    "full-flow",
+    "support",
     "load"
   ]
 }

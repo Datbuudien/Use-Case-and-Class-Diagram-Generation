@@ -1,6 +1,8 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { readDiagramSnapshot, listDiagrams } from '@uml/diagram-core'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { createMemoryRouter, RouterProvider } from 'react-router'
 import { beforeEach, describe, expect, it } from 'vitest'
 import * as Y from 'yjs'
 import { CollabProvider, useCollab, type CollabState } from '@/features/collab'
@@ -8,7 +10,7 @@ import { applyImport, planImport } from '@/features/export'
 import { messages } from '@/messages/vi'
 import { TooltipProvider } from '@/shared/ui/tooltip'
 import { danglingEdgeDoc } from '@/test/diagram-fixtures'
-import { DiagramEditor } from './DiagramEditor'
+import { DiagramEditor, type DiagramEditorProps } from './DiagramEditor'
 import { useEditorStore } from './editor-store'
 import { ensureDefaultDiagrams } from './seed'
 
@@ -48,21 +50,33 @@ const sample = {
   },
 }
 
-function renderEditor() {
+function renderEditor(props: DiagramEditorProps = {}) {
   const captured: { state: CollabState | null } = { state: null }
   function Seeded() {
     captured.state = useCollab()
     ensureDefaultDiagrams(captured.state.doc)
-    return <DiagramEditor />
+    return <DiagramEditor {...props} />
   }
-  render(
-    <TooltipProvider>
-      <CollabProvider projectId="editor-test" mode="local">
-        <Seeded />
-      </CollabProvider>
-    </TooltipProvider>,
-  )
-  return captured
+  // A router, because the editor links back to the dashboard; the editor itself reads nothing from the address.
+  // A query client, because a project document also offers its snapshots, and those come from the server.
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  const routes = [
+    {
+      path: '*',
+      element: (
+        <QueryClientProvider client={queryClient}>
+          <TooltipProvider>
+            <CollabProvider projectId="editor-test" mode="local">
+              <Seeded />
+            </CollabProvider>
+          </TooltipProvider>
+        </QueryClientProvider>
+      ),
+    },
+  ]
+  const router = createMemoryRouter(routes, { initialEntries: ['/p/editor-test'] })
+  render(<RouterProvider router={router} />)
+  return { captured, router }
 }
 
 describe('DiagramEditor', () => {
@@ -89,7 +103,7 @@ describe('DiagramEditor', () => {
   })
 
   it('switches between diagrams of the same document without any save step', async () => {
-    const captured = renderEditor()
+    const { captured } = renderEditor()
     await screen.findAllByRole('tab')
     await act(async () => {
       const { activeId } = applyImport(captured.state!.doc, await planImport(JSON.stringify(sample)))
@@ -118,7 +132,7 @@ describe('DiagramEditor', () => {
   })
 
   it('adds from the palette, edits in the inspector, and keeps shortcuts away from focused fields', async () => {
-    const captured = renderEditor()
+    const { captured } = renderEditor()
     await screen.findAllByRole('tab')
     const doc = captured.state!.doc
     const usecaseId = listDiagrams(doc)[0]!.id
@@ -149,7 +163,7 @@ describe('DiagramEditor', () => {
   })
 
   it('renames inline: Enter commits, an empty name is refused, Esc cancels', async () => {
-    const captured = renderEditor()
+    const { captured } = renderEditor()
     await screen.findAllByRole('tab')
     const doc = captured.state!.doc
     await userEvent.click(screen.getByTestId('palette-usecase'))
@@ -174,7 +188,7 @@ describe('DiagramEditor', () => {
   })
 
   it('creates an extend relation only after its condition is given', async () => {
-    const captured = renderEditor()
+    const { captured } = renderEditor()
     await screen.findAllByRole('tab')
     const doc = captured.state!.doc
     const usecaseId = listDiagrams(doc)[0]!.id
@@ -195,7 +209,7 @@ describe('DiagramEditor', () => {
   })
 
   it('lists lint problems, marks the element and selects it from the problems panel', async () => {
-    const captured = renderEditor()
+    const { captured } = renderEditor()
     await screen.findAllByRole('tab')
     const doc = captured.state!.doc
     const panel = screen.getByTestId('problems-panel')
@@ -219,7 +233,7 @@ describe('DiagramEditor', () => {
   })
 
   it('deletes a relation whose endpoint was deleted concurrently from the problems panel', async () => {
-    const captured = renderEditor()
+    const { captured } = renderEditor()
     await screen.findAllByRole('tab')
     const doc = captured.state!.doc
     const fixture = danglingEdgeDoc()
@@ -256,6 +270,24 @@ describe('DiagramEditor', () => {
 
     fireEvent.keyDown(document.body, { key: '?', shiftKey: true })
     expect(await screen.findByTestId('shortcuts-dialog')).toBeInTheDocument()
+  })
+
+  it('leads back to the project list, but only from a project', async () => {
+    const { router } = renderEditor({ projectId: 'p-1', title: 'Thư viện' })
+    await screen.findAllByRole('tab')
+
+    const back = screen.getByTestId('back-to-projects')
+    expect(back).toHaveAccessibleName(messages.collab.backToProjects)
+    expect(back).toHaveAttribute('href', '/')
+
+    await userEvent.click(back)
+    await waitFor(() => expect(router.state.location.pathname).toBe('/'))
+  })
+
+  it('offers no way back from the playground, which has no dashboard behind it', async () => {
+    renderEditor()
+    await screen.findAllByRole('tab')
+    expect(screen.queryByTestId('back-to-projects')).toBeNull()
   })
 
   it('shows what to do on an empty diagram, and the AI panel as a promise for later', async () => {

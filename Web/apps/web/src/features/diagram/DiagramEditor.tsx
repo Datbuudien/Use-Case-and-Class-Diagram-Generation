@@ -1,4 +1,6 @@
 import { ReactFlowProvider } from '@xyflow/react'
+import { ArrowLeft } from 'lucide-react'
+import { Link } from 'react-router'
 import {
   AiHighlightProvider,
   CollabStatusBadge,
@@ -8,6 +10,8 @@ import {
   useCollab,
   useDiagramList,
 } from '@/features/collab'
+import { messages } from '@/messages/vi'
+import { Button } from '@/shared/ui/button'
 import { ConditionDialog } from './ConditionDialog'
 import { DiagramTabs } from './DiagramTabs'
 import { DiagramToolbar } from './DiagramToolbar'
@@ -45,6 +49,14 @@ export function DiagramEditor({ title, projectId, projectName }: DiagramEditorPr
         <div className="bg-background text-foreground flex h-svh flex-col">
           <header className="flex flex-wrap items-center justify-between gap-2 border-b px-3 py-2">
             <div className="flex min-w-0 items-center gap-3">
+              {/* Only for a project: the playground is reached by its own address and has no dashboard behind it. */}
+              {projectId && (
+                <Button asChild variant="ghost" size="sm" data-testid="back-to-projects">
+                  <Link to="/">
+                    <ArrowLeft /> {messages.collab.backToProjects}
+                  </Link>
+                </Button>
+              )}
               {title && <h1 className="truncate text-sm font-semibold">{title}</h1>}
               <DiagramTabs diagrams={diagrams} activeId={active?.id} onSelect={select} />
             </div>

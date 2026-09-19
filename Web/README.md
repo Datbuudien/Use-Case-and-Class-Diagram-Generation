@@ -37,18 +37,18 @@ Key design decisions:
 
 ## Repository layout
 
-| Path                    | Contents                                                             | Status                 |
-| ----------------------- | -------------------------------------------------------------------- | ---------------------- |
-| `packages/diagram-core` | IR schema (zod), lint, Yjs document model and commands, ELK          | ✅                     |
-| `infra/`                | Docker Compose stack, Postgres init, LiteLLM config, scripts         | ✅ infrastructure only |
-| `apps/web`              | React + Vite: accounts, project list, editor                         | ✅ sign-in + projects  |
-| `services/auth`         | Accounts, sessions, JWT signing and JWKS                             | ✅                     |
-| `services/gateway`      | Spring Cloud Gateway: the single entry point                         | ✅                     |
-| `services/project`      | Projects, members, share links, collaboration tokens                 | ✅                     |
-| `services/stats`        | Usage and quota dashboards                                           | planned                |
-| `services/collab`       | Hocuspocus collaboration server (Yjs, one doc per project)           | ✅                     |
-| `services/ai`           | FastAPI AI orchestration                                             | planned                |
-| `e2e/`                  | Playwright: API, realtime and editor suites; collaboration load test | ✅                     |
+| Path                    | Contents                                                          | Status                 |
+| ----------------------- | ----------------------------------------------------------------- | ---------------------- |
+| `packages/diagram-core` | IR schema (zod), lint, Yjs document model and commands, ELK       | ✅                     |
+| `infra/`                | Docker Compose stack, Postgres init, LiteLLM config, scripts      | ✅ infrastructure only |
+| `apps/web`              | React + Vite: accounts, project list, editor                      | ✅ sign-in + projects  |
+| `services/auth`         | Accounts, sessions, JWT signing and JWKS                          | ✅                     |
+| `services/gateway`      | Spring Cloud Gateway: the single entry point                      | ✅                     |
+| `services/project`      | Projects, members, share links, collaboration tokens              | ✅                     |
+| `services/stats`        | Usage and quota dashboards                                        | planned                |
+| `services/collab`       | Hocuspocus collaboration server (Yjs, one doc per project)        | ✅                     |
+| `services/ai`           | FastAPI AI orchestration                                          | planned                |
+| `e2e/`                  | Playwright: editor, API, realtime and full-flow suites; load test | ✅                     |
 
 ## Prerequisites
 
@@ -152,6 +152,34 @@ It runs one test at a time on purpose: every test signs in, and a machine making
 exactly what the gateway rate limits. Where a call is refused with `Retry-After`, the suite waits and retries, as any
 client should.
 
+### Full-flow end-to-end suite
+
+The whole product in one test, on the stack as it is deployed: the web app is a production build behind nginx, which
+also proxies `/api` and `/ws` to the gateway, so the browser only ever talks to one origin and no Vite dev server is
+involved. Two people sign up through the form, one creates a project, draws an actor, a use case and the association
+between them, walks back to the project list with the button in the editor, invites the other by share link; the
+second accepts the link, lands in the editor and adds a use case of their own that appears for the first; then the
+finished diagram is exported and checked against the IR lint rules, and a reload keeps both session and document.
+
+Every step goes through the interface. Nothing here reaches the API directly, so a step that could not be done by
+hand is not done here either.
+
+```bash
+npx playwright install chromium   # once per machine
+npm run stack:e2e                 # the whole platform, web app included, on http://localhost:5180
+npm run test:flow
+npm run stack:e2e:down
+```
+
+`stack:e2e` is `docker-compose.yml` plus `docker-compose.e2e.yml` in the same compose project, not a second stack —
+two would fight over every published port. It starts only what the suites need (no MinIO, no LiteLLM) and adds the
+`web` container. That container outlives a later plain `npm run stack:up`, which only reports it as an orphan; to be
+rid of it, use `npm run stack:e2e:down`. Set `E2E_WEB_PORT` to move it off 5180, and see the logs of a failed run
+with `npm run stack:e2e:logs`.
+
+The same stack answers the other two browser suites — `E2E_BASE_URL=http://localhost:5180 npm run test:realtime`
+runs them against the production bundle instead of the dev server. This is what CI does.
+
 ### Realtime end-to-end suite
 
 Two and three browser contexts against the whole platform: what one person adds appears for the other, a reload
@@ -166,7 +194,8 @@ npm run test:realtime             # starts the Vite dev server itself when it is
 
 The browser reaches the platform through the dev server on its own origin, never the gateway directly: the refresh
 cookie is `SameSite=Strict` and the collaboration socket is proxied on the same origin, so any other route would
-fail for reasons that have nothing to do with the feature under test.
+fail for reasons that have nothing to do with the feature under test. Naming an origin with `E2E_BASE_URL` says the
+app is already being served — by `npm run stack:e2e`, say — and then no dev server is started.
 
 ### Collaboration latency
 
@@ -308,9 +337,15 @@ bash infra/scripts/gen-jwt-keys.sh   # the same RS256 key pair with openssl, if 
 | RabbitMQ   | `localhost:5672`, management UI http://localhost:15672                  |
 | MinIO      | API http://localhost:9000, console http://localhost:9001                |
 | LiteLLM    | http://localhost:4000 (`uml-default` → Ollama, `uml-fallback` → Gemini) |
+| Web app    | http://localhost:5180 — only with `npm run stack:e2e` (see below)       |
 
 Ollama is expected on the host (`OLLAMA_BASE_URL=http://host.docker.internal:11434`); alternatively run
 `docker compose -f infra/docker-compose.yml --profile ollama up -d ollama` and point `OLLAMA_BASE_URL` at `http://ollama:11434`.
+
+`infra/docker-compose.e2e.yml` overlays the same stack with the web app itself — a production build behind nginx,
+which serves the single page application and proxies `/api` and `/ws` to the gateway. It is how the end-to-end
+suites and CI meet the platform, and it is the closest thing here to a deployment: `npm run stack:e2e`, then
+http://localhost:5180.
 
 ## Conventions
 

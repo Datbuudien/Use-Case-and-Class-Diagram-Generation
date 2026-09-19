@@ -19,6 +19,7 @@
     "test:e2e": "npm run e2e -w e2e",
     "test:api": "npm run test:api -w e2e",
     "test:realtime": "npm run test:realtime -w e2e",
+    "test:flow": "npm run test:flow -w e2e",
     "load:collab": "npm run load:collab -w e2e --",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
@@ -30,7 +31,11 @@
     "stack:down": "docker compose -f infra/docker-compose.yml --env-file infra/.env down",
     "stack:ps": "docker compose -f infra/docker-compose.yml --env-file infra/.env ps",
     "stack:logs": "docker compose -f infra/docker-compose.yml --env-file infra/.env logs -f --tail=200",
-    "stack:config": "node infra/scripts/ensure-env.mjs && docker compose -f infra/docker-compose.yml --env-file infra/.env config -q"
+    "stack:config": "node infra/scripts/ensure-env.mjs && docker compose -f infra/docker-compose.yml --env-file infra/.env config -q",
+    "stack:e2e": "node infra/scripts/ensure-env.mjs && docker compose -f infra/docker-compose.yml -f infra/docker-compose.e2e.yml --env-file infra/.env up -d --wait --build postgres redis rabbitmq auth project gateway collab web",
+    "stack:e2e:down": "docker compose -f infra/docker-compose.yml -f infra/docker-compose.e2e.yml --env-file infra/.env down",
+    "stack:e2e:logs": "docker compose -f infra/docker-compose.yml -f infra/docker-compose.e2e.yml --env-file infra/.env logs --tail=300",
+    "stack:e2e:config": "node infra/scripts/ensure-env.mjs && docker compose -f infra/docker-compose.yml -f infra/docker-compose.e2e.yml --env-file infra/.env config -q"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
