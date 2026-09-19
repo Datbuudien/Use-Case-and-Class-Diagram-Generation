@@ -3,7 +3,7 @@ import { RouteLoading } from '@/app/RouteLoading'
 import { useSession } from '@/features/auth'
 import { CollabGate, CollabProblem, CollabProvider } from '@/features/collab'
 import { DiagramEditor } from '@/features/diagram'
-import { useProject } from '@/features/projects/queries'
+import { useProject } from '@/features/projects'
 import { errorMessage } from '@/shared/api/error-message'
 
 /** The editor on the shared document of one project. */

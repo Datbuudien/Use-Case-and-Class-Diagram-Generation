@@ -1,16 +1,30 @@
-import { Link } from 'react-router'
+import { Plus } from 'lucide-react'
+import { useState } from 'react'
+import { useNavigate } from 'react-router'
+import { toast } from 'sonner'
 import { useSession, useSignOut } from '@/features/auth'
-import { ownedBy, sharedWith, useProjects } from '@/features/projects/queries'
-import type { Project } from '@/features/projects/api'
+import {
+  ProjectCard,
+  ProjectNameDialog,
+  ownedBy,
+  sharedWith,
+  useCreateProject,
+  useProjects,
+  type Project,
+} from '@/features/projects'
 import { messages } from '@/messages/vi'
 import { errorMessage } from '@/shared/api/error-message'
-import { formatDateTime } from '@/shared/lib/format-date'
 import { Button } from '@/shared/ui/button'
 
+/** The dashboard: everything the account can open, and the ways to make, share and drop a project (F3, F4). */
 export function ProjectsPage() {
   const session = useSession()
   const projects = useProjects()
   const signOut = useSignOut()
+  const [creating, setCreating] = useState(false)
+  const create = useCreateProject()
+  const navigate = useNavigate()
+  const currentUserId = session.data?.id ?? ''
 
   return (
     <div className="min-h-svh">
@@ -25,7 +39,38 @@ export function ProjectsPage() {
       </header>
 
       <main className="mx-auto grid max-w-3xl gap-8 p-6">
-        <h1 className="text-xl font-semibold">{messages.projects.title}</h1>
+        <div className="flex items-center justify-between gap-4">
+          <h1 className="text-xl font-semibold">{messages.projects.title}</h1>
+          <ProjectNameDialog
+            open={creating}
+            // Reopening starts clean: the message from a call that failed earlier is not about this attempt.
+            onOpenChange={(next) => {
+              if (next) create.reset()
+              setCreating(next)
+            }}
+            title={messages.projects.createTitle}
+            submitLabel={messages.projects.create}
+            pendingLabel={messages.projects.creating}
+            pending={create.isPending}
+            error={create.error}
+            testId="create-project"
+            trigger={
+              <Button size="sm" data-testid="project-create">
+                <Plus /> {messages.projects.create}
+              </Button>
+            }
+            onSubmit={(name) =>
+              create.mutate(name, {
+                // A new project is empty and its owner wants to draw in it, so it opens straight away.
+                onSuccess: async (project) => {
+                  setCreating(false)
+                  toast.success(messages.projects.created(project.name))
+                  await navigate(`/p/${project.id}`)
+                },
+              })
+            }
+          />
+        </div>
 
         {projects.isPending && <p className="text-muted-foreground">{messages.app.loading}</p>}
 
@@ -44,11 +89,14 @@ export function ProjectsPage() {
               title={messages.projects.mine}
               projects={ownedBy(projects.data)}
               empty={messages.projects.empty}
+              hint={messages.projects.emptyHint}
+              currentUserId={currentUserId}
             />
             <ProjectGroup
               title={messages.projects.shared}
               projects={sharedWith(projects.data)}
               empty={messages.projects.emptyShared}
+              currentUserId={currentUserId}
             />
           </>
         )}
@@ -57,27 +105,27 @@ export function ProjectsPage() {
   )
 }
 
-function ProjectGroup({ title, projects, empty }: { title: string; projects: Project[]; empty: string }) {
+type ProjectGroupProps = {
+  title: string
+  projects: Project[]
+  empty: string
+  hint?: string
+  currentUserId: string
+}
+
+function ProjectGroup({ title, projects, empty, hint, currentUserId }: ProjectGroupProps) {
   return (
     <section className="grid gap-3">
       <h2 className="text-muted-foreground text-sm font-medium tracking-wide uppercase">{title}</h2>
       {projects.length === 0 ? (
-        <p className="text-muted-foreground text-sm">{empty}</p>
+        <div className="grid gap-1">
+          <p className="text-muted-foreground text-sm">{empty}</p>
+          {hint !== undefined && <p className="text-muted-foreground text-sm">{hint}</p>}
+        </div>
       ) : (
         <ul className="grid gap-2">
           {projects.map((project) => (
-            <li key={project.id}>
-              <Link
-                to={`/p/${project.id}`}
-                className="hover:bg-accent focus-visible:ring-ring flex items-baseline justify-between gap-4 rounded-md border px-4 py-3 focus-visible:ring-2 focus-visible:outline-none"
-              >
-                <span className="font-medium">{project.name}</span>
-                <span className="text-muted-foreground shrink-0 text-xs">
-                  {messages.projects.roles[project.role]} ·{' '}
-                  {messages.projects.updatedAt(formatDateTime(project.updatedAt))}
-                </span>
-              </Link>
-            </li>
+            <ProjectCard key={project.id} project={project} currentUserId={currentUserId} />
           ))}
         </ul>
       )}

@@ -4,4 +4,5 @@ export const queryKeys = {
   projects: ['projects'] as const,
   project: (projectId: string) => ['projects', projectId] as const,
   snapshots: (projectId: string) => ['projects', projectId, 'snapshots'] as const,
+  shareLinks: (projectId: string) => ['projects', projectId, 'share-links'] as const,
 }

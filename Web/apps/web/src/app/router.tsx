@@ -3,6 +3,7 @@ import { RequireAuth } from '@/features/auth'
 import { LoginPage } from '@/pages/LoginPage'
 import { ProjectsPage } from '@/pages/ProjectsPage'
 import { RegisterPage } from '@/pages/RegisterPage'
+import { SharePage } from '@/pages/SharePage'
 import { RouteError } from './RouteError'
 import { RouteLoading } from './RouteLoading'
 
@@ -41,6 +42,16 @@ export const routes: RouteObject[] = [
             ),
           }
         },
+      },
+      {
+        // An invitation is accepted for an account, so this page waits behind the guard: somebody who is not signed
+        // in goes to the sign-in form and comes back here with the token still in the address.
+        path: 'share/:token',
+        element: (
+          <RequireAuth>
+            <SharePage />
+          </RequireAuth>
+        ),
       },
       { path: 'login', Component: LoginPage },
       { path: 'register', Component: RegisterPage },

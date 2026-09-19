@@ -1,4 +1,4 @@
-import { fetchCollabToken } from '@/features/projects/api'
+import { fetchCollabToken } from '@/features/projects'
 import type { CollabRole } from './collab-context'
 
 export type TokenSource = {
