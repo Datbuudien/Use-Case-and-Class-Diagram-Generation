@@ -15,7 +15,7 @@ from uml_schema.prompts import build_repair_messages
 from . import PIPELINE_VERSION
 from .config import DomainConfig, SizeConfig, StyleConfig, TaxonomyConfig
 from .fewshot import FewShotRepository
-from .prompting import REQUIREMENTS_PROMPT_VERSION, build_requirements_messages
+from .prompting import REQUIREMENTS_PROMPT_VERSION, SCENARIO_REQUIREMENTS_PROMPT_VERSION, build_requirements_messages
 from .router import ModelRouter
 from .storage import PipelineStore
 from .types import GenerationRequest, ModelRole, RoutedResponse, RoutingDeferred, RoutingError, RoutingUnavailable
@@ -39,21 +39,27 @@ class Seed:
     domain: DomainConfig
     size: SizeConfig
     style: StyleConfig
+    scenario_variant: int = 0
 
     @property
     def sample_style(self) -> str:
         return self.style.sampleValue or self.style.id
 
     @property
+    def requirements_prompt_version(self) -> str:
+        return REQUIREMENTS_PROMPT_VERSION if self.scenario_variant == 0 else SCENARIO_REQUIREMENTS_PROMPT_VERSION
+
+    @property
     def job_id(self) -> str:
         payload = {
             "pipeline": PIPELINE_VERSION,
             "prompt": PROMPT_VERSION,
-            "requirementsPrompt": REQUIREMENTS_PROMPT_VERSION,
+            "requirementsPrompt": self.requirements_prompt_version,
             "index": self.index,
             "domain": self.domain.id,
             "size": self.size.id,
             "style": self.style.id,
+            "requirementsPromptVersion": self.requirements_prompt_version,
         }
         return "job_" + hashlib.sha256(_stable(payload).encode("utf-8")).hexdigest()[:20]
 
@@ -78,7 +84,7 @@ def seeds(taxonomy: TaxonomyConfig, count: int) -> Iterable[Seed]:
     combinations = list(product(taxonomy.domains, taxonomy.sizes, taxonomy.styles))
     for index in range(count):
         domain, size, style = combinations[index % len(combinations)]
-        yield Seed(index, domain, size, style)
+        yield Seed(index, domain, size, style, index // len(combinations))
 
 
 @dataclass
@@ -103,11 +109,15 @@ class PipelineRunner:
         few_shots: FewShotRepository,
         store: PipelineStore,
         contract_dir: Path,
+        plantuml_jar: Path | None = None,
+        fixed_structured_model: bool = False,
     ) -> None:
         self.taxonomy = taxonomy
         self.router = router
         self.few_shots = few_shots
         self.store = store
+        self.plantuml_jar = plantuml_jar
+        self.fixed_structured_model = fixed_structured_model
         self.schemas = {
             "usecase": json.loads((contract_dir / "gemini" / "usecase-diagram.schema.json").read_text(encoding="utf-8")),
             "class": json.loads((contract_dir / "gemini" / "class-diagram.schema.json").read_text(encoding="utf-8")),
@@ -129,6 +139,8 @@ class PipelineRunner:
         try:
             return await self._route(ModelRole.STRUCTURED_IR, request, estimated_tokens=estimated_tokens)
         except RoutingUnavailable:
+            if self.fixed_structured_model:
+                raise
             fallback = replace(request, response_schema=None)
             return await self._route(ModelRole.IR_FALLBACK, fallback, estimated_tokens=estimated_tokens)
 
@@ -170,7 +182,11 @@ class PipelineRunner:
                     estimated_tokens=8192,
                 )
             try:
-                validated = parse_diagram(result.response.text, diagram_type)  # type: ignore[arg-type]
+                validated = parse_diagram(
+                    result.response.text,
+                    diagram_type,  # type: ignore[arg-type]
+                    plantuml_jar=self.plantuml_jar,
+                )
                 return validated.value, result.model_id
             except OutputRejected as error:
                 latest = error
@@ -205,7 +221,11 @@ class PipelineRunner:
         )
         result = await self._route_ir(request, estimated_tokens=8192)
         try:
-            validated = parse_diagram(result.response.text, diagram_type)  # type: ignore[arg-type]
+            validated = parse_diagram(
+                result.response.text,
+                diagram_type,  # type: ignore[arg-type]
+                plantuml_jar=self.plantuml_jar,
+            )
             value, final_model = validated.value, result.model_id
             repaired = "false"
         except OutputRejected as rejection:
@@ -266,7 +286,7 @@ class PipelineRunner:
                     estimated_tokens=8192,
                 )
             try:
-                validated = parse_diagram(result.response.text, "class")
+                validated = parse_diagram(result.response.text, "class", plantuml_jar=self.plantuml_jar)
             except OutputRejected as error:
                 latest = error
                 try:
@@ -282,7 +302,7 @@ class PipelineRunner:
                 latest = error
         raise latest
 
-    async def _one(self, seed: Seed) -> None:
+    async def _requirements(self, seed: Seed) -> tuple[str, str]:
         req_stage = self.store.get_stage(seed.job_id, "requirements")
         if req_stage is None:
             req_request = GenerationRequest(
@@ -295,6 +315,7 @@ class PipelineRunner:
                     seed.style,
                     min_words=self.taxonomy.requirementsWords.min,
                     max_words=self.taxonomy.requirementsWords.max,
+                    scenario_variant=seed.scenario_variant,
                 ),
                 metadata=self._metadata(seed),
                 max_output_tokens=1024,
@@ -305,15 +326,46 @@ class PipelineRunner:
                 self.taxonomy.requirementsWords.min,
                 self.taxonomy.requirementsWords.max,
             )
+            assert_no_golden_similarity(requirements, self.few_shots.golden_requirements)
             requirements_model = req_result.model_id
             self.store.record_stage(
                 seed.job_id,
                 "requirements",
-                {"requirements": requirements, "modelId": requirements_model},
+                {
+                    "requirements": requirements,
+                    "modelId": requirements_model,
+                    "requirementsPromptVersion": seed.requirements_prompt_version,
+                },
             )
         else:
             requirements = str(req_stage["requirements"])
             requirements_model = str(req_stage["modelId"])
+        validate_requirements(
+            requirements,
+            self.taxonomy.requirementsWords.min,
+            self.taxonomy.requirementsWords.max,
+        )
+        assert_no_golden_similarity(requirements, self.few_shots.golden_requirements)
+        return requirements, requirements_model
+
+    async def prepare_requirements(self, count: int) -> dict[str, int]:
+        """Populate the immutable 50-seed input bank before paired pilots."""
+        if count < 1 or count > 900:
+            raise ValueError("count must be between 1 and 900")
+        prepared = 0
+        reused = 0
+        try:
+            for seed in seeds(self.taxonomy, count):
+                existing = self.store.get_stage(seed.job_id, "requirements") is not None
+                await self._requirements(seed)
+                reused += int(existing)
+                prepared += int(not existing)
+        finally:
+            self.store.build_manifest(registry_state=self.router.registry.state_snapshot())
+        return {"requested": count, "prepared": prepared, "reused": reused}
+
+    async def _one(self, seed: Seed) -> None:
+        requirements, requirements_model = await self._requirements(seed)
         closest_id, closest_score = assert_no_golden_similarity(requirements, self.few_shots.golden_requirements)
         usecase_stage = self.store.get_stage(seed.job_id, "usecase")
         if usecase_stage is None:
@@ -330,6 +382,8 @@ class PipelineRunner:
         else:
             usecase = usecase_stage["diagram"]
             usecase_provenance = usecase_stage["provenance"]
+            if self.plantuml_jar is not None:
+                parse_diagram(_stable(usecase), "usecase", plantuml_jar=self.plantuml_jar)
         class_stage = self.store.get_stage(seed.job_id, "class_final") or self.store.get_stage(seed.job_id, "class")
         if class_stage is None:
             class_diagram, class_provenance = await self._diagram(
@@ -346,6 +400,8 @@ class PipelineRunner:
         else:
             class_diagram = class_stage["diagram"]
             class_provenance = class_stage["provenance"]
+            if self.plantuml_jar is not None:
+                parse_diagram(_stable(class_diagram), "class", plantuml_jar=self.plantuml_jar)
         draft_sample = {
             "schemaVersion": "1.2",
             "id": seed.sample_id,
@@ -384,7 +440,7 @@ class PipelineRunner:
                 "provenance": {
                     "pipelineVersion": PIPELINE_VERSION,
                     "promptVersion": PROMPT_VERSION,
-                    "requirementsPromptVersion": REQUIREMENTS_PROMPT_VERSION,
+                    "requirementsPromptVersion": seed.requirements_prompt_version,
                     "requirementsModel": requirements_model,
                     "usecase": usecase_provenance,
                     "class": class_provenance,

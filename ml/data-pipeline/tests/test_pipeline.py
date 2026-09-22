@@ -5,13 +5,15 @@ import json
 from dataclasses import replace
 from pathlib import Path
 
+import pytest
+
 from pipeline.config import load_registry, load_taxonomy
 from pipeline.fewshot import FewShotRepository
 from pipeline.generator import PipelineRunner
 from pipeline.provider import FakeProvider
 from pipeline.router import ModelRegistry, ModelRouter
 from pipeline.storage import PipelineStore
-from pipeline.types import ProviderError
+from pipeline.types import GenerationRequest, ModelRole, ProviderError, RoutingUnavailable
 
 ROOT = Path(__file__).resolve().parents[3]
 PACKAGE = ROOT / "ml" / "data-pipeline"
@@ -126,3 +128,28 @@ def test_stage_checkpoint_resumes_without_repeating_completed_calls(tmp_path: Pa
     resumed = asyncio.run(_runner(tmp_path, resumed_provider).run(1))
     assert resumed.accepted == 1
     assert resumed_provider.tasks == ["class"]
+
+
+def test_requirements_bank_prepares_once_and_is_reused_for_ir(tmp_path: Path) -> None:
+    provider = _TaskTrackingProvider()
+    runner = _runner(tmp_path, provider)
+    assert asyncio.run(runner.prepare_requirements(2)) == {"requested": 2, "prepared": 2, "reused": 0}
+    assert provider.tasks == ["requirements", "requirements"]
+    assert asyncio.run(runner.prepare_requirements(2)) == {"requested": 2, "prepared": 0, "reused": 2}
+    assert provider.tasks == ["requirements", "requirements"]
+    assert asyncio.run(runner.run(2)).accepted == 2
+    assert provider.tasks == ["requirements", "requirements", "usecase", "class", "usecase", "class"]
+
+
+def test_fixed_model_pilot_never_substitutes_gemma_ir(tmp_path: Path) -> None:
+    runner = _runner(tmp_path)
+    runner.fixed_structured_model = True
+
+    async def unavailable(role, request, *, estimated_tokens):
+        assert role == ModelRole.STRUCTURED_IR
+        raise RoutingUnavailable("fixed Lite unavailable")
+
+    runner._route = unavailable  # type: ignore[method-assign]
+    request = GenerationRequest("job-a", None, "usecase", [{"role": "user", "content": "prompt"}])
+    with pytest.raises(RoutingUnavailable, match="fixed Lite"):
+        asyncio.run(runner._route_ir(request, estimated_tokens=10))

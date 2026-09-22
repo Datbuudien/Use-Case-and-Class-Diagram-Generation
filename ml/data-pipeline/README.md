@@ -13,7 +13,8 @@ python -B -m pipeline generate --n 12 --out ml/data-pipeline/datasets/raw/dry-ru
 ```
 
 The fake provider is deterministic and exercises routing, prompt composition, strict validation, PlantUML source generation,
-attempt lineage, manifests, checkpoints and idempotent resume without a network call.
+attempt lineage, manifests, checkpoints and idempotent resume without a network call. Pass `--plantuml-jar <path>` to also
+render each Use Case/Class diagram to SVG as a syntax gate; a missing or failed JAR stops/rejects the run.
 
 ## Live operation
 
@@ -22,15 +23,26 @@ Live calls read `GEMINI_API_KEY` from the environment or an ignored `.env.gemini
 
 ```powershell
 python -B -m pipeline health
-python -B -m pipeline generate --n 300 --out ml/data-pipeline/datasets/raw/v0
+python -B -m pipeline generate --n 300 --out ml/data-pipeline/datasets/raw/v0 --plantuml-jar <path-to-plantuml.jar>
 ```
 
 For controlled live pilots, keep each output directory separate and force exactly one structured model:
 
 ```powershell
-python -B -m pipeline generate --n 50 --structured-model gemini-3.5-flash-lite --out ml/data-pipeline/datasets/raw/pilot-3.5
-python -B -m pipeline generate --n 50 --structured-model gemini-3.1-flash-lite --out ml/data-pipeline/datasets/raw/pilot-3.1
+python -B -m pipeline generate --n 50 --structured-model gemini-3.5-flash-lite --out ml/data-pipeline/datasets/raw/pilot-3.5 --plantuml-jar <path-to-plantuml.jar>
+python -B -m pipeline generate --n 50 --structured-model gemini-3.1-flash-lite --requirements-from ml/data-pipeline/datasets/raw/pilot-3.5 --out ml/data-pipeline/datasets/raw/pilot-3.1 --plantuml-jar <path-to-plantuml.jar>
 ```
+
+Run the pilots sequentially: `--requirements-from` requires all 50 source requirements stages and preflights them before
+any model call, so both Lite models see exactly the same inputs. The live CLI uses one ignored shared quota checkpoint at
+`datasets/raw/.provider-state.json` across output directories; `--quota-state` can override it. This state contains no key or
+prompt content. Do not run separate live CLI processes concurrently against the same quota file. The 90% limits are based on
+configured planning values plus observed local usage, not an API-provided live quota reading.
+For a large paired pilot, first run `generate --requirements-only --n 50 --out <first-pilot-dir>`; it prepares the common
+requirements bank without spending any IR-model calls. Run the two model pilots in alternating `--n 10`, `--n 20`, ...
+increments if strong-repair quota is tight. `--n` is a count of scheduled seeds, **not** a promise of that many accepted samples.
+`python -B -m pipeline report --dir <pilot-dir> --brief` recomputes the decided/first-pass/repaired funnel, model calls,
+tokens, latency and paired-input fingerprint from JSONL without contacting Google.
 
 Live generation waits through minute-level cooldowns while retaining one complete ordered attempt ledger. Daily exhaustion still
 stops or falls back according to the role configuration. Requirements, Use Case, Class and final-repair stages are checkpointed,
@@ -40,6 +52,7 @@ Model ids, roles, capabilities, planning quotas and fallback priority live in `c
 inputs; health/probe results and observed errors are the run evidence. RPM/TPM cooldown stops the current job for later resume;
 daily exhaustion, 404 and exhausted 5xx retries may move to the next compatible model.
 
-Outputs are `samples.jsonl`, `rejects.jsonl`, `attempts.jsonl`, `stages.jsonl`, `checkpoint.json` and `manifest.json`. Every write is
-idempotent by stable id. Only accepted sample records may proceed to later clean/train stages. The current live measurements and
-quota blockers are recorded in `reports/v0.md`.
+Outputs are `samples.jsonl`, `rejects.jsonl`, `attempts.jsonl`, `stages.jsonl`, `checkpoint.json` and `manifest.json`. Jobs and
+stages are idempotent by stable id; physical API attempts have unique ids so resumed calls remain in the ledger. Raw accepted
+samples are schema/lint/PlantUML-clean only, **not yet semantic-clean training data**. Judge, dedup and human review are later
+gates. The current live measurements and quota blockers are recorded in `reports/v0.md`.

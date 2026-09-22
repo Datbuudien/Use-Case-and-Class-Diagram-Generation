@@ -3,12 +3,6 @@
   "reserveRatio": 0.9,
   "health": [
     {
-      "model_id": "gemma-4-31b-it",
-      "ok": true,
-      "status_code": 200,
-      "detail": "model metadata available"
-    },
-    {
       "model_id": "gemma-4-26b-a4b-it",
       "ok": true,
       "status_code": 200,
@@ -21,25 +15,13 @@
       "detail": "model metadata available"
     },
     {
+      "model_id": "gemini-3.1-flash-lite",
+      "ok": true,
+      "status_code": 200,
+      "detail": "model metadata available"
+    },
+    {
       "model_id": "gemini-3.8-flash",
-      "ok": true,
-      "status_code": 200,
-      "detail": "model metadata available"
-    },
-    {
-      "model_id": "gemini-3.7-flash",
-      "ok": true,
-      "status_code": 200,
-      "detail": "model metadata available"
-    },
-    {
-      "model_id": "gemini-3.6-flash",
-      "ok": true,
-      "status_code": 200,
-      "detail": "model metadata available"
-    },
-    {
-      "model_id": "gemini-3.5-flash",
       "ok": true,
       "status_code": 200,
       "detail": "model metadata available"
@@ -84,8 +66,8 @@
     },
     {
       "modelId": "gemini-3.1-flash-lite",
-      "state": "DISABLED",
-      "reason": "pilot fixed to gemini-3.5-flash-lite",
+      "state": "READY",
+      "reason": null,
       "cooldownUntil": null
     },
     {
@@ -96,9 +78,9 @@
     },
     {
       "modelId": "gemini-3.5-flash",
-      "state": "READY",
-      "reason": null,
-      "cooldownUntil": null
+      "state": "COOLDOWN",
+      "reason": "provider 503/504 fast fallback",
+      "cooldownUntil": "2026-09-22T06:26:25.849472+00:00"
     },
     {
       "modelId": "gemini-3.5-flash-lite",
@@ -108,15 +90,15 @@
     },
     {
       "modelId": "gemini-3.6-flash",
-      "state": "READY",
-      "reason": null,
-      "cooldownUntil": null
+      "state": "COOLDOWN",
+      "reason": "provider 503/504 fast fallback",
+      "cooldownUntil": "2026-09-22T06:26:07.766283+00:00"
     },
     {
       "modelId": "gemini-3.7-flash",
-      "state": "READY",
-      "reason": null,
-      "cooldownUntil": null
+      "state": "COOLDOWN",
+      "reason": "provider transport failure",
+      "cooldownUntil": "2026-09-22T06:25:57.289316+00:00"
     },
     {
       "modelId": "gemini-3.8-flash",
@@ -132,9 +114,9 @@
     },
     {
       "modelId": "gemma-4-31b-it",
-      "state": "READY",
-      "reason": null,
-      "cooldownUntil": null
+      "state": "COOLDOWN",
+      "reason": "provider transport failure",
+      "cooldownUntil": "2026-09-22T06:27:10.887670+00:00"
     }
   ],
   "configuredQuotaSnapshot": {

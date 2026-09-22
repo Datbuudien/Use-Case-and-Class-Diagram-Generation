@@ -1,7 +1,9 @@
 from __future__ import annotations
 
 import json
+import os
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -50,3 +52,37 @@ def test_requirements_word_count_and_golden_similarity_fail_closed() -> None:
     with pytest.raises(OutputRejected) as short:
         validate_requirements("Too short.", 120, 400)
     assert short.value.code == "requirements.word_count"
+
+
+def test_real_plantuml_gate_rejects_failed_svg_render(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    sample = json.loads((SAMPLES / "sample_001.json").read_text(encoding="utf-8"))
+    raw = json.dumps(sample["usecase"], ensure_ascii=False, separators=(",", ":"))
+    jar = tmp_path / "plantuml.jar"
+    jar.write_bytes(b"test")
+    calls = []
+
+    def render(command, **kwargs):
+        calls.append((command, kwargs["input"]))
+        return SimpleNamespace(returncode=0, stdout="<svg></svg>")
+
+    monkeypatch.setattr("pipeline.validation.subprocess.run", render)
+    parse_diagram(raw, "usecase", plantuml_jar=jar)
+    assert calls[0][0] == ["java", "-jar", str(jar), "--svg", "--pipe"]
+    assert calls[0][1].startswith("@startuml")
+
+    def broken(_command, **_kwargs):
+        return SimpleNamespace(returncode=1, stdout="Syntax Error")
+
+    monkeypatch.setattr("pipeline.validation.subprocess.run", broken)
+    with pytest.raises(OutputRejected) as caught:
+        parse_diagram(raw, "usecase", plantuml_jar=jar)
+    assert caught.value.code == "plantuml.render_failed"
+
+
+def test_unicode_class_diagram_renders_with_local_plantuml_jar_when_available() -> None:
+    jar = Path(os.environ.get("TEMP", "")) / "plantuml-1.2026.8.jar"
+    if not jar.is_file():
+        pytest.skip("local PlantUML jar unavailable")
+    sample = json.loads((SAMPLES / "sample_001.json").read_text(encoding="utf-8"))
+    raw = json.dumps(sample["class"], ensure_ascii=False, separators=(",", ":"))
+    assert parse_diagram(raw, "class", plantuml_jar=jar).plantuml_source.startswith("@startuml")

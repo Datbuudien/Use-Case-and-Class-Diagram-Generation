@@ -5,6 +5,21 @@ from __future__ import annotations
 from .config import DomainConfig, SizeConfig, StyleConfig
 
 REQUIREMENTS_PROMPT_VERSION = "1.0.0"
+SCENARIO_REQUIREMENTS_PROMPT_VERSION = "1.1.0"
+
+# There are 12 domains × 3 sizes × 3 styles in v0.  These eight facets give
+# each repeated taxonomy combination a distinct, domain-neutral scenario up
+# to the 900-job limit without changing the original first 108 prompts.
+SCENARIO_VARIATIONS = (
+    "Center the scenario on intake, approval, and the lifecycle of submitted requests.",
+    "Center the scenario on allocating limited resources, scheduling, conflicts, and cancellations.",
+    "Center the scenario on eligibility, renewal, expiry, and role-specific exceptions.",
+    "Center the scenario on incidents, escalation, resolution, and follow-up actions.",
+    "Center the scenario on coordinated fulfillment, handoffs, and failed deliveries.",
+    "Center the scenario on configurable policies, authorization, and audit history.",
+    "Center the scenario on reconciliation, disputed records, and corrective actions.",
+    "Center the scenario on multi-party coordination, approvals, and status notifications.",
+)
 
 
 def build_requirements_messages(
@@ -14,7 +29,10 @@ def build_requirements_messages(
     *,
     min_words: int,
     max_words: int,
+    scenario_variant: int = 0,
 ) -> list[dict[str, str]]:
+    if not 0 <= scenario_variant <= len(SCENARIO_VARIATIONS):
+        raise ValueError(f"scenario_variant must be between 0 and {len(SCENARIO_VARIATIONS)}")
     system = (
         "You write self-contained software requirements for UML training data. "
         "Return requirements text only: no title, analysis, JSON, Markdown fence, diagram, or commentary. "
@@ -27,4 +45,6 @@ def build_requirements_messages(
         "Include actors, normal workflows, state changes, authorization, validation, uniqueness, and at least one failure path. "
         "Do not mention UML or implementation technology."
     )
+    if scenario_variant:
+        user += " " + SCENARIO_VARIATIONS[scenario_variant - 1]
     return [{"role": "system", "content": system}, {"role": "user", "content": user}]

@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import json
 import re
+import subprocess
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any, Literal
 
 from pydantic import ValidationError
@@ -72,7 +74,12 @@ def _forbidden_paths(value: Any, path: str = "") -> list[str]:
     return found
 
 
-def parse_diagram(text: str, diagram_type: DiagramType) -> DiagramValidation:
+def parse_diagram(
+    text: str,
+    diagram_type: DiagramType,
+    *,
+    plantuml_jar: Path | None = None,
+) -> DiagramValidation:
     value = strict_json_object(text)
     forbidden = _forbidden_paths(value)
     if forbidden:
@@ -104,6 +111,23 @@ def parse_diagram(text: str, diagram_type: DiagramType) -> DiagramValidation:
     )
     if not source.startswith("@startuml") or not source.rstrip().endswith("@enduml"):
         raise OutputRejected("plantuml.invalid", "PlantUML renderer returned an invalid document")
+    if plantuml_jar is not None:
+        if not plantuml_jar.is_file():
+            raise RuntimeError(f"PlantUML jar does not exist: {plantuml_jar}")
+        try:
+            rendered = subprocess.run(
+                ["java", "-jar", str(plantuml_jar), "--svg", "--pipe"],
+                input=source,
+                text=True,
+                encoding="utf-8",
+                capture_output=True,
+                check=False,
+                timeout=90,
+            )
+        except (OSError, subprocess.TimeoutExpired) as error:
+            raise RuntimeError("PlantUML execution failed") from error
+        if rendered.returncode != 0 or "<svg" not in rendered.stdout or "Syntax Error" in rendered.stdout:
+            raise OutputRejected("plantuml.render_failed", "PlantUML could not render the diagram")
     return DiagramValidation(canonical, source)
 
 

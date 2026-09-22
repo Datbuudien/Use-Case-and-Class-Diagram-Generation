@@ -102,6 +102,54 @@ jobs:
             Web/e2e/test-results
           retention-days: 7
 
+  stack-e2e:
+    name: full flow on docker compose
+    runs-on: ubuntu-latest
+    # Building six images and starting the whole platform; the suite itself takes under a minute.
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: Web
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: Web/package-lock.json
+      - run: npm ci
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      # Builds every image and starts the platform, after writing random local secrets and a JWT key pair the way a
+      # developer machine gets them.
+      - name: Start the platform, including the web app behind nginx
+        run: npm run stack:e2e
+      - name: Full flow (sign up, draw, share, second person, export)
+        run: npm run test:flow
+      # The same stack answers the realtime suite, which otherwise only ever runs on a developer machine. Naming the
+      # address keeps it off the Vite dev server and on the production bundle the job just built.
+      - name: Realtime collaboration
+        run: npm run test:realtime
+        env:
+          E2E_BASE_URL: http://localhost:5180
+      - name: Platform API through the gateway
+        run: npm run test:api
+      - name: Logs of the stack
+        if: failure()
+        run: npm run stack:e2e:logs
+      - name: Upload the Playwright report
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: stack-e2e-report
+          path: |
+            Web/e2e/playwright-report
+            Web/e2e/test-results
+          retention-days: 7
+      - name: Stop the platform
+        if: always()
+        run: npm run stack:e2e:down
+
   infra:
     name: compose config
     runs-on: ubuntu-latest
@@ -114,3 +162,4 @@ jobs:
         with:
           node-version: 22
       - run: npm run stack:config
+      - run: npm run stack:e2e:config

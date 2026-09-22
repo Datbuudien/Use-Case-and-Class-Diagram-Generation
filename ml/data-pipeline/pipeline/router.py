@@ -6,6 +6,7 @@ import hashlib
 import json
 import math
 import time
+import uuid
 from collections import deque
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta, timezone
@@ -95,6 +96,7 @@ class ModelRegistry:
     def __init__(self, config: RegistryConfig, *, now: Callable[[], datetime] | None = None) -> None:
         self.config = config
         self._now = now or (lambda: datetime.now(timezone.utc))
+        self._on_change: Callable[[dict[str, object]], None] | None = None
         reset_timezone = ZoneInfo(config.resetTimezone)
         self.models: dict[str, ModelRuntime] = {}
         for model in config.models:
@@ -109,6 +111,126 @@ class ModelRegistry:
     def now(self) -> datetime:
         value = self._now()
         return value if value.tzinfo else value.replace(tzinfo=timezone.utc)
+
+    def set_on_change(self, callback: Callable[[dict[str, object]], None] | None) -> None:
+        """Persist a credential-free state snapshot after every state/usage change."""
+
+        self._on_change = callback
+
+    def _notify_change(self) -> None:
+        if self._on_change is not None:
+            self._on_change(self.export_state())
+
+    def _quota_identity(self) -> str:
+        """Identify the quota pool independently of pilot-only role/weight changes."""
+
+        return _hash(
+            {
+                "provider": self.config.provider,
+                "reserveRatio": self.config.reserveRatio,
+                "resetTimezone": self.config.resetTimezone,
+                "models": {
+                    model_id: runtime.config.quota.model_dump()
+                    for model_id, runtime in sorted(self.models.items())
+                },
+            }
+        )
+
+    def export_state(self) -> dict[str, object]:
+        """Serializable state for a shared, ignored quota checkpoint.
+
+        Callers must persist this after provider attempts and before restarting.
+        It contains no credentials or request/output content.
+        """
+
+        self.refresh()
+        return {
+            "version": 1,
+            "quotaIdentity": self._quota_identity(),
+            "models": {
+                model_id: {
+                    # A pilot may temporarily mask a model in its config. Do
+                    # not persist that mask as a provider-level 404/disabled
+                    # state and poison the next pilot's shared quota pool.
+                    "state": (
+                        ProviderState.READY.value
+                        if not runtime.config.enabled
+                        and runtime.state == ProviderState.DISABLED
+                        and runtime.state_reason == runtime.config.disabledReason
+                        else runtime.state.value
+                    ),
+                    "reason": (
+                        None
+                        if not runtime.config.enabled
+                        and runtime.state == ProviderState.DISABLED
+                        and runtime.state_reason == runtime.config.disabledReason
+                        else runtime.state_reason
+                    ),
+                    "cooldownUntil": runtime.cooldown_until.isoformat() if runtime.cooldown_until else None,
+                    "dayKey": runtime.quota.day_key,
+                    "dayRequests": runtime.quota.day_requests,
+                    "minuteRequests": [item.isoformat() for item in runtime.quota.minute_requests],
+                    "minuteTokens": [
+                        [timestamp.isoformat(), tokens]
+                        for timestamp, tokens in runtime.quota.minute_tokens
+                    ],
+                }
+                for model_id, runtime in sorted(self.models.items())
+            },
+        }
+
+    def restore_state(self, snapshot: dict[str, object]) -> None:
+        """Restore quota/cooldown conservatively; never revive config-disabled models."""
+
+        if snapshot.get("version") != 1 or snapshot.get("quotaIdentity") != self._quota_identity():
+            raise ValueError("quota checkpoint version or configured quota pool differs")
+        saved_models = snapshot.get("models")
+        if not isinstance(saved_models, dict) or set(saved_models) != set(self.models):
+            raise ValueError("quota checkpoint model set differs")
+
+        def timestamp(value: object) -> datetime:
+            if not isinstance(value, str):
+                raise ValueError("quota checkpoint timestamp must be text")
+            parsed = datetime.fromisoformat(value)
+            if parsed.tzinfo is None:
+                raise ValueError("quota checkpoint timestamp must include timezone")
+            return parsed
+
+        # Validate the entire checkpoint before mutating any runtime.
+        restored: dict[str, tuple[ProviderState, str | None, datetime | None, str | None, int, deque[datetime], deque[tuple[datetime, int]]]] = {}
+        for model_id, value in saved_models.items():
+            if not isinstance(value, dict):
+                raise ValueError("quota checkpoint model state must be an object")
+            state = ProviderState(value["state"])
+            reason = value.get("reason")
+            until = timestamp(value["cooldownUntil"]) if value.get("cooldownUntil") else None
+            day_key = value.get("dayKey")
+            day_requests = value["dayRequests"]
+            minute_requests = deque(timestamp(item) for item in value["minuteRequests"])
+            minute_tokens = deque(
+                (timestamp(item[0]), item[1]) for item in value["minuteTokens"]
+            )
+            if (
+                (reason is not None and not isinstance(reason, str))
+                or (day_key is not None and not isinstance(day_key, str))
+                or not isinstance(day_requests, int)
+                or day_requests < 0
+                or any(not isinstance(count, int) or count < 0 for _, count in minute_tokens)
+                or (state == ProviderState.COOLDOWN and until is None)
+            ):
+                raise ValueError("quota checkpoint contains invalid values")
+            restored[model_id] = (state, reason, until, day_key, day_requests, minute_requests, minute_tokens)
+
+        for model_id, (state, reason, until, day_key, day_requests, minute_requests, minute_tokens) in restored.items():
+            runtime = self.models[model_id]
+            runtime.state = state
+            runtime.state_reason = reason
+            runtime.cooldown_until = until
+            runtime.quota.day_key = day_key
+            runtime.quota.day_requests = day_requests
+            runtime.quota.minute_requests = minute_requests
+            runtime.quota.minute_tokens = minute_tokens
+        self.refresh()
 
     def transition(
         self,
@@ -126,6 +248,11 @@ class ModelRegistry:
             if state == ProviderState.COOLDOWN
             else None
         )
+        self._notify_change()
+
+    def record_usage(self, model_id: str, tokens: int) -> None:
+        self.models[model_id].quota.record(self.now(), tokens)
+        self._notify_change()
 
     def disable_provider(self, reason: str) -> None:
         for model_id, runtime in self.models.items():
@@ -134,25 +261,30 @@ class ModelRegistry:
 
     def refresh(self) -> None:
         now = self.now()
+        changed = False
         for runtime in self.models.values():
             if runtime.state == ProviderState.COOLDOWN and runtime.cooldown_until and now >= runtime.cooldown_until:
                 runtime.state = ProviderState.READY
                 runtime.state_reason = None
                 runtime.cooldown_until = None
+                changed = True
             if runtime.state == ProviderState.EXHAUSTED_TODAY:
                 old_key = runtime.quota.day_key
                 runtime.quota._purge(now)
                 if old_key is not None and runtime.quota.day_key != old_key:
                     runtime.state = ProviderState.READY
                     runtime.state_reason = None
+                    changed = True
+        if changed:
+            self._notify_change()
 
     def state_snapshot(self) -> list[dict[str, object]]:
         self.refresh()
         return [
             {
                 "modelId": model_id,
-                "state": runtime.state.value,
-                "reason": runtime.state_reason,
+                "state": runtime.state.value if runtime.config.enabled else ProviderState.DISABLED.value,
+                "reason": runtime.state_reason if runtime.config.enabled else runtime.config.disabledReason,
                 "cooldownUntil": runtime.cooldown_until.isoformat() if runtime.cooldown_until else None,
             }
             for model_id, runtime in sorted(self.models.items())
@@ -163,7 +295,7 @@ class ModelRegistry:
         now = self.now()
         candidates: list[ModelRuntime] = []
         for runtime in self.models.values():
-            if role not in runtime.config.roles or runtime.state != ProviderState.READY:
+            if role not in runtime.config.roles or not runtime.config.enabled or runtime.state != ProviderState.READY:
                 continue
             reason = runtime.quota.block_reason(now, estimated_tokens)
             if reason == "rpd":
@@ -214,8 +346,16 @@ class ModelRouter:
         self.wait_for_cooldown = wait_for_cooldown
 
     @staticmethod
-    def _is_5xx(error: BaseException) -> bool:
-        return isinstance(error, ProviderError) and error.status_code is not None and 500 <= error.status_code < 600
+    def _is_retryable_5xx(error: BaseException) -> bool:
+        # A 503 is usually overloaded and a 504 has already spent its timeout.
+        # Retrying either on the same endpoint exhausted the small strong-model
+        # daily quotas during the first pilot. Other 5xx may retry twice.
+        return (
+            isinstance(error, ProviderError)
+            and error.status_code is not None
+            and 500 <= error.status_code < 600
+            and error.status_code not in {503, 504}
+        )
 
     def _attempt(
         self,
@@ -223,7 +363,6 @@ class ModelRouter:
         request: GenerationRequest,
         role: ModelRole,
         runtime: ModelRuntime,
-        sequence: int,
         started: float,
         state_before: ProviderState,
         response=None,
@@ -242,9 +381,10 @@ class ModelRouter:
                 }
             )
         model_version = response.model_version if response is not None else None
-        attempt_id = _hash(
-            {"job": request.job_id, "task": request.task, "model": runtime.config.id, "sequence": sequence}
-        )[:24]
+        # An unfinished stage may be retried after a CLI restart. A route-local
+        # sequence would then restart at 1 and silently dedupe the real call in
+        # the append-only ledger. Attempt identity must be per physical call.
+        attempt_id = uuid.uuid4().hex
         return AttemptRecord(
             attemptId=attempt_id,
             jobId=request.job_id,
@@ -274,8 +414,11 @@ class ModelRouter:
     async def health_check(self) -> list[HealthResult]:
         provider = self.providers[self.registry.config.provider]
         results: list[HealthResult] = []
+        self.registry.refresh()
         for model_id, runtime in self.registry.models.items():
-            if not runtime.config.enabled:
+            # A metadata GET cannot prove daily generation quota has reset.
+            # Preserve restored cooldown/exhaustion/404 states across restarts.
+            if not runtime.config.enabled or runtime.state != ProviderState.READY:
                 continue
             result = await provider.health(model_id)
             results.append(result)
@@ -304,9 +447,22 @@ class ModelRouter:
             cooldowns = [
                 runtime
                 for runtime in self.registry.models.values()
-                if role in runtime.config.roles and runtime.state == ProviderState.COOLDOWN
+                if role in runtime.config.roles
+                and runtime.config.enabled
+                and runtime.state == ProviderState.COOLDOWN
             ]
             if cooldowns:
+                if all(
+                    runtime.state_reason in {
+                        "provider 503/504 fast fallback",
+                        "provider 5xx retries exhausted",
+                        "provider transport failure",
+                    }
+                    for runtime in cooldowns
+                ):
+                    raise RoutingUnavailable(
+                        f"all candidates failed temporarily for role {role.value}", attempts
+                    )
                 now = self.registry.now()
                 retry_after = min(
                     max(0.0, (runtime.cooldown_until - now).total_seconds())
@@ -329,7 +485,7 @@ class ModelRouter:
             last_error: ProviderError | None = None
             try:
                 retryer = AsyncRetrying(
-                    retry=retry_if_exception(self._is_5xx),
+                    retry=retry_if_exception(self._is_retryable_5xx),
                     stop=stop_after_attempt(3),
                     wait=wait_exponential(multiplier=0.25, min=0.25, max=2),
                     sleep=self._sleep,
@@ -337,21 +493,50 @@ class ModelRouter:
                 )
                 async for retry_attempt in retryer:
                     with retry_attempt:
-                        sequence = len(attempts) + 1
+                        if retry_attempt.retry_state.attempt_number > 1:
+                            quota_reason = runtime.quota.block_reason(self.registry.now(), estimated_tokens)
+                            if quota_reason is not None:
+                                state = (
+                                    ProviderState.EXHAUSTED_TODAY
+                                    if quota_reason == "rpd"
+                                    else ProviderState.COOLDOWN
+                                )
+                                self.registry.transition(
+                                    runtime.config.id,
+                                    state,
+                                    f"local 90% {quota_reason.upper()} reserve reached before retry",
+                                )
+                                if attempts:
+                                    attempts[-1] = AttemptRecord(
+                                        **{
+                                            **attempts[-1].as_dict(),
+                                            "stateAfter": state.value,
+                                            "fallbackReason": "retry_deferred_for_local_quota",
+                                        }
+                                    )
+                                raise RoutingDeferred(
+                                    "retry would exceed local quota reserve",
+                                    retry_after_seconds=60.0,
+                                    attempts=attempts,
+                                )
                         state_before = runtime.state
                         started = time.perf_counter()
                         try:
                             response = await provider.generate(runtime.config.id, request)
                         except ProviderError as error:
                             last_error = error
-                            runtime.quota.record(self.registry.now(), estimated_tokens)
-                            retry_reason = "http_5xx" if self._is_5xx(error) and sequence < 3 else None
+                            self.registry.record_usage(runtime.config.id, estimated_tokens)
+                            retry_reason = (
+                                "http_5xx"
+                                if self._is_retryable_5xx(error)
+                                and retry_attempt.retry_state.attempt_number < 3
+                                else None
+                            )
                             attempts.append(
                                 self._attempt(
                                     request=request,
                                     role=role,
                                     runtime=runtime,
-                                    sequence=sequence,
                                     started=started,
                                     state_before=state_before,
                                     error=error,
@@ -360,13 +545,12 @@ class ModelRouter:
                             )
                             raise
                         used_tokens = response.total_tokens or estimated_tokens
-                        runtime.quota.record(self.registry.now(), used_tokens)
+                        self.registry.record_usage(runtime.config.id, used_tokens)
                         attempts.append(
                             self._attempt(
                                 request=request,
                                 role=role,
                                 runtime=runtime,
-                                sequence=sequence,
                                 started=started,
                                 state_before=state_before,
                                 response=response,
@@ -385,7 +569,7 @@ class ModelRouter:
                 attempts[-1] = AttemptRecord(
                     **{**attempts[-1].as_dict(), "stateAfter": ProviderState.COOLDOWN.value, "fallbackReason": "deferred_for_minute_quota"}
                 )
-                if self.wait_for_cooldown:
+                if self.wait_for_cooldown and last_error.quota_scope == QuotaScope.MINUTE:
                     await self._sleep(delay + 0.05)
                     return await self.route(
                         role,
@@ -408,13 +592,14 @@ class ModelRouter:
                 self.registry.disable_provider(f"provider HTTP {status}")
                 reason = "provider_auth_stopped"
             elif status is not None and 500 <= status < 600:
+                fast_fallback = status in {503, 504}
                 self.registry.transition(
                     runtime.config.id,
                     ProviderState.COOLDOWN,
-                    "provider 5xx retries exhausted",
+                    "provider 503/504 fast fallback" if fast_fallback else "provider 5xx retries exhausted",
                     retry_after_seconds=self.registry.config.failureCooldownSeconds,
                 )
-                reason = "5xx_retries_exhausted"
+                reason = "5xx_fast_fallback" if fast_fallback else "5xx_retries_exhausted"
             elif status is None:
                 self.registry.transition(
                     runtime.config.id,

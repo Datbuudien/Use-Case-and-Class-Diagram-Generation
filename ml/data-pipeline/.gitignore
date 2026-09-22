@@ -5,3 +5,7 @@ __pycache__/
 .env*.local
 datasets/raw/*/*.lock
 datasets/raw/*/*.tmp
+datasets/raw/*/.pipeline.lock
+datasets/raw/.provider-state.json
+datasets/raw/.provider-state.json.tmp
+datasets/raw/.provider-state.json.lock

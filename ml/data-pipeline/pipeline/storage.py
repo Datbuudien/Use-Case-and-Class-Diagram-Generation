@@ -53,6 +53,41 @@ def _file_lock(path: Path) -> Iterator[None]:
                 fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
 
 
+@contextmanager
+def single_writer_lock(path: Path) -> Iterator[None]:
+    """Fail closed if another live CLI owns the shared provider quota pool."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("a+b") as handle:
+        handle.seek(0, os.SEEK_END)
+        if handle.tell() == 0:
+            handle.write(b"0")
+            handle.flush()
+        handle.seek(0)
+        if os.name == "nt":
+            import msvcrt
+
+            try:
+                msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
+            except OSError as error:
+                raise RuntimeError("another live pipeline run owns the shared quota state") from error
+            try:
+                yield
+            finally:
+                handle.seek(0)
+                msvcrt.locking(handle.fileno(), msvcrt.LK_UNLCK, 1)
+        else:
+            import fcntl
+
+            try:
+                fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except OSError as error:
+                raise RuntimeError("another live pipeline run owns the shared quota state") from error
+            try:
+                yield
+            finally:
+                fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
+
+
 def _read_jsonl(path: Path) -> list[dict[str, Any]]:
     if not path.is_file():
         return []
@@ -75,7 +110,7 @@ def _atomic_json(path: Path, value: object) -> None:
 
 
 class PipelineStore:
-    def __init__(self, output_dir: Path) -> None:
+    def __init__(self, output_dir: Path, *, runtime_state_path: Path | None = None) -> None:
         self.output_dir = output_dir
         output_dir.mkdir(parents=True, exist_ok=True)
         self.samples_path = output_dir / "samples.jsonl"
@@ -84,6 +119,7 @@ class PipelineStore:
         self.stages_path = output_dir / "stages.jsonl"
         self.checkpoint_path = output_dir / "checkpoint.json"
         self.manifest_path = output_dir / "manifest.json"
+        self.runtime_state_path = runtime_state_path or output_dir / "runtime_state.json"
         self.lock_path = output_dir / ".pipeline.lock"
         completed = {
             str(record["jobId"]): "accepted" for record in _read_jsonl(self.samples_path) if "jobId" in record
@@ -130,6 +166,38 @@ class PipelineStore:
     def get_stage(self, job_id: str, stage: str) -> dict[str, Any] | None:
         return self.stages.get(f"{job_id}:{stage}")
 
+    def read_runtime_state(self) -> dict[str, Any] | None:
+        if not self.runtime_state_path.is_file():
+            return None
+        value = json.loads(self.runtime_state_path.read_text(encoding="utf-8"))
+        if not isinstance(value, dict):
+            raise ValueError("runtime state must be a JSON object")
+        return value
+
+    def write_runtime_state(self, value: dict[str, Any]) -> None:
+        _atomic_json(self.runtime_state_path, value)
+
+    def import_requirements(self, source: "PipelineStore", job_ids: list[str]) -> int:
+        """Copy only immutable requirements stages for a paired model pilot."""
+        if self.output_dir.resolve() == source.output_dir.resolve():
+            raise ValueError("paired requirements source and destination must differ")
+        stages: list[tuple[str, dict[str, Any]]] = []
+        for job_id in job_ids:
+            stage = source.get_stage(job_id, "requirements")
+            if stage is None or not isinstance(stage.get("requirements"), str) or not isinstance(stage.get("modelId"), str):
+                raise ValueError(f"paired requirements missing or malformed for {job_id}")
+            value = {"requirements": stage["requirements"], "modelId": stage["modelId"]}
+            if "requirementsPromptVersion" in stage:
+                version = stage["requirementsPromptVersion"]
+                if not isinstance(version, str) or not version:
+                    raise ValueError(f"paired requirements version is malformed for {job_id}")
+                value["requirementsPromptVersion"] = version
+            existing = self.get_stage(job_id, "requirements")
+            if existing is not None and any(existing.get(key) != item for key, item in value.items()):
+                raise ValueError(f"paired requirements conflict for {job_id}")
+            stages.append((job_id, value))
+        return sum(self.record_stage(job_id, "requirements", value) for job_id, value in stages)
+
     def _mark_completed(self, job_id: str, status: str) -> None:
         self.completed[job_id] = status
         _atomic_json(self.checkpoint_path, {"version": 1, "completed": dict(sorted(self.completed.items()))})
@@ -148,11 +216,13 @@ class PipelineStore:
         samples = _read_jsonl(self.samples_path)
         rejects = _read_jsonl(self.rejects_path)
         attempts = _read_jsonl(self.attempts_path)
+        stages = _read_jsonl(self.stages_path)
         domains: Counter[str] = Counter()
         sizes: Counter[str] = Counter()
         styles: Counter[str] = Counter()
         models: Counter[str] = Counter()
         rejection_codes: Counter[str] = Counter()
+        requirements_prompt_versions: Counter[str] = Counter()
         for record in samples:
             sample = record["sample"]
             domains[str(sample["domain"])] += 1
@@ -162,6 +232,9 @@ class PipelineStore:
             models[str(attempt["modelId"])] += 1
         for reject in rejects:
             rejection_codes[str(reject["code"])] += 1
+        for stage in stages:
+            if stage.get("stage") == "requirements":
+                requirements_prompt_versions[str(stage.get("requirementsPromptVersion", REQUIREMENTS_PROMPT_VERSION))] += 1
         decided = len(samples) + len(rejects)
         files = {}
         for path in (self.samples_path, self.rejects_path, self.attempts_path, self.stages_path, self.checkpoint_path):
@@ -172,6 +245,7 @@ class PipelineStore:
             "schemaVersion": SCHEMA_VERSION,
             "promptVersion": PROMPT_VERSION,
             "requirementsPromptVersion": REQUIREMENTS_PROMPT_VERSION,
+            "requirementsPromptVersions": dict(sorted(requirements_prompt_versions.items())),
             "accepted": len(samples),
             "rejected": len(rejects),
             "rejectRate": round(len(rejects) / decided, 6) if decided else 0.0,
@@ -180,7 +254,7 @@ class PipelineStore:
                 for code, count in sorted(rejection_codes.items())
             },
             "attempts": len(attempts),
-            "stages": len(_read_jsonl(self.stages_path)),
+            "stages": len(stages),
             "distribution": {
                 "domain": dict(sorted(domains.items())),
                 "size": dict(sorted(sizes.items())),

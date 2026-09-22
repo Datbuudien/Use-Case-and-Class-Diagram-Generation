@@ -3,7 +3,9 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from pipeline.storage import PipelineStore
+import pytest
+
+from pipeline.storage import PipelineStore, single_writer_lock
 from pipeline.types import AttemptRecord
 
 
@@ -79,3 +81,37 @@ def test_reject_stores_full_errors_and_resumes(tmp_path: Path) -> None:
     persisted = json.loads((tmp_path / "rejects.jsonl").read_text(encoding="utf-8"))
     assert persisted["errors"] == record["errors"]
     assert PipelineStore(tmp_path).is_completed("job-r")
+
+
+def test_paired_requirements_are_preflighted_and_never_overwritten(tmp_path: Path) -> None:
+    source = PipelineStore(tmp_path / "source")
+    target = PipelineStore(tmp_path / "target")
+    source.record_stage("job-1", "requirements", {"requirements": "A system.", "modelId": "gemma"})
+    assert target.import_requirements(source, ["job-1"]) == 1
+    assert target.import_requirements(source, ["job-1"]) == 0
+    assert target.get_stage("job-1", "requirements")["requirements"] == "A system."
+    try:
+        target.import_requirements(source, ["job-1", "job-missing"])
+    except ValueError as error:
+        assert "missing" in str(error)
+    else:
+        raise AssertionError("missing paired requirement must fail closed")
+    assert len((target.output_dir / "stages.jsonl").read_text(encoding="utf-8").splitlines()) == 1
+
+
+def test_credential_free_runtime_state_can_be_shared_between_outputs(tmp_path: Path) -> None:
+    shared = tmp_path / "quota.json"
+    first = PipelineStore(tmp_path / "first", runtime_state_path=shared)
+    first.write_runtime_state({"version": 1, "models": {"model-a": {"dayRequests": 2}}})
+    second = PipelineStore(tmp_path / "second", runtime_state_path=shared)
+    assert second.read_runtime_state() == {"version": 1, "models": {"model-a": {"dayRequests": 2}}}
+
+
+def test_live_quota_pool_allows_only_one_writer(tmp_path: Path) -> None:
+    lock = tmp_path / "quota.lock"
+    with single_writer_lock(lock):
+        with pytest.raises(RuntimeError, match="another live pipeline"):
+            with single_writer_lock(lock):
+                pass
+    with single_writer_lock(lock):
+        pass
