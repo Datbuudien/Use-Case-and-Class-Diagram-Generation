@@ -1,7 +1,9 @@
 # UML synthetic-data pipeline v0
 
 This package builds English requirements and canonical UML IR through a resumable, auditable multi-model router. It never changes
-the frozen golden samples. Diagram prompts come only from `uml_schema.prompts`; accepted model output is strict IR JSON.
+the frozen golden samples. Diagram prompts come only from `uml_schema.prompts`; accepted model output is strict IR JSON. For
+**new diagram generation only**, it applies the shared `uml_schema.normalize_generated_ids` helper before schema/lint. This
+repairs only unambiguous relation/constraint ID prefixes, not entity IDs or semantic errors; edit/repair outputs remain strict.
 
 ## Install and offline verification
 
@@ -52,7 +54,9 @@ Model ids, roles, capabilities, planning quotas and fallback priority live in `c
 inputs; health/probe results and observed errors are the run evidence. RPM/TPM cooldown stops the current job for later resume;
 daily exhaustion, 404 and exhausted 5xx retries may move to the next compatible model.
 
-Outputs are `samples.jsonl`, `rejects.jsonl`, `attempts.jsonl`, `stages.jsonl`, `checkpoint.json` and `manifest.json`. Jobs and
+Outputs are `samples.jsonl`, `rejects.jsonl`, `attempts.jsonl`, `normalizations.jsonl` (only if used), `stages.jsonl`,
+`checkpoint.json` and `manifest.json`. Normalization records keep raw model text, canonicalized diagram, ordered ID changes,
+version and both hashes outside the IR/training target. Jobs and
 stages are idempotent by stable id; physical API attempts have unique ids so resumed calls remain in the ledger. Raw accepted
 samples are schema/lint/PlantUML-clean only, **not yet semantic-clean training data**. Judge, dedup and human review are later
 gates. The current live measurements and quota blockers are recorded in `reports/v0.md`.

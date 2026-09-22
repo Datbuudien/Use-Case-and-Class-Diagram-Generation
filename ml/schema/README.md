@@ -14,6 +14,7 @@ Status: **frozen golden seed** since 2026-09-16. All findings from rounds 1–6 
 | `uml_schema/lint.py` | `lint(sample)`, `lint_usecase(diagram)` and `lint_class(diagram)`. Shape/type errors use code `schema`; public lint functions never raise. |
 | `uml_schema/__init__.py` | Stable public imports: schema/lint APIs, PlantUML renderer, prompt builders and `PROMPT_VERSION`. |
 | `uml_schema/plantuml.py` | Layout-free `render(...)` API shared by visualization, data validation and product export. |
+| `uml_schema/id_normalization.py` | Versioned, generation-only repair of unambiguous relation/constraint ID prefixes; never changes frozen samples. |
 | `uml_schema/prompts.py` | Deterministic usecase/class/edit/repair message builders; loads the one versioned prompt spec in `ml/prompts/`. |
 | `uml_schema/export_contract.py` | Deterministically exports/checks the cross-language JSON Schema, Gemini and lint-parity contract. |
 | `uml_schema/verify_gemini_contract.py` | Makes one real structured-output proof call per diagram; reads credentials only from the environment or ignored local file. |
@@ -54,7 +55,7 @@ The canonical SVGs were rendered with the official [`plantuml-1.2026.8.jar`](htt
 ### Public rendering and prompt APIs
 
 ```python
-from uml_schema import PROMPT_VERSION, plantuml
+from uml_schema import PROMPT_VERSION, ID_NORMALIZER_VERSION, normalize_generated_ids, plantuml
 from uml_schema.prompts import (
     build_usecase_messages, build_class_messages,
     build_edit_messages, build_repair_messages,
@@ -65,6 +66,8 @@ build_usecase_messages(requirements)
 build_class_messages(requirements, usecase_diagram)
 build_edit_messages(requirements, current_diagram, instruction)
 build_repair_messages(requirements, current_diagram, errors)
+normalized = normalize_generated_ids("class", generated_class_diagram)
+# Validate normalized.diagram with ClassDiagram + lint_class before applying it.
 ```
 
 All builders return a fresh `list[{"role": ..., "content": ...}]`. JSON context is serialized deterministically; XML-tag
@@ -76,6 +79,22 @@ The text between the markers below is the source embedded verbatim in every mode
 `PROMPT_VERSION`, and refresh prompt snapshots together; do not copy these rules into another template.
 The single prompt specification is `ml/prompts/prompt_spec.json`. Every builder appends `/no_think` to the user message;
 training, evaluation and inference must use those exact messages rather than independently toggling Qwen3 thinking.
+
+### Generated-ID normalization (outside the IR and prompt contract)
+
+`normalize_generated_ids(diagram_type, diagram)` is a pure, versioned helper for **new diagram generation**. Call it after
+strict JSON parsing and forbidden-field checks, and before Pydantic/lint, in both dataset construction and product/evaluation
+generation. It only changes malformed `relations[].id` (`r*` for Use Case, `e*` for Class) and `constraints[].id` (`k*`) when
+the old ID is a unique letter/underscore-plus-number token. Valid IDs are never renumbered. A `constraint.target` that names
+a renamed relation is updated; an ambiguous target fails closed. Entity IDs, semantic content, names and relation endpoints are
+never guessed. Pydantic/lint/PlantUML gates still decide acceptance after normalization.
+
+`ID_NORMALIZER_VERSION = "1.0.0"`; the result contains the full diagram and ordered `IdChange` values with
+`as_dict() -> {path,before,after}`. Keep raw
+output and normalized output as separate lineage outside IR/training targets. **Do not call it on edit or repair output**:
+those tasks must preserve existing IDs, and a malformed ID may represent an attempted change to an existing element.
+This adds a public helper, not a schema shape/rule change: `SCHEMA_VERSION` remains `1.2` and the frozen sample fingerprint
+remains unchanged. The Web track must use the same helper in its generation apply path; it must not copy this logic.
 
 <!-- PROMPT_POLICY_START -->
 - Output names, descriptions and constraint text in English even when requirements are Vietnamese; preserve the original domain meaning.

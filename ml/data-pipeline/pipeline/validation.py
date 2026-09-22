@@ -10,7 +10,8 @@ from pathlib import Path
 from typing import Any, Literal
 
 from pydantic import ValidationError
-from uml_schema import lint, lint_class, lint_usecase, plantuml
+from uml_schema import IdNormalizationError, lint, lint_class, lint_usecase, plantuml
+from uml_schema.id_normalization import IdNormalizationResult, normalize_generated_ids
 from uml_schema.models import ClassDiagram, Sample, UseCaseDiagram
 
 DiagramType = Literal["usecase", "class"]
@@ -28,6 +29,7 @@ class OutputRejected(ValueError):
 class DiagramValidation:
     value: dict[str, Any]
     plantuml_source: str
+    normalization: IdNormalizationResult | None = None
 
 
 def _schema_errors(error: ValidationError, prefix: str) -> list[dict[str, Any]]:
@@ -79,6 +81,7 @@ def parse_diagram(
     diagram_type: DiagramType,
     *,
     plantuml_jar: Path | None = None,
+    normalize_ids: bool = False,
 ) -> DiagramValidation:
     value = strict_json_object(text)
     forbidden = _forbidden_paths(value)
@@ -91,6 +94,17 @@ def parse_diagram(
                 for path in forbidden
             ],
         )
+    normalization = None
+    if normalize_ids:
+        try:
+            normalization = normalize_generated_ids(diagram_type, value)
+        except IdNormalizationError as error:
+            raise OutputRejected(
+                "id_normalization.ambiguous",
+                str(error),
+                [{"code": "id_normalization.ambiguous", "path": error.path, "message": str(error)}],
+            ) from error
+        value = normalization.diagram
     model_type = UseCaseDiagram if diagram_type == "usecase" else ClassDiagram
     lint_fn = lint_usecase if diagram_type == "usecase" else lint_class
     try:
@@ -128,7 +142,7 @@ def parse_diagram(
             raise RuntimeError("PlantUML execution failed") from error
         if rendered.returncode != 0 or "<svg" not in rendered.stdout or "Syntax Error" in rendered.stdout:
             raise OutputRejected("plantuml.render_failed", "PlantUML could not render the diagram")
-    return DiagramValidation(canonical, source)
+    return DiagramValidation(canonical, source, normalization)
 
 
 def validate_sample(sample: dict[str, Any]) -> dict[str, Any]:

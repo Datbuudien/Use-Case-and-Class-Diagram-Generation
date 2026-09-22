@@ -42,6 +42,21 @@ def test_canonical_diagrams_pass_schema_lint_and_plantuml() -> None:
         assert result.plantuml_source.rstrip().endswith("@enduml")
 
 
+def test_generation_only_id_normalization_runs_before_strict_schema_gate() -> None:
+    sample = json.loads((SAMPLES / "sample_001.json").read_text(encoding="utf-8"))
+    diagram = sample["class"]
+    diagram["relations"][0]["id"] = "r1"
+    raw = json.dumps(diagram, ensure_ascii=False, separators=(",", ":"))
+    with pytest.raises(OutputRejected) as strict:
+        parse_diagram(raw, "class")
+    assert strict.value.code == "schema.validation"
+    repaired = parse_diagram(raw, "class", normalize_ids=True)
+    assert repaired.value["relations"][0]["id"] == "e1"
+    assert [change.as_dict() for change in repaired.normalization.changes] == [
+        {"path": "relations[0].id", "before": "r1", "after": "e1"}
+    ]
+
+
 def test_requirements_word_count_and_golden_similarity_fail_closed() -> None:
     repository = FewShotRepository(SAMPLES)
     exact = repository.golden_requirements["sample_002"]

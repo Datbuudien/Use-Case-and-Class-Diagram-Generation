@@ -45,6 +45,31 @@ class _SizeMismatchProvider(FakeProvider):
         return replace(response, text=json.dumps(value, ensure_ascii=False, separators=(",", ":")))
 
 
+class _WrongIdProvider(FakeProvider):
+    async def generate(self, model_id, request):
+        response = await super().generate(model_id, request)
+        if request.task not in {"usecase", "class"}:
+            return response
+        value = json.loads(response.text)
+        if request.task == "usecase":
+            value["constraints"].append(
+                {"id": "c1", "target": "uc1", "category": "precondition", "text": "The authorized user has access."}
+            )
+        else:
+            value["relations"].append(
+                {
+                    "id": "rel1",
+                    "type": "association",
+                    "from": "c1",
+                    "to": "c2",
+                    "fromMultiplicity": "1",
+                    "toMultiplicity": "0..*",
+                    "label": "items",
+                }
+            )
+        return replace(response, text=json.dumps(value, ensure_ascii=False, separators=(",", ":")))
+
+
 class _TaskTrackingProvider(FakeProvider):
     def __init__(self, fail_class: bool = False) -> None:
         self.tasks: list[str] = []
@@ -114,6 +139,23 @@ def test_full_sample_size_mismatch_enters_class_repair(tmp_path: Path) -> None:
     assert record["provenance"]["class"]["repaired"] == "true"
     attempts = [json.loads(line) for line in (tmp_path / "attempts.jsonl").read_text(encoding="utf-8").splitlines()]
     assert attempts[-1]["task"] == "repair_class_sample_1"
+
+
+def test_generated_id_prefixes_are_normalized_with_raw_lineage(tmp_path: Path) -> None:
+    runner = _runner(tmp_path, _WrongIdProvider())
+    stats = asyncio.run(runner.run(1))
+    assert stats.accepted == 1
+    assert stats.rejected == 0
+    sample_record = json.loads((tmp_path / "samples.jsonl").read_text(encoding="utf-8"))
+    assert sample_record["provenance"]["usecase"]["idNormalized"] == "true"
+    assert sample_record["provenance"]["class"]["idNormalized"] == "true"
+    assert sample_record["provenance"]["usecase"]["repaired"] == "false"
+    normalizations = [json.loads(line) for line in (tmp_path / "normalizations.jsonl").read_text(encoding="utf-8").splitlines()]
+    assert len(normalizations) == 2
+    assert {row["task"] for row in normalizations} == {"usecase", "class"}
+    assert all(row["rawOutput"] and row["normalizedDiagram"] and row["changes"] for row in normalizations)
+    assert all(row["version"] == "1.0.0" for row in normalizations)
+    assert json.loads((tmp_path / "manifest.json").read_text(encoding="utf-8"))["normalizations"] == 2
 
 
 def test_stage_checkpoint_resumes_without_repeating_completed_calls(tmp_path: Path) -> None:

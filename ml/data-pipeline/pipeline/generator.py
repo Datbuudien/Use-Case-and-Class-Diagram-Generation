@@ -9,7 +9,7 @@ from itertools import product
 from pathlib import Path
 from typing import Any, Iterable
 
-from uml_schema import PROMPT_VERSION
+from uml_schema import ID_NORMALIZER_VERSION, PROMPT_VERSION
 from uml_schema.prompts import build_repair_messages
 
 from . import PIPELINE_VERSION
@@ -59,7 +59,6 @@ class Seed:
             "domain": self.domain.id,
             "size": self.size.id,
             "style": self.style.id,
-            "requirementsPromptVersion": self.requirements_prompt_version,
         }
         return "job_" + hashlib.sha256(_stable(payload).encode("utf-8")).hexdigest()[:20]
 
@@ -77,6 +76,7 @@ class Seed:
             "domainName": self.domain.name,
             "size": self.size.id,
             "style": self.style.id,
+            "requirementsPromptVersion": self.requirements_prompt_version,
         }
 
 
@@ -225,9 +225,20 @@ class PipelineRunner:
                 result.response.text,
                 diagram_type,  # type: ignore[arg-type]
                 plantuml_jar=self.plantuml_jar,
+                normalize_ids=True,
             )
             value, final_model = validated.value, result.model_id
             repaired = "false"
+            normalization_id = None
+            if validated.normalization is not None and validated.normalization.changes:
+                normalization_id = self.store.record_normalization(
+                    job_id=seed.job_id,
+                    task=diagram_type,
+                    raw_text=result.response.text,
+                    normalized_diagram=value,
+                    changes=[change.as_dict() for change in validated.normalization.changes],
+                    version=ID_NORMALIZER_VERSION,
+                )
         except OutputRejected as rejection:
             value, final_model = await self._repair(
                 seed=seed,
@@ -237,7 +248,18 @@ class PipelineRunner:
                 rejection=rejection,
             )
             repaired = "true"
-        return value, {"generator": result.model_id, "final": final_model, "fewShot": few_shot_id, "repaired": repaired}
+            normalization_id = None
+        provenance = {
+            "generator": result.model_id,
+            "final": final_model,
+            "fewShot": few_shot_id,
+            "repaired": repaired,
+            "idNormalizerVersion": ID_NORMALIZER_VERSION,
+            "idNormalized": "true" if normalization_id else "false",
+        }
+        if normalization_id:
+            provenance["normalizationId"] = normalization_id
+        return value, provenance
 
     async def _repair_sample_class(
         self,

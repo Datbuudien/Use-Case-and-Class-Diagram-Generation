@@ -2,14 +2,20 @@
   "pipelineVersion": "0.1.0",
   "schemaVersion": "1.2",
   "promptVersion": "1.0.0",
+  "idNormalizerVersion": "1.0.0",
   "requirementsPromptVersion": "1.0.0",
-  "accepted": 3,
-  "rejected": 2,
-  "rejectRate": 0.4,
-  "rejectionRateByCode": {
-    "schema.validation": 0.4
+  "requirementsPromptVersions": {
+    "1.0.0": 50
   },
-  "attempts": 117,
+  "accepted": 3,
+  "rejected": 3,
+  "rejectRate": 0.5,
+  "rejectionRateByCode": {
+    "sample.lint": 0.166667,
+    "schema.validation": 0.333333
+  },
+  "attempts": 125,
+  "normalizations": 0,
   "stages": 62,
   "distribution": {
     "domain": {
@@ -25,15 +31,16 @@
     },
     "model": {
       "gemini-2.5-flash-lite": 1,
-      "gemini-3.5-flash": 11,
-      "gemini-3.5-flash-lite": 13,
-      "gemini-3.6-flash": 9,
-      "gemini-3.7-flash": 13,
-      "gemini-3.8-flash": 8,
-      "gemma-4-26b-a4b-it": 50,
-      "gemma-4-31b-it": 12
+      "gemini-3.5-flash": 12,
+      "gemini-3.5-flash-lite": 14,
+      "gemini-3.6-flash": 10,
+      "gemini-3.7-flash": 14,
+      "gemini-3.8-flash": 9,
+      "gemma-4-26b-a4b-it": 52,
+      "gemma-4-31b-it": 13
     },
     "rejectionCode": {
+      "sample.lint": 1,
       "schema.validation": 2
     }
   },
@@ -76,9 +83,9 @@
     },
     {
       "modelId": "gemini-3.1-flash-lite",
-      "state": "READY",
-      "reason": null,
-      "cooldownUntil": null
+      "state": "DISABLED",
+      "reason": "pilot fixed to gemini-3.5-flash-lite",
+      "cooldownUntil": "2026-09-22T15:07:43.454198+00:00"
     },
     {
       "modelId": "gemini-3.1-pro-preview",
@@ -94,9 +101,9 @@
     },
     {
       "modelId": "gemini-3.5-flash-lite",
-      "state": "READY",
-      "reason": null,
-      "cooldownUntil": null
+      "state": "COOLDOWN",
+      "reason": "provider 503/504 fast fallback",
+      "cooldownUntil": "2026-09-22T15:10:52.177346+00:00"
     },
     {
       "modelId": "gemini-3.6-flash",
@@ -124,9 +131,9 @@
     },
     {
       "modelId": "gemma-4-31b-it",
-      "state": "COOLDOWN",
-      "reason": "provider transport failure",
-      "cooldownUntil": "2026-09-22T06:33:02.072777+00:00"
+      "state": "READY",
+      "reason": null,
+      "cooldownUntil": null
     }
   ],
   "files": {
@@ -135,20 +142,20 @@
       "bytes": 24618
     },
     "rejects.jsonl": {
-      "sha256": "569ce917ebab8e71c53d49224976902781768f8820ab9573616564f771704660",
-      "bytes": 3138
+      "sha256": "06f235dd210c0bdb0330551da5aabbfa16487e06239d8e12456556a2e1b0de15",
+      "bytes": 3457
     },
     "attempts.jsonl": {
-      "sha256": "ccaf40e6f277596d12b74a25efc58f21f07045c7836cbc8af17d1e388d11d301",
-      "bytes": 92459
+      "sha256": "d335faa3366f81c8fa222a3e0a20fe823f893731d920c425d4065e2a5203ba50",
+      "bytes": 99309
     },
     "stages.jsonl": {
       "sha256": "d74ba264a8a721dd852c6bb4df2d8d6f205a240b896b94e5b30384597f4edbd9",
       "bytes": 139673
     },
     "checkpoint.json": {
-      "sha256": "0f6d899ba891577c088475885a00c9674f96761e62f27f4d80415a5504208ae1",
-      "bytes": 270
+      "sha256": "89c987b62c7c1c00f788a1b222f58becc42a5fa8b8af4a0c21e635941bd51b3d",
+      "bytes": 315
     }
   }
 }

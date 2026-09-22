@@ -70,14 +70,29 @@ def summarize_run(run_dir: Path) -> dict[str, Any]:
 
     if not run_dir.is_dir():
         raise ValueError(f"run directory does not exist: {run_dir}")
-    paths = {name: run_dir / f"{name}.jsonl" for name in ("samples", "rejects", "attempts", "stages")}
+    paths = {name: run_dir / f"{name}.jsonl" for name in ("samples", "rejects", "attempts", "stages", "normalizations")}
     rows = {name: _read_jsonl(path) for name, path in paths.items()}
     sample_jobs = _unique(rows["samples"], "jobId", paths["samples"])
     reject_jobs = _unique(rows["rejects"], "jobId", paths["rejects"])
     _unique(rows["attempts"], "attemptId", paths["attempts"])
     _unique(rows["stages"], "stageId", paths["stages"])
+    _unique(rows["normalizations"], "normalizationId", paths["normalizations"])
     if sample_jobs & reject_jobs:
         raise ValueError("a job appears in both samples and rejects")
+
+    normalizations = {}
+    for row in rows["normalizations"]:
+        raw = row.get("rawOutput")
+        normalized = row.get("normalizedDiagram")
+        if not isinstance(raw, str) or not isinstance(normalized, dict):
+            raise ValueError("normalization has no raw and normalized output")
+        raw_hash = hashlib.sha256(raw.encode("utf-8")).hexdigest()
+        normalized_hash = hashlib.sha256(
+            json.dumps(normalized, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
+        ).hexdigest()
+        if row.get("rawOutputHash") != raw_hash or row.get("normalizedOutputHash") != normalized_hash:
+            raise ValueError("normalization output hashes do not match")
+        normalizations[row["normalizationId"]] = row
 
     requirement_hashes: dict[str, str] = {}
     for stage in rows["stages"]:
@@ -97,6 +112,7 @@ def summarize_run(run_dir: Path) -> dict[str, Any]:
 
     first_pass = 0
     repaired = 0
+    normalized_accepted = 0
     for record in rows["samples"]:
         sample = record.get("sample")
         if not isinstance(sample, dict):
@@ -110,6 +126,18 @@ def summarize_run(run_dir: Path) -> dict[str, Any]:
             repaired += 1
         else:
             first_pass += 1
+        normalized_diagram = False
+        for kind in ("usecase", "class"):
+            provenance = record["provenance"][kind]
+            normalization_id = provenance.get("normalizationId")
+            if provenance.get("idNormalized") == "true":
+                row = normalizations.get(normalization_id)
+                if row is None or row.get("jobId") != record["jobId"] or row.get("task") != kind:
+                    raise ValueError(f"accepted {kind} has missing normalization lineage")
+                normalized_diagram = True
+            elif normalization_id is not None:
+                raise ValueError(f"accepted {kind} has inconsistent normalization lineage")
+        normalized_accepted += int(normalized_diagram)
 
     models: dict[str, dict[str, Any]] = {}
     totals = {"attempts": 0, "success": 0, "promptTokens": 0, "outputTokens": 0, "totalTokens": 0, "latencyMs": 0}
@@ -147,6 +175,8 @@ def summarize_run(run_dir: Path) -> dict[str, Any]:
         "rejected": len(reject_jobs),
         "firstPassAccepted": first_pass,
         "repairedAccepted": repaired,
+        "normalizedAccepted": normalized_accepted,
+        "normalizations": len(normalizations),
         "models": {key: {**value, "statuses": dict(sorted(value["statuses"].items()))} for key, value in sorted(models.items())},
         "totals": totals,
         "requirements": {

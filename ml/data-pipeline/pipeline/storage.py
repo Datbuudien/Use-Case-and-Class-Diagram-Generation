@@ -10,7 +10,7 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Any, Iterator
 
-from uml_schema import PROMPT_VERSION, SCHEMA_VERSION
+from uml_schema import ID_NORMALIZER_VERSION, PROMPT_VERSION, SCHEMA_VERSION
 
 from . import PIPELINE_VERSION
 from .prompting import REQUIREMENTS_PROMPT_VERSION
@@ -116,6 +116,7 @@ class PipelineStore:
         self.samples_path = output_dir / "samples.jsonl"
         self.rejects_path = output_dir / "rejects.jsonl"
         self.attempts_path = output_dir / "attempts.jsonl"
+        self.normalizations_path = output_dir / "normalizations.jsonl"
         self.stages_path = output_dir / "stages.jsonl"
         self.checkpoint_path = output_dir / "checkpoint.json"
         self.manifest_path = output_dir / "manifest.json"
@@ -154,6 +155,36 @@ class PipelineStore:
     def record_attempts(self, attempts: list[AttemptRecord]) -> None:
         for attempt in attempts:
             self._append_unique(self.attempts_path, attempt.as_dict(), "attemptId")
+
+    def record_normalization(
+        self,
+        *,
+        job_id: str,
+        task: str,
+        raw_text: str,
+        normalized_diagram: dict[str, Any],
+        changes: list[dict[str, str]],
+        version: str,
+    ) -> str:
+        raw_hash = hashlib.sha256(raw_text.encode("utf-8")).hexdigest()
+        normalized_hash = hashlib.sha256(_stable(normalized_diagram).encode("utf-8")).hexdigest()
+        normalization_id = hashlib.sha256(_stable([job_id, task, version, raw_hash]).encode("utf-8")).hexdigest()
+        self._append_unique(
+            self.normalizations_path,
+            {
+                "normalizationId": normalization_id,
+                "jobId": job_id,
+                "task": task,
+                "version": version,
+                "rawOutputHash": raw_hash,
+                "normalizedOutputHash": normalized_hash,
+                "rawOutput": raw_text,
+                "normalizedDiagram": normalized_diagram,
+                "changes": changes,
+            },
+            "normalizationId",
+        )
+        return normalization_id
 
     def record_stage(self, job_id: str, stage: str, value: dict[str, Any]) -> bool:
         stage_id = f"{job_id}:{stage}"
@@ -216,6 +247,7 @@ class PipelineStore:
         samples = _read_jsonl(self.samples_path)
         rejects = _read_jsonl(self.rejects_path)
         attempts = _read_jsonl(self.attempts_path)
+        normalizations = _read_jsonl(self.normalizations_path)
         stages = _read_jsonl(self.stages_path)
         domains: Counter[str] = Counter()
         sizes: Counter[str] = Counter()
@@ -237,13 +269,21 @@ class PipelineStore:
                 requirements_prompt_versions[str(stage.get("requirementsPromptVersion", REQUIREMENTS_PROMPT_VERSION))] += 1
         decided = len(samples) + len(rejects)
         files = {}
-        for path in (self.samples_path, self.rejects_path, self.attempts_path, self.stages_path, self.checkpoint_path):
+        for path in (
+            self.samples_path,
+            self.rejects_path,
+            self.attempts_path,
+            self.normalizations_path,
+            self.stages_path,
+            self.checkpoint_path,
+        ):
             if path.is_file():
                 files[path.name] = {"sha256": _sha256(path), "bytes": path.stat().st_size}
         manifest = {
             "pipelineVersion": PIPELINE_VERSION,
             "schemaVersion": SCHEMA_VERSION,
             "promptVersion": PROMPT_VERSION,
+            "idNormalizerVersion": ID_NORMALIZER_VERSION,
             "requirementsPromptVersion": REQUIREMENTS_PROMPT_VERSION,
             "requirementsPromptVersions": dict(sorted(requirements_prompt_versions.items())),
             "accepted": len(samples),
@@ -254,6 +294,7 @@ class PipelineStore:
                 for code, count in sorted(rejection_codes.items())
             },
             "attempts": len(attempts),
+            "normalizations": len(normalizations),
             "stages": len(stages),
             "distribution": {
                 "domain": dict(sorted(domains.items())),

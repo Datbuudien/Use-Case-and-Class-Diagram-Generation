@@ -7,6 +7,7 @@ from pathlib import Path
 import pytest
 
 from pipeline.reporting import summarize_run
+from pipeline.storage import PipelineStore
 
 
 def _jsonl(path: Path, *records: dict[str, object]) -> None:
@@ -134,3 +135,26 @@ def test_invalid_attempt_metrics_fail_closed(tmp_path: Path) -> None:
 def test_missing_run_directory_fails_closed(tmp_path: Path) -> None:
     with pytest.raises(ValueError, match="run directory does not exist"):
         summarize_run(tmp_path / "absent")
+
+
+def test_normalization_lineage_is_counted_and_verified(tmp_path: Path) -> None:
+    store = PipelineStore(tmp_path)
+    normalization_id = store.record_normalization(
+        job_id="job-1",
+        task="usecase",
+        raw_text='{"relations":[{"id":"bad1"}]}',
+        normalized_diagram={"relations": [{"id": "r1"}]},
+        changes=[{"path": "relations[0].id", "before": "bad1", "after": "r1"}],
+        version="1.0.0",
+    )
+    accepted = _sample("job-1", "First input.")
+    accepted["provenance"]["usecase"].update({"idNormalized": "true", "normalizationId": normalization_id})
+    _jsonl(tmp_path / "samples.jsonl", accepted)
+    summary = summarize_run(tmp_path)
+    assert summary["normalizations"] == 1
+    assert summary["normalizedAccepted"] == 1
+
+    accepted["provenance"]["usecase"]["normalizationId"] = "missing"
+    _jsonl(tmp_path / "samples.jsonl", accepted)
+    with pytest.raises(ValueError, match="missing normalization lineage"):
+        summarize_run(tmp_path)
