@@ -70,6 +70,49 @@ class _WrongIdProvider(FakeProvider):
         return replace(response, text=json.dumps(value, ensure_ascii=False, separators=(",", ":")))
 
 
+class _RepairWrongIdProvider(FakeProvider):
+    async def generate(self, model_id, request):
+        response = await super().generate(model_id, request)
+        if request.task == "requirements":
+            return response
+        value = json.loads(response.text)
+        if request.task == "class":
+            value["classes"][0]["id"] = "entity"
+        elif request.task == "repair_class_1":
+            value["relations"].append(
+                {
+                    "id": "rel_c1_c2",
+                    "type": "association",
+                    "from": "c1",
+                    "to": "c2",
+                    "fromMultiplicity": "1",
+                    "toMultiplicity": "0..*",
+                    "label": "items",
+                }
+            )
+        return replace(response, text=json.dumps(value, ensure_ascii=False, separators=(",", ":")))
+
+
+class _SizeRepairWrongIdProvider(_SizeMismatchProvider):
+    async def generate(self, model_id, request):
+        response = await super().generate(model_id, request)
+        if request.task != "repair_class_sample_1":
+            return response
+        value = json.loads(response.text)
+        value["relations"].append(
+            {
+                "id": "rel_c1_c2",
+                "type": "association",
+                "from": "c1",
+                "to": "c2",
+                "fromMultiplicity": "1",
+                "toMultiplicity": "0..*",
+                "label": "items",
+            }
+        )
+        return replace(response, text=json.dumps(value, ensure_ascii=False, separators=(",", ":")))
+
+
 class _TaskTrackingProvider(FakeProvider):
     def __init__(self, fail_class: bool = False) -> None:
         self.tasks: list[str] = []
@@ -121,6 +164,7 @@ def test_fake_pipeline_is_valid_auditable_and_resume_safe(tmp_path: Path) -> Non
     assert manifest["rejected"] == 0
     assert manifest["attempts"] == 9
     assert manifest["promptVersion"] == "1.0.0"
+    assert manifest["generationRepairNormalizationVersion"] == "1.0.0"
 
     second = asyncio.run(runner.run(3))
     assert second.skipped == 3
@@ -154,8 +198,38 @@ def test_generated_id_prefixes_are_normalized_with_raw_lineage(tmp_path: Path) -
     assert len(normalizations) == 2
     assert {row["task"] for row in normalizations} == {"usecase", "class"}
     assert all(row["rawOutput"] and row["normalizedDiagram"] and row["changes"] for row in normalizations)
-    assert all(row["version"] == "1.0.0" for row in normalizations)
+    assert all(row["version"] == "1.1.0" for row in normalizations)
     assert json.loads((tmp_path / "manifest.json").read_text(encoding="utf-8"))["normalizations"] == 2
+
+
+def test_generation_repair_output_normalizes_ids_and_keeps_lineage(tmp_path: Path) -> None:
+    runner = _runner(tmp_path, _RepairWrongIdProvider())
+    stats = asyncio.run(runner.run(1))
+    assert stats.accepted == 1
+    record = json.loads((tmp_path / "samples.jsonl").read_text(encoding="utf-8"))
+    provenance = record["provenance"]["class"]
+    assert provenance["repaired"] == "true"
+    assert provenance["idNormalized"] == "true"
+    assert provenance["generationRepairNormalizationVersion"] == "1.0.0"
+    assert record["sample"]["class"]["relations"][0]["id"] == "e1"
+    rows = [json.loads(line) for line in (tmp_path / "normalizations.jsonl").read_text(encoding="utf-8").splitlines()]
+    final = next(row for row in rows if row["normalizationId"] == provenance["normalizationId"])
+    assert final["task"] == "class"
+    assert final["changes"] == [{"after": "e1", "before": "rel_c1_c2", "path": "relations[0].id"}]
+
+
+def test_sample_size_repair_replaces_stale_normalization_provenance(tmp_path: Path) -> None:
+    runner = _runner(tmp_path, _SizeRepairWrongIdProvider())
+    stats = asyncio.run(runner.run(1))
+    assert stats.accepted == 1
+    record = json.loads((tmp_path / "samples.jsonl").read_text(encoding="utf-8"))
+    provenance = record["provenance"]["class"]
+    assert provenance["repaired"] == "true"
+    assert provenance["idNormalized"] == "true"
+    assert record["sample"]["class"]["relations"][0]["id"] == "e1"
+    rows = [json.loads(line) for line in (tmp_path / "normalizations.jsonl").read_text(encoding="utf-8").splitlines()]
+    final = next(row for row in rows if row["normalizationId"] == provenance["normalizationId"])
+    assert final["task"] == "class"
 
 
 def test_stage_checkpoint_resumes_without_repeating_completed_calls(tmp_path: Path) -> None:

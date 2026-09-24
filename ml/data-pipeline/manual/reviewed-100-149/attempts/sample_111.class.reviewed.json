@@ -1,0 +1,262 @@
+{
+  "schemaVersion": "1.2",
+  "classes": [
+    {
+      "id": "c1",
+      "name": "Customer",
+      "kind": "class",
+      "isAbstract": false,
+      "attributes": [
+        {
+          "name": "customerId",
+          "type": "String",
+          "visibility": "private"
+        }
+      ],
+      "methods": [
+        {
+          "name": "transfer",
+          "returnType": "Transaction",
+          "visibility": "public",
+          "params": [
+            {
+              "name": "source",
+              "type": "CustomerAccount"
+            },
+            {
+              "name": "destination",
+              "type": "CustomerAccount"
+            },
+            {
+              "name": "amount",
+              "type": "decimal"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "name": "CustomerAccount",
+      "kind": "class",
+      "isAbstract": true,
+      "attributes": [
+        {
+          "name": "accountNumber",
+          "type": "String",
+          "visibility": "private"
+        },
+        {
+          "name": "balance",
+          "type": "decimal",
+          "visibility": "private"
+        },
+        {
+          "name": "status",
+          "type": "AccountStatus",
+          "visibility": "private"
+        }
+      ],
+      "methods": [
+        {
+          "name": "freeze",
+          "returnType": "void",
+          "visibility": "public",
+          "params": []
+        }
+      ]
+    },
+    {
+      "id": "c3",
+      "name": "SavingsAccount",
+      "kind": "class",
+      "isAbstract": false,
+      "attributes": [
+        {
+          "name": "interestRate",
+          "type": "decimal",
+          "visibility": "private"
+        }
+      ],
+      "methods": []
+    },
+    {
+      "id": "c4",
+      "name": "CheckingAccount",
+      "kind": "class",
+      "isAbstract": false,
+      "attributes": [
+        {
+          "name": "transactionFee",
+          "type": "decimal",
+          "visibility": "private"
+        }
+      ],
+      "methods": []
+    },
+    {
+      "id": "c5",
+      "name": "Transaction",
+      "kind": "class",
+      "isAbstract": false,
+      "attributes": [
+        {
+          "name": "transactionId",
+          "type": "String",
+          "visibility": "private"
+        },
+        {
+          "name": "amount",
+          "type": "decimal",
+          "visibility": "private"
+        },
+        {
+          "name": "status",
+          "type": "String",
+          "visibility": "private"
+        }
+      ],
+      "methods": [
+        {
+          "name": "complete",
+          "returnType": "void",
+          "visibility": "public",
+          "params": []
+        },
+        {
+          "name": "fail",
+          "returnType": "void",
+          "visibility": "public",
+          "params": []
+        }
+      ]
+    },
+    {
+      "id": "c6",
+      "name": "AuditLog",
+      "kind": "class",
+      "isAbstract": false,
+      "attributes": [
+        {
+          "name": "auditId",
+          "type": "String",
+          "visibility": "private"
+        },
+        {
+          "name": "severity",
+          "type": "String",
+          "visibility": "private"
+        },
+        {
+          "name": "createdAt",
+          "type": "DateTime",
+          "visibility": "private"
+        },
+        {
+          "name": "actorCredentials",
+          "type": "String",
+          "visibility": "private"
+        }
+      ],
+      "methods": [
+        {
+          "name": "record",
+          "returnType": "void",
+          "visibility": "public",
+          "params": []
+        }
+      ]
+    },
+    {
+      "id": "c7",
+      "name": "AccountStatus",
+      "kind": "enum",
+      "isAbstract": false,
+      "attributes": [],
+      "methods": [],
+      "literals": [
+        "ACTIVE",
+        "FROZEN"
+      ]
+    }
+  ],
+  "relations": [
+    {
+      "id": "e1",
+      "type": "inheritance",
+      "from": "c3",
+      "to": "c2"
+    },
+    {
+      "id": "e2",
+      "type": "inheritance",
+      "from": "c4",
+      "to": "c2"
+    },
+    {
+      "id": "e3",
+      "type": "association",
+      "from": "c1",
+      "to": "c2",
+      "fromMultiplicity": "1",
+      "toMultiplicity": "1..*",
+      "label": "accounts"
+    },
+    {
+      "id": "e4",
+      "type": "association",
+      "from": "c2",
+      "to": "c5",
+      "fromMultiplicity": "1",
+      "toMultiplicity": "0..*",
+      "label": "transactions"
+    },
+    {
+      "id": "e5",
+      "type": "association",
+      "from": "c5",
+      "to": "c6",
+      "fromMultiplicity": "0..*",
+      "toMultiplicity": "0..*",
+      "label": "auditEvents"
+    },
+    {
+      "id": "e6",
+      "type": "dependency",
+      "from": "c2",
+      "to": "c7"
+    }
+  ],
+  "constraints": [
+    {
+      "id": "k1",
+      "target": "c1",
+      "category": "uniqueness",
+      "text": "CustomerID is unique."
+    },
+    {
+      "id": "k2",
+      "target": "c2",
+      "category": "uniqueness",
+      "text": "Account Number is unique and each Account belongs to one Customer."
+    },
+    {
+      "id": "k3",
+      "target": "c5",
+      "category": "precondition",
+      "text": "Both Accounts belong to the same Customer, source is Active, and balance covers amount plus fee."
+    },
+    {
+      "id": "k4",
+      "target": "c5",
+      "category": "postcondition",
+      "text": "Success updates balances and completes; failure is audited and notifies Customer."
+    },
+    {
+      "id": "k5",
+      "target": "c6",
+      "category": "invariant",
+      "text": "Account creation records Teller credentials; Frozen outgoing attempts record High Severity."
+    }
+  ]
+}

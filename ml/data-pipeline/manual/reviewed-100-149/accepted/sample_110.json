@@ -1,0 +1,397 @@
+{
+  "schemaVersion": "1.2",
+  "id": "sample_110",
+  "domain": "retail banking",
+  "size": "small",
+  "language": "en",
+  "style": "bullet list",
+  "requirements": "Actors:\nCustomer\nBank Teller\nSystem Administrator\n\nCustomer Workflows:\n* To open a new Savings Account, the Customer must provide a unique Tax Identification Number and a valid residential address.\n* To perform a Funds Transfer, the Customer selects a source account and a destination account. The system validates that the source account has a sufficient balance to cover the transfer amount and any applicable transaction fees.\n* Upon successful transfer, the source account balance decreases and the destination account balance increases.\n* If the source account balance is insufficient, the system rejects the transfer and displays an \"Insufficient Funds\" error message.\n\nBank Teller Workflows:\n* To process a Cash Deposit, the Teller enters the amount and the target Account Number.\n* The system validates that the Account Number exists and is currently in an \"Active\" state.\n* After validation, the system updates the account balance and changes the transaction status to \"Completed.\"\n* If the Account Number is not found, the system triggers a \"Record Not Found\" failure and prevents the transaction.\n\nSystem Administrator Workflows:\n* To manage user access, the Administrator creates unique User Credentials for Tellers.\n* The Administrator must authorize any changes to the system's interest rate parameters.\n* Any change to interest rates requires a secondary digital signature from a Senior Manager to transition the rate status from \"Pending\" to \"Effective.\"\n\nDomain Rules:\n* Every Account must have a unique Account Number.\n* An Account can exist in one of four states: Pending, Active, Frozen, or Closed.\n* A Customer may own multiple Accounts, but each Account must be linked to exactly one Customer.\n* A Transaction must record a unique Transaction ID, a timestamp, and the total amount.",
+  "usecase": {
+    "schemaVersion": "1.2",
+    "system": {
+      "name": "Banking System"
+    },
+    "actors": [
+      {
+        "id": "a1",
+        "name": "Customer",
+        "kind": "primary"
+      },
+      {
+        "id": "a2",
+        "name": "Bank Teller",
+        "kind": "primary"
+      },
+      {
+        "id": "a3",
+        "name": "System Administrator",
+        "kind": "primary"
+      },
+      {
+        "id": "a4",
+        "name": "Senior Manager",
+        "kind": "secondary"
+      }
+    ],
+    "useCases": [
+      {
+        "id": "uc1",
+        "name": "Open Savings Account",
+        "description": "Customer opens a new savings account by providing a unique Tax Identification Number and a valid residential address."
+      },
+      {
+        "id": "uc2",
+        "name": "Perform Funds Transfer",
+        "description": "Customer transfers funds from a source account to a destination account."
+      },
+      {
+        "id": "uc3",
+        "name": "Process Cash Deposit",
+        "description": "Bank Teller deposits cash into a target account."
+      },
+      {
+        "id": "uc4",
+        "name": "Manage User Access",
+        "description": "System Administrator creates unique user credentials for tellers."
+      },
+      {
+        "id": "uc5",
+        "name": "Authorize Interest Rate Changes",
+        "description": "System Administrator authorizes changes to the system's interest rate parameters requiring a secondary digital signature."
+      }
+    ],
+    "relations": [
+      {
+        "id": "r1",
+        "type": "association",
+        "from": "a1",
+        "to": "uc1"
+      },
+      {
+        "id": "r2",
+        "type": "association",
+        "from": "a1",
+        "to": "uc2"
+      },
+      {
+        "id": "r3",
+        "type": "association",
+        "from": "a2",
+        "to": "uc3"
+      },
+      {
+        "id": "r4",
+        "type": "association",
+        "from": "a3",
+        "to": "uc4"
+      },
+      {
+        "id": "r5",
+        "type": "association",
+        "from": "a3",
+        "to": "uc5"
+      },
+      {
+        "id": "r6",
+        "type": "association",
+        "from": "a4",
+        "to": "uc5"
+      }
+    ],
+    "constraints": [
+      {
+        "id": "k1",
+        "target": "uc1",
+        "category": "precondition",
+        "text": "The Customer must provide a unique Tax Identification Number and a valid residential address."
+      },
+      {
+        "id": "k2",
+        "target": "uc2",
+        "category": "precondition",
+        "text": "The system validates that the source account has a sufficient balance to cover the transfer amount and any applicable transaction fees."
+      },
+      {
+        "id": "k3",
+        "target": "uc3",
+        "category": "precondition",
+        "text": "The system validates that the Account Number exists and is currently in an Active state."
+      },
+      {
+        "id": "k4",
+        "target": "uc5",
+        "category": "authorization",
+        "text": "Any change to interest rates requires a secondary digital signature from a Senior Manager to transition the rate status from Pending to Effective."
+      },
+      {
+        "id": "k5",
+        "target": "uc2",
+        "category": "postcondition",
+        "text": "Success atomically decreases source and increases destination; insufficient balance returns Insufficient Funds."
+      },
+      {
+        "id": "k6",
+        "target": "uc3",
+        "category": "postcondition",
+        "text": "Valid active Account completes Transaction and increases balance; unknown Account returns Record Not Found without a transaction."
+      },
+      {
+        "id": "k7",
+        "target": "uc4",
+        "category": "uniqueness",
+        "text": "Teller User Credentials are unique."
+      }
+    ]
+  },
+  "class": {
+    "schemaVersion": "1.2",
+    "classes": [
+      {
+        "id": "c1",
+        "name": "Customer",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "customerId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "taxId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "residentialAddress",
+            "type": "String",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c2",
+        "name": "Account",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "accountNumber",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "balance",
+            "type": "decimal",
+            "visibility": "private"
+          },
+          {
+            "name": "status",
+            "type": "AccountStatus",
+            "visibility": "private"
+          },
+          {
+            "name": "accountType",
+            "type": "String",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "deposit",
+            "returnType": "void",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "amount",
+                "type": "decimal"
+              }
+            ]
+          },
+          {
+            "name": "withdraw",
+            "returnType": "void",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "amount",
+                "type": "decimal"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "c3",
+        "name": "Transaction",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "transactionId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "timestamp",
+            "type": "DateTime",
+            "visibility": "private"
+          },
+          {
+            "name": "amount",
+            "type": "decimal",
+            "visibility": "private"
+          },
+          {
+            "name": "status",
+            "type": "TransactionStatus",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c4",
+        "name": "UserCredentials",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "username",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "passwordHash",
+            "type": "String",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c5",
+        "name": "InterestRateParameter",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "rate",
+            "type": "decimal",
+            "visibility": "private"
+          },
+          {
+            "name": "status",
+            "type": "String",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c6",
+        "name": "AccountStatus",
+        "kind": "enum",
+        "isAbstract": false,
+        "attributes": [],
+        "methods": [],
+        "literals": [
+          "PENDING",
+          "ACTIVE",
+          "FROZEN",
+          "CLOSED"
+        ]
+      },
+      {
+        "id": "c7",
+        "name": "TransactionStatus",
+        "kind": "enum",
+        "isAbstract": false,
+        "attributes": [],
+        "methods": [],
+        "literals": [
+          "PENDING",
+          "COMPLETED",
+          "REJECTED"
+        ]
+      }
+    ],
+    "relations": [
+      {
+        "id": "e1",
+        "type": "association",
+        "from": "c1",
+        "to": "c2",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..*",
+        "label": "accounts"
+      },
+      {
+        "id": "e2",
+        "type": "association",
+        "from": "c2",
+        "to": "c3",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..*",
+        "label": "transactions"
+      },
+      {
+        "id": "e3",
+        "type": "dependency",
+        "from": "c2",
+        "to": "c6"
+      },
+      {
+        "id": "e4",
+        "type": "dependency",
+        "from": "c3",
+        "to": "c7"
+      }
+    ],
+    "constraints": [
+      {
+        "id": "k1",
+        "target": "c1",
+        "category": "uniqueness",
+        "text": "Tax Identification Number must be unique for each Customer."
+      },
+      {
+        "id": "k2",
+        "target": "c2",
+        "category": "uniqueness",
+        "text": "Every Account must have a unique Account Number."
+      },
+      {
+        "id": "k3",
+        "target": "c3",
+        "category": "uniqueness",
+        "text": "A Transaction must record a unique Transaction ID."
+      },
+      {
+        "id": "k4",
+        "target": "c5",
+        "category": "authorization",
+        "text": "Any change to interest rates requires a secondary digital signature from a Senior Manager to transition the rate status from Pending to Effective."
+      },
+      {
+        "id": "k5",
+        "target": "c3",
+        "category": "invariant",
+        "text": "Unique Transaction ID, timestamp, and total amount are always recorded."
+      },
+      {
+        "id": "k6",
+        "target": "c3",
+        "category": "postcondition",
+        "text": "Unknown Account returns Record Not Found; insufficient transfer returns Insufficient Funds; success updates both balances."
+      },
+      {
+        "id": "k7",
+        "target": "c4",
+        "category": "uniqueness",
+        "text": "Each Teller has unique credentials."
+      }
+    ]
+  }
+}

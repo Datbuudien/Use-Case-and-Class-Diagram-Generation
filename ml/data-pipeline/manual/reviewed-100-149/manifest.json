@@ -1,0 +1,310 @@
+{
+  "reviewedDatasetVersion": "candidate-v1",
+  "schemaVersion": "1.2",
+  "firstSample": "sample_100",
+  "lastSample": "sample_149",
+  "count": 50,
+  "status": "candidate-pending-judge-dedup-human-review",
+  "samples": [
+    {
+      "sampleId": "sample_100",
+      "path": "accepted/sample_100.json",
+      "sha256": "6f37b6e20c613642cceb72ed47c71e6d7a4cb485f5e4f5d8fa52f575d0489727",
+      "producer": "codex-semantic-review"
+    },
+    {
+      "sampleId": "sample_101",
+      "path": "accepted/sample_101.json",
+      "sha256": "604fa62d6df319b94ca686e9e3fb9dfad9ce87558de483cf4a18c01cf2c3c777",
+      "producer": "codex-semantic-review"
+    },
+    {
+      "sampleId": "sample_102",
+      "path": "accepted/sample_102.json",
+      "sha256": "8586a22ce3e13daeaf8d3e48756821bf85b31517c4125f70d53fbb609ad6df6f",
+      "producer": "codex-semantic-review"
+    },
+    {
+      "sampleId": "sample_103",
+      "path": "accepted/sample_103.json",
+      "sha256": "e3345bd370c3ba7ac38744c5fab635082a922880d3c4ce683c94b0fc0caaff0e",
+      "producer": "codex-semantic-review"
+    },
+    {
+      "sampleId": "sample_104",
+      "path": "accepted/sample_104.json",
+      "sha256": "15aa8d007137967f6ce5b1818d8b6c30c73d7620b35a4f8dc323c80c0ce301d2",
+      "producer": "codex-semantic-review"
+    },
+    {
+      "sampleId": "sample_105",
+      "path": "accepted/sample_105.json",
+      "sha256": "580ac0d3bede1dfc3f74c23b15cd334365132726174aff7375143beddb4bb730",
+      "producer": "codex-semantic-review"
+    },
+    {
+      "sampleId": "sample_106",
+      "path": "accepted/sample_106.json",
+      "sha256": "ef2ab957ecc237fa00582fb9453bcee03348c33c724ba49fa939b6243d61648e",
+      "producer": "codex-semantic-review"
+    },
+    {
+      "sampleId": "sample_107",
+      "path": "accepted/sample_107.json",
+      "sha256": "bb68e664e0fa935219d566f41e0b9f7ac3be8c7dc0251910903b4e662d7cc6c6",
+      "producer": "codex-semantic-review"
+    },
+    {
+      "sampleId": "sample_108",
+      "path": "accepted/sample_108.json",
+      "sha256": "f9e8ee89a6938aec8f2108469acb315cfadc2c357d57a2e26dd1554cb228aff6",
+      "producer": "codex-semantic-review"
+    },
+    {
+      "sampleId": "sample_109",
+      "path": "accepted/sample_109.json",
+      "sha256": "082d2682ec481d95621f33499fb17d4655bd9e6819dcd9e7d599123b80409e73",
+      "producer": "codex-semantic-review"
+    },
+    {
+      "sampleId": "sample_110",
+      "path": "accepted/sample_110.json",
+      "sha256": "f0fbcbe2685ea456684f883c8c9f9117305bb52071cfd4d922c7533a6a5bae34",
+      "producer": "codex-semantic-review"
+    },
+    {
+      "sampleId": "sample_111",
+      "path": "accepted/sample_111.json",
+      "sha256": "f1316e627cc94759f3014b996d5c438e74ac3b4f7d5577075467f5a1fac71183",
+      "producer": "codex-semantic-review"
+    },
+    {
+      "sampleId": "sample_112",
+      "path": "accepted/sample_112.json",
+      "sha256": "a2a2181d824788c5376424ae7344f3fdeeb6da3af709c61c8a481e19862217c2",
+      "producer": "codex-semantic-review"
+    },
+    {
+      "sampleId": "sample_113",
+      "path": "accepted/sample_113.json",
+      "sha256": "3dd26bae2e7012f32caae0cf70468983f0fe38fff46d543dd28afda18c67f3b0",
+      "producer": "codex-semantic-review"
+    },
+    {
+      "sampleId": "sample_114",
+      "path": "accepted/sample_114.json",
+      "sha256": "83bea563f9741d54c8fe66fcd727e1ea670e836359c2daae723231f7de65f086",
+      "producer": "codex-semantic-review"
+    },
+    {
+      "sampleId": "sample_115",
+      "path": "accepted/sample_115.json",
+      "sha256": "db3526a3be9da32fb490c3e05ba34dc477f8b41531ff2a61c3ba82859a460fbf",
+      "producer": "codex-semantic-review"
+    },
+    {
+      "sampleId": "sample_116",
+      "path": "accepted/sample_116.json",
+      "sha256": "027ba7fa8155a16be98184dd88525a8bd988f6b442765f88d04fc1ebcb01cb23",
+      "producer": "codex-semantic-review"
+    },
+    {
+      "sampleId": "sample_117",
+      "path": "accepted/sample_117.json",
+      "sha256": "ea02949ed589ebf7998bb680d6decdb839b18aaa979c2dc76a444b5fb88c7ad4",
+      "producer": "codex-semantic-review"
+    },
+    {
+      "sampleId": "sample_118",
+      "path": "accepted/sample_118.json",
+      "sha256": "2aad9c23d053c19da508664205532ec3ce94ae7fc3ec8a15dbb6ec9d5a4856ce",
+      "producer": "codex-semantic-repair"
+    },
+    {
+      "sampleId": "sample_119",
+      "path": "accepted/sample_119.json",
+      "sha256": "999990ade8bff4abc276644c38918a53c180dbcf8dc2d9fcf54f98296b603073",
+      "producer": "codex-semantic-repair"
+    },
+    {
+      "sampleId": "sample_120",
+      "path": "accepted/sample_120.json",
+      "sha256": "8b65d9e84edd97f9751115f56c02e0013e6df443714a92ed072d8c596637ef83",
+      "producer": "codex-semantic-repair"
+    },
+    {
+      "sampleId": "sample_121",
+      "path": "accepted/sample_121.json",
+      "sha256": "3c8c4a2cc5f5aa29abc1b05845d6dabae2405e21c94403d7dc5584214cf1cb9f",
+      "producer": "codex-semantic-repair"
+    },
+    {
+      "sampleId": "sample_122",
+      "path": "accepted/sample_122.json",
+      "sha256": "1732d8876cc826fc0bb06df8d48d07b65104a259e39f660181302a6258502a37",
+      "producer": "codex-semantic-repair"
+    },
+    {
+      "sampleId": "sample_123",
+      "path": "accepted/sample_123.json",
+      "sha256": "fb3373ad26bf967ff765fb4d77e43cb2b775ee88555de326e0ce4259c08a0d05",
+      "producer": "codex-semantic-repair"
+    },
+    {
+      "sampleId": "sample_124",
+      "path": "accepted/sample_124.json",
+      "sha256": "200fdffe3d692d3b7ecfa4cb3b5cf759da6003b2fffacf6e35925b5cd1cda90a",
+      "producer": "codex-semantic-repair"
+    },
+    {
+      "sampleId": "sample_125",
+      "path": "accepted/sample_125.json",
+      "sha256": "9cdbc9150fedc44433793f74b244fcb3fce8cac731a62f8c052dfb289a0c6910",
+      "producer": "codex-semantic-repair"
+    },
+    {
+      "sampleId": "sample_126",
+      "path": "accepted/sample_126.json",
+      "sha256": "624e77c75511badfa91f71ef7e350b3812b2446b473eb49342030dcd5e40f1e3",
+      "producer": "codex-manual-teacher"
+    },
+    {
+      "sampleId": "sample_127",
+      "path": "accepted/sample_127.json",
+      "sha256": "bc083635e130ae50414e7159afc6701a2b3e9e81f213c17982595479194ca174",
+      "producer": "codex-manual-teacher"
+    },
+    {
+      "sampleId": "sample_128",
+      "path": "accepted/sample_128.json",
+      "sha256": "c3e76778fce1cc459359e75373505b7174097c11539dbf3c4a36b14cad30dfd2",
+      "producer": "codex-manual-teacher"
+    },
+    {
+      "sampleId": "sample_129",
+      "path": "accepted/sample_129.json",
+      "sha256": "a0bcac4e30f09b27ba0184cd1dbe30803f15dca18c6d008ae0716f058966aaa3",
+      "producer": "codex-manual-teacher"
+    },
+    {
+      "sampleId": "sample_130",
+      "path": "accepted/sample_130.json",
+      "sha256": "51e08be057a61d702f56fc9cd81dad7d78e7ca897933b97caed97db21499895f",
+      "producer": "codex-manual-teacher"
+    },
+    {
+      "sampleId": "sample_131",
+      "path": "accepted/sample_131.json",
+      "sha256": "332babeed994c5aec34ec37d0da45b7e15b47859cc5bd9dd2d1e87189eda575f",
+      "producer": "codex-manual-teacher"
+    },
+    {
+      "sampleId": "sample_132",
+      "path": "accepted/sample_132.json",
+      "sha256": "cf2d12bd3324033a14bc5660803baa1baceb9d325499cacd88a5c9e95eee1366",
+      "producer": "codex-manual-teacher"
+    },
+    {
+      "sampleId": "sample_133",
+      "path": "accepted/sample_133.json",
+      "sha256": "463995c2b621640a271ac95775ac740e48d91ee134ad9b24bd25c55d7660d3f2",
+      "producer": "codex-manual-teacher"
+    },
+    {
+      "sampleId": "sample_134",
+      "path": "accepted/sample_134.json",
+      "sha256": "435dc0720da4ca91a98770eeeb9f2b97a632b238f51c5415cf99135b56d39220",
+      "producer": "codex-semantic-repair"
+    },
+    {
+      "sampleId": "sample_135",
+      "path": "accepted/sample_135.json",
+      "sha256": "facb16b71fe38b35a46a11c88ad9ba92a265b766c6e728769adc10f301d9fa49",
+      "producer": "codex-semantic-repair"
+    },
+    {
+      "sampleId": "sample_136",
+      "path": "accepted/sample_136.json",
+      "sha256": "e249e74bb8fd26c562b6f70bf4bd3f5b25014d1ad18c5f15e6abe23aa00c9d27",
+      "producer": "codex-semantic-repair"
+    },
+    {
+      "sampleId": "sample_137",
+      "path": "accepted/sample_137.json",
+      "sha256": "566a56fe6cb72af9d2f5a98a260e98172d024ef65481317c066a9b5cfb9d09db",
+      "producer": "codex-semantic-repair"
+    },
+    {
+      "sampleId": "sample_138",
+      "path": "accepted/sample_138.json",
+      "sha256": "124cc8376bbf5aa599928502bfc55f6711dff592433384206acb094feb7ef35c",
+      "producer": "codex-semantic-repair"
+    },
+    {
+      "sampleId": "sample_139",
+      "path": "accepted/sample_139.json",
+      "sha256": "661ca705f17656bda27664c39af2bdb71e7c6ba2f7f2c54aee21d24a8940e30b",
+      "producer": "codex-semantic-repair"
+    },
+    {
+      "sampleId": "sample_140",
+      "path": "accepted/sample_140.json",
+      "sha256": "d7ab0240080219ef8348c7091b96dc939709b3dbe9f54d443f8b3f8da9042967",
+      "producer": "codex-semantic-repair"
+    },
+    {
+      "sampleId": "sample_141",
+      "path": "accepted/sample_141.json",
+      "sha256": "6db01c75e4641cdd390317b7ef7e339af4d7342665ea4e9eba600683118ffa52",
+      "producer": "codex-semantic-repair"
+    },
+    {
+      "sampleId": "sample_142",
+      "path": "accepted/sample_142.json",
+      "sha256": "e1725d2a1b40bf08f4c50c1c7590767c0b94051c12214b85227e621b552e8bf0",
+      "producer": "codex-semantic-repair"
+    },
+    {
+      "sampleId": "sample_143",
+      "path": "accepted/sample_143.json",
+      "sha256": "5cbdfd150c2c05c9508fd791908d5bb9b585b77e17d9a26e5b1afea9e1de5705",
+      "producer": "codex-semantic-repair"
+    },
+    {
+      "sampleId": "sample_144",
+      "path": "accepted/sample_144.json",
+      "sha256": "27de51543c79873fbbcabd170fe4ded8e4f306a76eb55f7aaac96e4960324c28",
+      "producer": "codex-semantic-repair"
+    },
+    {
+      "sampleId": "sample_145",
+      "path": "accepted/sample_145.json",
+      "sha256": "0c8dbff9ac4412fb106dd71bc859bc73e705759dfd83ca025f8c8d62269a28e7",
+      "producer": "codex-semantic-repair"
+    },
+    {
+      "sampleId": "sample_146",
+      "path": "accepted/sample_146.json",
+      "sha256": "1897aa8663a727d215a397afb1ae86797b98959e81afe358b223a2a8bddebb47",
+      "producer": "codex-semantic-repair"
+    },
+    {
+      "sampleId": "sample_147",
+      "path": "accepted/sample_147.json",
+      "sha256": "a6abd7264a108956f19efc78db0017ca2f587520fe5fa12a263db29f22b94ab1",
+      "producer": "codex-semantic-repair"
+    },
+    {
+      "sampleId": "sample_148",
+      "path": "accepted/sample_148.json",
+      "sha256": "211640b9ce855922ed6f4a7944f87c7b456fd3b0c946c6861971b9c95e8b7d8d",
+      "producer": "codex-semantic-repair"
+    },
+    {
+      "sampleId": "sample_149",
+      "path": "accepted/sample_149.json",
+      "sha256": "5d87f61633a0ed7afec0c9f970601d535661c3378acf4326b866747ed203ed86",
+      "producer": "codex-semantic-repair"
+    }
+  ]
+}

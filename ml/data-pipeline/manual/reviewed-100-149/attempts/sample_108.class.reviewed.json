@@ -1,0 +1,632 @@
+{
+  "schemaVersion": "1.2",
+  "classes": [
+    {
+      "id": "c1",
+      "name": "User",
+      "kind": "class",
+      "isAbstract": true,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "UUID",
+          "visibility": "private"
+        },
+        {
+          "name": "email",
+          "type": "String",
+          "visibility": "private"
+        },
+        {
+          "name": "passwordHash",
+          "type": "String",
+          "visibility": "private"
+        },
+        {
+          "name": "isActive",
+          "type": "boolean",
+          "visibility": "private"
+        }
+      ],
+      "methods": [
+        {
+          "name": "deactivate",
+          "returnType": "void",
+          "visibility": "public",
+          "params": []
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "name": "Product",
+      "kind": "class",
+      "isAbstract": false,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "UUID",
+          "visibility": "private"
+        },
+        {
+          "name": "name",
+          "type": "String",
+          "visibility": "private"
+        },
+        {
+          "name": "description",
+          "type": "String",
+          "visibility": "private"
+        },
+        {
+          "name": "price",
+          "type": "decimal",
+          "visibility": "private"
+        },
+        {
+          "name": "stockLevel",
+          "type": "int",
+          "visibility": "private"
+        }
+      ],
+      "methods": [
+        {
+          "name": "isAvailable",
+          "returnType": "boolean",
+          "visibility": "public",
+          "params": []
+        },
+        {
+          "name": "decrementStock",
+          "returnType": "void",
+          "visibility": "public",
+          "params": [
+            {
+              "name": "quantity",
+              "type": "int"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "c3",
+      "name": "Cart",
+      "kind": "class",
+      "isAbstract": false,
+      "attributes": [
+        {
+          "name": "subtotal",
+          "type": "decimal",
+          "visibility": "private",
+          "isDerived": true
+        }
+      ],
+      "methods": [
+        {
+          "name": "calculateSubtotal",
+          "returnType": "decimal",
+          "visibility": "public",
+          "params": []
+        }
+      ]
+    },
+    {
+      "id": "c4",
+      "name": "CartItem",
+      "kind": "class",
+      "isAbstract": false,
+      "attributes": [
+        {
+          "name": "quantity",
+          "type": "int",
+          "visibility": "private"
+        }
+      ],
+      "methods": []
+    },
+    {
+      "id": "c5",
+      "name": "Order",
+      "kind": "class",
+      "isAbstract": false,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "UUID",
+          "visibility": "private"
+        },
+        {
+          "name": "status",
+          "type": "OrderStatus",
+          "visibility": "private"
+        },
+        {
+          "name": "estimatedDeliveryDate",
+          "type": "Date",
+          "visibility": "private",
+          "isNullable": true
+        }
+      ],
+      "methods": [
+        {
+          "name": "processPayment",
+          "returnType": "void",
+          "visibility": "public",
+          "params": [
+            {
+              "name": "success",
+              "type": "boolean"
+            }
+          ]
+        },
+        {
+          "name": "ship",
+          "returnType": "void",
+          "visibility": "public",
+          "params": []
+        },
+        {
+          "name": "refund",
+          "returnType": "void",
+          "visibility": "public",
+          "params": []
+        }
+      ]
+    },
+    {
+      "id": "c6",
+      "name": "OrderItem",
+      "kind": "class",
+      "isAbstract": false,
+      "attributes": [
+        {
+          "name": "quantity",
+          "type": "int",
+          "visibility": "private"
+        },
+        {
+          "name": "unitPrice",
+          "type": "decimal",
+          "visibility": "private"
+        }
+      ],
+      "methods": []
+    },
+    {
+      "id": "c7",
+      "name": "OrderStatus",
+      "kind": "enum",
+      "isAbstract": false,
+      "attributes": [],
+      "methods": [],
+      "literals": [
+        "PENDING",
+        "PAID",
+        "PAYMENT_FAILED",
+        "SHIPPED",
+        "REFUNDED"
+      ]
+    },
+    {
+      "id": "c8",
+      "name": "RegisteredUser",
+      "kind": "class",
+      "isAbstract": false,
+      "attributes": [],
+      "methods": []
+    },
+    {
+      "id": "c9",
+      "name": "Administrator",
+      "kind": "class",
+      "isAbstract": false,
+      "attributes": [],
+      "methods": [
+        {
+          "name": "deactivateUser",
+          "returnType": "void",
+          "visibility": "public",
+          "params": [
+            {
+              "name": "user",
+              "type": "User"
+            }
+          ]
+        },
+        {
+          "name": "issueRefund",
+          "returnType": "void",
+          "visibility": "public",
+          "params": [
+            {
+              "name": "order",
+              "type": "Order"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "c10",
+      "name": "WarehouseStaff",
+      "kind": "class",
+      "isAbstract": false,
+      "attributes": [],
+      "methods": [
+        {
+          "name": "processShipment",
+          "returnType": "void",
+          "visibility": "public",
+          "params": [
+            {
+              "name": "order",
+              "type": "Order"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "c11",
+      "name": "ProductCategory",
+      "kind": "class",
+      "isAbstract": false,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "UUID",
+          "visibility": "private"
+        },
+        {
+          "name": "name",
+          "type": "String",
+          "visibility": "private"
+        }
+      ],
+      "methods": []
+    },
+    {
+      "id": "c12",
+      "name": "ShippingAddress",
+      "kind": "class",
+      "isAbstract": false,
+      "attributes": [
+        {
+          "name": "street",
+          "type": "String",
+          "visibility": "private"
+        },
+        {
+          "name": "city",
+          "type": "String",
+          "visibility": "private"
+        },
+        {
+          "name": "postalCode",
+          "type": "String",
+          "visibility": "private"
+        },
+        {
+          "name": "country",
+          "type": "String",
+          "visibility": "private"
+        }
+      ],
+      "methods": [
+        {
+          "name": "isComplete",
+          "returnType": "boolean",
+          "visibility": "public",
+          "params": []
+        }
+      ]
+    },
+    {
+      "id": "c13",
+      "name": "Payment",
+      "kind": "class",
+      "isAbstract": false,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "UUID",
+          "visibility": "private"
+        },
+        {
+          "name": "amount",
+          "type": "decimal",
+          "visibility": "private"
+        },
+        {
+          "name": "paymentStatus",
+          "type": "PaymentStatus",
+          "visibility": "private"
+        }
+      ],
+      "methods": []
+    },
+    {
+      "id": "c14",
+      "name": "PaymentStatus",
+      "kind": "enum",
+      "isAbstract": false,
+      "attributes": [],
+      "methods": [],
+      "literals": [
+        "PENDING",
+        "COMPLETED",
+        "FAILED"
+      ]
+    },
+    {
+      "id": "c15",
+      "name": "Shipment",
+      "kind": "class",
+      "isAbstract": false,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "UUID",
+          "visibility": "private"
+        },
+        {
+          "name": "shippedAt",
+          "type": "Date",
+          "visibility": "private"
+        },
+        {
+          "name": "estimatedDeliveryDate",
+          "type": "Date",
+          "visibility": "private"
+        }
+      ],
+      "methods": []
+    },
+    {
+      "id": "c16",
+      "name": "CustomerProfile",
+      "kind": "class",
+      "isAbstract": false,
+      "attributes": [
+        {
+          "name": "fullName",
+          "type": "String",
+          "visibility": "private"
+        },
+        {
+          "name": "phone",
+          "type": "String",
+          "visibility": "private"
+        }
+      ],
+      "methods": []
+    }
+  ],
+  "relations": [
+    {
+      "id": "e1",
+      "type": "association",
+      "from": "c8",
+      "to": "c3",
+      "fromMultiplicity": "1",
+      "toMultiplicity": "0..1",
+      "label": "cart"
+    },
+    {
+      "id": "e2",
+      "type": "composition",
+      "from": "c3",
+      "to": "c4",
+      "fromMultiplicity": "1",
+      "toMultiplicity": "0..*",
+      "label": "items"
+    },
+    {
+      "id": "e3",
+      "type": "association",
+      "from": "c4",
+      "to": "c2",
+      "fromMultiplicity": "0..*",
+      "toMultiplicity": "1",
+      "label": "product"
+    },
+    {
+      "id": "e4",
+      "type": "association",
+      "from": "c5",
+      "to": "c8",
+      "fromMultiplicity": "0..*",
+      "toMultiplicity": "1",
+      "label": "user"
+    },
+    {
+      "id": "e5",
+      "type": "composition",
+      "from": "c5",
+      "to": "c6",
+      "fromMultiplicity": "1",
+      "toMultiplicity": "1..*",
+      "label": "orderItems"
+    },
+    {
+      "id": "e6",
+      "type": "association",
+      "from": "c6",
+      "to": "c2",
+      "fromMultiplicity": "0..*",
+      "toMultiplicity": "1",
+      "label": "product"
+    },
+    {
+      "id": "e7",
+      "type": "dependency",
+      "from": "c5",
+      "to": "c7"
+    },
+    {
+      "id": "e8",
+      "type": "inheritance",
+      "from": "c8",
+      "to": "c1"
+    },
+    {
+      "id": "e9",
+      "type": "inheritance",
+      "from": "c9",
+      "to": "c1"
+    },
+    {
+      "id": "e10",
+      "type": "inheritance",
+      "from": "c10",
+      "to": "c1"
+    },
+    {
+      "id": "e11",
+      "type": "association",
+      "from": "c2",
+      "to": "c11",
+      "fromMultiplicity": "0..*",
+      "toMultiplicity": "1",
+      "label": "category"
+    },
+    {
+      "id": "e12",
+      "type": "composition",
+      "from": "c5",
+      "to": "c12",
+      "fromMultiplicity": "1",
+      "toMultiplicity": "1",
+      "label": "shippingAddress"
+    },
+    {
+      "id": "e13",
+      "type": "composition",
+      "from": "c5",
+      "to": "c13",
+      "fromMultiplicity": "1",
+      "toMultiplicity": "0..*",
+      "label": "payments"
+    },
+    {
+      "id": "e14",
+      "type": "dependency",
+      "from": "c13",
+      "to": "c14"
+    },
+    {
+      "id": "e15",
+      "type": "composition",
+      "from": "c5",
+      "to": "c15",
+      "fromMultiplicity": "1",
+      "toMultiplicity": "0..1",
+      "label": "shipment"
+    },
+    {
+      "id": "e16",
+      "type": "association",
+      "from": "c15",
+      "to": "c10",
+      "fromMultiplicity": "0..*",
+      "toMultiplicity": "1",
+      "label": "processedBy"
+    },
+    {
+      "id": "e17",
+      "type": "composition",
+      "from": "c8",
+      "to": "c16",
+      "fromMultiplicity": "1",
+      "toMultiplicity": "0..1",
+      "label": "profile"
+    }
+  ],
+  "constraints": [
+    {
+      "id": "k1",
+      "target": "c2",
+      "category": "derivation",
+      "text": "isAvailable() = stockLevel > 0; displays Unavailable if out of stock."
+    },
+    {
+      "id": "k2",
+      "target": "c1",
+      "category": "uniqueness",
+      "text": "Users must provide a unique email address during registration."
+    },
+    {
+      "id": "k3",
+      "target": "c3",
+      "category": "derivation",
+      "text": "subtotal = sum of (item.quantity * product.price) for all items in cart."
+    },
+    {
+      "id": "k4",
+      "target": "c5",
+      "category": "precondition",
+      "text": "The shipping address must be complete when placing an order."
+    },
+    {
+      "id": "k5",
+      "target": "c5",
+      "category": "invariant",
+      "text": "An Order transitions from Pending to Paid upon successful payment, or to Payment Failed if payment fails."
+    },
+    {
+      "id": "k6",
+      "target": "c2",
+      "category": "postcondition",
+      "text": "Product stock level is decremented by the quantity ordered upon shipment."
+    },
+    {
+      "id": "k7",
+      "target": "c10",
+      "category": "authorization",
+      "text": "Staff can only access and process orders with Paid status."
+    },
+    {
+      "id": "k8",
+      "target": "c9",
+      "category": "authorization",
+      "text": "Only Administrators can issue refunds, which changes an Order status to Refunded."
+    },
+    {
+      "id": "k9",
+      "target": "c5",
+      "category": "uniqueness",
+      "text": "Each Order must have a unique Order ID."
+    },
+    {
+      "id": "k10",
+      "target": "c3",
+      "category": "derivation",
+      "text": "Subtotal is the sum of CartItem quantity multiplied by unit price."
+    },
+    {
+      "id": "k11",
+      "target": "c5",
+      "category": "uniqueness",
+      "text": "Order ID is unique."
+    },
+    {
+      "id": "k12",
+      "target": "c13",
+      "category": "postcondition",
+      "text": "Success sets Paid; insufficient funds sets PaymentFailed and prompts retry."
+    },
+    {
+      "id": "k13",
+      "target": "c15",
+      "category": "postcondition",
+      "text": "Shipping a Paid Order decrements Product stock and sets Shipped."
+    },
+    {
+      "id": "k14",
+      "target": "c5",
+      "category": "authorization",
+      "text": "Only Administrator changes Order to Refunded."
+    }
+  ]
+}

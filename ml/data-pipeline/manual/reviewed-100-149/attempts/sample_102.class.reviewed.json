@@ -1,0 +1,258 @@
+{
+  "schemaVersion": "1.2",
+  "classes": [
+    {
+      "id": "c1",
+      "name": "Customer",
+      "kind": "class",
+      "isAbstract": false,
+      "attributes": [
+        {
+          "name": "customerId",
+          "type": "String",
+          "visibility": "private"
+        }
+      ],
+      "methods": []
+    },
+    {
+      "id": "c2",
+      "name": "Product",
+      "kind": "class",
+      "isAbstract": false,
+      "attributes": [
+        {
+          "name": "productId",
+          "type": "String",
+          "visibility": "private"
+        },
+        {
+          "name": "quantity",
+          "type": "int",
+          "visibility": "private"
+        },
+        {
+          "name": "status",
+          "type": "String",
+          "visibility": "private",
+          "isDerived": true
+        }
+      ],
+      "methods": [
+        {
+          "name": "updateStock",
+          "returnType": "void",
+          "visibility": "public",
+          "params": [
+            {
+              "name": "newQuantity",
+              "type": "int"
+            },
+            {
+              "name": "managerId",
+              "type": "String"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "c3",
+      "name": "ShoppingCart",
+      "kind": "class",
+      "isAbstract": false,
+      "attributes": [],
+      "methods": [
+        {
+          "name": "addProduct",
+          "returnType": "void",
+          "visibility": "public",
+          "params": [
+            {
+              "name": "product",
+              "type": "Product"
+            }
+          ]
+        },
+        {
+          "name": "clear",
+          "returnType": "void",
+          "visibility": "public",
+          "params": []
+        }
+      ]
+    },
+    {
+      "id": "c4",
+      "name": "Order",
+      "kind": "class",
+      "isAbstract": false,
+      "attributes": [
+        {
+          "name": "orderId",
+          "type": "String",
+          "visibility": "private"
+        },
+        {
+          "name": "status",
+          "type": "String",
+          "visibility": "private"
+        },
+        {
+          "name": "totalAmount",
+          "type": "decimal",
+          "visibility": "private"
+        }
+      ],
+      "methods": [
+        {
+          "name": "processCheckout",
+          "returnType": "void",
+          "visibility": "public",
+          "params": []
+        }
+      ]
+    },
+    {
+      "id": "c5",
+      "name": "Payment",
+      "kind": "class",
+      "isAbstract": false,
+      "attributes": [
+        {
+          "name": "paymentId",
+          "type": "String",
+          "visibility": "private"
+        },
+        {
+          "name": "response",
+          "type": "String",
+          "visibility": "private"
+        }
+      ],
+      "methods": [
+        {
+          "name": "authorize",
+          "returnType": "boolean",
+          "visibility": "public",
+          "params": [
+            {
+              "name": "amount",
+              "type": "decimal"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "c6",
+      "name": "StockLog",
+      "kind": "class",
+      "isAbstract": false,
+      "attributes": [
+        {
+          "name": "timestamp",
+          "type": "DateTime",
+          "visibility": "private"
+        },
+        {
+          "name": "managerId",
+          "type": "String",
+          "visibility": "private"
+        }
+      ],
+      "methods": []
+    }
+  ],
+  "relations": [
+    {
+      "id": "e1",
+      "type": "association",
+      "from": "c1",
+      "to": "c3",
+      "fromMultiplicity": "1",
+      "toMultiplicity": "1",
+      "label": "owns"
+    },
+    {
+      "id": "e2",
+      "type": "association",
+      "from": "c3",
+      "to": "c2",
+      "fromMultiplicity": "1",
+      "toMultiplicity": "0..*",
+      "label": "contains"
+    },
+    {
+      "id": "e3",
+      "type": "association",
+      "from": "c1",
+      "to": "c4",
+      "fromMultiplicity": "1",
+      "toMultiplicity": "0..*",
+      "label": "places"
+    },
+    {
+      "id": "e4",
+      "type": "composition",
+      "from": "c4",
+      "to": "c5",
+      "fromMultiplicity": "1",
+      "toMultiplicity": "1",
+      "label": "payment"
+    },
+    {
+      "id": "e5",
+      "type": "composition",
+      "from": "c2",
+      "to": "c6",
+      "fromMultiplicity": "1",
+      "toMultiplicity": "0..*",
+      "label": "logs"
+    }
+  ],
+  "constraints": [
+    {
+      "id": "k1",
+      "target": "c2",
+      "category": "derivation",
+      "text": "status is 'In Stock' if quantity > 0, else 'Out of Stock'."
+    },
+    {
+      "id": "k2",
+      "target": "c3",
+      "category": "uniqueness",
+      "text": "ShoppingCart maintains unique list of Product IDs; increment quantity if added again."
+    },
+    {
+      "id": "k3",
+      "target": "c4",
+      "category": "precondition",
+      "text": "ShoppingCart must not be empty before creating an Order."
+    },
+    {
+      "id": "k4",
+      "target": "c2",
+      "category": "authorization",
+      "text": "Only Warehouse Manager is authorized to modify Product stock levels."
+    },
+    {
+      "id": "k5",
+      "target": "c4",
+      "category": "postcondition",
+      "text": "If Payment Gateway returns 'Declined', Order status is 'Payment Failed'; if 'Success', Order status is 'Paid' and ShoppingCart is cleared."
+    },
+    {
+      "id": "k6",
+      "target": "c6",
+      "category": "invariant",
+      "text": "Every stock update records timestamp and Warehouse Manager ID."
+    },
+    {
+      "id": "k7",
+      "target": "c4",
+      "category": "postcondition",
+      "text": "Successful payment clears the ShoppingCart; decline preserves it and prompts retry."
+    }
+  ]
+}

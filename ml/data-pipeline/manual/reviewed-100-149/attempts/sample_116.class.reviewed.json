@@ -1,0 +1,602 @@
+{
+  "schemaVersion": "1.2",
+  "classes": [
+    {
+      "id": "c1",
+      "name": "Customer",
+      "kind": "class",
+      "isAbstract": false,
+      "attributes": [
+        {
+          "name": "taxId",
+          "type": "String",
+          "visibility": "private"
+        },
+        {
+          "name": "fullName",
+          "type": "String",
+          "visibility": "private"
+        },
+        {
+          "name": "address",
+          "type": "String",
+          "visibility": "private"
+        }
+      ],
+      "methods": [
+        {
+          "name": "requestDebitCard",
+          "returnType": "void",
+          "visibility": "public",
+          "params": []
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "name": "Account",
+      "kind": "class",
+      "isAbstract": true,
+      "attributes": [
+        {
+          "name": "accountNumber",
+          "type": "String",
+          "visibility": "private"
+        },
+        {
+          "name": "balance",
+          "type": "decimal",
+          "visibility": "private"
+        },
+        {
+          "name": "status",
+          "type": "AccountStatus",
+          "visibility": "private"
+        },
+        {
+          "name": "type",
+          "type": "AccountType",
+          "visibility": "private"
+        }
+      ],
+      "methods": [
+        {
+          "name": "deposit",
+          "returnType": "void",
+          "visibility": "public",
+          "params": [
+            {
+              "name": "amount",
+              "type": "decimal"
+            }
+          ]
+        },
+        {
+          "name": "close",
+          "returnType": "void",
+          "visibility": "public",
+          "params": []
+        },
+        {
+          "name": "freeze",
+          "returnType": "void",
+          "visibility": "public",
+          "params": []
+        }
+      ]
+    },
+    {
+      "id": "c3",
+      "name": "Transaction",
+      "kind": "class",
+      "isAbstract": true,
+      "attributes": [
+        {
+          "name": "transactionId",
+          "type": "String",
+          "visibility": "private"
+        },
+        {
+          "name": "amount",
+          "type": "decimal",
+          "visibility": "private"
+        },
+        {
+          "name": "timestamp",
+          "type": "DateTime",
+          "visibility": "private"
+        }
+      ],
+      "methods": []
+    },
+    {
+      "id": "c4",
+      "name": "DebitCard",
+      "kind": "class",
+      "isAbstract": false,
+      "attributes": [
+        {
+          "name": "cardNumber",
+          "type": "String",
+          "visibility": "private"
+        },
+        {
+          "name": "status",
+          "type": "CardStatus",
+          "visibility": "private"
+        }
+      ],
+      "methods": [
+        {
+          "name": "activate",
+          "returnType": "void",
+          "visibility": "public",
+          "params": []
+        }
+      ]
+    },
+    {
+      "id": "c5",
+      "name": "Employee",
+      "kind": "class",
+      "isAbstract": true,
+      "attributes": [
+        {
+          "name": "employeeId",
+          "type": "String",
+          "visibility": "private"
+        }
+      ],
+      "methods": [
+        {
+          "name": "authenticate",
+          "returnType": "boolean",
+          "visibility": "public",
+          "params": [
+            {
+              "name": "credentials",
+              "type": "String"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "c6",
+      "name": "BankTeller",
+      "kind": "class",
+      "isAbstract": false,
+      "attributes": [],
+      "methods": [
+        {
+          "name": "validateCustomer",
+          "returnType": "boolean",
+          "visibility": "public",
+          "params": [
+            {
+              "name": "customer",
+              "type": "Customer"
+            }
+          ]
+        },
+        {
+          "name": "processWireTransfer",
+          "returnType": "void",
+          "visibility": "public",
+          "params": [
+            {
+              "name": "amount",
+              "type": "decimal"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "c7",
+      "name": "BranchManager",
+      "kind": "class",
+      "isAbstract": false,
+      "attributes": [],
+      "methods": [
+        {
+          "name": "authorizeTransaction",
+          "returnType": "void",
+          "visibility": "public",
+          "params": [
+            {
+              "name": "transactionId",
+              "type": "String"
+            }
+          ]
+        },
+        {
+          "name": "generateReport",
+          "returnType": "String",
+          "visibility": "public",
+          "params": []
+        }
+      ]
+    },
+    {
+      "id": "c8",
+      "name": "AccountStatus",
+      "kind": "enum",
+      "isAbstract": false,
+      "attributes": [],
+      "methods": [],
+      "literals": [
+        "ACTIVE",
+        "FROZEN",
+        "CLOSED"
+      ]
+    },
+    {
+      "id": "c9",
+      "name": "AccountType",
+      "kind": "enum",
+      "isAbstract": false,
+      "attributes": [],
+      "methods": [],
+      "literals": [
+        "SAVINGS",
+        "CHECKING",
+        "CREDIT"
+      ]
+    },
+    {
+      "id": "c10",
+      "name": "CardStatus",
+      "kind": "enum",
+      "isAbstract": false,
+      "attributes": [],
+      "methods": [],
+      "literals": [
+        "INACTIVE",
+        "PENDING",
+        "ACTIVE"
+      ]
+    },
+    {
+      "id": "c11",
+      "name": "SavingsAccount",
+      "kind": "class",
+      "isAbstract": false,
+      "attributes": [
+        {
+          "name": "interestRate",
+          "type": "decimal",
+          "visibility": "private"
+        }
+      ],
+      "methods": []
+    },
+    {
+      "id": "c12",
+      "name": "CheckingAccount",
+      "kind": "class",
+      "isAbstract": false,
+      "attributes": [
+        {
+          "name": "transactionFee",
+          "type": "decimal",
+          "visibility": "private"
+        }
+      ],
+      "methods": [
+        {
+          "name": "withdraw",
+          "returnType": "void",
+          "visibility": "public",
+          "params": [
+            {
+              "name": "amount",
+              "type": "decimal"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "c13",
+      "name": "CreditAccount",
+      "kind": "class",
+      "isAbstract": false,
+      "attributes": [
+        {
+          "name": "creditLimit",
+          "type": "decimal",
+          "visibility": "private"
+        }
+      ],
+      "methods": []
+    },
+    {
+      "id": "c14",
+      "name": "CashDepositTransaction",
+      "kind": "class",
+      "isAbstract": false,
+      "attributes": [],
+      "methods": []
+    },
+    {
+      "id": "c15",
+      "name": "WithdrawalTransaction",
+      "kind": "class",
+      "isAbstract": false,
+      "attributes": [
+        {
+          "name": "fee",
+          "type": "decimal",
+          "visibility": "private"
+        }
+      ],
+      "methods": []
+    },
+    {
+      "id": "c16",
+      "name": "InternalTransferTransaction",
+      "kind": "class",
+      "isAbstract": false,
+      "attributes": [
+        {
+          "name": "destinationAccountNumber",
+          "type": "String",
+          "visibility": "private"
+        }
+      ],
+      "methods": []
+    },
+    {
+      "id": "c17",
+      "name": "WireTransferTransaction",
+      "kind": "class",
+      "isAbstract": false,
+      "attributes": [
+        {
+          "name": "externalBankName",
+          "type": "String",
+          "visibility": "private"
+        },
+        {
+          "name": "isManagerAuthorized",
+          "type": "boolean",
+          "visibility": "private"
+        }
+      ],
+      "methods": []
+    },
+    {
+      "id": "c18",
+      "name": "AccountStatement",
+      "kind": "class",
+      "isAbstract": false,
+      "attributes": [
+        {
+          "name": "startDate",
+          "type": "DateTime",
+          "visibility": "private"
+        },
+        {
+          "name": "endDate",
+          "type": "DateTime",
+          "visibility": "private"
+        }
+      ],
+      "methods": [
+        {
+          "name": "generateStatementHistory",
+          "returnType": "String",
+          "visibility": "public",
+          "params": []
+        }
+      ]
+    },
+    {
+      "id": "c19",
+      "name": "BranchReport",
+      "kind": "class",
+      "isAbstract": false,
+      "attributes": [
+        {
+          "name": "reportMonth",
+          "type": "String",
+          "visibility": "private"
+        },
+        {
+          "name": "performanceMetrics",
+          "type": "String",
+          "visibility": "private"
+        }
+      ],
+      "methods": []
+    }
+  ],
+  "relations": [
+    {
+      "id": "e1",
+      "type": "association",
+      "from": "c1",
+      "to": "c2",
+      "fromMultiplicity": "1",
+      "toMultiplicity": "1..*",
+      "label": "owns"
+    },
+    {
+      "id": "e2",
+      "type": "composition",
+      "from": "c2",
+      "to": "c3",
+      "fromMultiplicity": "1",
+      "toMultiplicity": "0..*",
+      "label": "transactions"
+    },
+    {
+      "id": "e3",
+      "type": "composition",
+      "from": "c2",
+      "to": "c4",
+      "fromMultiplicity": "1",
+      "toMultiplicity": "0..*",
+      "label": "cards"
+    },
+    {
+      "id": "e4",
+      "type": "inheritance",
+      "from": "c6",
+      "to": "c5"
+    },
+    {
+      "id": "e5",
+      "type": "inheritance",
+      "from": "c7",
+      "to": "c5"
+    },
+    {
+      "id": "e6",
+      "type": "dependency",
+      "from": "c2",
+      "to": "c8"
+    },
+    {
+      "id": "e7",
+      "type": "dependency",
+      "from": "c2",
+      "to": "c9"
+    },
+    {
+      "id": "e8",
+      "type": "dependency",
+      "from": "c4",
+      "to": "c10"
+    },
+    {
+      "id": "e9",
+      "type": "inheritance",
+      "from": "c11",
+      "to": "c2"
+    },
+    {
+      "id": "e10",
+      "type": "inheritance",
+      "from": "c12",
+      "to": "c2"
+    },
+    {
+      "id": "e11",
+      "type": "inheritance",
+      "from": "c13",
+      "to": "c2"
+    },
+    {
+      "id": "e12",
+      "type": "inheritance",
+      "from": "c14",
+      "to": "c3"
+    },
+    {
+      "id": "e13",
+      "type": "inheritance",
+      "from": "c15",
+      "to": "c3"
+    },
+    {
+      "id": "e14",
+      "type": "inheritance",
+      "from": "c16",
+      "to": "c3"
+    },
+    {
+      "id": "e15",
+      "type": "inheritance",
+      "from": "c17",
+      "to": "c3"
+    },
+    {
+      "id": "e16",
+      "type": "composition",
+      "from": "c2",
+      "to": "c18",
+      "fromMultiplicity": "1",
+      "toMultiplicity": "0..*",
+      "label": "statements"
+    },
+    {
+      "id": "e17",
+      "type": "composition",
+      "from": "c7",
+      "to": "c19",
+      "fromMultiplicity": "1",
+      "toMultiplicity": "0..*",
+      "label": "reports"
+    }
+  ],
+  "constraints": [
+    {
+      "id": "k1",
+      "target": "c2",
+      "category": "precondition",
+      "text": "Deposit amount must be greater than zero."
+    },
+    {
+      "id": "k2",
+      "target": "c12",
+      "category": "precondition",
+      "text": "Withdrawal requires balance >= amount + fee and status != FROZEN."
+    },
+    {
+      "id": "k3",
+      "target": "c2",
+      "category": "precondition",
+      "text": "Close account requires balance == 0 and no pending transactions."
+    },
+    {
+      "id": "k4",
+      "target": "c4",
+      "category": "precondition",
+      "text": "Debit card activation requires associated account status == ACTIVE."
+    },
+    {
+      "id": "k5",
+      "target": "c6",
+      "category": "precondition",
+      "text": "Wire transfer > 10,000 requires BranchManager authorization."
+    },
+    {
+      "id": "k6",
+      "target": "c16",
+      "category": "invariant",
+      "text": "Transfers require destination account status == ACTIVE."
+    },
+    {
+      "id": "k7",
+      "target": "c1",
+      "category": "uniqueness",
+      "text": "Tax Identification Number must be unique."
+    },
+    {
+      "id": "k8",
+      "target": "c3",
+      "category": "uniqueness",
+      "text": "Transaction ID must be unique."
+    },
+    {
+      "id": "k9",
+      "target": "c2",
+      "category": "uniqueness",
+      "text": "Account Number is unique, Account belongs to exactly one Customer, and AccountType is required."
+    },
+    {
+      "id": "k10",
+      "target": "c2",
+      "category": "postcondition",
+      "text": "Suspicious activity sets Frozen and a Frozen withdrawal returns Transaction Denied."
+    },
+    {
+      "id": "k11",
+      "target": "c19",
+      "category": "authorization",
+      "text": "Only BranchManager generates monthly branch performance report."
+    }
+  ]
+}

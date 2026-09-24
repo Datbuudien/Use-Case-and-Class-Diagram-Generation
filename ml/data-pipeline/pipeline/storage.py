@@ -12,7 +12,7 @@ from typing import Any, Iterator
 
 from uml_schema import ID_NORMALIZER_VERSION, PROMPT_VERSION, SCHEMA_VERSION
 
-from . import PIPELINE_VERSION
+from . import GENERATION_REPAIR_NORMALIZATION_VERSION, PIPELINE_VERSION
 from .prompting import REQUIREMENTS_PROMPT_VERSION
 from .types import AttemptRecord
 
@@ -284,6 +284,7 @@ class PipelineStore:
             "schemaVersion": SCHEMA_VERSION,
             "promptVersion": PROMPT_VERSION,
             "idNormalizerVersion": ID_NORMALIZER_VERSION,
+            "generationRepairNormalizationVersion": GENERATION_REPAIR_NORMALIZATION_VERSION,
             "requirementsPromptVersion": REQUIREMENTS_PROMPT_VERSION,
             "requirementsPromptVersions": dict(sorted(requirements_prompt_versions.items())),
             "accepted": len(samples),

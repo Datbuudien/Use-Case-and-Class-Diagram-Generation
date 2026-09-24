@@ -5,23 +5,33 @@
   "idNormalizerVersion": "1.0.0",
   "requirementsPromptVersion": "1.0.0",
   "requirementsPromptVersions": {
-    "1.0.0": 5
+    "1.0.0": 50
   },
   "accepted": 0,
-  "rejected": 0,
-  "rejectRate": 0.0,
-  "rejectionRateByCode": {},
-  "attempts": 3,
-  "normalizations": 0,
-  "stages": 5,
+  "rejected": 1,
+  "rejectRate": 1.0,
+  "rejectionRateByCode": {
+    "schema.validation": 1.0
+  },
+  "attempts": 16,
+  "normalizations": 1,
+  "stages": 51,
   "distribution": {
     "domain": {},
     "size": {},
     "style": {},
     "model": {
-      "gemini-3.1-flash-lite": 3
+      "gemini-3.1-flash-lite": 9,
+      "gemini-3.5-flash": 1,
+      "gemini-3.6-flash": 1,
+      "gemini-3.7-flash": 1,
+      "gemini-3.8-flash": 1,
+      "gemma-4-26b-a4b-it": 2,
+      "gemma-4-31b-it": 1
     },
-    "rejectionCode": {}
+    "rejectionCode": {
+      "schema.validation": 1
+    }
   },
   "registryState": [
     {
@@ -64,7 +74,7 @@
       "modelId": "gemini-3.1-flash-lite",
       "state": "COOLDOWN",
       "reason": "provider 503/504 fast fallback",
-      "cooldownUntil": "2026-09-22T15:07:43.454198+00:00"
+      "cooldownUntil": "2026-09-22T16:36:03.848379+00:00"
     },
     {
       "modelId": "gemini-3.1-pro-preview",
@@ -74,33 +84,33 @@
     },
     {
       "modelId": "gemini-3.5-flash",
-      "state": "READY",
-      "reason": null,
-      "cooldownUntil": null
+      "state": "COOLDOWN",
+      "reason": "provider 503/504 fast fallback",
+      "cooldownUntil": "2026-09-22T16:35:30.127367+00:00"
     },
     {
       "modelId": "gemini-3.5-flash-lite",
       "state": "DISABLED",
       "reason": "pilot fixed to gemini-3.1-flash-lite",
-      "cooldownUntil": null
+      "cooldownUntil": "2026-09-22T16:34:38.304819+00:00"
     },
     {
       "modelId": "gemini-3.6-flash",
-      "state": "READY",
-      "reason": null,
-      "cooldownUntil": null
+      "state": "COOLDOWN",
+      "reason": "provider 503/504 fast fallback",
+      "cooldownUntil": "2026-09-22T16:35:28.454255+00:00"
     },
     {
       "modelId": "gemini-3.7-flash",
-      "state": "READY",
-      "reason": null,
-      "cooldownUntil": null
+      "state": "COOLDOWN",
+      "reason": "provider 503/504 fast fallback",
+      "cooldownUntil": "2026-09-22T16:35:25.047368+00:00"
     },
     {
       "modelId": "gemini-3.8-flash",
-      "state": "READY",
-      "reason": null,
-      "cooldownUntil": null
+      "state": "COOLDOWN",
+      "reason": "provider 503/504 fast fallback",
+      "cooldownUntil": "2026-09-22T16:35:23.545776+00:00"
     },
     {
       "modelId": "gemma-4-26b-a4b-it",
@@ -110,19 +120,31 @@
     },
     {
       "modelId": "gemma-4-31b-it",
-      "state": "READY",
-      "reason": null,
-      "cooldownUntil": null
+      "state": "COOLDOWN",
+      "reason": "provider 503/504 fast fallback",
+      "cooldownUntil": "2026-09-22T16:35:32.357415+00:00"
     }
   ],
   "files": {
+    "rejects.jsonl": {
+      "sha256": "30dcb7e38a0ed14ed2cf1c0462bf0e20e3360479d49a4f094f04b032dc684a97",
+      "bytes": 1155
+    },
     "attempts.jsonl": {
-      "sha256": "b4ad13e33c299133e3a4763646fd4463205ac1bc59c9c06fa74d18717c9aefc5",
-      "bytes": 2646
+      "sha256": "22abc11f5ebf944eaa655d0ae10ef2162c7590793dc4c5f461efff54034affab",
+      "bytes": 13900
+    },
+    "normalizations.jsonl": {
+      "sha256": "d5afa22c875b13ad0053dca5b9999aa7c662647b22a22d0c6ffd4c7c78e23c11",
+      "bytes": 5902
     },
     "stages.jsonl": {
-      "sha256": "2eab1de1c63976a9c1c459bee9222c56b9e268e5584b4db5bcd2d922b9d33010",
-      "bytes": 9751
+      "sha256": "6b3ab3c0e3de4c7ad3c75393183db81db4373370dddf0b004f9f14eda870a1f2",
+      "bytes": 104773
+    },
+    "checkpoint.json": {
+      "sha256": "2c42301cd7cb45f8fde2c7719f6a4e71dfcb36b43f53885e0721979aeab18574",
+      "bytes": 90
     }
   }
 }

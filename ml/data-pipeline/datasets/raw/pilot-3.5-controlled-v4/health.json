@@ -86,7 +86,7 @@
       "modelId": "gemini-3.1-flash-lite",
       "state": "DISABLED",
       "reason": "pilot fixed to gemini-3.5-flash-lite",
-      "cooldownUntil": "2026-09-22T15:07:43.454198+00:00"
+      "cooldownUntil": "2026-09-22T16:18:12.633805+00:00"
     },
     {
       "modelId": "gemini-3.1-pro-preview",

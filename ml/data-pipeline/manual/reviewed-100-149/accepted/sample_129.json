@@ -1,0 +1,453 @@
+{
+  "schemaVersion": "1.2",
+  "id": "sample_129",
+  "domain": "education",
+  "size": "small",
+  "language": "en",
+  "style": "user stories",
+  "requirements": "Actors: Student, Instructor, Administrator.\n\nDomain Classes: User, Course, Enrollment, Lesson, Assessment.\n\nUser Story: As a Student, I want to enroll in a Course so that I can access its Lessons.\nAcceptance Rules:\n1. A Student must be authenticated to initiate enrollment.\n2. Enrollment is only permitted if the Course status is 'Open'.\n3. A Student cannot enroll in the same Course more than once; the system must enforce unique Student-Course pairings.\n4. Upon successful payment or approval, the Enrollment state must change from 'Pending' to 'Active'.\n5. If the Course is 'Full', the system must display an error message and prevent the enrollment process.\n\nUser Story: As an Instructor, I want to create a Lesson within a Course to provide educational content.\nAcceptance Rules:\n1. Only users with the 'Instructor' role assigned to a specific Course can create Lessons.\n2. Each Lesson must have a unique title within the scope of its parent Course.\n3. A Lesson must contain at least one content object to be saved.\n4. When a Lesson is published, its state changes from 'Draft' to 'Published'.\n\nUser Story: As a Student, I want to complete an Assessment to verify my learning.\nAcceptance Rules:\n1. An Assessment can only be attempted if the Student has an 'Active' Enrollment in the associated Course.\n2. The system must validate that all required questions are answered before submission.\n3. Upon submission, the Assessment state changes from 'In-Progress' to 'Completed'.\n4. The system must record the final score and link it to the Student's Enrollment record.\n\nUser Story: As an Administrator, I want to manage User accounts to maintain system security.\nAcceptance Rules:\n1. Administrators can change a User's role (Student, Instructor, or Administrator).\n2. All role changes must be logged with a timestamp.\n3. If an Administrator attempts to delete a User with an 'Active' Enrollment, the system must block the action and return a validation error.",
+  "usecase": {
+    "schemaVersion": "1.2",
+    "system": {
+      "name": "Online Education System"
+    },
+    "actors": [
+      {
+        "id": "a1",
+        "name": "Student",
+        "kind": "primary"
+      },
+      {
+        "id": "a2",
+        "name": "Instructor",
+        "kind": "primary"
+      },
+      {
+        "id": "a3",
+        "name": "Administrator",
+        "kind": "primary"
+      }
+    ],
+    "useCases": [
+      {
+        "id": "uc1",
+        "name": "Enroll in Course",
+        "description": "Authenticated Student enrolls once in an Open Course."
+      },
+      {
+        "id": "uc2",
+        "name": "Create and Publish Lesson",
+        "description": "Assigned Instructor creates content and publishes a Lesson."
+      },
+      {
+        "id": "uc3",
+        "name": "Complete Assessment",
+        "description": "Active Student answers and submits an Assessment."
+      },
+      {
+        "id": "uc4",
+        "name": "Manage User Accounts",
+        "description": "Administrator changes roles and deletes eligible Users."
+      }
+    ],
+    "relations": [
+      {
+        "id": "r1",
+        "type": "association",
+        "from": "a1",
+        "to": "uc1"
+      },
+      {
+        "id": "r2",
+        "type": "association",
+        "from": "a2",
+        "to": "uc2"
+      },
+      {
+        "id": "r3",
+        "type": "association",
+        "from": "a1",
+        "to": "uc3"
+      },
+      {
+        "id": "r4",
+        "type": "association",
+        "from": "a3",
+        "to": "uc4"
+      }
+    ],
+    "constraints": [
+      {
+        "id": "k1",
+        "target": "uc1",
+        "category": "precondition",
+        "text": "Student is authenticated, Course is Open, not Full, and Student is not already enrolled."
+      },
+      {
+        "id": "k2",
+        "target": "uc1",
+        "category": "postcondition",
+        "text": "Successful payment or approval changes Pending to Active; Full returns an error."
+      },
+      {
+        "id": "k3",
+        "target": "uc2",
+        "category": "authorization",
+        "text": "Only the Instructor assigned to the Course may create Lessons."
+      },
+      {
+        "id": "k4",
+        "target": "uc2",
+        "category": "uniqueness",
+        "text": "Lesson title is unique within its Course and contains at least one content object."
+      },
+      {
+        "id": "k5",
+        "target": "uc2",
+        "category": "postcondition",
+        "text": "Publishing changes Draft to Published."
+      },
+      {
+        "id": "k6",
+        "target": "uc3",
+        "category": "precondition",
+        "text": "Student has an Active Enrollment and all required questions are answered."
+      },
+      {
+        "id": "k7",
+        "target": "uc3",
+        "category": "postcondition",
+        "text": "Submission changes InProgress to Completed and records final score on Enrollment."
+      },
+      {
+        "id": "k8",
+        "target": "uc4",
+        "category": "postcondition",
+        "text": "Every role change is logged with a timestamp."
+      },
+      {
+        "id": "k9",
+        "target": "uc4",
+        "category": "precondition",
+        "text": "Deletion is blocked when the User has an Active Enrollment."
+      }
+    ]
+  },
+  "class": {
+    "schemaVersion": "1.2",
+    "classes": [
+      {
+        "id": "c1",
+        "name": "User",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "userId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "email",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "role",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "authenticated",
+            "type": "boolean",
+            "visibility": "private"
+          },
+          {
+            "name": "roleChangedAt",
+            "type": "DateTime",
+            "visibility": "private",
+            "isNullable": true
+          }
+        ],
+        "methods": [
+          {
+            "name": "changeRole",
+            "returnType": "void",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "role",
+                "type": "String"
+              }
+            ]
+          },
+          {
+            "name": "delete",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          }
+        ]
+      },
+      {
+        "id": "c2",
+        "name": "Course",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "courseId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "status",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "capacity",
+            "type": "int",
+            "visibility": "private"
+          },
+          {
+            "name": "enrolledCount",
+            "type": "int",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "isFull",
+            "returnType": "boolean",
+            "visibility": "public",
+            "params": []
+          }
+        ]
+      },
+      {
+        "id": "c3",
+        "name": "Enrollment",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "enrollmentId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "status",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "finalScore",
+            "type": "decimal",
+            "visibility": "private",
+            "isNullable": true
+          }
+        ],
+        "methods": [
+          {
+            "name": "activate",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          }
+        ]
+      },
+      {
+        "id": "c4",
+        "name": "Lesson",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "lessonId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "title",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "contentObjectCount",
+            "type": "int",
+            "visibility": "private"
+          },
+          {
+            "name": "status",
+            "type": "String",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "publish",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          }
+        ]
+      },
+      {
+        "id": "c5",
+        "name": "Assessment",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "assessmentId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "status",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "requiredAnswered",
+            "type": "boolean",
+            "visibility": "private"
+          },
+          {
+            "name": "score",
+            "type": "decimal",
+            "visibility": "private",
+            "isNullable": true
+          }
+        ],
+        "methods": [
+          {
+            "name": "submit",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          }
+        ]
+      }
+    ],
+    "relations": [
+      {
+        "id": "e1",
+        "type": "association",
+        "from": "c1",
+        "to": "c2",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..*",
+        "label": "assignedCourses"
+      },
+      {
+        "id": "e2",
+        "type": "association",
+        "from": "c1",
+        "to": "c3",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..*",
+        "label": "enrollments"
+      },
+      {
+        "id": "e3",
+        "type": "composition",
+        "from": "c2",
+        "to": "c3",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..*",
+        "label": "enrollments"
+      },
+      {
+        "id": "e4",
+        "type": "composition",
+        "from": "c2",
+        "to": "c4",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..*",
+        "label": "lessons"
+      },
+      {
+        "id": "e5",
+        "type": "composition",
+        "from": "c2",
+        "to": "c5",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..*",
+        "label": "assessments"
+      },
+      {
+        "id": "e6",
+        "type": "association",
+        "from": "c3",
+        "to": "c5",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..*",
+        "label": "attempts"
+      }
+    ],
+    "constraints": [
+      {
+        "id": "k1",
+        "target": "c3",
+        "category": "uniqueness",
+        "text": "Student-Course pair is unique."
+      },
+      {
+        "id": "k2",
+        "target": "c3",
+        "category": "precondition",
+        "text": "User is authenticated, Course status is Open, and capacity remains."
+      },
+      {
+        "id": "k3",
+        "target": "c3",
+        "category": "postcondition",
+        "text": "Payment or approval changes Pending to Active."
+      },
+      {
+        "id": "k4",
+        "target": "c4",
+        "category": "authorization",
+        "text": "Only assigned Instructor creates a Lesson."
+      },
+      {
+        "id": "k5",
+        "target": "c4",
+        "category": "uniqueness",
+        "text": "Lesson title is unique within Course."
+      },
+      {
+        "id": "k6",
+        "target": "c4",
+        "category": "precondition",
+        "text": "At least one content object is required before save."
+      },
+      {
+        "id": "k7",
+        "target": "c5",
+        "category": "precondition",
+        "text": "Active Enrollment and all required answers are required."
+      },
+      {
+        "id": "k8",
+        "target": "c5",
+        "category": "postcondition",
+        "text": "Submission changes InProgress to Completed and writes final score to Enrollment."
+      },
+      {
+        "id": "k9",
+        "target": "c1",
+        "category": "postcondition",
+        "text": "Role changes set roleChangedAt."
+      },
+      {
+        "id": "k10",
+        "target": "c1",
+        "category": "precondition",
+        "text": "Active Enrollment blocks User deletion."
+      }
+    ]
+  }
+}

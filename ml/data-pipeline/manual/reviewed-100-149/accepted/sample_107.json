@@ -1,0 +1,825 @@
+{
+  "schemaVersion": "1.2",
+  "id": "sample_107",
+  "domain": "e-commerce",
+  "size": "large",
+  "language": "en",
+  "style": "bullet list",
+  "requirements": "Actors:\nCustomer\nAdministrator\nWarehouse Staff\nPayment Gateway\n\nCustomer Workflows:\n- Register an account using a unique email address and valid password.\n- Browse the product catalog by category or search term.\n- View detailed product information including price, description, and stock availability.\n- Add items to a shopping cart.\n- Modify cart contents by increasing quantity or removing items.\n- Proceed to checkout by providing a shipping address and selecting a payment method.\n- Place an order, which transitions the Order status from Pending to Paid upon successful transaction.\n- Track order status through stages: Paid, Processing, Shipped, and Delivered.\n- Cancel an order if the status is still Pending.\n\nAdministrator Workflows:\n- Authenticate via secure login with role-based access control.\n- Manage the product catalog by adding, updating, or deleting Product, Category, and Brand entities.\n- Manage user accounts and view customer order history.\n- Generate sales reports based on completed transactions.\n\nWarehouse Staff Workflows:\n- View pending shipments in the order queue.\n- Update order status from Processing to Shipped once the package is dispatched.\n- Update inventory levels when new stock arrives.\n\nPayment Gateway Workflows:\n- Authorize credit card transactions.\n- Return a success or failure notification to the system.\n\nBusiness Rules and Validations:\n- Every Product must have a unique SKU and a non-negative price.\n- An Order must contain at least one Product.\n- Stock levels must be decremented immediately upon successful payment.\n- If a payment is declined, the Order status must transition to Payment Failed, and the customer must be prompted to retry or use a different method.\n- A Customer cannot place an order if the total amount exceeds their available credit limit.\n- Shipping addresses must include a valid postal code and country.\n- Product stock cannot fall below zero; if stock is insufficient during checkout, the system must trigger an Out of Stock error.",
+  "usecase": {
+    "schemaVersion": "1.2",
+    "system": {
+      "name": "E-commerce System"
+    },
+    "actors": [
+      {
+        "id": "a1",
+        "name": "Customer",
+        "kind": "primary"
+      },
+      {
+        "id": "a2",
+        "name": "Administrator",
+        "kind": "primary"
+      },
+      {
+        "id": "a3",
+        "name": "Warehouse Staff",
+        "kind": "primary"
+      },
+      {
+        "id": "a4",
+        "name": "Payment Gateway",
+        "kind": "secondary"
+      }
+    ],
+    "useCases": [
+      {
+        "id": "uc1",
+        "name": "Register Account",
+        "description": "Customer registers with unique email and valid password."
+      },
+      {
+        "id": "uc2",
+        "name": "Browse Product Catalog",
+        "description": "Customer browses by category or search term."
+      },
+      {
+        "id": "uc3",
+        "name": "View Product Details",
+        "description": "Customer views price, description, and stock."
+      },
+      {
+        "id": "uc4",
+        "name": "Manage Shopping Cart",
+        "description": "Customer adds, changes, or removes Cart items."
+      },
+      {
+        "id": "uc5",
+        "name": "Checkout and Place Order",
+        "description": "Customer supplies address and payment method and places an Order."
+      },
+      {
+        "id": "uc6",
+        "name": "Track Order Status",
+        "description": "Customer follows Paid through Delivered."
+      },
+      {
+        "id": "uc7",
+        "name": "Cancel Pending Order",
+        "description": "Customer cancels only a Pending Order."
+      },
+      {
+        "id": "uc8",
+        "name": "Authenticate Administrator",
+        "description": "Administrator signs in with role-based access."
+      },
+      {
+        "id": "uc9",
+        "name": "Manage Product Catalog",
+        "description": "Administrator maintains Product, Category, and Brand."
+      },
+      {
+        "id": "uc10",
+        "name": "Manage User Accounts",
+        "description": "Administrator manages users and order history."
+      },
+      {
+        "id": "uc11",
+        "name": "Generate Sales Reports",
+        "description": "Administrator reports completed transactions."
+      },
+      {
+        "id": "uc12",
+        "name": "View Pending Shipments",
+        "description": "Warehouse Staff views processing queue."
+      },
+      {
+        "id": "uc13",
+        "name": "Dispatch Order",
+        "description": "Warehouse Staff changes Processing to Shipped."
+      },
+      {
+        "id": "uc14",
+        "name": "Update Inventory Levels",
+        "description": "Warehouse Staff records newly arrived stock."
+      },
+      {
+        "id": "uc15",
+        "name": "Authorize Transaction",
+        "description": "Payment Gateway returns success or failure."
+      }
+    ],
+    "relations": [
+      {
+        "id": "r1",
+        "type": "association",
+        "from": "a1",
+        "to": "uc1"
+      },
+      {
+        "id": "r2",
+        "type": "association",
+        "from": "a1",
+        "to": "uc2"
+      },
+      {
+        "id": "r3",
+        "type": "association",
+        "from": "a1",
+        "to": "uc3"
+      },
+      {
+        "id": "r4",
+        "type": "association",
+        "from": "a1",
+        "to": "uc4"
+      },
+      {
+        "id": "r5",
+        "type": "association",
+        "from": "a1",
+        "to": "uc5"
+      },
+      {
+        "id": "r6",
+        "type": "association",
+        "from": "a1",
+        "to": "uc6"
+      },
+      {
+        "id": "r7",
+        "type": "association",
+        "from": "a1",
+        "to": "uc7"
+      },
+      {
+        "id": "r8",
+        "type": "association",
+        "from": "a2",
+        "to": "uc8"
+      },
+      {
+        "id": "r9",
+        "type": "association",
+        "from": "a2",
+        "to": "uc9"
+      },
+      {
+        "id": "r10",
+        "type": "association",
+        "from": "a2",
+        "to": "uc10"
+      },
+      {
+        "id": "r11",
+        "type": "association",
+        "from": "a2",
+        "to": "uc11"
+      },
+      {
+        "id": "r12",
+        "type": "association",
+        "from": "a3",
+        "to": "uc12"
+      },
+      {
+        "id": "r13",
+        "type": "association",
+        "from": "a3",
+        "to": "uc13"
+      },
+      {
+        "id": "r14",
+        "type": "association",
+        "from": "a3",
+        "to": "uc14"
+      },
+      {
+        "id": "r15",
+        "type": "association",
+        "from": "a4",
+        "to": "uc15"
+      }
+    ],
+    "constraints": [
+      {
+        "id": "k1",
+        "target": "uc1",
+        "category": "uniqueness",
+        "text": "Email is unique and password is valid."
+      },
+      {
+        "id": "k2",
+        "target": "uc9",
+        "category": "uniqueness",
+        "text": "SKU is unique and Product price is non-negative."
+      },
+      {
+        "id": "k3",
+        "target": "uc4",
+        "category": "precondition",
+        "text": "Requested stock exists and Product stock never falls below zero; otherwise return Out of Stock."
+      },
+      {
+        "id": "k4",
+        "target": "uc5",
+        "category": "precondition",
+        "text": "Order has at least one Product, total does not exceed Customer credit limit, and address has postal code and country."
+      },
+      {
+        "id": "k5",
+        "target": "uc15",
+        "category": "postcondition",
+        "text": "Success changes Pending to Paid and immediately decrements stock; decline sets PaymentFailed and prompts retry."
+      },
+      {
+        "id": "k6",
+        "target": "uc6",
+        "category": "invariant",
+        "text": "Paid proceeds through Processing and Shipped to Delivered."
+      },
+      {
+        "id": "k7",
+        "target": "uc7",
+        "category": "precondition",
+        "text": "Order status is Pending."
+      },
+      {
+        "id": "k8",
+        "target": "uc13",
+        "category": "authorization",
+        "text": "Only Warehouse Staff changes Processing to Shipped."
+      }
+    ]
+  },
+  "class": {
+    "schemaVersion": "1.2",
+    "classes": [
+      {
+        "id": "c1",
+        "name": "Customer",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "id",
+            "type": "UUID",
+            "visibility": "private"
+          },
+          {
+            "name": "email",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "passwordHash",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "creditLimit",
+            "type": "decimal",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c2",
+        "name": "Administrator",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "id",
+            "type": "UUID",
+            "visibility": "private"
+          },
+          {
+            "name": "username",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "passwordHash",
+            "type": "String",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c3",
+        "name": "WarehouseStaff",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "id",
+            "type": "UUID",
+            "visibility": "private"
+          },
+          {
+            "name": "username",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "passwordHash",
+            "type": "String",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c4",
+        "name": "Product",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "id",
+            "type": "UUID",
+            "visibility": "private"
+          },
+          {
+            "name": "sku",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "name",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "description",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "price",
+            "type": "decimal",
+            "visibility": "private"
+          },
+          {
+            "name": "stockQuantity",
+            "type": "int",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "adjustStock",
+            "returnType": "void",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "quantity",
+                "type": "int"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "c5",
+        "name": "Category",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "id",
+            "type": "UUID",
+            "visibility": "private"
+          },
+          {
+            "name": "name",
+            "type": "String",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c6",
+        "name": "Brand",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "id",
+            "type": "UUID",
+            "visibility": "private"
+          },
+          {
+            "name": "name",
+            "type": "String",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c7",
+        "name": "Cart",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "id",
+            "type": "UUID",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "addItem",
+            "returnType": "void",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "product",
+                "type": "Product"
+              },
+              {
+                "name": "quantity",
+                "type": "int"
+              }
+            ]
+          },
+          {
+            "name": "removeItem",
+            "returnType": "void",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "product",
+                "type": "Product"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "c8",
+        "name": "CartItem",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "quantity",
+            "type": "int",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c9",
+        "name": "Order",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "id",
+            "type": "UUID",
+            "visibility": "private"
+          },
+          {
+            "name": "status",
+            "type": "OrderStatus",
+            "visibility": "private"
+          },
+          {
+            "name": "totalAmount",
+            "type": "decimal",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "place",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          },
+          {
+            "name": "transitionTo",
+            "returnType": "void",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "status",
+                "type": "OrderStatus"
+              }
+            ]
+          },
+          {
+            "name": "cancel",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          }
+        ]
+      },
+      {
+        "id": "c10",
+        "name": "OrderItem",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "quantity",
+            "type": "int",
+            "visibility": "private"
+          },
+          {
+            "name": "unitPrice",
+            "type": "decimal",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c11",
+        "name": "ShippingAddress",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "street",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "city",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "postalCode",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "country",
+            "type": "String",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c12",
+        "name": "Payment",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "id",
+            "type": "UUID",
+            "visibility": "private"
+          },
+          {
+            "name": "amount",
+            "type": "decimal",
+            "visibility": "private"
+          },
+          {
+            "name": "status",
+            "type": "PaymentStatus",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "authorize",
+            "returnType": "boolean",
+            "visibility": "public",
+            "params": []
+          }
+        ]
+      },
+      {
+        "id": "c13",
+        "name": "OrderStatus",
+        "kind": "enum",
+        "isAbstract": false,
+        "attributes": [],
+        "methods": [],
+        "literals": [
+          "PENDING",
+          "PAID",
+          "PROCESSING",
+          "SHIPPED",
+          "DELIVERED",
+          "CANCELLED",
+          "PAYMENT_FAILED"
+        ]
+      },
+      {
+        "id": "c14",
+        "name": "PaymentStatus",
+        "kind": "enum",
+        "isAbstract": false,
+        "attributes": [],
+        "methods": [],
+        "literals": [
+          "AUTHORIZED",
+          "DECLINED"
+        ]
+      },
+      {
+        "id": "c15",
+        "name": "SalesReport",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "id",
+            "type": "UUID",
+            "visibility": "private"
+          },
+          {
+            "name": "generatedDate",
+            "type": "Date",
+            "visibility": "private"
+          },
+          {
+            "name": "totalSales",
+            "type": "decimal",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      }
+    ],
+    "relations": [
+      {
+        "id": "e1",
+        "type": "association",
+        "from": "c4",
+        "to": "c5",
+        "fromMultiplicity": "0..*",
+        "toMultiplicity": "1",
+        "label": "category"
+      },
+      {
+        "id": "e2",
+        "type": "association",
+        "from": "c4",
+        "to": "c6",
+        "fromMultiplicity": "0..*",
+        "toMultiplicity": "1",
+        "label": "brand"
+      },
+      {
+        "id": "e3",
+        "type": "association",
+        "from": "c1",
+        "to": "c7",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "1",
+        "label": "cart"
+      },
+      {
+        "id": "e4",
+        "type": "composition",
+        "from": "c7",
+        "to": "c8",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..*",
+        "label": "items"
+      },
+      {
+        "id": "e5",
+        "type": "association",
+        "from": "c8",
+        "to": "c4",
+        "fromMultiplicity": "0..*",
+        "toMultiplicity": "1",
+        "label": "product"
+      },
+      {
+        "id": "e6",
+        "type": "association",
+        "from": "c1",
+        "to": "c9",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..*",
+        "label": "orders"
+      },
+      {
+        "id": "e7",
+        "type": "composition",
+        "from": "c9",
+        "to": "c10",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "1..*",
+        "label": "items"
+      },
+      {
+        "id": "e8",
+        "type": "association",
+        "from": "c10",
+        "to": "c4",
+        "fromMultiplicity": "0..*",
+        "toMultiplicity": "1",
+        "label": "product"
+      },
+      {
+        "id": "e9",
+        "type": "association",
+        "from": "c9",
+        "to": "c11",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "1",
+        "label": "shippingAddress"
+      },
+      {
+        "id": "e10",
+        "type": "association",
+        "from": "c9",
+        "to": "c12",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..1",
+        "label": "payment"
+      },
+      {
+        "id": "e11",
+        "type": "dependency",
+        "from": "c9",
+        "to": "c13"
+      },
+      {
+        "id": "e12",
+        "type": "dependency",
+        "from": "c12",
+        "to": "c14"
+      },
+      {
+        "id": "e13",
+        "type": "association",
+        "from": "c2",
+        "to": "c15",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..*",
+        "label": "reports"
+      }
+    ],
+    "constraints": [
+      {
+        "id": "k1",
+        "target": "c4",
+        "category": "invariant",
+        "text": "Every Product must have a unique SKU and a non-negative price."
+      },
+      {
+        "id": "k2",
+        "target": "c9",
+        "category": "precondition",
+        "text": "An Order must contain at least one Product."
+      },
+      {
+        "id": "k3",
+        "target": "c11",
+        "category": "precondition",
+        "text": "Shipping addresses must include a valid postal code and country."
+      },
+      {
+        "id": "k4",
+        "target": "c4",
+        "category": "invariant",
+        "text": "Product stock cannot fall below zero."
+      },
+      {
+        "id": "k5",
+        "target": "c4",
+        "category": "uniqueness",
+        "text": "SKU is unique, price is non-negative, and stock cannot fall below zero."
+      },
+      {
+        "id": "k6",
+        "target": "c9",
+        "category": "precondition",
+        "text": "Order has at least one item, total is within credit limit, and ShippingAddress is valid."
+      },
+      {
+        "id": "k7",
+        "target": "c9",
+        "category": "invariant",
+        "text": "Allowed states are Pending, Paid, Processing, Shipped, Delivered, PaymentFailed, or Cancelled."
+      },
+      {
+        "id": "k8",
+        "target": "c12",
+        "category": "postcondition",
+        "text": "Success sets Paid and decrements stock; decline sets PaymentFailed and prompts retry."
+      }
+    ]
+  }
+}

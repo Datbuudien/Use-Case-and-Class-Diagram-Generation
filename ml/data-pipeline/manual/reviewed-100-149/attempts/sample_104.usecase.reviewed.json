@@ -1,0 +1,200 @@
+{
+  "schemaVersion": "1.2",
+  "system": {
+    "name": "E-Commerce System"
+  },
+  "actors": [
+    {
+      "id": "a1",
+      "name": "Customer",
+      "kind": "primary"
+    },
+    {
+      "id": "a2",
+      "name": "Administrator",
+      "kind": "primary"
+    },
+    {
+      "id": "a3",
+      "name": "Warehouse Staff",
+      "kind": "primary"
+    }
+  ],
+  "useCases": [
+    {
+      "id": "uc1",
+      "name": "Browse Catalog",
+      "description": "View a list of available products."
+    },
+    {
+      "id": "uc2",
+      "name": "Manage Shopping Cart",
+      "description": "Add products to a shopping cart with quantity validation."
+    },
+    {
+      "id": "uc3",
+      "name": "Place Order",
+      "description": "Convert shopping cart into an order with address and payment verification."
+    },
+    {
+      "id": "uc4",
+      "name": "Track Order",
+      "description": "View the current status of an existing order."
+    },
+    {
+      "id": "uc5",
+      "name": "Manage Product Catalog",
+      "description": "Create, update, or delete products ensuring unique SKU."
+    },
+    {
+      "id": "uc6",
+      "name": "Manage User Accounts",
+      "description": "Suspend or reactivate customer accounts."
+    },
+    {
+      "id": "uc7",
+      "name": "Generate Sales Report",
+      "description": "Request a summary of all orders within a specific date range."
+    },
+    {
+      "id": "uc8",
+      "name": "Fulfill Order",
+      "description": "Update order status to shipped and decrement stock level."
+    },
+    {
+      "id": "uc9",
+      "name": "Process Return",
+      "description": "Mark an order as returned and increment stock level."
+    }
+  ],
+  "relations": [
+    {
+      "id": "r1",
+      "type": "association",
+      "from": "a1",
+      "to": "uc1"
+    },
+    {
+      "id": "r2",
+      "type": "association",
+      "from": "a1",
+      "to": "uc2"
+    },
+    {
+      "id": "r3",
+      "type": "association",
+      "from": "a1",
+      "to": "uc3"
+    },
+    {
+      "id": "r4",
+      "type": "association",
+      "from": "a1",
+      "to": "uc4"
+    },
+    {
+      "id": "r5",
+      "type": "association",
+      "from": "a2",
+      "to": "uc5"
+    },
+    {
+      "id": "r6",
+      "type": "association",
+      "from": "a2",
+      "to": "uc6"
+    },
+    {
+      "id": "r7",
+      "type": "association",
+      "from": "a2",
+      "to": "uc7"
+    },
+    {
+      "id": "r8",
+      "type": "association",
+      "from": "a3",
+      "to": "uc8"
+    },
+    {
+      "id": "r9",
+      "type": "association",
+      "from": "a3",
+      "to": "uc9"
+    }
+  ],
+  "constraints": [
+    {
+      "id": "k1",
+      "target": "uc1",
+      "category": "uniqueness",
+      "text": "Each Product must have a unique SKU and a non-negative price."
+    },
+    {
+      "id": "k2",
+      "target": "uc2",
+      "category": "precondition",
+      "text": "Requested quantity must be greater than zero and not exceed the available Stock Level."
+    },
+    {
+      "id": "k3",
+      "target": "uc3",
+      "category": "precondition",
+      "text": "Customer must have a valid Shipping Address and a verified Payment Method."
+    },
+    {
+      "id": "k4",
+      "target": "uc5",
+      "category": "uniqueness",
+      "text": "No two Products can share the same SKU."
+    },
+    {
+      "id": "k5",
+      "target": "uc5",
+      "category": "authorization",
+      "text": "Only Administrators can modify Product prices or delete user accounts."
+    },
+    {
+      "id": "k6",
+      "target": "uc8",
+      "category": "authorization",
+      "text": "Only Warehouse Staff can change Order statuses to Shipped or Returned."
+    },
+    {
+      "id": "k7",
+      "target": "uc3",
+      "category": "uniqueness",
+      "text": "Every Customer must be identified by a unique Email Address and every Order must have a unique Order ID."
+    },
+    {
+      "id": "k8",
+      "target": "uc3",
+      "category": "postcondition",
+      "text": "If quantity exceeds stock level, reject the transaction, display an Insufficient Stock error, and maintain order status as Cancelled."
+    },
+    {
+      "id": "k9",
+      "target": "uc3",
+      "category": "precondition",
+      "text": "Customer has a valid Shipping Address, a verified Payment Method, and sufficient stock."
+    },
+    {
+      "id": "k10",
+      "target": "uc3",
+      "category": "postcondition",
+      "text": "Insufficient stock rejects the transaction with Insufficient Stock and keeps Order Cancelled."
+    },
+    {
+      "id": "k11",
+      "target": "uc8",
+      "category": "postcondition",
+      "text": "Paid changes to Shipped and decrements Product stock."
+    },
+    {
+      "id": "k12",
+      "target": "uc9",
+      "category": "postcondition",
+      "text": "Returned status increments stock for returned Products."
+    }
+  ]
+}

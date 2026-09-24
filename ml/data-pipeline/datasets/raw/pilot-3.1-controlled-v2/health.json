@@ -3,6 +3,12 @@
   "reserveRatio": 0.9,
   "health": [
     {
+      "model_id": "gemma-4-31b-it",
+      "ok": true,
+      "status_code": 200,
+      "detail": "model metadata available"
+    },
+    {
       "model_id": "gemma-4-26b-a4b-it",
       "ok": true,
       "status_code": 200,
@@ -98,7 +104,7 @@
       "modelId": "gemini-3.5-flash-lite",
       "state": "DISABLED",
       "reason": "pilot fixed to gemini-3.1-flash-lite",
-      "cooldownUntil": null
+      "cooldownUntil": "2026-09-22T16:34:38.304819+00:00"
     },
     {
       "modelId": "gemini-3.6-flash",
@@ -126,9 +132,9 @@
     },
     {
       "modelId": "gemma-4-31b-it",
-      "state": "COOLDOWN",
-      "reason": "provider transport failure",
-      "cooldownUntil": "2026-09-22T15:02:41.403669+00:00"
+      "state": "READY",
+      "reason": null,
+      "cooldownUntil": null
     }
   ],
   "configuredQuotaSnapshot": {

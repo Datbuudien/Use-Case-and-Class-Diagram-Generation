@@ -19,10 +19,18 @@ FORBIDDEN_KEYS = {"summary", "changes", "changeLog", "actions", "patch", "layout
 
 
 class OutputRejected(ValueError):
-    def __init__(self, code: str, message: str, errors: list[dict[str, Any]] | None = None) -> None:
+    def __init__(
+        self,
+        code: str,
+        message: str,
+        errors: list[dict[str, Any]] | None = None,
+        *,
+        normalization: IdNormalizationResult | None = None,
+    ) -> None:
         super().__init__(message)
         self.code = code
         self.errors = errors or [{"code": code, "path": "", "message": message}]
+        self.normalization = normalization
 
 
 @dataclass(frozen=True)
@@ -110,11 +118,16 @@ def parse_diagram(
     try:
         model = model_type.model_validate(value)
     except ValidationError as error:
-        raise OutputRejected("schema.validation", "diagram failed schema validation", _schema_errors(error, diagram_type)) from error
+        raise OutputRejected(
+            "schema.validation",
+            "diagram failed schema validation",
+            _schema_errors(error, diagram_type),
+            normalization=normalization,
+        ) from error
     canonical = model.model_dump(mode="json", by_alias=True, exclude_none=True)
     errors = lint_fn(canonical)
     if errors:
-        raise OutputRejected("lint.failed", "diagram failed UML lint", errors)
+        raise OutputRejected("lint.failed", "diagram failed UML lint", errors, normalization=normalization)
     source = plantuml.render(
         diagram_type,
         canonical,
@@ -124,7 +137,11 @@ def parse_diagram(
         legend=True,
     )
     if not source.startswith("@startuml") or not source.rstrip().endswith("@enduml"):
-        raise OutputRejected("plantuml.invalid", "PlantUML renderer returned an invalid document")
+        raise OutputRejected(
+            "plantuml.invalid",
+            "PlantUML renderer returned an invalid document",
+            normalization=normalization,
+        )
     if plantuml_jar is not None:
         if not plantuml_jar.is_file():
             raise RuntimeError(f"PlantUML jar does not exist: {plantuml_jar}")
@@ -141,7 +158,11 @@ def parse_diagram(
         except (OSError, subprocess.TimeoutExpired) as error:
             raise RuntimeError("PlantUML execution failed") from error
         if rendered.returncode != 0 or "<svg" not in rendered.stdout or "Syntax Error" in rendered.stdout:
-            raise OutputRejected("plantuml.render_failed", "PlantUML could not render the diagram")
+            raise OutputRejected(
+                "plantuml.render_failed",
+                "PlantUML could not render the diagram",
+                normalization=normalization,
+            )
     return DiagramValidation(canonical, source, normalization)
 
 

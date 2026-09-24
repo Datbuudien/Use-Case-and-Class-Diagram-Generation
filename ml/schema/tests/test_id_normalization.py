@@ -17,7 +17,7 @@ def _diagram(sample_id: str, kind: str) -> dict:
 
 
 def test_all_frozen_diagrams_are_noops_and_input_is_not_mutated() -> None:
-    assert ID_NORMALIZER_VERSION == "1.0.0"
+    assert ID_NORMALIZER_VERSION == "1.1.0"
     for index in range(1, 12):
         for kind in ("usecase", "class"):
             original = _diagram(f"sample_{index:03d}", kind)
@@ -55,10 +55,27 @@ def test_class_relation_prefix_and_constraint_reference_are_repaired() -> None:
     ClassDiagram.model_validate(result.diagram)
 
 
+def test_compound_generated_ids_are_repaired_without_changing_references() -> None:
+    diagram = _diagram("sample_001", "class")
+    diagram["relations"][0]["id"] = "rel_c3_c4"
+    diagram["constraints"][0]["id"] = "con_c1_1"
+    diagram["constraints"][0]["target"] = "rel_c3_c4"
+    result = normalize_generated_ids("class", diagram)
+    assert result.diagram["relations"][0]["id"] == "e1"
+    assert result.diagram["constraints"][0]["id"] == "k1"
+    assert result.diagram["constraints"][0]["target"] == "e1"
+    assert [(change.path, change.before, change.after) for change in result.changes] == [
+        ("relations[0].id", "rel_c3_c4", "e1"),
+        ("constraints[0].id", "con_c1_1", "k1"),
+        ("constraints[0].target", "rel_c3_c4", "e1"),
+    ]
+    ClassDiagram.model_validate(result.diagram)
+
+
 def test_duplicate_or_ambiguous_relation_id_fails_closed() -> None:
     duplicate = _diagram("sample_001", "class")
-    duplicate["relations"][0]["id"] = "rel1"
-    duplicate["relations"][1]["id"] = "rel1"
+    duplicate["relations"][0]["id"] = "rel_c3_c4"
+    duplicate["relations"][1]["id"] = "rel_c3_c4"
     with pytest.raises(IdNormalizationError, match="duplicate malformed"):
         normalize_generated_ids("class", duplicate)
 

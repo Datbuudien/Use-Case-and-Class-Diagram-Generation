@@ -1,0 +1,662 @@
+{
+  "schemaVersion": "1.2",
+  "id": "sample_148",
+  "domain": "iot",
+  "size": "medium",
+  "language": "en",
+  "style": "prose",
+  "requirements": "The Industrial IoT Monitoring System enables Plant Managers, Maintenance Technicians, and Automated Sensors to oversee factory operations. The system manages core domain entities including Sensor, Device, TelemetryData, Alert, MaintenanceLog, Asset, Threshold, User, and Notification.\n\nWhen an Automated Sensor transmits TelemetryData, the system must validate that the data packet contains a unique Timestamp and a valid DeviceID. The system shall automatically compare the incoming value against the predefined Threshold associated with the specific Asset. If the value exceeds the Threshold, the system must transition the Alert state from Idle to Active and trigger a Notification to the assigned Maintenance Technician.\n\nA Maintenance Technician can create a MaintenanceLog to document repairs. The system must ensure that a MaintenanceLog cannot be created unless the associated Device is in a Faulty state. Once a technician marks a repair as complete, the system must update the Device state to Operational and transition the corresponding Alert state to Resolved.\n\nPlant Managers are authorized to configure Threshold settings and manage User permissions, whereas Maintenance Technicians are restricted to viewing telemetry and updating logs. The system must enforce a rule that every Device is uniquely mapped to exactly one Asset.\n\nIf a Sensor attempts to transmit data for a DeviceID that does not exist in the system registry, the system must reject the transmission, log a ConnectionError, and trigger a high-priority SystemAlert for the Plant Manager. All TelemetryData must be stored with a non-null SensorID to ensure traceability. If a user attempts to delete an Asset that currently has Active Alerts, the system must block the deletion and return a ValidationFailure.",
+  "usecase": {
+    "schemaVersion": "1.2",
+    "system": {
+      "name": "Industrial IoT Monitoring System"
+    },
+    "actors": [
+      {
+        "id": "a1",
+        "name": "Automated Sensor",
+        "kind": "secondary"
+      },
+      {
+        "id": "a2",
+        "name": "Maintenance Technician",
+        "kind": "primary"
+      },
+      {
+        "id": "a3",
+        "name": "Plant Manager",
+        "kind": "primary"
+      }
+    ],
+    "useCases": [
+      {
+        "id": "uc1",
+        "name": "Transmit Telemetry Data",
+        "description": "Sensor submits traceable data for a registered Device."
+      },
+      {
+        "id": "uc2",
+        "name": "Evaluate Asset Threshold",
+        "description": "System compares value with Asset Threshold."
+      },
+      {
+        "id": "uc3",
+        "name": "Notify Threshold Breach",
+        "description": "System activates Alert and notifies assigned Technician."
+      },
+      {
+        "id": "uc4",
+        "name": "Create Maintenance Log",
+        "description": "Technician documents repair for a Faulty Device."
+      },
+      {
+        "id": "uc5",
+        "name": "Complete Device Repair",
+        "description": "Technician completes repair and resolves Alert."
+      },
+      {
+        "id": "uc6",
+        "name": "Configure Threshold Settings",
+        "description": "Plant Manager configures Thresholds."
+      },
+      {
+        "id": "uc7",
+        "name": "Manage User Permissions",
+        "description": "Plant Manager manages User permissions."
+      },
+      {
+        "id": "uc8",
+        "name": "Delete Asset",
+        "description": "Plant Manager deletes only an Asset without Active Alerts."
+      }
+    ],
+    "relations": [
+      {
+        "id": "r1",
+        "type": "association",
+        "from": "a1",
+        "to": "uc1"
+      },
+      {
+        "id": "r2",
+        "type": "association",
+        "from": "a1",
+        "to": "uc2"
+      },
+      {
+        "id": "r3",
+        "type": "association",
+        "from": "a2",
+        "to": "uc3"
+      },
+      {
+        "id": "r4",
+        "type": "association",
+        "from": "a2",
+        "to": "uc4"
+      },
+      {
+        "id": "r5",
+        "type": "association",
+        "from": "a2",
+        "to": "uc5"
+      },
+      {
+        "id": "r6",
+        "type": "association",
+        "from": "a3",
+        "to": "uc6"
+      },
+      {
+        "id": "r7",
+        "type": "association",
+        "from": "a3",
+        "to": "uc7"
+      },
+      {
+        "id": "r8",
+        "type": "association",
+        "from": "a3",
+        "to": "uc8"
+      }
+    ],
+    "constraints": [
+      {
+        "id": "k1",
+        "target": "uc1",
+        "category": "precondition",
+        "text": "Packet has unique Timestamp, non-null SensorID, and registered DeviceID."
+      },
+      {
+        "id": "k2",
+        "target": "uc1",
+        "category": "postcondition",
+        "text": "Unknown DeviceID is rejected, logs ConnectionError, and creates high-priority SystemAlert for Plant Manager."
+      },
+      {
+        "id": "k3",
+        "target": "uc2",
+        "category": "postcondition",
+        "text": "Value above Threshold changes Alert Idle to Active."
+      },
+      {
+        "id": "k4",
+        "target": "uc3",
+        "category": "postcondition",
+        "text": "Active Alert creates Notification for assigned Technician."
+      },
+      {
+        "id": "k5",
+        "target": "uc4",
+        "category": "precondition",
+        "text": "Associated Device is Faulty."
+      },
+      {
+        "id": "k6",
+        "target": "uc5",
+        "category": "postcondition",
+        "text": "Completion changes Device to Operational and Alert to Resolved."
+      },
+      {
+        "id": "k7",
+        "target": "uc6",
+        "category": "authorization",
+        "text": "Only Plant Manager configures Threshold."
+      },
+      {
+        "id": "k8",
+        "target": "uc7",
+        "category": "authorization",
+        "text": "Only Plant Manager manages permissions; Technician is limited to telemetry and logs."
+      },
+      {
+        "id": "k9",
+        "target": "uc8",
+        "category": "precondition",
+        "text": "Asset has no Active Alerts; otherwise return ValidationFailure."
+      }
+    ]
+  },
+  "class": {
+    "schemaVersion": "1.2",
+    "classes": [
+      {
+        "id": "c1",
+        "name": "Sensor",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "sensorId",
+            "type": "String",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "transmit",
+            "returnType": "TelemetryData",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "deviceId",
+                "type": "String"
+              },
+              {
+                "name": "value",
+                "type": "double"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "c2",
+        "name": "Device",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "deviceId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "state",
+            "type": "DeviceState",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "markOperational",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          }
+        ]
+      },
+      {
+        "id": "c3",
+        "name": "TelemetryData",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "dataId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "timestamp",
+            "type": "DateTime",
+            "visibility": "private"
+          },
+          {
+            "name": "sensorId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "deviceId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "value",
+            "type": "double",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c4",
+        "name": "Alert",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "alertId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "state",
+            "type": "AlertState",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "activate",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          },
+          {
+            "name": "resolve",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          }
+        ]
+      },
+      {
+        "id": "c5",
+        "name": "MaintenanceLog",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "logId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "notes",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "completed",
+            "type": "boolean",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "complete",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          }
+        ]
+      },
+      {
+        "id": "c6",
+        "name": "Asset",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "assetId",
+            "type": "String",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "delete",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          }
+        ]
+      },
+      {
+        "id": "c7",
+        "name": "Threshold",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "thresholdId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "limitValue",
+            "type": "double",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c8",
+        "name": "User",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "userId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "role",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "assignedAssetId",
+            "type": "String",
+            "visibility": "private",
+            "isNullable": true
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c9",
+        "name": "Notification",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "notificationId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "message",
+            "type": "String",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "send",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          }
+        ]
+      },
+      {
+        "id": "c10",
+        "name": "ConnectionError",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "errorId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "deviceId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "occurredAt",
+            "type": "DateTime",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c11",
+        "name": "SystemAlert",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "systemAlertId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "priority",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "message",
+            "type": "String",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c12",
+        "name": "DeviceState",
+        "kind": "enum",
+        "isAbstract": false,
+        "attributes": [],
+        "methods": [],
+        "literals": [
+          "OPERATIONAL",
+          "FAULTY"
+        ]
+      },
+      {
+        "id": "c13",
+        "name": "AlertState",
+        "kind": "enum",
+        "isAbstract": false,
+        "attributes": [],
+        "methods": [],
+        "literals": [
+          "IDLE",
+          "ACTIVE",
+          "RESOLVED"
+        ]
+      }
+    ],
+    "relations": [
+      {
+        "id": "e1",
+        "type": "association",
+        "from": "c1",
+        "to": "c2",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "1",
+        "label": "device"
+      },
+      {
+        "id": "e2",
+        "type": "composition",
+        "from": "c1",
+        "to": "c3",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..*",
+        "label": "telemetry"
+      },
+      {
+        "id": "e3",
+        "type": "association",
+        "from": "c2",
+        "to": "c6",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "1",
+        "label": "asset"
+      },
+      {
+        "id": "e4",
+        "type": "composition",
+        "from": "c6",
+        "to": "c7",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "1",
+        "label": "threshold"
+      },
+      {
+        "id": "e5",
+        "type": "composition",
+        "from": "c2",
+        "to": "c4",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..*",
+        "label": "alerts"
+      },
+      {
+        "id": "e6",
+        "type": "composition",
+        "from": "c2",
+        "to": "c5",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..*",
+        "label": "logs"
+      },
+      {
+        "id": "e7",
+        "type": "composition",
+        "from": "c4",
+        "to": "c9",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..1",
+        "label": "notification"
+      },
+      {
+        "id": "e8",
+        "type": "association",
+        "from": "c3",
+        "to": "c10",
+        "fromMultiplicity": "0..*",
+        "toMultiplicity": "0..1",
+        "label": "connectionError"
+      },
+      {
+        "id": "e9",
+        "type": "composition",
+        "from": "c10",
+        "to": "c11",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "1",
+        "label": "systemAlert"
+      },
+      {
+        "id": "e10",
+        "type": "association",
+        "from": "c8",
+        "to": "c9",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..*",
+        "label": "notifications"
+      },
+      {
+        "id": "e11",
+        "type": "dependency",
+        "from": "c2",
+        "to": "c12"
+      },
+      {
+        "id": "e12",
+        "type": "dependency",
+        "from": "c4",
+        "to": "c13"
+      }
+    ],
+    "constraints": [
+      {
+        "id": "k1",
+        "target": "c3",
+        "category": "uniqueness",
+        "text": "Timestamp is unique; SensorID is non-null and DeviceID is registered."
+      },
+      {
+        "id": "k2",
+        "target": "c3",
+        "category": "postcondition",
+        "text": "Unknown DeviceID rejects data, logs ConnectionError, and creates high-priority SystemAlert."
+      },
+      {
+        "id": "k3",
+        "target": "c2",
+        "category": "invariant",
+        "text": "Every Device maps to exactly one Asset."
+      },
+      {
+        "id": "k4",
+        "target": "c4",
+        "category": "postcondition",
+        "text": "Threshold breach changes Idle to Active and sends Technician Notification."
+      },
+      {
+        "id": "k5",
+        "target": "c5",
+        "category": "precondition",
+        "text": "Device is Faulty."
+      },
+      {
+        "id": "k6",
+        "target": "c5",
+        "category": "postcondition",
+        "text": "Completed repair changes Device to Operational and Alert to Resolved."
+      },
+      {
+        "id": "k7",
+        "target": "c7",
+        "category": "authorization",
+        "text": "Only Plant Manager configures settings."
+      },
+      {
+        "id": "k8",
+        "target": "c8",
+        "category": "authorization",
+        "text": "Plant Manager manages permissions; Technician only views telemetry and updates logs."
+      },
+      {
+        "id": "k9",
+        "target": "c6",
+        "category": "precondition",
+        "text": "Deletion is blocked with ValidationFailure while any Alert is Active."
+      }
+    ]
+  }
+}

@@ -1,0 +1,168 @@
+{
+  "pipelineVersion": "0.1.0",
+  "schemaVersion": "1.2",
+  "promptVersion": "1.0.0",
+  "idNormalizerVersion": "1.1.0",
+  "generationRepairNormalizationVersion": "1.0.0",
+  "requirementsPromptVersion": "1.0.0",
+  "requirementsPromptVersions": {
+    "1.0.0": 50
+  },
+  "accepted": 14,
+  "rejected": 4,
+  "rejectRate": 0.222222,
+  "rejectionRateByCode": {
+    "lint.failed": 0.166667,
+    "output.prose": 0.055556
+  },
+  "attempts": 106,
+  "normalizations": 36,
+  "stages": 90,
+  "distribution": {
+    "domain": {
+      "e-commerce": 6,
+      "retail banking": 8
+    },
+    "size": {
+      "large": 3,
+      "medium": 5,
+      "small": 6
+    },
+    "style": {
+      "bullet list": 5,
+      "prose": 6,
+      "user stories": 3
+    },
+    "model": {
+      "gemini-3.1-flash-lite": 39,
+      "gemini-3.5-flash": 10,
+      "gemini-3.6-flash": 9,
+      "gemini-3.7-flash": 9,
+      "gemini-3.8-flash": 10,
+      "gemma-4-26b-a4b-it": 23,
+      "gemma-4-31b-it": 6
+    },
+    "rejectionCode": {
+      "lint.failed": 3,
+      "output.prose": 1
+    }
+  },
+  "registryState": [
+    {
+      "modelId": "gemini-2-flash",
+      "state": "DISABLED",
+      "reason": "project quota is zero",
+      "cooldownUntil": null
+    },
+    {
+      "modelId": "gemini-2-flash-lite",
+      "state": "DISABLED",
+      "reason": "project quota is zero",
+      "cooldownUntil": null
+    },
+    {
+      "modelId": "gemini-2.5-flash",
+      "state": "DISABLED",
+      "reason": "observed HTTP 404 for this project",
+      "cooldownUntil": null
+    },
+    {
+      "modelId": "gemini-2.5-flash-lite",
+      "state": "DISABLED",
+      "reason": "generation HTTP 404 for new users on 2026-09-18",
+      "cooldownUntil": null
+    },
+    {
+      "modelId": "gemini-2.5-pro",
+      "state": "DISABLED",
+      "reason": "project quota is zero or endpoint unavailable",
+      "cooldownUntil": null
+    },
+    {
+      "modelId": "gemini-3-flash",
+      "state": "DISABLED",
+      "reason": "observed HTTP 404 during 2026-09-18 health check",
+      "cooldownUntil": null
+    },
+    {
+      "modelId": "gemini-3.1-flash-lite",
+      "state": "READY",
+      "reason": null,
+      "cooldownUntil": null
+    },
+    {
+      "modelId": "gemini-3.1-pro-preview",
+      "state": "DISABLED",
+      "reason": "project free-tier quota is zero",
+      "cooldownUntil": null
+    },
+    {
+      "modelId": "gemini-3.5-flash",
+      "state": "EXHAUSTED_TODAY",
+      "reason": "local 90% RPD reserve reached",
+      "cooldownUntil": null
+    },
+    {
+      "modelId": "gemini-3.5-flash-lite",
+      "state": "DISABLED",
+      "reason": "pilot fixed to gemini-3.1-flash-lite",
+      "cooldownUntil": null
+    },
+    {
+      "modelId": "gemini-3.6-flash",
+      "state": "READY",
+      "reason": null,
+      "cooldownUntil": null
+    },
+    {
+      "modelId": "gemini-3.7-flash",
+      "state": "READY",
+      "reason": null,
+      "cooldownUntil": null
+    },
+    {
+      "modelId": "gemini-3.8-flash",
+      "state": "COOLDOWN",
+      "reason": "provider 503/504 fast fallback",
+      "cooldownUntil": "2026-09-23T09:56:20.063766+00:00"
+    },
+    {
+      "modelId": "gemma-4-26b-a4b-it",
+      "state": "COOLDOWN",
+      "reason": "provider transport failure",
+      "cooldownUntil": "2026-09-23T09:57:05.087547+00:00"
+    },
+    {
+      "modelId": "gemma-4-31b-it",
+      "state": "COOLDOWN",
+      "reason": "provider transport failure",
+      "cooldownUntil": "2026-09-23T09:52:36.424647+00:00"
+    }
+  ],
+  "files": {
+    "samples.jsonl": {
+      "sha256": "6bf51733f66b3e99e0234fa3b84a23f4c8aab3fa7f5dd9489226f2229526ffc0",
+      "bytes": 121582
+    },
+    "rejects.jsonl": {
+      "sha256": "82f08fe7c4a85cdf1192aca57925d26a1eb53a9aae78170233516e61e1ea1938",
+      "bytes": 3481
+    },
+    "attempts.jsonl": {
+      "sha256": "c9a650d36e71d52c3fc2996cbc18ac3a7286c012f49a8d0c32377229b9690eee",
+      "bytes": 86695
+    },
+    "normalizations.jsonl": {
+      "sha256": "548a5b790b29473ae7eccf77b6440b68991537bcaf61b1e6479acad26efe0e24",
+      "bytes": 329303
+    },
+    "stages.jsonl": {
+      "sha256": "9c3adb1b1e69cfd3fe069d332719cae93a8abd6b9691e4ae697c75476b53ae7d",
+      "bytes": 234903
+    },
+    "checkpoint.json": {
+      "sha256": "d54120ec5cfe106c3c668d4384f13d0421a96bcce1467f9ca4dfe8628b2987e8",
+      "bytes": 855
+    }
+  }
+}

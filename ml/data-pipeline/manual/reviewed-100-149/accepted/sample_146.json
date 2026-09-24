@@ -1,0 +1,495 @@
+{
+  "schemaVersion": "1.2",
+  "id": "sample_146",
+  "domain": "iot",
+  "size": "small",
+  "language": "en",
+  "style": "bullet list",
+  "requirements": "Actors\n\nSystem Administrator\n* Authorize user access to the monitoring dashboard based on assigned roles.\n* Configure sensor threshold limits for specific industrial assets.\n* Reset system alerts following a critical failure event.\n\nMaintenance Technician\n* View real-time telemetry data for assigned machinery.\n* Acknowledge active hardware alerts to silence notifications.\n* Log maintenance activities against a specific asset ID.\n\nPlant Manager\n* Generate weekly performance reports based on asset uptime.\n* Review historical trend data to identify recurring equipment faults.\n\nWorkflows\n\nAsset Monitoring and Alerting\n* The Sensor captures telemetry data (temperature, vibration, pressure) at five-second intervals.\n* The Asset validates the incoming data against predefined threshold limits.\n* If a telemetry value exceeds the threshold, the Asset state changes from Operational to Warning.\n* If a second consecutive reading exceeds the threshold, the Asset state changes to Critical.\n* The System generates a unique Alert ID and notifies the Maintenance Technician.\n* If the sensor fails to transmit data for three consecutive cycles, the System triggers a Sensor Offline alert.\n\nMaintenance Management\n* The Maintenance Technician selects an active Alert ID to view the associated Asset.\n* The Technician performs a repair and submits a maintenance log.\n* The System validates that the log contains a non-empty description and a valid timestamp.\n* Upon successful log submission, the Asset state transitions from Critical or Warning back to Operational.\n\nReporting and Analytics\n* The Plant Manager requests a performance report for a specific date range.\n* The System retrieves all historical telemetry and state change logs for the requested period.\n* The System ensures that the generated report contains a unique Report ID and a timestamp of generation.",
+  "usecase": {
+    "schemaVersion": "1.2",
+    "system": {
+      "name": "Industrial IoT Monitoring System"
+    },
+    "actors": [
+      {
+        "id": "a1",
+        "name": "System Administrator",
+        "kind": "primary"
+      },
+      {
+        "id": "a2",
+        "name": "Maintenance Technician",
+        "kind": "primary"
+      },
+      {
+        "id": "a3",
+        "name": "Plant Manager",
+        "kind": "primary"
+      },
+      {
+        "id": "a4",
+        "name": "Sensor",
+        "kind": "secondary"
+      }
+    ],
+    "useCases": [
+      {
+        "id": "uc1",
+        "name": "Configure Monitoring Access and Thresholds",
+        "description": "Administrator authorizes dashboard roles and configures Asset thresholds."
+      },
+      {
+        "id": "uc2",
+        "name": "Monitor Asset Telemetry",
+        "description": "Sensor transmits five-second readings and Technician views assigned machinery."
+      },
+      {
+        "id": "uc3",
+        "name": "Handle Hardware Alert",
+        "description": "Technician acknowledges active or SensorOffline Alert."
+      },
+      {
+        "id": "uc4",
+        "name": "Submit Maintenance Log",
+        "description": "Technician records a valid repair log and resets Asset."
+      },
+      {
+        "id": "uc5",
+        "name": "Analyze Plant Performance",
+        "description": "Plant Manager reviews trends and generates weekly uptime report."
+      }
+    ],
+    "relations": [
+      {
+        "id": "r1",
+        "type": "association",
+        "from": "a1",
+        "to": "uc1"
+      },
+      {
+        "id": "r2",
+        "type": "association",
+        "from": "a4",
+        "to": "uc2"
+      },
+      {
+        "id": "r3",
+        "type": "association",
+        "from": "a2",
+        "to": "uc2"
+      },
+      {
+        "id": "r4",
+        "type": "association",
+        "from": "a2",
+        "to": "uc3"
+      },
+      {
+        "id": "r5",
+        "type": "association",
+        "from": "a1",
+        "to": "uc3"
+      },
+      {
+        "id": "r6",
+        "type": "association",
+        "from": "a2",
+        "to": "uc4"
+      },
+      {
+        "id": "r7",
+        "type": "association",
+        "from": "a3",
+        "to": "uc5"
+      }
+    ],
+    "constraints": [
+      {
+        "id": "k1",
+        "target": "uc1",
+        "category": "authorization",
+        "text": "Only System Administrator assigns dashboard roles, changes thresholds, or resets critical alerts."
+      },
+      {
+        "id": "k2",
+        "target": "uc2",
+        "category": "invariant",
+        "text": "Sensor captures temperature, vibration, and pressure every five seconds."
+      },
+      {
+        "id": "k3",
+        "target": "uc2",
+        "category": "postcondition",
+        "text": "First consecutive breach changes Operational to Warning; second changes Warning to Critical."
+      },
+      {
+        "id": "k4",
+        "target": "uc3",
+        "category": "postcondition",
+        "text": "Threshold breach creates unique Alert and notifies assigned Technician; three missed cycles create SensorOffline Alert."
+      },
+      {
+        "id": "k5",
+        "target": "uc3",
+        "category": "authorization",
+        "text": "Only Maintenance Technician acknowledges hardware Alerts; Administrator may reset after critical failure."
+      },
+      {
+        "id": "k6",
+        "target": "uc4",
+        "category": "precondition",
+        "text": "Description is non-empty and timestamp is valid."
+      },
+      {
+        "id": "k7",
+        "target": "uc4",
+        "category": "postcondition",
+        "text": "Successful repair changes Warning or Critical Asset to Operational."
+      },
+      {
+        "id": "k8",
+        "target": "uc5",
+        "category": "postcondition",
+        "text": "Report has unique Report ID, requested date range, and generated timestamp."
+      }
+    ]
+  },
+  "class": {
+    "schemaVersion": "1.2",
+    "classes": [
+      {
+        "id": "c1",
+        "name": "Sensor",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "sensorId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "lastTransmittedAt",
+            "type": "DateTime",
+            "visibility": "private"
+          },
+          {
+            "name": "missedCycles",
+            "type": "int",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "captureTelemetry",
+            "returnType": "TelemetryReading",
+            "visibility": "public",
+            "params": []
+          }
+        ]
+      },
+      {
+        "id": "c2",
+        "name": "Asset",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "assetId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "state",
+            "type": "AssetState",
+            "visibility": "private"
+          },
+          {
+            "name": "threshold",
+            "type": "decimal",
+            "visibility": "private"
+          },
+          {
+            "name": "consecutiveBreaches",
+            "type": "int",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "validateReading",
+            "returnType": "void",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "reading",
+                "type": "TelemetryReading"
+              }
+            ]
+          },
+          {
+            "name": "resetOperational",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          }
+        ]
+      },
+      {
+        "id": "c3",
+        "name": "TelemetryReading",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "readingId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "temperature",
+            "type": "double",
+            "visibility": "private"
+          },
+          {
+            "name": "vibration",
+            "type": "double",
+            "visibility": "private"
+          },
+          {
+            "name": "pressure",
+            "type": "double",
+            "visibility": "private"
+          },
+          {
+            "name": "capturedAt",
+            "type": "DateTime",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c4",
+        "name": "Alert",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "alertId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "type",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "active",
+            "type": "boolean",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "acknowledge",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          },
+          {
+            "name": "reset",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          }
+        ]
+      },
+      {
+        "id": "c5",
+        "name": "MaintenanceLog",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "logId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "description",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "timestamp",
+            "type": "DateTime",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "submit",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          }
+        ]
+      },
+      {
+        "id": "c6",
+        "name": "PerformanceReport",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "reportId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "fromDate",
+            "type": "Date",
+            "visibility": "private"
+          },
+          {
+            "name": "toDate",
+            "type": "Date",
+            "visibility": "private"
+          },
+          {
+            "name": "generatedAt",
+            "type": "DateTime",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "generate",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          }
+        ]
+      },
+      {
+        "id": "c7",
+        "name": "AssetState",
+        "kind": "enum",
+        "isAbstract": false,
+        "attributes": [],
+        "methods": [],
+        "literals": [
+          "OPERATIONAL",
+          "WARNING",
+          "CRITICAL"
+        ]
+      }
+    ],
+    "relations": [
+      {
+        "id": "e1",
+        "type": "composition",
+        "from": "c2",
+        "to": "c1",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "1..*",
+        "label": "sensors"
+      },
+      {
+        "id": "e2",
+        "type": "composition",
+        "from": "c1",
+        "to": "c3",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..*",
+        "label": "readings"
+      },
+      {
+        "id": "e3",
+        "type": "composition",
+        "from": "c2",
+        "to": "c4",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..*",
+        "label": "alerts"
+      },
+      {
+        "id": "e4",
+        "type": "composition",
+        "from": "c2",
+        "to": "c5",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..*",
+        "label": "maintenanceLogs"
+      },
+      {
+        "id": "e5",
+        "type": "association",
+        "from": "c2",
+        "to": "c6",
+        "fromMultiplicity": "0..*",
+        "toMultiplicity": "0..*",
+        "label": "reports"
+      },
+      {
+        "id": "e6",
+        "type": "dependency",
+        "from": "c2",
+        "to": "c7"
+      }
+    ],
+    "constraints": [
+      {
+        "id": "k1",
+        "target": "c2",
+        "category": "authorization",
+        "text": "Only System Administrator configures thresholds and dashboard access."
+      },
+      {
+        "id": "k2",
+        "target": "c2",
+        "category": "postcondition",
+        "text": "First consecutive threshold breach changes Operational to Warning; second changes to Critical."
+      },
+      {
+        "id": "k3",
+        "target": "c1",
+        "category": "postcondition",
+        "text": "Three missed transmission cycles create SensorOffline Alert."
+      },
+      {
+        "id": "k4",
+        "target": "c4",
+        "category": "uniqueness",
+        "text": "Alert ID is unique."
+      },
+      {
+        "id": "k5",
+        "target": "c4",
+        "category": "authorization",
+        "text": "Only Maintenance Technician acknowledges; System Administrator resets critical alerts."
+      },
+      {
+        "id": "k6",
+        "target": "c5",
+        "category": "precondition",
+        "text": "Description is non-empty and timestamp valid."
+      },
+      {
+        "id": "k7",
+        "target": "c5",
+        "category": "postcondition",
+        "text": "Submission resets Warning or Critical Asset to Operational."
+      },
+      {
+        "id": "k8",
+        "target": "c6",
+        "category": "uniqueness",
+        "text": "Report ID is unique and report records requested date range and generation timestamp."
+      }
+    ]
+  }
+}

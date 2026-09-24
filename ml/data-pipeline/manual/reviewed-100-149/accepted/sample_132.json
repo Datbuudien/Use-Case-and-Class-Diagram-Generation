@@ -1,0 +1,729 @@
+{
+  "schemaVersion": "1.2",
+  "id": "sample_132",
+  "domain": "education",
+  "size": "medium",
+  "language": "en",
+  "style": "user stories",
+  "requirements": "Actors: Student, Instructor, Administrator.\n\nUser Story: As a Student, I want to enroll in a Course so that I can access learning materials.\nAcceptance Rules:\n1. A Student must be authenticated to view the Course Catalog.\n2. Enrollment requires a valid Payment Transaction.\n3. A Course must have a status of 'Open' to allow new enrollments.\n4. Upon successful payment, the Enrollment status changes from 'Pending' to 'Active'.\n5. If the payment fails due to insufficient funds, the Enrollment status changes to 'Failed' and the Student is notified.\n\nUser Story: As an Instructor, I want to upload a Lesson so that students can study.\nAcceptance Rules:\n1. Only an Instructor assigned to a Course can upload a Lesson.\n2. Each Lesson must have a unique Title within the Course.\n3. A Lesson must be associated with a specific Module.\n4. Uploading a Lesson changes the Module status from 'Empty' to 'Populated'.\n\nUser Story: As a Student, I want to submit an Assignment to receive feedback.\nAcceptance Rules:\n1. A Student can only submit one Assignment per Assignment Task.\n2. The Assignment must be submitted before the Task deadline.\n3. Once submitted, the Assignment status changes from 'Draft' to 'Submitted'.\n4. If the deadline has passed, the system must reject the submission and display a 'Deadline Expired' error.\n\nUser Story: As an Administrator, I want to manage User Accounts to maintain system security.\nAcceptance Rules:\n1. An Administrator can create, suspend, or delete User profiles.\n2. Each User must have a unique Email Address.\n3. Suspending a User changes their Account status to 'Inactive', preventing all login attempts.\n\nDomain Classes: User, Student, Instructor, Administrator, Course, Module, Lesson, Assignment, AssignmentTask, Enrollment, PaymentTransaction, Submission.",
+  "usecase": {
+    "schemaVersion": "1.2",
+    "system": {
+      "name": "Online Education System"
+    },
+    "actors": [
+      {
+        "id": "a1",
+        "name": "Student",
+        "kind": "primary"
+      },
+      {
+        "id": "a2",
+        "name": "Instructor",
+        "kind": "primary"
+      },
+      {
+        "id": "a3",
+        "name": "Administrator",
+        "kind": "primary"
+      }
+    ],
+    "useCases": [
+      {
+        "id": "uc1",
+        "name": "Authenticate User",
+        "description": "User signs in unless the account is inactive."
+      },
+      {
+        "id": "uc2",
+        "name": "View Course Catalog",
+        "description": "Authenticated Student views Open Courses."
+      },
+      {
+        "id": "uc3",
+        "name": "Enroll in Course",
+        "description": "Student completes payment and activates Enrollment."
+      },
+      {
+        "id": "uc4",
+        "name": "Process Enrollment Payment",
+        "description": "System processes PaymentTransaction and handles insufficient funds."
+      },
+      {
+        "id": "uc5",
+        "name": "Upload Lesson",
+        "description": "Assigned Instructor uploads a uniquely titled Lesson to a Module."
+      },
+      {
+        "id": "uc6",
+        "name": "Submit Assignment",
+        "description": "Student submits one Assignment per task before deadline."
+      },
+      {
+        "id": "uc7",
+        "name": "Manage User Accounts",
+        "description": "Administrator creates, suspends, or deletes User profiles."
+      }
+    ],
+    "relations": [
+      {
+        "id": "r1",
+        "type": "association",
+        "from": "a1",
+        "to": "uc1"
+      },
+      {
+        "id": "r2",
+        "type": "association",
+        "from": "a2",
+        "to": "uc1"
+      },
+      {
+        "id": "r3",
+        "type": "association",
+        "from": "a3",
+        "to": "uc1"
+      },
+      {
+        "id": "r4",
+        "type": "association",
+        "from": "a1",
+        "to": "uc2"
+      },
+      {
+        "id": "r5",
+        "type": "association",
+        "from": "a1",
+        "to": "uc3"
+      },
+      {
+        "id": "r6",
+        "type": "association",
+        "from": "a1",
+        "to": "uc4"
+      },
+      {
+        "id": "r7",
+        "type": "association",
+        "from": "a2",
+        "to": "uc5"
+      },
+      {
+        "id": "r8",
+        "type": "association",
+        "from": "a1",
+        "to": "uc6"
+      },
+      {
+        "id": "r9",
+        "type": "association",
+        "from": "a3",
+        "to": "uc7"
+      }
+    ],
+    "constraints": [
+      {
+        "id": "k1",
+        "target": "uc1",
+        "category": "precondition",
+        "text": "Inactive accounts cannot log in."
+      },
+      {
+        "id": "k2",
+        "target": "uc2",
+        "category": "precondition",
+        "text": "Student is authenticated."
+      },
+      {
+        "id": "k3",
+        "target": "uc3",
+        "category": "precondition",
+        "text": "Course status is Open and a valid PaymentTransaction succeeds."
+      },
+      {
+        "id": "k4",
+        "target": "uc3",
+        "category": "postcondition",
+        "text": "Success changes Enrollment Pending to Active."
+      },
+      {
+        "id": "k5",
+        "target": "uc4",
+        "category": "postcondition",
+        "text": "Insufficient funds changes Enrollment to Failed and notifies Student."
+      },
+      {
+        "id": "k6",
+        "target": "uc5",
+        "category": "authorization",
+        "text": "Only the Instructor assigned to Course may upload."
+      },
+      {
+        "id": "k7",
+        "target": "uc5",
+        "category": "uniqueness",
+        "text": "Lesson title is unique within Course and Lesson belongs to one Module."
+      },
+      {
+        "id": "k8",
+        "target": "uc5",
+        "category": "postcondition",
+        "text": "Upload changes Module Empty to Populated."
+      },
+      {
+        "id": "k9",
+        "target": "uc6",
+        "category": "uniqueness",
+        "text": "Student submits at most one Assignment per AssignmentTask."
+      },
+      {
+        "id": "k10",
+        "target": "uc6",
+        "category": "precondition",
+        "text": "Submission is no later than Task deadline; otherwise return Deadline Expired."
+      },
+      {
+        "id": "k11",
+        "target": "uc6",
+        "category": "postcondition",
+        "text": "Status changes Draft to Submitted."
+      },
+      {
+        "id": "k12",
+        "target": "uc7",
+        "category": "uniqueness",
+        "text": "User email is unique."
+      },
+      {
+        "id": "k13",
+        "target": "uc7",
+        "category": "postcondition",
+        "text": "Suspension changes Account to Inactive and prevents login."
+      }
+    ]
+  },
+  "class": {
+    "schemaVersion": "1.2",
+    "classes": [
+      {
+        "id": "c1",
+        "name": "User",
+        "kind": "class",
+        "isAbstract": true,
+        "attributes": [
+          {
+            "name": "userId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "email",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "status",
+            "type": "AccountStatus",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "authenticate",
+            "returnType": "boolean",
+            "visibility": "public",
+            "params": []
+          },
+          {
+            "name": "suspend",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          }
+        ]
+      },
+      {
+        "id": "c2",
+        "name": "Student",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "studentId",
+            "type": "String",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "enroll",
+            "returnType": "Enrollment",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "course",
+                "type": "Course"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "c3",
+        "name": "Instructor",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "instructorId",
+            "type": "String",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "uploadLesson",
+            "returnType": "Lesson",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "module",
+                "type": "Module"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "c4",
+        "name": "Administrator",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "administratorId",
+            "type": "String",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "createUser",
+            "returnType": "User",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "email",
+                "type": "String"
+              }
+            ]
+          },
+          {
+            "name": "deleteUser",
+            "returnType": "void",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "user",
+                "type": "User"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "c5",
+        "name": "Course",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "courseId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "status",
+            "type": "String",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c6",
+        "name": "Module",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "moduleId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "status",
+            "type": "String",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "markPopulated",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          }
+        ]
+      },
+      {
+        "id": "c7",
+        "name": "Lesson",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "lessonId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "title",
+            "type": "String",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c8",
+        "name": "Assignment",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "assignmentId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "status",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "submittedAt",
+            "type": "DateTime",
+            "visibility": "private",
+            "isNullable": true
+          }
+        ],
+        "methods": [
+          {
+            "name": "submit",
+            "returnType": "Submission",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "task",
+                "type": "AssignmentTask"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "c9",
+        "name": "AssignmentTask",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "taskId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "deadline",
+            "type": "DateTime",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c10",
+        "name": "Enrollment",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "enrollmentId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "status",
+            "type": "EnrollmentStatus",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "activate",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          },
+          {
+            "name": "fail",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          }
+        ]
+      },
+      {
+        "id": "c11",
+        "name": "PaymentTransaction",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "transactionId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "amount",
+            "type": "decimal",
+            "visibility": "private"
+          },
+          {
+            "name": "successful",
+            "type": "boolean",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "process",
+            "returnType": "boolean",
+            "visibility": "public",
+            "params": []
+          }
+        ]
+      },
+      {
+        "id": "c12",
+        "name": "Submission",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "submissionId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "submittedAt",
+            "type": "DateTime",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c13",
+        "name": "AccountStatus",
+        "kind": "enum",
+        "isAbstract": false,
+        "attributes": [],
+        "methods": [],
+        "literals": [
+          "ACTIVE",
+          "INACTIVE"
+        ]
+      },
+      {
+        "id": "c14",
+        "name": "EnrollmentStatus",
+        "kind": "enum",
+        "isAbstract": false,
+        "attributes": [],
+        "methods": [],
+        "literals": [
+          "PENDING",
+          "ACTIVE",
+          "FAILED"
+        ]
+      }
+    ],
+    "relations": [
+      {
+        "id": "e1",
+        "type": "inheritance",
+        "from": "c2",
+        "to": "c1"
+      },
+      {
+        "id": "e2",
+        "type": "inheritance",
+        "from": "c3",
+        "to": "c1"
+      },
+      {
+        "id": "e3",
+        "type": "inheritance",
+        "from": "c4",
+        "to": "c1"
+      },
+      {
+        "id": "e4",
+        "type": "association",
+        "from": "c3",
+        "to": "c5",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..*",
+        "label": "assignedCourses"
+      },
+      {
+        "id": "e5",
+        "type": "composition",
+        "from": "c5",
+        "to": "c6",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..*",
+        "label": "modules"
+      },
+      {
+        "id": "e6",
+        "type": "composition",
+        "from": "c6",
+        "to": "c7",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..*",
+        "label": "lessons"
+      },
+      {
+        "id": "e7",
+        "type": "association",
+        "from": "c2",
+        "to": "c10",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..*",
+        "label": "enrollments"
+      },
+      {
+        "id": "e8",
+        "type": "composition",
+        "from": "c5",
+        "to": "c10",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..*",
+        "label": "enrollments"
+      },
+      {
+        "id": "e9",
+        "type": "composition",
+        "from": "c10",
+        "to": "c11",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "1",
+        "label": "payment"
+      },
+      {
+        "id": "e10",
+        "type": "association",
+        "from": "c9",
+        "to": "c8",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..*",
+        "label": "studentAssignments"
+      },
+      {
+        "id": "e11",
+        "type": "composition",
+        "from": "c8",
+        "to": "c12",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..1",
+        "label": "submission"
+      },
+      {
+        "id": "e12",
+        "type": "dependency",
+        "from": "c1",
+        "to": "c13"
+      },
+      {
+        "id": "e13",
+        "type": "dependency",
+        "from": "c10",
+        "to": "c14"
+      }
+    ],
+    "constraints": [
+      {
+        "id": "k1",
+        "target": "c1",
+        "category": "uniqueness",
+        "text": "Email is unique."
+      },
+      {
+        "id": "k2",
+        "target": "c1",
+        "category": "postcondition",
+        "text": "Suspension changes status to Inactive and prevents authentication."
+      },
+      {
+        "id": "k3",
+        "target": "c10",
+        "category": "precondition",
+        "text": "Course is Open and PaymentTransaction succeeds."
+      },
+      {
+        "id": "k4",
+        "target": "c10",
+        "category": "postcondition",
+        "text": "Success changes Pending to Active; insufficient funds changes to Failed and notifies Student."
+      },
+      {
+        "id": "k5",
+        "target": "c7",
+        "category": "uniqueness",
+        "text": "Title is unique within Course."
+      },
+      {
+        "id": "k6",
+        "target": "c7",
+        "category": "authorization",
+        "text": "Only assigned Instructor uploads Lesson."
+      },
+      {
+        "id": "k7",
+        "target": "c6",
+        "category": "postcondition",
+        "text": "Lesson upload changes Empty to Populated."
+      },
+      {
+        "id": "k8",
+        "target": "c8",
+        "category": "uniqueness",
+        "text": "One Assignment per Student and AssignmentTask."
+      },
+      {
+        "id": "k9",
+        "target": "c8",
+        "category": "precondition",
+        "text": "submittedAt cannot exceed AssignmentTask.deadline."
+      },
+      {
+        "id": "k10",
+        "target": "c8",
+        "category": "postcondition",
+        "text": "Valid submit changes Draft to Submitted; late submit returns Deadline Expired."
+      }
+    ]
+  }
+}

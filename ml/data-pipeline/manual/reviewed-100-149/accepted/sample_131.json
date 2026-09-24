@@ -1,0 +1,674 @@
+{
+  "schemaVersion": "1.2",
+  "id": "sample_131",
+  "domain": "education",
+  "size": "medium",
+  "language": "en",
+  "style": "bullet list",
+  "requirements": "Actors:\nStudent\nInstructor\nAdministrator\n\nStudent Workflows:\n- Browse Course Catalog: The system displays all active courses. Students can filter by category or difficulty level.\n- Enroll in Course: A student selects an available course and submits an enrollment request. The system validates that the student has no outstanding tuition balances and that the course has available seats. Upon successful validation, the Enrollment status changes from Pending to Active.\n- Submit Assignment: A student uploads a digital file to a specific Assignment entity. The system validates that the file format is permitted and that the submission occurs before the Assignment deadline.\n- View Grades: A student retrieves their final marks for completed modules.\n\nInstructor Workflows:\n- Create Course: An instructor defines a new Course including a title, description, and syllabus. The system ensures the Course title is unique within the system.\n- Upload Content: An instructor attaches Learning Materials to a Course. The system validates that the instructor is the assigned owner of the course.\n- Grade Assignment: An instructor reviews a Student Submission and assigns a numerical score. The system updates the Submission state from Submitted to Graded and triggers a notification to the student.\n\nAdministrator Workflows:\n- Manage User Accounts: An administrator creates, updates, or deactivates User profiles.\n- Audit System Logs: An administrator reviews all transaction logs to ensure data integrity.\n\nBusiness Rules and Constraints:\n- Authorization: Only users with the Instructor role can modify Course content. Only users with the Administrator role can bypass enrollment restrictions.\n- Uniqueness: Every User must have a unique email address. Every Course must have a unique Course Code.\n- Failure Path: If a student attempts to enroll in a course that has reached its maximum capacity, the system must reject the request and display a \"Course Full\" error message.\n- State Changes: A Course status transitions from Draft to Published only after an Administrator approves the content.",
+  "usecase": {
+    "schemaVersion": "1.2",
+    "system": {
+      "name": "Online Education System"
+    },
+    "actors": [
+      {
+        "id": "a1",
+        "name": "Student",
+        "kind": "primary"
+      },
+      {
+        "id": "a2",
+        "name": "Instructor",
+        "kind": "primary"
+      },
+      {
+        "id": "a3",
+        "name": "Administrator",
+        "kind": "primary"
+      }
+    ],
+    "useCases": [
+      {
+        "id": "uc1",
+        "name": "Browse Course Catalog",
+        "description": "Student filters active courses."
+      },
+      {
+        "id": "uc2",
+        "name": "Enroll in Course",
+        "description": "Student requests a seat without outstanding tuition."
+      },
+      {
+        "id": "uc3",
+        "name": "Submit Assignment",
+        "description": "Student uploads a valid file before the deadline."
+      },
+      {
+        "id": "uc4",
+        "name": "View Grades",
+        "description": "Student views final marks for completed modules."
+      },
+      {
+        "id": "uc5",
+        "name": "Create Course",
+        "description": "Instructor creates a uniquely identified Draft Course."
+      },
+      {
+        "id": "uc6",
+        "name": "Upload Learning Material",
+        "description": "Assigned owner uploads Course content."
+      },
+      {
+        "id": "uc7",
+        "name": "Grade Assignment",
+        "description": "Instructor scores a Submission and notifies Student."
+      },
+      {
+        "id": "uc8",
+        "name": "Manage User Accounts",
+        "description": "Administrator maintains profiles."
+      },
+      {
+        "id": "uc9",
+        "name": "Audit System Logs",
+        "description": "Administrator reviews transaction logs."
+      },
+      {
+        "id": "uc10",
+        "name": "Approve Course Content",
+        "description": "Administrator approves Draft Course for publication."
+      }
+    ],
+    "relations": [
+      {
+        "id": "r1",
+        "type": "association",
+        "from": "a1",
+        "to": "uc1"
+      },
+      {
+        "id": "r2",
+        "type": "association",
+        "from": "a1",
+        "to": "uc2"
+      },
+      {
+        "id": "r3",
+        "type": "association",
+        "from": "a1",
+        "to": "uc3"
+      },
+      {
+        "id": "r4",
+        "type": "association",
+        "from": "a1",
+        "to": "uc4"
+      },
+      {
+        "id": "r5",
+        "type": "association",
+        "from": "a2",
+        "to": "uc5"
+      },
+      {
+        "id": "r6",
+        "type": "association",
+        "from": "a2",
+        "to": "uc6"
+      },
+      {
+        "id": "r7",
+        "type": "association",
+        "from": "a2",
+        "to": "uc7"
+      },
+      {
+        "id": "r8",
+        "type": "association",
+        "from": "a3",
+        "to": "uc8"
+      },
+      {
+        "id": "r9",
+        "type": "association",
+        "from": "a3",
+        "to": "uc9"
+      },
+      {
+        "id": "r10",
+        "type": "association",
+        "from": "a3",
+        "to": "uc10"
+      }
+    ],
+    "constraints": [
+      {
+        "id": "k1",
+        "target": "uc2",
+        "category": "precondition",
+        "text": "No outstanding tuition and Course has an available seat; otherwise Course Full error."
+      },
+      {
+        "id": "k2",
+        "target": "uc2",
+        "category": "postcondition",
+        "text": "Successful request changes Pending to Active."
+      },
+      {
+        "id": "k3",
+        "target": "uc3",
+        "category": "precondition",
+        "text": "File format is permitted and submitted by deadline."
+      },
+      {
+        "id": "k4",
+        "target": "uc5",
+        "category": "uniqueness",
+        "text": "Course title and Course Code are unique."
+      },
+      {
+        "id": "k5",
+        "target": "uc6",
+        "category": "authorization",
+        "text": "Only the assigned Instructor owner modifies Course content."
+      },
+      {
+        "id": "k6",
+        "target": "uc7",
+        "category": "postcondition",
+        "text": "Score changes Submitted to Graded and sends a notification."
+      },
+      {
+        "id": "k7",
+        "target": "uc8",
+        "category": "authorization",
+        "text": "Only Administrator creates, updates, deactivates, or bypasses enrollment restrictions."
+      },
+      {
+        "id": "k8",
+        "target": "uc9",
+        "category": "authorization",
+        "text": "Only Administrator reviews transaction logs."
+      },
+      {
+        "id": "k9",
+        "target": "uc10",
+        "category": "postcondition",
+        "text": "Administrator approval changes Course Draft to Published."
+      }
+    ]
+  },
+  "class": {
+    "schemaVersion": "1.2",
+    "classes": [
+      {
+        "id": "c1",
+        "name": "User",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "userId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "email",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "role",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "active",
+            "type": "boolean",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "deactivate",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          }
+        ]
+      },
+      {
+        "id": "c2",
+        "name": "Course",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "courseCode",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "title",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "description",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "syllabus",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "category",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "difficulty",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "capacity",
+            "type": "int",
+            "visibility": "private"
+          },
+          {
+            "name": "status",
+            "type": "CourseStatus",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "publish",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          },
+          {
+            "name": "hasAvailableSeat",
+            "returnType": "boolean",
+            "visibility": "public",
+            "params": []
+          }
+        ]
+      },
+      {
+        "id": "c3",
+        "name": "Enrollment",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "enrollmentId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "status",
+            "type": "EnrollmentStatus",
+            "visibility": "private"
+          },
+          {
+            "name": "outstandingTuition",
+            "type": "decimal",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "activate",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          }
+        ]
+      },
+      {
+        "id": "c4",
+        "name": "LearningMaterial",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "materialId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "title",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "uri",
+            "type": "String",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c5",
+        "name": "Assignment",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "assignmentId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "deadline",
+            "type": "DateTime",
+            "visibility": "private"
+          },
+          {
+            "name": "allowedFormat",
+            "type": "String",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c6",
+        "name": "Submission",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "submissionId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "fileName",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "submittedAt",
+            "type": "DateTime",
+            "visibility": "private"
+          },
+          {
+            "name": "status",
+            "type": "String",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "grade",
+            "returnType": "Grade",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "score",
+                "type": "decimal"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "c7",
+        "name": "Grade",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "gradeId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "score",
+            "type": "decimal",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c8",
+        "name": "Notification",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "notificationId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "message",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "sentAt",
+            "type": "DateTime",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "send",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          }
+        ]
+      },
+      {
+        "id": "c9",
+        "name": "AuditLog",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "logId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "recordedAt",
+            "type": "DateTime",
+            "visibility": "private"
+          },
+          {
+            "name": "action",
+            "type": "String",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c10",
+        "name": "CourseStatus",
+        "kind": "enum",
+        "isAbstract": false,
+        "attributes": [],
+        "methods": [],
+        "literals": [
+          "DRAFT",
+          "PUBLISHED"
+        ]
+      },
+      {
+        "id": "c11",
+        "name": "EnrollmentStatus",
+        "kind": "enum",
+        "isAbstract": false,
+        "attributes": [],
+        "methods": [],
+        "literals": [
+          "PENDING",
+          "ACTIVE"
+        ]
+      }
+    ],
+    "relations": [
+      {
+        "id": "e1",
+        "type": "association",
+        "from": "c1",
+        "to": "c2",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..*",
+        "label": "ownedCourses"
+      },
+      {
+        "id": "e2",
+        "type": "association",
+        "from": "c1",
+        "to": "c3",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..*",
+        "label": "enrollments"
+      },
+      {
+        "id": "e3",
+        "type": "composition",
+        "from": "c2",
+        "to": "c3",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..*",
+        "label": "enrollments"
+      },
+      {
+        "id": "e4",
+        "type": "composition",
+        "from": "c2",
+        "to": "c4",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..*",
+        "label": "materials"
+      },
+      {
+        "id": "e5",
+        "type": "composition",
+        "from": "c2",
+        "to": "c5",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..*",
+        "label": "assignments"
+      },
+      {
+        "id": "e6",
+        "type": "composition",
+        "from": "c5",
+        "to": "c6",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..*",
+        "label": "submissions"
+      },
+      {
+        "id": "e7",
+        "type": "composition",
+        "from": "c6",
+        "to": "c7",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..1",
+        "label": "grade"
+      },
+      {
+        "id": "e8",
+        "type": "composition",
+        "from": "c6",
+        "to": "c8",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..1",
+        "label": "gradeNotification"
+      },
+      {
+        "id": "e9",
+        "type": "association",
+        "from": "c1",
+        "to": "c9",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..*",
+        "label": "performedActions"
+      },
+      {
+        "id": "e10",
+        "type": "dependency",
+        "from": "c2",
+        "to": "c10"
+      },
+      {
+        "id": "e11",
+        "type": "dependency",
+        "from": "c3",
+        "to": "c11"
+      }
+    ],
+    "constraints": [
+      {
+        "id": "k1",
+        "target": "c1",
+        "category": "uniqueness",
+        "text": "Email is unique."
+      },
+      {
+        "id": "k2",
+        "target": "c2",
+        "category": "uniqueness",
+        "text": "Title and Course Code are unique."
+      },
+      {
+        "id": "k3",
+        "target": "c2",
+        "category": "authorization",
+        "text": "Only assigned Instructor modifies content; Administrator approves publication."
+      },
+      {
+        "id": "k4",
+        "target": "c3",
+        "category": "precondition",
+        "text": "No outstanding tuition and Course capacity available."
+      },
+      {
+        "id": "k5",
+        "target": "c3",
+        "category": "postcondition",
+        "text": "Successful enrollment changes Pending to Active; full capacity returns Course Full."
+      },
+      {
+        "id": "k6",
+        "target": "c6",
+        "category": "precondition",
+        "text": "Allowed format and deadline are enforced."
+      },
+      {
+        "id": "k7",
+        "target": "c6",
+        "category": "postcondition",
+        "text": "Grading changes Submitted to Graded and creates Notification."
+      },
+      {
+        "id": "k8",
+        "target": "c1",
+        "category": "authorization",
+        "text": "Only Administrator manages accounts or bypasses enrollment restrictions."
+      },
+      {
+        "id": "k9",
+        "target": "c9",
+        "category": "authorization",
+        "text": "Only Administrator reviews logs."
+      }
+    ]
+  }
+}

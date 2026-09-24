@@ -1,0 +1,171 @@
+{
+  "schemaVersion": "1.2",
+  "system": {
+    "name": "E-Commerce System"
+  },
+  "actors": [
+    {
+      "id": "a1",
+      "name": "Customer",
+      "kind": "primary"
+    },
+    {
+      "id": "a2",
+      "name": "Store Manager",
+      "kind": "primary"
+    },
+    {
+      "id": "a3",
+      "name": "Payment Gateway",
+      "kind": "secondary"
+    }
+  ],
+  "useCases": [
+    {
+      "id": "uc1",
+      "name": "Create Account",
+      "description": "Create a customer account with a unique email address."
+    },
+    {
+      "id": "uc2",
+      "name": "Browse Product Catalog",
+      "description": "Browse products categorized with current stock levels."
+    },
+    {
+      "id": "uc3",
+      "name": "Manage Shopping Cart",
+      "description": "Add or remove products from the shopping cart with stock validation."
+    },
+    {
+      "id": "uc4",
+      "name": "Checkout Order",
+      "description": "Proceed to checkout to create an order linked to a shipping address."
+    },
+    {
+      "id": "uc5",
+      "name": "Process Payment",
+      "description": "Record a payment transaction for the order."
+    },
+    {
+      "id": "uc6",
+      "name": "Manage Product Catalog",
+      "description": "Add new products, update prices, or modify stock levels."
+    },
+    {
+      "id": "uc7",
+      "name": "Update Order Status",
+      "description": "Update the order status from Paid to Shipped."
+    },
+    {
+      "id": "uc8",
+      "name": "View Order History",
+      "description": "Access past orders placed by the customer."
+    }
+  ],
+  "relations": [
+    {
+      "id": "r1",
+      "type": "association",
+      "from": "a1",
+      "to": "uc1"
+    },
+    {
+      "id": "r2",
+      "type": "association",
+      "from": "a1",
+      "to": "uc2"
+    },
+    {
+      "id": "r3",
+      "type": "association",
+      "from": "a1",
+      "to": "uc3"
+    },
+    {
+      "id": "r4",
+      "type": "association",
+      "from": "a1",
+      "to": "uc4"
+    },
+    {
+      "id": "r5",
+      "type": "association",
+      "from": "a1",
+      "to": "uc8"
+    },
+    {
+      "id": "r6",
+      "type": "association",
+      "from": "a2",
+      "to": "uc6"
+    },
+    {
+      "id": "r7",
+      "type": "association",
+      "from": "a2",
+      "to": "uc7"
+    },
+    {
+      "id": "r8",
+      "type": "association",
+      "from": "a2",
+      "to": "uc8"
+    },
+    {
+      "id": "r9",
+      "type": "association",
+      "from": "a3",
+      "to": "uc5"
+    },
+    {
+      "id": "r10",
+      "type": "include",
+      "from": "uc4",
+      "to": "uc5"
+    }
+  ],
+  "constraints": [
+    {
+      "id": "k1",
+      "target": "uc1",
+      "category": "uniqueness",
+      "text": "Email address must be unique for each customer account."
+    },
+    {
+      "id": "k2",
+      "target": "uc3",
+      "category": "precondition",
+      "text": "Requested quantity must not exceed available stock."
+    },
+    {
+      "id": "k3",
+      "target": "uc5",
+      "category": "precondition",
+      "text": "Order total must be greater than zero."
+    },
+    {
+      "id": "k4",
+      "target": "uc5",
+      "category": "precondition",
+      "text": "Order total is greater than zero."
+    },
+    {
+      "id": "k5",
+      "target": "uc5",
+      "category": "postcondition",
+      "text": "Gateway failure leaves Order Pending and notifies Customer; success sets Paid and immediately decrements stock."
+    },
+    {
+      "id": "k6",
+      "target": "uc6",
+      "category": "postcondition",
+      "text": "Every Product price update records timestamp in PriceChangeLog."
+    },
+    {
+      "id": "k7",
+      "target": "uc8",
+      "category": "authorization",
+      "text": "Only the owning Customer and Store Manager may view an Order history."
+    }
+  ]
+}

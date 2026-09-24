@@ -2,8 +2,10 @@
 
 This package builds English requirements and canonical UML IR through a resumable, auditable multi-model router. It never changes
 the frozen golden samples. Diagram prompts come only from `uml_schema.prompts`; accepted model output is strict IR JSON. For
-**new diagram generation only**, it applies the shared `uml_schema.normalize_generated_ids` helper before schema/lint. This
-repairs only unambiguous relation/constraint ID prefixes, not entity IDs or semantic errors; edit/repair outputs remain strict.
+new diagram generation, it applies the shared `uml_schema.normalize_generated_ids` helper before schema/lint. The same helper
+is applied to repair responses only when their parent is a newly generated synthetic draft. It repairs only unambiguous
+relation/constraint IDs, not entity IDs or semantic errors. Product edit/repair of existing user diagrams remains strict.
+This offline-only acceptance policy is versioned as `GENERATION_REPAIR_NORMALIZATION_VERSION = "1.0.0"` in run manifests.
 
 ## Install and offline verification
 
@@ -17,6 +19,19 @@ python -B -m pipeline generate --n 12 --out ml/data-pipeline/datasets/raw/dry-ru
 The fake provider is deterministic and exercises routing, prompt composition, strict validation, PlantUML source generation,
 attempt lineage, manifests, checkpoints and idempotent resume without a network call. Pass `--plantuml-jar <path>` to also
 render each Use Case/Class diagram to SVG as a syntax gate; a missing or failed JAR stops/rejects the run.
+
+## Reviewed 50-sample candidate set
+
+`manual/reviewed-100-149/manifest.json` indexes exactly 50 self-contained corrected candidates in its local `accepted/`
+directory. The IDs begin at 100, so this range is not 150 samples. Rejected manual Gemini outputs and their prompt machinery
+were deliberately removed after the corrected files were consolidated. Verify all 50 Samples and 100 diagrams with:
+
+```powershell
+python -B manual/reviewed-100-149/verify_reviewed.py
+python -B manual/reviewed-100-149/verify_reviewed.py --plantuml-jar "$env:TEMP\plantuml-1.2026.8.jar"
+```
+
+The manifest intentionally remains `candidate-pending-judge-dedup-human-review`; it is not a train-clean dataset version.
 
 ## Live operation
 

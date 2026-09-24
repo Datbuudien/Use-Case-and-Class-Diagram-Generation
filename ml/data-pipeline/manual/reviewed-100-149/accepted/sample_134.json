@@ -1,0 +1,1117 @@
+{
+  "schemaVersion": "1.2",
+  "id": "sample_134",
+  "domain": "education",
+  "size": "large",
+  "language": "en",
+  "style": "bullet list",
+  "requirements": "Actors:\nStudent\nInstructor\nAdministrator\n\nStudent Workflows:\n- Browse the course catalog to view available subjects and descriptions.\n- Register for a course by selecting a specific module and providing payment details.\n- Access course materials including video lectures, reading documents, and interactive quizzes.\n- Submit assignments in supported file formats before the specified deadline.\n- View personal progress reports and earned certificates upon course completion.\n- Post questions in the course discussion forum to interact with instructors.\n\nInstructor Workflows:\n- Create new course modules consisting of titles, descriptions, and media content.\n- Upload assessment materials and define grading rubrics for assignments.\n- Grade student submissions and provide qualitative feedback.\n- Manage discussion forum threads to moderate student inquiries.\n- View enrollment statistics and student performance analytics for assigned courses.\n\nAdministrator Workflows:\n- Manage user accounts by creating, updating, or suspending student and instructor profiles.\n- Oversee the course repository to ensure content adheres to platform standards.\n- Process system-wide financial reports and transaction logs.\n- Configure platform settings including subscription tiers and global notification rules.\n\nBusiness Rules and Constraints:\n- A student must be authenticated to enroll in a course or access materials.\n- An instructor can only modify courses they have explicitly authored.\n- Course IDs and User IDs must be globally unique within the system.\n- Enrollment status must transition from Pending to Active upon successful payment verification.\n- Assignment status must transition from Submitted to Graded once an instructor provides a score.\n- A course must be marked as Completed only when all mandatory modules and quizzes are passed.\n- System must validate that a student cannot enroll in the same course multiple times.\n- If a payment transaction fails due to insufficient funds, the enrollment status must remain Pending and the student must be notified of the failure.\n- All uploaded files must be validated for size and file type before being saved to the repository.",
+  "usecase": {
+    "schemaVersion": "1.2",
+    "system": {
+      "name": "Online Education Platform"
+    },
+    "actors": [
+      {
+        "id": "a1",
+        "name": "Student",
+        "kind": "primary"
+      },
+      {
+        "id": "a2",
+        "name": "Instructor",
+        "kind": "primary"
+      },
+      {
+        "id": "a3",
+        "name": "Administrator",
+        "kind": "primary"
+      },
+      {
+        "id": "a4",
+        "name": "Payment Gateway",
+        "kind": "secondary"
+      }
+    ],
+    "useCases": [
+      {
+        "id": "uc1",
+        "name": "Browse Course Catalog",
+        "description": "Student views available subjects and descriptions."
+      },
+      {
+        "id": "uc2",
+        "name": "Enroll in Course",
+        "description": "Authenticated Student registers once for a Course."
+      },
+      {
+        "id": "uc3",
+        "name": "Verify Enrollment Payment",
+        "description": "Payment Gateway verifies enrollment payment."
+      },
+      {
+        "id": "uc4",
+        "name": "Access Course Materials",
+        "description": "Active Student accesses videos, readings, and quizzes."
+      },
+      {
+        "id": "uc5",
+        "name": "Submit Assignment",
+        "description": "Student uploads an allowed file before the deadline."
+      },
+      {
+        "id": "uc6",
+        "name": "View Progress and Certificate",
+        "description": "Student views progress and an earned completion Certificate."
+      },
+      {
+        "id": "uc7",
+        "name": "Post Forum Question",
+        "description": "Student posts a question in the Course forum."
+      },
+      {
+        "id": "uc8",
+        "name": "Create Course Module",
+        "description": "Author Instructor creates Course Modules and media content."
+      },
+      {
+        "id": "uc9",
+        "name": "Upload Assessment and Rubric",
+        "description": "Instructor adds assessment material and its grading rubric."
+      },
+      {
+        "id": "uc10",
+        "name": "Grade Submission",
+        "description": "Instructor records score and qualitative feedback."
+      },
+      {
+        "id": "uc11",
+        "name": "Moderate Course Forum",
+        "description": "Author Instructor moderates Course discussion threads."
+      },
+      {
+        "id": "uc12",
+        "name": "View Course Analytics",
+        "description": "Instructor views enrollment and performance analytics for owned Courses."
+      },
+      {
+        "id": "uc13",
+        "name": "Manage User Accounts",
+        "description": "Administrator creates, updates, or suspends Student and Instructor profiles."
+      },
+      {
+        "id": "uc14",
+        "name": "Review Course Repository",
+        "description": "Administrator checks Course content against platform standards."
+      },
+      {
+        "id": "uc15",
+        "name": "Manage Finance and Platform Settings",
+        "description": "Administrator reviews transactions and configures tiers and notification rules."
+      }
+    ],
+    "relations": [
+      {
+        "id": "r1",
+        "type": "association",
+        "from": "a1",
+        "to": "uc1"
+      },
+      {
+        "id": "r2",
+        "type": "association",
+        "from": "a1",
+        "to": "uc2"
+      },
+      {
+        "id": "r3",
+        "type": "association",
+        "from": "a4",
+        "to": "uc3"
+      },
+      {
+        "id": "r4",
+        "type": "association",
+        "from": "a1",
+        "to": "uc4"
+      },
+      {
+        "id": "r5",
+        "type": "association",
+        "from": "a1",
+        "to": "uc5"
+      },
+      {
+        "id": "r6",
+        "type": "association",
+        "from": "a1",
+        "to": "uc6"
+      },
+      {
+        "id": "r7",
+        "type": "association",
+        "from": "a1",
+        "to": "uc7"
+      },
+      {
+        "id": "r8",
+        "type": "association",
+        "from": "a2",
+        "to": "uc8"
+      },
+      {
+        "id": "r9",
+        "type": "association",
+        "from": "a2",
+        "to": "uc9"
+      },
+      {
+        "id": "r10",
+        "type": "association",
+        "from": "a2",
+        "to": "uc10"
+      },
+      {
+        "id": "r11",
+        "type": "association",
+        "from": "a2",
+        "to": "uc11"
+      },
+      {
+        "id": "r12",
+        "type": "association",
+        "from": "a2",
+        "to": "uc12"
+      },
+      {
+        "id": "r13",
+        "type": "association",
+        "from": "a3",
+        "to": "uc13"
+      },
+      {
+        "id": "r14",
+        "type": "association",
+        "from": "a3",
+        "to": "uc14"
+      },
+      {
+        "id": "r15",
+        "type": "association",
+        "from": "a3",
+        "to": "uc15"
+      }
+    ],
+    "constraints": [
+      {
+        "id": "k1",
+        "target": "uc2",
+        "category": "precondition",
+        "text": "Student is authenticated and the Student-Course pair does not already exist."
+      },
+      {
+        "id": "k2",
+        "target": "uc2",
+        "category": "postcondition",
+        "text": "Verified payment changes Enrollment from Pending to Active."
+      },
+      {
+        "id": "k3",
+        "target": "uc3",
+        "category": "postcondition",
+        "text": "Insufficient funds keeps Enrollment Pending and notifies the Student."
+      },
+      {
+        "id": "k4",
+        "target": "uc4",
+        "category": "authorization",
+        "text": "Only an authenticated Student with Active Enrollment may access Course materials."
+      },
+      {
+        "id": "k5",
+        "target": "uc5",
+        "category": "precondition",
+        "text": "File type and size are supported and submission occurs before the deadline."
+      },
+      {
+        "id": "k6",
+        "target": "uc5",
+        "category": "postcondition",
+        "text": "A valid upload creates a Submitted AssignmentSubmission."
+      },
+      {
+        "id": "k7",
+        "target": "uc6",
+        "category": "precondition",
+        "text": "Certificate requires every mandatory Module and Quiz to be passed and Course marked Completed."
+      },
+      {
+        "id": "k8",
+        "target": "uc8",
+        "category": "authorization",
+        "text": "Instructor may modify only a Course they authored."
+      },
+      {
+        "id": "k9",
+        "target": "uc10",
+        "category": "postcondition",
+        "text": "Saving a score changes Submission from Submitted to Graded and records qualitative feedback."
+      },
+      {
+        "id": "k10",
+        "target": "uc13",
+        "category": "uniqueness",
+        "text": "Course IDs and User IDs are globally unique."
+      },
+      {
+        "id": "k11",
+        "target": "uc13",
+        "category": "authorization",
+        "text": "Only Administrator creates, updates, or suspends user profiles."
+      },
+      {
+        "id": "k12",
+        "target": "uc15",
+        "category": "authorization",
+        "text": "Only Administrator accesses system-wide financial reports, transaction logs, subscription tiers, and global notification rules."
+      }
+    ]
+  },
+  "class": {
+    "schemaVersion": "1.2",
+    "classes": [
+      {
+        "id": "c1",
+        "name": "User",
+        "kind": "class",
+        "isAbstract": true,
+        "attributes": [
+          {
+            "name": "userId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "email",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "active",
+            "type": "boolean",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c2",
+        "name": "Student",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "studentNumber",
+            "type": "String",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "enroll",
+            "returnType": "Enrollment",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "course",
+                "type": "Course"
+              }
+            ]
+          },
+          {
+            "name": "submitAssignment",
+            "returnType": "AssignmentSubmission",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "assignment",
+                "type": "Assignment"
+              },
+              {
+                "name": "fileName",
+                "type": "String"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "c3",
+        "name": "Instructor",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "instructorNumber",
+            "type": "String",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "createModule",
+            "returnType": "Module",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "course",
+                "type": "Course"
+              }
+            ]
+          },
+          {
+            "name": "gradeSubmission",
+            "returnType": "Grade",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "submission",
+                "type": "AssignmentSubmission"
+              },
+              {
+                "name": "score",
+                "type": "decimal"
+              },
+              {
+                "name": "feedback",
+                "type": "String"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "c4",
+        "name": "Administrator",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "administratorNumber",
+            "type": "String",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "suspendUser",
+            "returnType": "void",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "user",
+                "type": "User"
+              }
+            ]
+          },
+          {
+            "name": "updatePlatformSetting",
+            "returnType": "void",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "setting",
+                "type": "PlatformSetting"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "c5",
+        "name": "Course",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "courseId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "title",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "description",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "completed",
+            "type": "boolean",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "allMandatoryContentPassed",
+            "returnType": "boolean",
+            "visibility": "public",
+            "params": []
+          }
+        ]
+      },
+      {
+        "id": "c6",
+        "name": "Module",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "moduleId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "title",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "mandatory",
+            "type": "boolean",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c7",
+        "name": "LearningMaterial",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "materialId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "mediaType",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "uri",
+            "type": "String",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c8",
+        "name": "Quiz",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "quizId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "passScore",
+            "type": "decimal",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c9",
+        "name": "Assignment",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "assignmentId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "deadline",
+            "type": "DateTime",
+            "visibility": "private"
+          },
+          {
+            "name": "allowedFileType",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "maximumFileSizeMb",
+            "type": "decimal",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c10",
+        "name": "AssignmentSubmission",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "submissionId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "fileName",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "fileSizeMb",
+            "type": "decimal",
+            "visibility": "private"
+          },
+          {
+            "name": "submittedAt",
+            "type": "DateTime",
+            "visibility": "private"
+          },
+          {
+            "name": "status",
+            "type": "AssignmentStatus",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "markGraded",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          }
+        ]
+      },
+      {
+        "id": "c11",
+        "name": "GradingRubric",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "rubricId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "criteria",
+            "type": "String",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c12",
+        "name": "Grade",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "gradeId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "score",
+            "type": "decimal",
+            "visibility": "private"
+          },
+          {
+            "name": "feedback",
+            "type": "String",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c13",
+        "name": "Enrollment",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "enrollmentId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "status",
+            "type": "EnrollmentStatus",
+            "visibility": "private"
+          },
+          {
+            "name": "progress",
+            "type": "decimal",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "activate",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          }
+        ]
+      },
+      {
+        "id": "c14",
+        "name": "PaymentTransaction",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "transactionId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "amount",
+            "type": "decimal",
+            "visibility": "private"
+          },
+          {
+            "name": "status",
+            "type": "PaymentStatus",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "verify",
+            "returnType": "boolean",
+            "visibility": "public",
+            "params": []
+          }
+        ]
+      },
+      {
+        "id": "c15",
+        "name": "ProgressReport",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "reportId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "completionPercentage",
+            "type": "decimal",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c16",
+        "name": "Certificate",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "certificateId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "issuedAt",
+            "type": "DateTime",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "issue",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          }
+        ]
+      },
+      {
+        "id": "c17",
+        "name": "ForumThread",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "threadId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "title",
+            "type": "String",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c18",
+        "name": "ForumPost",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "postId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "content",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "createdAt",
+            "type": "DateTime",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c19",
+        "name": "PlatformSetting",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "settingId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "subscriptionTier",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "notificationRule",
+            "type": "String",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c20",
+        "name": "Notification",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "notificationId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "message",
+            "type": "String",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "send",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          }
+        ]
+      },
+      {
+        "id": "c21",
+        "name": "EnrollmentStatus",
+        "kind": "enum",
+        "isAbstract": false,
+        "attributes": [],
+        "methods": [],
+        "literals": [
+          "PENDING",
+          "ACTIVE"
+        ]
+      },
+      {
+        "id": "c22",
+        "name": "PaymentStatus",
+        "kind": "enum",
+        "isAbstract": false,
+        "attributes": [],
+        "methods": [],
+        "literals": [
+          "PENDING",
+          "SUCCEEDED",
+          "FAILED"
+        ]
+      },
+      {
+        "id": "c23",
+        "name": "AssignmentStatus",
+        "kind": "enum",
+        "isAbstract": false,
+        "attributes": [],
+        "methods": [],
+        "literals": [
+          "SUBMITTED",
+          "GRADED"
+        ]
+      }
+    ],
+    "relations": [
+      {
+        "id": "e1",
+        "type": "inheritance",
+        "from": "c2",
+        "to": "c1"
+      },
+      {
+        "id": "e2",
+        "type": "inheritance",
+        "from": "c3",
+        "to": "c1"
+      },
+      {
+        "id": "e3",
+        "type": "inheritance",
+        "from": "c4",
+        "to": "c1"
+      },
+      {
+        "id": "e4",
+        "type": "association",
+        "from": "c3",
+        "to": "c5",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..*",
+        "label": "authoredCourses"
+      },
+      {
+        "id": "e5",
+        "type": "composition",
+        "from": "c5",
+        "to": "c6",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "1..*",
+        "label": "modules"
+      },
+      {
+        "id": "e6",
+        "type": "composition",
+        "from": "c6",
+        "to": "c7",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..*",
+        "label": "materials"
+      },
+      {
+        "id": "e7",
+        "type": "composition",
+        "from": "c6",
+        "to": "c8",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..*",
+        "label": "quizzes"
+      },
+      {
+        "id": "e8",
+        "type": "composition",
+        "from": "c5",
+        "to": "c9",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..*",
+        "label": "assignments"
+      },
+      {
+        "id": "e9",
+        "type": "composition",
+        "from": "c9",
+        "to": "c11",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "1",
+        "label": "rubric"
+      },
+      {
+        "id": "e10",
+        "type": "composition",
+        "from": "c9",
+        "to": "c10",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..*",
+        "label": "submissions"
+      },
+      {
+        "id": "e11",
+        "type": "composition",
+        "from": "c10",
+        "to": "c12",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..1",
+        "label": "grade"
+      },
+      {
+        "id": "e12",
+        "type": "association",
+        "from": "c2",
+        "to": "c13",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..*",
+        "label": "enrollments"
+      },
+      {
+        "id": "e13",
+        "type": "composition",
+        "from": "c5",
+        "to": "c13",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..*",
+        "label": "enrollments"
+      },
+      {
+        "id": "e14",
+        "type": "composition",
+        "from": "c13",
+        "to": "c14",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "1",
+        "label": "payment"
+      },
+      {
+        "id": "e15",
+        "type": "composition",
+        "from": "c13",
+        "to": "c15",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "1",
+        "label": "progressReport"
+      },
+      {
+        "id": "e16",
+        "type": "composition",
+        "from": "c13",
+        "to": "c16",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..1",
+        "label": "certificate"
+      },
+      {
+        "id": "e17",
+        "type": "composition",
+        "from": "c5",
+        "to": "c17",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..*",
+        "label": "forumThreads"
+      },
+      {
+        "id": "e18",
+        "type": "composition",
+        "from": "c17",
+        "to": "c18",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..*",
+        "label": "posts"
+      },
+      {
+        "id": "e19",
+        "type": "composition",
+        "from": "c14",
+        "to": "c20",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..1",
+        "label": "failureNotification"
+      },
+      {
+        "id": "e20",
+        "type": "dependency",
+        "from": "c13",
+        "to": "c21"
+      },
+      {
+        "id": "e21",
+        "type": "dependency",
+        "from": "c14",
+        "to": "c22"
+      },
+      {
+        "id": "e22",
+        "type": "dependency",
+        "from": "c10",
+        "to": "c23"
+      }
+    ],
+    "constraints": [
+      {
+        "id": "k1",
+        "target": "c1",
+        "category": "uniqueness",
+        "text": "User ID is globally unique."
+      },
+      {
+        "id": "k2",
+        "target": "c5",
+        "category": "uniqueness",
+        "text": "Course ID is globally unique and only its author Instructor may modify it."
+      },
+      {
+        "id": "k3",
+        "target": "c13",
+        "category": "uniqueness",
+        "text": "Student-Course pair is unique."
+      },
+      {
+        "id": "k4",
+        "target": "c13",
+        "category": "postcondition",
+        "text": "Successful payment changes Pending to Active; failed payment leaves Pending and sends Notification."
+      },
+      {
+        "id": "k5",
+        "target": "c10",
+        "category": "precondition",
+        "text": "File type and size pass validation and submittedAt is no later than Assignment.deadline."
+      },
+      {
+        "id": "k6",
+        "target": "c10",
+        "category": "postcondition",
+        "text": "Instructor score changes Submitted to Graded and creates Grade with feedback."
+      },
+      {
+        "id": "k7",
+        "target": "c16",
+        "category": "precondition",
+        "text": "All mandatory Modules and Quizzes are passed and Course is Completed."
+      },
+      {
+        "id": "k8",
+        "target": "c19",
+        "category": "authorization",
+        "text": "Only Administrator manages financial reports, transaction logs, tiers, and global notification rules."
+      }
+    ]
+  }
+}

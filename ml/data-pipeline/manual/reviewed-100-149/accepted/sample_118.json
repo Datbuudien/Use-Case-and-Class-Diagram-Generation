@@ -1,0 +1,608 @@
+{
+  "schemaVersion": "1.2",
+  "id": "sample_118",
+  "domain": "healthcare",
+  "size": "small",
+  "language": "en",
+  "style": "prose",
+  "requirements": "A registered Patient can request an appointment through the Clinic System. The system must validate that the Patient's unique Patient ID exists in the database before allowing a request. An Appointment request initiates a workflow where a Practitioner must review and approve or reject the slot. An Appointment must transition through the states of Pending, Confirmed, Completed, or Cancelled. A Practitioner can only confirm an Appointment if they are currently assigned to the specific Clinic Room designated for that time slot.\n\nA Doctor manages a Patient's medical history by creating a Consultation record. Each Consultation must be linked to exactly one Patient and one Doctor. During a Consultation, the Doctor may issue a Prescription. A Prescription must contain a unique Prescription ID and must be validated to ensure the dosage does not exceed the maximum safety threshold defined in the Medication database. If a Doctor attempts to prescribe a medication that is marked as Out of Stock, the system must trigger a failure path by notifying the Doctor and preventing the Prescription from being saved.\n\nA Receptionist manages the Clinic Schedule by assigning Practitioners to specific shifts. A Practitioner cannot be assigned to two different Clinic Rooms at the same overlapping time. The system must enforce authorization rules where only users with the Receptionist role can modify the Clinic Schedule, while only Doctors can access the medical history within a Consultation. All Appointment cancellations must be logged with a timestamp and the identity of the user who performed the action.",
+  "usecase": {
+    "schemaVersion": "1.2",
+    "system": {
+      "name": "Clinic Healthcare System"
+    },
+    "actors": [
+      {
+        "id": "a1",
+        "name": "Patient",
+        "kind": "primary"
+      },
+      {
+        "id": "a2",
+        "name": "Practitioner",
+        "kind": "primary"
+      },
+      {
+        "id": "a3",
+        "name": "Receptionist",
+        "kind": "primary"
+      },
+      {
+        "id": "a4",
+        "name": "Doctor",
+        "kind": "primary"
+      }
+    ],
+    "useCases": [
+      {
+        "id": "uc1",
+        "name": "Request Appointment",
+        "description": "Patient requests an appointment through the clinic system."
+      },
+      {
+        "id": "uc2",
+        "name": "Review Appointment Request",
+        "description": "Practitioner approves or rejects the requested appointment slot."
+      },
+      {
+        "id": "uc3",
+        "name": "Conduct Consultation",
+        "description": "Doctor conducts consultation and issues prescription."
+      },
+      {
+        "id": "uc4",
+        "name": "Assign Practitioner Shift",
+        "description": "Receptionist manages clinic schedule by assigning practitioner shifts."
+      },
+      {
+        "id": "uc5",
+        "name": "Cancel Appointment",
+        "description": "Patient or Receptionist cancels an appointment with an auditable identity and timestamp."
+      }
+    ],
+    "relations": [
+      {
+        "id": "r1",
+        "type": "association",
+        "from": "a1",
+        "to": "uc1"
+      },
+      {
+        "id": "r2",
+        "type": "association",
+        "from": "a2",
+        "to": "uc2"
+      },
+      {
+        "id": "r3",
+        "type": "association",
+        "from": "a4",
+        "to": "uc3"
+      },
+      {
+        "id": "r4",
+        "type": "association",
+        "from": "a3",
+        "to": "uc4"
+      },
+      {
+        "id": "r5",
+        "type": "generalization",
+        "from": "a4",
+        "to": "a2"
+      },
+      {
+        "id": "r6",
+        "type": "association",
+        "from": "a1",
+        "to": "uc5"
+      },
+      {
+        "id": "r7",
+        "type": "association",
+        "from": "a3",
+        "to": "uc5"
+      }
+    ],
+    "constraints": [
+      {
+        "id": "k1",
+        "target": "uc1",
+        "category": "precondition",
+        "text": "The Patient ID must already exist before an appointment request is accepted."
+      },
+      {
+        "id": "k2",
+        "target": "uc2",
+        "category": "precondition",
+        "text": "A Practitioner may confirm only a slot for which they are assigned to the designated Clinic Room."
+      },
+      {
+        "id": "k3",
+        "target": "uc2",
+        "category": "postcondition",
+        "text": "Approval changes Pending to Confirmed; rejection changes Pending to Cancelled."
+      },
+      {
+        "id": "k4",
+        "target": "uc3",
+        "category": "authorization",
+        "text": "Only a Doctor may access medical history in a Consultation and issue a Prescription."
+      },
+      {
+        "id": "k5",
+        "target": "uc3",
+        "category": "precondition",
+        "text": "The medication must be in stock and its dosage must not exceed the Medication maximum safety threshold; otherwise notify the Doctor and do not save."
+      },
+      {
+        "id": "k6",
+        "target": "uc4",
+        "category": "authorization",
+        "text": "Only a Receptionist may modify the Clinic Schedule."
+      },
+      {
+        "id": "k7",
+        "target": "uc4",
+        "category": "invariant",
+        "text": "A Practitioner cannot be assigned to different Clinic Rooms during overlapping shifts."
+      },
+      {
+        "id": "k8",
+        "target": "uc5",
+        "category": "postcondition",
+        "text": "Every cancellation records its timestamp and the identity of the user who performed it."
+      }
+    ]
+  },
+  "class": {
+    "schemaVersion": "1.2",
+    "classes": [
+      {
+        "id": "c1",
+        "name": "Patient",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "patientId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "name",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "contact",
+            "type": "String",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "requestAppointment",
+            "returnType": "Appointment",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "startTime",
+                "type": "DateTime"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "c2",
+        "name": "Practitioner",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "practitionerId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "name",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "role",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "shiftStart",
+            "type": "DateTime",
+            "visibility": "private"
+          },
+          {
+            "name": "shiftEnd",
+            "type": "DateTime",
+            "visibility": "private"
+          },
+          {
+            "name": "assignedRoom",
+            "type": "String",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "reviewAppointment",
+            "returnType": "void",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "appointment",
+                "type": "Appointment"
+              }
+            ]
+          },
+          {
+            "name": "assignShift",
+            "returnType": "void",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "room",
+                "type": "String"
+              },
+              {
+                "name": "startTime",
+                "type": "DateTime"
+              },
+              {
+                "name": "endTime",
+                "type": "DateTime"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "c3",
+        "name": "Appointment",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "appointmentId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "requestedAt",
+            "type": "DateTime",
+            "visibility": "private"
+          },
+          {
+            "name": "status",
+            "type": "AppointmentStatus",
+            "visibility": "private"
+          },
+          {
+            "name": "clinicRoom",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "startTime",
+            "type": "DateTime",
+            "visibility": "private"
+          },
+          {
+            "name": "endTime",
+            "type": "DateTime",
+            "visibility": "private"
+          },
+          {
+            "name": "cancelledAt",
+            "type": "DateTime",
+            "visibility": "private",
+            "isNullable": true
+          },
+          {
+            "name": "cancelledBy",
+            "type": "String",
+            "visibility": "private",
+            "isNullable": true
+          }
+        ],
+        "methods": [
+          {
+            "name": "confirm",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          },
+          {
+            "name": "complete",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          },
+          {
+            "name": "cancel",
+            "returnType": "void",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "userId",
+                "type": "String"
+              },
+              {
+                "name": "cancelledAt",
+                "type": "DateTime"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "c4",
+        "name": "Consultation",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "consultationId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "diagnosis",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "createdAt",
+            "type": "DateTime",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "issuePrescription",
+            "returnType": "Prescription",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "medication",
+                "type": "Medication"
+              },
+              {
+                "name": "dosage",
+                "type": "String"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "c5",
+        "name": "AppointmentStatus",
+        "kind": "enum",
+        "isAbstract": false,
+        "attributes": [],
+        "methods": [],
+        "literals": [
+          "PENDING",
+          "CONFIRMED",
+          "COMPLETED",
+          "CANCELLED"
+        ]
+      },
+      {
+        "id": "c6",
+        "name": "Prescription",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "prescriptionId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "dosage",
+            "type": "String",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "validateDosage",
+            "returnType": "boolean",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "medication",
+                "type": "Medication"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "c7",
+        "name": "Medication",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "medicationId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "name",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "maximumDosage",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "inStock",
+            "type": "boolean",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "isAvailable",
+            "returnType": "boolean",
+            "visibility": "public",
+            "params": []
+          }
+        ]
+      }
+    ],
+    "relations": [
+      {
+        "id": "e1",
+        "type": "association",
+        "from": "c1",
+        "to": "c3",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..*",
+        "label": "requests"
+      },
+      {
+        "id": "e2",
+        "type": "association",
+        "from": "c2",
+        "to": "c3",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..*",
+        "label": "conducts"
+      },
+      {
+        "id": "e3",
+        "type": "composition",
+        "from": "c3",
+        "to": "c4",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..1",
+        "label": "consultation"
+      },
+      {
+        "id": "e4",
+        "type": "dependency",
+        "from": "c3",
+        "to": "c5"
+      },
+      {
+        "id": "e5",
+        "type": "association",
+        "from": "c4",
+        "to": "c1",
+        "fromMultiplicity": "0..*",
+        "toMultiplicity": "1",
+        "label": "patient"
+      },
+      {
+        "id": "e6",
+        "type": "association",
+        "from": "c4",
+        "to": "c2",
+        "fromMultiplicity": "0..*",
+        "toMultiplicity": "1",
+        "label": "doctor"
+      },
+      {
+        "id": "e7",
+        "type": "composition",
+        "from": "c4",
+        "to": "c6",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..*",
+        "label": "prescriptions"
+      },
+      {
+        "id": "e8",
+        "type": "association",
+        "from": "c6",
+        "to": "c7",
+        "fromMultiplicity": "0..*",
+        "toMultiplicity": "1",
+        "label": "medication"
+      }
+    ],
+    "constraints": [
+      {
+        "id": "k1",
+        "target": "c1",
+        "category": "uniqueness",
+        "text": "Patient ID must be unique in the system database."
+      },
+      {
+        "id": "k2",
+        "target": "c3",
+        "category": "invariant",
+        "text": "Appointment status is Pending, Confirmed, Completed, or Cancelled."
+      },
+      {
+        "id": "k3",
+        "target": "c3",
+        "category": "precondition",
+        "text": "Confirmation requires the Practitioner assignment to match the Appointment clinicRoom and time interval."
+      },
+      {
+        "id": "k4",
+        "target": "c3",
+        "category": "postcondition",
+        "text": "Cancellation sets cancelledAt and cancelledBy before the status becomes Cancelled."
+      },
+      {
+        "id": "k5",
+        "target": "c4",
+        "category": "authorization",
+        "text": "Only a Practitioner whose role is Doctor may access Consultation medical history or issue a Prescription."
+      },
+      {
+        "id": "k6",
+        "target": "c4",
+        "category": "invariant",
+        "text": "Each Consultation is linked to exactly one Patient and exactly one Doctor."
+      },
+      {
+        "id": "k7",
+        "target": "c6",
+        "category": "uniqueness",
+        "text": "Prescription ID must be unique."
+      },
+      {
+        "id": "k8",
+        "target": "c6",
+        "category": "precondition",
+        "text": "Dosage cannot exceed Medication.maximumDosage."
+      },
+      {
+        "id": "k9",
+        "target": "c6",
+        "category": "precondition",
+        "text": "If Medication.inStock is false, notify the Doctor and do not save the Prescription."
+      },
+      {
+        "id": "k10",
+        "target": "c2",
+        "category": "invariant",
+        "text": "A Practitioner cannot have overlapping shifts in different rooms."
+      },
+      {
+        "id": "k11",
+        "target": "c2",
+        "category": "authorization",
+        "text": "Only a Receptionist may create or change Practitioner shift assignments."
+      }
+    ]
+  }
+}

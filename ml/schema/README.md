@@ -14,7 +14,7 @@ Status: **frozen golden seed** since 2026-09-16. All findings from rounds 1–6 
 | `uml_schema/lint.py` | `lint(sample)`, `lint_usecase(diagram)` and `lint_class(diagram)`. Shape/type errors use code `schema`; public lint functions never raise. |
 | `uml_schema/__init__.py` | Stable public imports: schema/lint APIs, PlantUML renderer, prompt builders and `PROMPT_VERSION`. |
 | `uml_schema/plantuml.py` | Layout-free `render(...)` API shared by visualization, data validation and product export. |
-| `uml_schema/id_normalization.py` | Versioned, generation-only repair of unambiguous relation/constraint ID prefixes; never changes frozen samples. |
+| `uml_schema/id_normalization.py` | Versioned, generation-only canonicalization of unambiguous relation/constraint IDs; never changes frozen samples. |
 | `uml_schema/prompts.py` | Deterministic usecase/class/edit/repair message builders; loads the one versioned prompt spec in `ml/prompts/`. |
 | `uml_schema/export_contract.py` | Deterministically exports/checks the cross-language JSON Schema, Gemini and lint-parity contract. |
 | `uml_schema/verify_gemini_contract.py` | Makes one real structured-output proof call per diagram; reads credentials only from the environment or ignored local file. |
@@ -85,14 +85,17 @@ training, evaluation and inference must use those exact messages rather than ind
 `normalize_generated_ids(diagram_type, diagram)` is a pure, versioned helper for **new diagram generation**. Call it after
 strict JSON parsing and forbidden-field checks, and before Pydantic/lint, in both dataset construction and product/evaluation
 generation. It only changes malformed `relations[].id` (`r*` for Use Case, `e*` for Class) and `constraints[].id` (`k*`) when
-the old ID is a unique letter/underscore-plus-number token. Valid IDs are never renumbered. A `constraint.target` that names
+the old ID is a unique alphanumeric/underscore token beginning with a letter and ending in a digit (for example,
+`rel_c3_c4` or `con_c1_1`). Valid IDs are never renumbered. A `constraint.target` that names
 a renamed relation is updated; an ambiguous target fails closed. Entity IDs, semantic content, names and relation endpoints are
 never guessed. Pydantic/lint/PlantUML gates still decide acceptance after normalization.
 
-`ID_NORMALIZER_VERSION = "1.0.0"`; the result contains the full diagram and ordered `IdChange` values with
+`ID_NORMALIZER_VERSION = "1.1.0"`; the result contains the full diagram and ordered `IdChange` values with
 `as_dict() -> {path,before,after}`. Keep raw
-output and normalized output as separate lineage outside IR/training targets. **Do not call it on edit or repair output**:
-those tasks must preserve existing IDs, and a malformed ID may represent an attempted change to an existing element.
+output and normalized output as separate lineage outside IR/training targets. The offline synthetic-data pipeline may also
+apply it to a repair response whose parent is a newly generated draft, because those IDs have no external identity yet.
+**Do not call it on product edit/repair output for an existing user diagram**: those tasks must preserve existing IDs, and a
+malformed ID may represent an attempted change to an existing element.
 This adds a public helper, not a schema shape/rule change: `SCHEMA_VERSION` remains `1.2` and the frozen sample fingerprint
 remains unchanged. The Web track must use the same helper in its generation apply path; it must not copy this logic.
 

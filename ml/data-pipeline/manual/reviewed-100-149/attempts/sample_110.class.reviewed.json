@@ -1,0 +1,251 @@
+{
+  "schemaVersion": "1.2",
+  "classes": [
+    {
+      "id": "c1",
+      "name": "Customer",
+      "kind": "class",
+      "isAbstract": false,
+      "attributes": [
+        {
+          "name": "customerId",
+          "type": "String",
+          "visibility": "private"
+        },
+        {
+          "name": "taxId",
+          "type": "String",
+          "visibility": "private"
+        },
+        {
+          "name": "residentialAddress",
+          "type": "String",
+          "visibility": "private"
+        }
+      ],
+      "methods": []
+    },
+    {
+      "id": "c2",
+      "name": "Account",
+      "kind": "class",
+      "isAbstract": false,
+      "attributes": [
+        {
+          "name": "accountNumber",
+          "type": "String",
+          "visibility": "private"
+        },
+        {
+          "name": "balance",
+          "type": "decimal",
+          "visibility": "private"
+        },
+        {
+          "name": "status",
+          "type": "AccountStatus",
+          "visibility": "private"
+        },
+        {
+          "name": "accountType",
+          "type": "String",
+          "visibility": "private"
+        }
+      ],
+      "methods": [
+        {
+          "name": "deposit",
+          "returnType": "void",
+          "visibility": "public",
+          "params": [
+            {
+              "name": "amount",
+              "type": "decimal"
+            }
+          ]
+        },
+        {
+          "name": "withdraw",
+          "returnType": "void",
+          "visibility": "public",
+          "params": [
+            {
+              "name": "amount",
+              "type": "decimal"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "c3",
+      "name": "Transaction",
+      "kind": "class",
+      "isAbstract": false,
+      "attributes": [
+        {
+          "name": "transactionId",
+          "type": "String",
+          "visibility": "private"
+        },
+        {
+          "name": "timestamp",
+          "type": "DateTime",
+          "visibility": "private"
+        },
+        {
+          "name": "amount",
+          "type": "decimal",
+          "visibility": "private"
+        },
+        {
+          "name": "status",
+          "type": "TransactionStatus",
+          "visibility": "private"
+        }
+      ],
+      "methods": []
+    },
+    {
+      "id": "c4",
+      "name": "UserCredentials",
+      "kind": "class",
+      "isAbstract": false,
+      "attributes": [
+        {
+          "name": "username",
+          "type": "String",
+          "visibility": "private"
+        },
+        {
+          "name": "passwordHash",
+          "type": "String",
+          "visibility": "private"
+        }
+      ],
+      "methods": []
+    },
+    {
+      "id": "c5",
+      "name": "InterestRateParameter",
+      "kind": "class",
+      "isAbstract": false,
+      "attributes": [
+        {
+          "name": "rate",
+          "type": "decimal",
+          "visibility": "private"
+        },
+        {
+          "name": "status",
+          "type": "String",
+          "visibility": "private"
+        }
+      ],
+      "methods": []
+    },
+    {
+      "id": "c6",
+      "name": "AccountStatus",
+      "kind": "enum",
+      "isAbstract": false,
+      "attributes": [],
+      "methods": [],
+      "literals": [
+        "PENDING",
+        "ACTIVE",
+        "FROZEN",
+        "CLOSED"
+      ]
+    },
+    {
+      "id": "c7",
+      "name": "TransactionStatus",
+      "kind": "enum",
+      "isAbstract": false,
+      "attributes": [],
+      "methods": [],
+      "literals": [
+        "PENDING",
+        "COMPLETED",
+        "REJECTED"
+      ]
+    }
+  ],
+  "relations": [
+    {
+      "id": "e1",
+      "type": "association",
+      "from": "c1",
+      "to": "c2",
+      "fromMultiplicity": "1",
+      "toMultiplicity": "0..*",
+      "label": "accounts"
+    },
+    {
+      "id": "e2",
+      "type": "association",
+      "from": "c2",
+      "to": "c3",
+      "fromMultiplicity": "1",
+      "toMultiplicity": "0..*",
+      "label": "transactions"
+    },
+    {
+      "id": "e3",
+      "type": "dependency",
+      "from": "c2",
+      "to": "c6"
+    },
+    {
+      "id": "e4",
+      "type": "dependency",
+      "from": "c3",
+      "to": "c7"
+    }
+  ],
+  "constraints": [
+    {
+      "id": "k1",
+      "target": "c1",
+      "category": "uniqueness",
+      "text": "Tax Identification Number must be unique for each Customer."
+    },
+    {
+      "id": "k2",
+      "target": "c2",
+      "category": "uniqueness",
+      "text": "Every Account must have a unique Account Number."
+    },
+    {
+      "id": "k3",
+      "target": "c3",
+      "category": "uniqueness",
+      "text": "A Transaction must record a unique Transaction ID."
+    },
+    {
+      "id": "k4",
+      "target": "c5",
+      "category": "authorization",
+      "text": "Any change to interest rates requires a secondary digital signature from a Senior Manager to transition the rate status from Pending to Effective."
+    },
+    {
+      "id": "k5",
+      "target": "c3",
+      "category": "invariant",
+      "text": "Unique Transaction ID, timestamp, and total amount are always recorded."
+    },
+    {
+      "id": "k6",
+      "target": "c3",
+      "category": "postcondition",
+      "text": "Unknown Account returns Record Not Found; insufficient transfer returns Insufficient Funds; success updates both balances."
+    },
+    {
+      "id": "k7",
+      "target": "c4",
+      "category": "uniqueness",
+      "text": "Each Teller has unique credentials."
+    }
+  ]
+}

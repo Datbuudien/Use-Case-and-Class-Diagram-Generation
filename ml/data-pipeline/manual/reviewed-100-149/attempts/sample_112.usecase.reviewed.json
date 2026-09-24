@@ -1,0 +1,169 @@
+{
+  "schemaVersion": "1.2",
+  "system": {
+    "name": "Retail Banking System"
+  },
+  "actors": [
+    {
+      "id": "a1",
+      "name": "Customer",
+      "kind": "primary"
+    },
+    {
+      "id": "a2",
+      "name": "Bank Teller",
+      "kind": "primary"
+    }
+  ],
+  "useCases": [
+    {
+      "id": "uc1",
+      "name": "Transfer Funds",
+      "description": "Transfer money between accounts."
+    },
+    {
+      "id": "uc2",
+      "name": "Authorize Transfer",
+      "description": "Manually approve a transfer exceeding daily limits."
+    },
+    {
+      "id": "uc3",
+      "name": "Deposit Funds",
+      "description": "Add funds to an account."
+    },
+    {
+      "id": "uc4",
+      "name": "Withdraw Funds",
+      "description": "Remove funds from an account."
+    },
+    {
+      "id": "uc5",
+      "name": "Apply for Loan",
+      "description": "Submit a request for a new loan."
+    },
+    {
+      "id": "uc6",
+      "name": "Authenticate User",
+      "description": "Verify user credentials to establish a session."
+    }
+  ],
+  "relations": [
+    {
+      "id": "r1",
+      "type": "association",
+      "from": "a1",
+      "to": "uc1"
+    },
+    {
+      "id": "r2",
+      "type": "association",
+      "from": "a1",
+      "to": "uc5"
+    },
+    {
+      "id": "r3",
+      "type": "association",
+      "from": "a2",
+      "to": "uc2"
+    },
+    {
+      "id": "r4",
+      "type": "association",
+      "from": "a2",
+      "to": "uc3"
+    },
+    {
+      "id": "r5",
+      "type": "association",
+      "from": "a2",
+      "to": "uc4"
+    },
+    {
+      "id": "r6",
+      "type": "include",
+      "from": "uc1",
+      "to": "uc6"
+    },
+    {
+      "id": "r7",
+      "type": "include",
+      "from": "uc3",
+      "to": "uc6"
+    },
+    {
+      "id": "r8",
+      "type": "include",
+      "from": "uc4",
+      "to": "uc6"
+    },
+    {
+      "id": "r9",
+      "type": "include",
+      "from": "uc5",
+      "to": "uc6"
+    },
+    {
+      "id": "r10",
+      "type": "extend",
+      "from": "uc2",
+      "to": "uc1",
+      "condition": "transfer exceeds daily limit"
+    }
+  ],
+  "constraints": [
+    {
+      "id": "k1",
+      "target": "uc1",
+      "category": "precondition",
+      "text": "Source account must have sufficient balance for amount plus fee."
+    },
+    {
+      "id": "k2",
+      "target": "uc4",
+      "category": "precondition",
+      "text": "Withdrawal must not exceed daily limit."
+    },
+    {
+      "id": "k3",
+      "target": "uc5",
+      "category": "precondition",
+      "text": "Customer credit score must meet minimum requirements."
+    },
+    {
+      "id": "k4",
+      "target": "uc1",
+      "category": "postcondition",
+      "text": "If destination account is frozen or closed, transfer fails and balance reverts."
+    },
+    {
+      "id": "k5",
+      "target": "uc1",
+      "category": "invariant",
+      "text": "Account balances must remain non-negative unless Overdraft Protection is enabled."
+    },
+    {
+      "id": "k6",
+      "target": "uc1",
+      "category": "postcondition",
+      "text": "Frozen or closed destination sends Transfer Failure and restores source balance."
+    },
+    {
+      "id": "k7",
+      "target": "uc2",
+      "category": "precondition",
+      "text": "Transfer above daily limit changes Account Active to Pending and requires Teller authorization."
+    },
+    {
+      "id": "k8",
+      "target": "uc4",
+      "category": "postcondition",
+      "text": "Withdrawal above daily limit is denied and logs Limit Exceeded."
+    },
+    {
+      "id": "k9",
+      "target": "uc5",
+      "category": "postcondition",
+      "text": "Sufficient score changes Applied to Active and creates RepaymentSchedule; otherwise changes to Rejected."
+    }
+  ]
+}

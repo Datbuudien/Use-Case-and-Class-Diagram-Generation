@@ -1,0 +1,448 @@
+{
+  "schemaVersion": "1.2",
+  "id": "sample_120",
+  "domain": "healthcare",
+  "size": "small",
+  "language": "en",
+  "style": "user stories",
+  "requirements": "Actors: Patient, Doctor, Receptionist.\n\nDomain Classes: Patient, Appointment, MedicalRecord, Prescription, Staff.\n\nUser Story: As a Patient, I want to book an appointment so that I can consult with a Doctor.\nAcceptance Rules:\n1. A Patient must provide a unique NHS number and contact details to create a profile.\n2. An Appointment must be linked to one Patient and one Staff member.\n3. The system must validate that the selected time slot does not overlap with existing appointments for the chosen Staff member.\n4. If a requested time slot is unavailable, the system must display an error message and suggest the next available opening.\n5. An Appointment state must transition from Scheduled to Completed once the Doctor marks the consultation as finished.\n\nUser Story: As a Doctor, I want to create a prescription during a consultation so that the Patient can receive medication.\nAcceptance Rules:\n1. Only a user with the Doctor role is authorized to create a Prescription.\n2. A Prescription must be associated with a valid MedicalRecord and a specific Patient.\n3. The system must validate that the prescribed medication exists in the approved drug database.\n4. Upon creation, the Prescription state must change from Draft to Issued.\n\nUser Story: As a Receptionist, I want to view the daily schedule so that I can manage clinic flow.\nAcceptance Rules:\n1. The Receptionist can view all Appointments for a specific date.\n2. The Receptionist cannot modify the contents of a MedicalRecord.\n\nUser Story: As a Patient, I want to view my medical history.\nAcceptance Rules:\n1. A Patient can only access their own MedicalRecord.\n2. Accessing a MedicalRecord must trigger a log entry recording the timestamp and the identity of the accessor.",
+  "usecase": {
+    "schemaVersion": "1.2",
+    "system": {
+      "name": "Clinic Booking System"
+    },
+    "actors": [
+      {
+        "id": "a1",
+        "name": "Patient",
+        "kind": "primary"
+      },
+      {
+        "id": "a2",
+        "name": "Doctor",
+        "kind": "primary"
+      },
+      {
+        "id": "a3",
+        "name": "Receptionist",
+        "kind": "primary"
+      }
+    ],
+    "useCases": [
+      {
+        "id": "uc1",
+        "name": "Book Appointment",
+        "description": "Patient books an appointment with a chosen staff member."
+      },
+      {
+        "id": "uc2",
+        "name": "Create Prescription",
+        "description": "Doctor creates a prescription during consultation."
+      },
+      {
+        "id": "uc3",
+        "name": "View Daily Schedule",
+        "description": "Receptionist views all appointments for a specific date."
+      },
+      {
+        "id": "uc4",
+        "name": "View Medical History",
+        "description": "Patient views their personal medical history."
+      }
+    ],
+    "relations": [
+      {
+        "id": "r1",
+        "type": "association",
+        "from": "a1",
+        "to": "uc1"
+      },
+      {
+        "id": "r2",
+        "type": "association",
+        "from": "a2",
+        "to": "uc2"
+      },
+      {
+        "id": "r3",
+        "type": "association",
+        "from": "a3",
+        "to": "uc3"
+      },
+      {
+        "id": "r4",
+        "type": "association",
+        "from": "a1",
+        "to": "uc4"
+      }
+    ],
+    "constraints": [
+      {
+        "id": "k1",
+        "target": "uc1",
+        "category": "precondition",
+        "text": "Reject an overlapping slot for the selected Staff member."
+      },
+      {
+        "id": "k2",
+        "target": "uc1",
+        "category": "postcondition",
+        "text": "If the requested slot is unavailable, return an error and suggest the next available opening; otherwise create a Scheduled Appointment."
+      },
+      {
+        "id": "k3",
+        "target": "uc2",
+        "category": "authorization",
+        "text": "Only a Staff member whose role is Doctor may create a Prescription."
+      },
+      {
+        "id": "k4",
+        "target": "uc2",
+        "category": "precondition",
+        "text": "The Prescription must reference a valid Patient MedicalRecord and a medication in the approved drug database."
+      },
+      {
+        "id": "k5",
+        "target": "uc2",
+        "category": "postcondition",
+        "text": "Issuing changes Prescription status from Draft to Issued."
+      },
+      {
+        "id": "k6",
+        "target": "uc3",
+        "category": "authorization",
+        "text": "A Receptionist may view the schedule but cannot modify a MedicalRecord."
+      },
+      {
+        "id": "k7",
+        "target": "uc4",
+        "category": "authorization",
+        "text": "A Patient may view only their own MedicalRecord."
+      },
+      {
+        "id": "k8",
+        "target": "uc4",
+        "category": "postcondition",
+        "text": "Every history access logs the timestamp and accessor identity."
+      }
+    ]
+  },
+  "class": {
+    "schemaVersion": "1.2",
+    "classes": [
+      {
+        "id": "c1",
+        "name": "Patient",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "nhsNumber",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "contactDetails",
+            "type": "String",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "viewMedicalHistory",
+            "returnType": "MedicalRecord",
+            "visibility": "public",
+            "params": []
+          }
+        ]
+      },
+      {
+        "id": "c2",
+        "name": "Staff",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "staffId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "name",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "role",
+            "type": "String",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "viewDailySchedule",
+            "returnType": "List<Appointment>",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "date",
+                "type": "Date"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "c3",
+        "name": "Appointment",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "appointmentId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "timeSlot",
+            "type": "DateTime",
+            "visibility": "private"
+          },
+          {
+            "name": "status",
+            "type": "AppointmentStatus",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "book",
+            "returnType": "void",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "patient",
+                "type": "Patient"
+              },
+              {
+                "name": "staff",
+                "type": "Staff"
+              },
+              {
+                "name": "timeSlot",
+                "type": "DateTime"
+              }
+            ]
+          },
+          {
+            "name": "complete",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          }
+        ]
+      },
+      {
+        "id": "c4",
+        "name": "MedicalRecord",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "recordId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "updatedAt",
+            "type": "DateTime",
+            "visibility": "private"
+          },
+          {
+            "name": "lastAccessedAt",
+            "type": "DateTime",
+            "visibility": "private",
+            "isNullable": true
+          },
+          {
+            "name": "lastAccessedBy",
+            "type": "String",
+            "visibility": "private",
+            "isNullable": true
+          }
+        ],
+        "methods": [
+          {
+            "name": "recordAccess",
+            "returnType": "void",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "accessorId",
+                "type": "String"
+              },
+              {
+                "name": "accessedAt",
+                "type": "DateTime"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "c5",
+        "name": "Prescription",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "prescriptionId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "medicationName",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "status",
+            "type": "PrescriptionStatus",
+            "visibility": "private"
+          },
+          {
+            "name": "approvedMedication",
+            "type": "boolean",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "issue",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          }
+        ]
+      },
+      {
+        "id": "c6",
+        "name": "AppointmentStatus",
+        "kind": "enum",
+        "isAbstract": false,
+        "attributes": [],
+        "methods": [],
+        "literals": [
+          "SCHEDULED",
+          "COMPLETED"
+        ]
+      },
+      {
+        "id": "c7",
+        "name": "PrescriptionStatus",
+        "kind": "enum",
+        "isAbstract": false,
+        "attributes": [],
+        "methods": [],
+        "literals": [
+          "DRAFT",
+          "ISSUED"
+        ]
+      }
+    ],
+    "relations": [
+      {
+        "id": "e1",
+        "type": "association",
+        "from": "c1",
+        "to": "c3",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..*",
+        "label": "bookings"
+      },
+      {
+        "id": "e2",
+        "type": "association",
+        "from": "c2",
+        "to": "c3",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..*",
+        "label": "scheduledStaff"
+      },
+      {
+        "id": "e3",
+        "type": "composition",
+        "from": "c1",
+        "to": "c4",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "1",
+        "label": "medicalRecord"
+      },
+      {
+        "id": "e4",
+        "type": "composition",
+        "from": "c4",
+        "to": "c5",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..*",
+        "label": "prescriptions"
+      },
+      {
+        "id": "e5",
+        "type": "dependency",
+        "from": "c3",
+        "to": "c6"
+      },
+      {
+        "id": "e6",
+        "type": "dependency",
+        "from": "c5",
+        "to": "c7"
+      }
+    ],
+    "constraints": [
+      {
+        "id": "k1",
+        "target": "c1",
+        "category": "uniqueness",
+        "text": "NHS number must be unique."
+      },
+      {
+        "id": "k2",
+        "target": "c3",
+        "category": "precondition",
+        "text": "A Staff member cannot have overlapping Appointments."
+      },
+      {
+        "id": "k3",
+        "target": "c3",
+        "category": "postcondition",
+        "text": "An unavailable slot returns an error and the next available opening; a valid booking becomes Scheduled and later Completed."
+      },
+      {
+        "id": "k4",
+        "target": "c5",
+        "category": "authorization",
+        "text": "Only Staff with the Doctor role may create a Prescription."
+      },
+      {
+        "id": "k5",
+        "target": "c5",
+        "category": "precondition",
+        "text": "A Prescription must belong to the Patient MedicalRecord and approvedMedication must be true before issue."
+      },
+      {
+        "id": "k6",
+        "target": "c4",
+        "category": "authorization",
+        "text": "A Patient may access only their own MedicalRecord, and a Receptionist cannot modify it."
+      },
+      {
+        "id": "k7",
+        "target": "c4",
+        "category": "postcondition",
+        "text": "Every access sets lastAccessedAt and lastAccessedBy."
+      }
+    ]
+  }
+}

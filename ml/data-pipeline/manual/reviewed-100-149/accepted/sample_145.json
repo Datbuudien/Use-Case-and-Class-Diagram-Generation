@@ -1,0 +1,411 @@
+{
+  "schemaVersion": "1.2",
+  "id": "sample_145",
+  "domain": "iot",
+  "size": "small",
+  "language": "en",
+  "style": "prose",
+  "requirements": "The Industrial IoT Monitoring System enables Plant Operators and Maintenance Engineers to oversee factory floor health. The system manages four primary domain entities: Sensor, Machine, Alert, and MaintenanceLog. Each Sensor is uniquely identified by a hardware serial number and is permanently associated with exactly one Machine. A Machine consists of one or more Sensors and maintains a current operational state of Idle, Running, or Faulted.\n\nWhen a Sensor detects a reading that exceeds a predefined threshold, the system must automatically transition the associated Machine state from Running to Faulted and generate a high-priority Alert. This Alert must include a timestamp, the specific Sensor ID, and the recorded value. Plant Operators are authorized to view all real-time telemetry and active Alerts, but only Maintenance Engineers possess the authorization to acknowledge an Alert or create a MaintenanceLog.\n\nA standard workflow begins when a Sensor transmits data. The system validates that the data packet contains a valid Sensor ID and a non-negative numerical value. If the data is valid, the system updates the Sensor's last reading. If the data packet contains an unrecognized Sensor ID, the system must reject the transmission and log a CommunicationError.\n\nTo resolve a fault, a Maintenance Engineer must create a MaintenanceLog entry. The system requires that a MaintenanceLog cannot be created unless the Machine is currently in a Faulted state. Once the Engineer marks the log as Completed, the system must transition the Machine state from Faulted back to Idle. The system ensures that no two MaintenanceLogs can share the same LogID, and every Alert must be linked to a unique Machine instance to ensure traceability.",
+  "usecase": {
+    "schemaVersion": "1.2",
+    "system": {
+      "name": "Industrial IoT Monitoring System"
+    },
+    "actors": [
+      {
+        "id": "a1",
+        "name": "Plant Operator",
+        "kind": "primary"
+      },
+      {
+        "id": "a2",
+        "name": "Maintenance Engineer",
+        "kind": "primary"
+      },
+      {
+        "id": "a3",
+        "name": "Sensor",
+        "kind": "secondary"
+      }
+    ],
+    "useCases": [
+      {
+        "id": "uc1",
+        "name": "View Real Time Telemetry",
+        "description": "Plant Operator views current readings and active Alerts."
+      },
+      {
+        "id": "uc2",
+        "name": "Process Sensor Data",
+        "description": "System validates and stores a Sensor transmission."
+      },
+      {
+        "id": "uc3",
+        "name": "Generate Threshold Alert",
+        "description": "Threshold breach faults Machine and creates a high-priority Alert."
+      },
+      {
+        "id": "uc4",
+        "name": "Acknowledge Alert",
+        "description": "Maintenance Engineer acknowledges an active Alert."
+      },
+      {
+        "id": "uc5",
+        "name": "Record Maintenance",
+        "description": "Maintenance Engineer records and completes repair for a Faulted Machine."
+      }
+    ],
+    "relations": [
+      {
+        "id": "r1",
+        "type": "association",
+        "from": "a1",
+        "to": "uc1"
+      },
+      {
+        "id": "r2",
+        "type": "association",
+        "from": "a3",
+        "to": "uc2"
+      },
+      {
+        "id": "r3",
+        "type": "association",
+        "from": "a1",
+        "to": "uc3"
+      },
+      {
+        "id": "r4",
+        "type": "association",
+        "from": "a2",
+        "to": "uc4"
+      },
+      {
+        "id": "r5",
+        "type": "association",
+        "from": "a2",
+        "to": "uc5"
+      }
+    ],
+    "constraints": [
+      {
+        "id": "k1",
+        "target": "uc2",
+        "category": "precondition",
+        "text": "Packet contains a recognized Sensor ID and non-negative numeric value; otherwise reject and log CommunicationError."
+      },
+      {
+        "id": "k2",
+        "target": "uc2",
+        "category": "postcondition",
+        "text": "Valid packet updates Sensor last reading."
+      },
+      {
+        "id": "k3",
+        "target": "uc3",
+        "category": "postcondition",
+        "text": "Breach changes Machine Running to Faulted and creates high-priority Alert with timestamp, Sensor ID, and value."
+      },
+      {
+        "id": "k4",
+        "target": "uc4",
+        "category": "authorization",
+        "text": "Only Maintenance Engineer acknowledges Alert."
+      },
+      {
+        "id": "k5",
+        "target": "uc5",
+        "category": "authorization",
+        "text": "Only Maintenance Engineer creates MaintenanceLog."
+      },
+      {
+        "id": "k6",
+        "target": "uc5",
+        "category": "precondition",
+        "text": "Machine state is Faulted and LogID is unique."
+      },
+      {
+        "id": "k7",
+        "target": "uc5",
+        "category": "postcondition",
+        "text": "Completing MaintenanceLog changes Machine Faulted to Idle."
+      },
+      {
+        "id": "k8",
+        "target": "uc1",
+        "category": "authorization",
+        "text": "Plant Operator can view telemetry and active Alerts but cannot acknowledge or create logs."
+      }
+    ]
+  },
+  "class": {
+    "schemaVersion": "1.2",
+    "classes": [
+      {
+        "id": "c1",
+        "name": "Sensor",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "hardwareSerialNumber",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "threshold",
+            "type": "decimal",
+            "visibility": "private"
+          },
+          {
+            "name": "lastReading",
+            "type": "decimal",
+            "visibility": "private"
+          },
+          {
+            "name": "lastReadingAt",
+            "type": "DateTime",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "transmit",
+            "returnType": "void",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "value",
+                "type": "decimal"
+              }
+            ]
+          },
+          {
+            "name": "exceedsThreshold",
+            "returnType": "boolean",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "value",
+                "type": "decimal"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "c2",
+        "name": "Machine",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "machineId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "state",
+            "type": "MachineState",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "markFaulted",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          },
+          {
+            "name": "resetToIdle",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          }
+        ]
+      },
+      {
+        "id": "c3",
+        "name": "Alert",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "alertId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "priority",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "timestamp",
+            "type": "DateTime",
+            "visibility": "private"
+          },
+          {
+            "name": "sensorId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "recordedValue",
+            "type": "decimal",
+            "visibility": "private"
+          },
+          {
+            "name": "acknowledged",
+            "type": "boolean",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "acknowledge",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          }
+        ]
+      },
+      {
+        "id": "c4",
+        "name": "MaintenanceLog",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "logId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "description",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "completed",
+            "type": "boolean",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "complete",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          }
+        ]
+      },
+      {
+        "id": "c5",
+        "name": "MachineState",
+        "kind": "enum",
+        "isAbstract": false,
+        "attributes": [],
+        "methods": [],
+        "literals": [
+          "IDLE",
+          "RUNNING",
+          "FAULTED"
+        ]
+      }
+    ],
+    "relations": [
+      {
+        "id": "e1",
+        "type": "composition",
+        "from": "c2",
+        "to": "c1",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "1..*",
+        "label": "sensors"
+      },
+      {
+        "id": "e2",
+        "type": "composition",
+        "from": "c2",
+        "to": "c3",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..*",
+        "label": "alerts"
+      },
+      {
+        "id": "e3",
+        "type": "composition",
+        "from": "c2",
+        "to": "c4",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..*",
+        "label": "maintenanceLogs"
+      },
+      {
+        "id": "e4",
+        "type": "dependency",
+        "from": "c2",
+        "to": "c5"
+      }
+    ],
+    "constraints": [
+      {
+        "id": "k1",
+        "target": "c1",
+        "category": "uniqueness",
+        "text": "Hardware serial number uniquely identifies Sensor and each Sensor belongs to exactly one Machine."
+      },
+      {
+        "id": "k2",
+        "target": "c1",
+        "category": "precondition",
+        "text": "Packet Sensor ID is recognized and value is non-negative; otherwise reject and log CommunicationError."
+      },
+      {
+        "id": "k3",
+        "target": "c1",
+        "category": "postcondition",
+        "text": "Valid data updates lastReading and lastReadingAt."
+      },
+      {
+        "id": "k4",
+        "target": "c3",
+        "category": "postcondition",
+        "text": "Threshold breach changes Running Machine to Faulted and creates high-priority Alert with timestamp, Sensor ID, and value."
+      },
+      {
+        "id": "k5",
+        "target": "c3",
+        "category": "authorization",
+        "text": "Plant Operator views Alerts; only Maintenance Engineer acknowledges."
+      },
+      {
+        "id": "k6",
+        "target": "c4",
+        "category": "uniqueness",
+        "text": "LogID is unique."
+      },
+      {
+        "id": "k7",
+        "target": "c4",
+        "category": "authorization",
+        "text": "Only Maintenance Engineer creates it."
+      },
+      {
+        "id": "k8",
+        "target": "c4",
+        "category": "precondition",
+        "text": "Machine is Faulted."
+      },
+      {
+        "id": "k9",
+        "target": "c4",
+        "category": "postcondition",
+        "text": "Completion changes Machine Faulted to Idle."
+      }
+    ]
+  }
+}

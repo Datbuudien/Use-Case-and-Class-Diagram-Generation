@@ -1,0 +1,220 @@
+{
+  "schemaVersion": "1.2",
+  "system": {
+    "name": "Retail Banking System"
+  },
+  "actors": [
+    {
+      "id": "a1",
+      "name": "Customer",
+      "kind": "primary"
+    },
+    {
+      "id": "a2",
+      "name": "Bank Teller",
+      "kind": "primary"
+    },
+    {
+      "id": "a3",
+      "name": "System Administrator",
+      "kind": "primary"
+    },
+    {
+      "id": "a4",
+      "name": "Fraud Detection Engine",
+      "kind": "secondary"
+    }
+  ],
+  "useCases": [
+    {
+      "id": "uc1",
+      "name": "Authenticate Secure Session",
+      "description": "Customer authenticates before a transaction."
+    },
+    {
+      "id": "uc2",
+      "name": "Transfer Funds",
+      "description": "Customer transfers within balance and RiskProfile daily limit."
+    },
+    {
+      "id": "uc3",
+      "name": "Open Account",
+      "description": "Teller opens a residency-compatible Account for a complete profile."
+    },
+    {
+      "id": "uc4",
+      "name": "Close Account",
+      "description": "Teller closes an eligible Account."
+    },
+    {
+      "id": "uc5",
+      "name": "Update Customer Information",
+      "description": "Teller updates Customer Profile."
+    },
+    {
+      "id": "uc6",
+      "name": "Process Cash Deposit",
+      "description": "Teller records a cash deposit."
+    },
+    {
+      "id": "uc7",
+      "name": "Process Cash Withdrawal",
+      "description": "Teller checks daily limit and physical funds."
+    },
+    {
+      "id": "uc8",
+      "name": "Manage Users",
+      "description": "Administrator manages system users."
+    },
+    {
+      "id": "uc9",
+      "name": "Define Interest Rate Schedule",
+      "description": "Administrator updates applicable interest schedule."
+    },
+    {
+      "id": "uc10",
+      "name": "Recalculate Accrued Interest",
+      "description": "System recalculates Savings projections."
+    },
+    {
+      "id": "uc11",
+      "name": "Audit Transaction Logs",
+      "description": "Administrator audits immutable logs."
+    },
+    {
+      "id": "uc12",
+      "name": "Freeze Suspicious Accounts",
+      "description": "Fraud engine freezes Accounts on suspicious activity."
+    }
+  ],
+  "relations": [
+    {
+      "id": "r1",
+      "type": "association",
+      "from": "a1",
+      "to": "uc1"
+    },
+    {
+      "id": "r2",
+      "type": "association",
+      "from": "a1",
+      "to": "uc2"
+    },
+    {
+      "id": "r3",
+      "type": "association",
+      "from": "a2",
+      "to": "uc3"
+    },
+    {
+      "id": "r4",
+      "type": "association",
+      "from": "a2",
+      "to": "uc4"
+    },
+    {
+      "id": "r5",
+      "type": "association",
+      "from": "a2",
+      "to": "uc5"
+    },
+    {
+      "id": "r6",
+      "type": "association",
+      "from": "a2",
+      "to": "uc6"
+    },
+    {
+      "id": "r7",
+      "type": "association",
+      "from": "a2",
+      "to": "uc7"
+    },
+    {
+      "id": "r8",
+      "type": "association",
+      "from": "a3",
+      "to": "uc8"
+    },
+    {
+      "id": "r9",
+      "type": "association",
+      "from": "a3",
+      "to": "uc9"
+    },
+    {
+      "id": "r10",
+      "type": "association",
+      "from": "a3",
+      "to": "uc10"
+    },
+    {
+      "id": "r11",
+      "type": "association",
+      "from": "a3",
+      "to": "uc11"
+    },
+    {
+      "id": "r12",
+      "type": "association",
+      "from": "a4",
+      "to": "uc12"
+    }
+  ],
+  "constraints": [
+    {
+      "id": "k1",
+      "target": "uc1",
+      "category": "precondition",
+      "text": "A valid secure session is required before Customer transactions."
+    },
+    {
+      "id": "k2",
+      "target": "uc2",
+      "category": "precondition",
+      "text": "Amount is positive, source balance is sufficient, and amount is within RiskProfile daily limit."
+    },
+    {
+      "id": "k3",
+      "target": "uc2",
+      "category": "postcondition",
+      "text": "Account Active changes to Pending during transfer and returns Active only after atomic debit and credit."
+    },
+    {
+      "id": "k4",
+      "target": "uc2",
+      "category": "postcondition",
+      "text": "Insufficient funds rejects transaction, logs Failure Event, and notifies Customer."
+    },
+    {
+      "id": "k5",
+      "target": "uc3",
+      "category": "precondition",
+      "text": "Customer Profile is complete and Account Type matches residency."
+    },
+    {
+      "id": "k6",
+      "target": "uc7",
+      "category": "precondition",
+      "text": "Daily withdrawal limit and physical cash availability both permit withdrawal."
+    },
+    {
+      "id": "k7",
+      "target": "uc9",
+      "category": "postcondition",
+      "text": "Update recalculates projected Accrued Interest for all applicable Savings Accounts."
+    },
+    {
+      "id": "k8",
+      "target": "uc11",
+      "category": "authorization",
+      "text": "Locked Transaction Log cannot be modified; attempt is denied and creates Security Alert."
+    },
+    {
+      "id": "k9",
+      "target": "uc12",
+      "category": "postcondition",
+      "text": "Suspicious activity changes every affected Account to Frozen."
+    }
+  ]
+}

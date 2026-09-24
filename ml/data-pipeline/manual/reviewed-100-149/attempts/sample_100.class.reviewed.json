@@ -1,0 +1,325 @@
+{
+  "schemaVersion": "1.2",
+  "classes": [
+    {
+      "id": "c1",
+      "name": "Customer",
+      "kind": "class",
+      "isAbstract": false,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "UUID",
+          "visibility": "private"
+        },
+        {
+          "name": "name",
+          "type": "String",
+          "visibility": "private"
+        },
+        {
+          "name": "email",
+          "type": "String",
+          "visibility": "private"
+        }
+      ],
+      "methods": []
+    },
+    {
+      "id": "c2",
+      "name": "Product",
+      "kind": "class",
+      "isAbstract": false,
+      "attributes": [
+        {
+          "name": "sku",
+          "type": "String",
+          "visibility": "private"
+        },
+        {
+          "name": "name",
+          "type": "String",
+          "visibility": "private"
+        },
+        {
+          "name": "unitPrice",
+          "type": "decimal",
+          "visibility": "private"
+        },
+        {
+          "name": "stockQuantity",
+          "type": "int",
+          "visibility": "private"
+        }
+      ],
+      "methods": [
+        {
+          "name": "updateStock",
+          "returnType": "void",
+          "visibility": "public",
+          "params": [
+            {
+              "name": "qty",
+              "type": "int"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "c3",
+      "name": "ShoppingCart",
+      "kind": "class",
+      "isAbstract": false,
+      "attributes": [],
+      "methods": [
+        {
+          "name": "addItem",
+          "returnType": "void",
+          "visibility": "public",
+          "params": [
+            {
+              "name": "product",
+              "type": "Product"
+            },
+            {
+              "name": "quantity",
+              "type": "int"
+            }
+          ]
+        },
+        {
+          "name": "isEmpty",
+          "returnType": "boolean",
+          "visibility": "public",
+          "params": []
+        },
+        {
+          "name": "calculateTotal",
+          "returnType": "decimal",
+          "visibility": "public",
+          "params": []
+        }
+      ]
+    },
+    {
+      "id": "c4",
+      "name": "CartItem",
+      "kind": "class",
+      "isAbstract": false,
+      "attributes": [
+        {
+          "name": "quantity",
+          "type": "int",
+          "visibility": "private"
+        }
+      ],
+      "methods": []
+    },
+    {
+      "id": "c5",
+      "name": "Order",
+      "kind": "class",
+      "isAbstract": false,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "UUID",
+          "visibility": "private"
+        },
+        {
+          "name": "totalPrice",
+          "type": "decimal",
+          "visibility": "private",
+          "isDerived": true
+        },
+        {
+          "name": "state",
+          "type": "OrderState",
+          "visibility": "private"
+        },
+        {
+          "name": "createdAt",
+          "type": "DateTime",
+          "visibility": "private"
+        },
+        {
+          "name": "updatedAt",
+          "type": "DateTime",
+          "visibility": "private"
+        }
+      ],
+      "methods": [
+        {
+          "name": "transitionTo",
+          "returnType": "void",
+          "visibility": "public",
+          "params": [
+            {
+              "name": "newState",
+              "type": "OrderState"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "c6",
+      "name": "OrderItem",
+      "kind": "class",
+      "isAbstract": false,
+      "attributes": [
+        {
+          "name": "quantity",
+          "type": "int",
+          "visibility": "private"
+        },
+        {
+          "name": "unitPrice",
+          "type": "decimal",
+          "visibility": "private"
+        }
+      ],
+      "methods": []
+    },
+    {
+      "id": "c7",
+      "name": "OrderState",
+      "kind": "enum",
+      "isAbstract": false,
+      "attributes": [],
+      "methods": [],
+      "literals": [
+        "PENDING",
+        "AWAITING_PAYMENT",
+        "PAID",
+        "PAYMENT_FAILED",
+        "SHIPPED"
+      ]
+    }
+  ],
+  "relations": [
+    {
+      "id": "e1",
+      "type": "composition",
+      "from": "c3",
+      "to": "c4",
+      "fromMultiplicity": "1",
+      "toMultiplicity": "0..*",
+      "label": "items"
+    },
+    {
+      "id": "e2",
+      "type": "association",
+      "from": "c4",
+      "to": "c2",
+      "fromMultiplicity": "0..*",
+      "toMultiplicity": "1",
+      "label": "product"
+    },
+    {
+      "id": "e3",
+      "type": "composition",
+      "from": "c5",
+      "to": "c6",
+      "fromMultiplicity": "1",
+      "toMultiplicity": "1..*",
+      "label": "orderItems"
+    },
+    {
+      "id": "e4",
+      "type": "association",
+      "from": "c6",
+      "to": "c2",
+      "fromMultiplicity": "0..*",
+      "toMultiplicity": "1",
+      "label": "product"
+    },
+    {
+      "id": "e5",
+      "type": "association",
+      "from": "c1",
+      "to": "c3",
+      "fromMultiplicity": "1",
+      "toMultiplicity": "0..1",
+      "label": "cart"
+    },
+    {
+      "id": "e6",
+      "type": "association",
+      "from": "c1",
+      "to": "c5",
+      "fromMultiplicity": "1",
+      "toMultiplicity": "0..*",
+      "label": "orders"
+    },
+    {
+      "id": "e7",
+      "type": "dependency",
+      "from": "c5",
+      "to": "c7"
+    }
+  ],
+  "constraints": [
+    {
+      "id": "k1",
+      "target": "c3",
+      "category": "precondition",
+      "text": "addItem requires product.stockQuantity > 0."
+    },
+    {
+      "id": "k2",
+      "target": "c5",
+      "category": "derivation",
+      "text": "totalPrice is calculated as the sum of unitPrice * quantity of all included order items."
+    },
+    {
+      "id": "k3",
+      "target": "c5",
+      "category": "precondition",
+      "text": "Order cannot be transitioned to Shipped unless its state is Paid."
+    },
+    {
+      "id": "k4",
+      "target": "c1",
+      "category": "precondition",
+      "text": "Customer cannot modify an Order once it has reached the Paid state."
+    },
+    {
+      "id": "k5",
+      "target": "c2",
+      "category": "uniqueness",
+      "text": "Each Product must have a unique SKU."
+    },
+    {
+      "id": "k6",
+      "target": "c5",
+      "category": "authorization",
+      "text": "Only the Administrator can manually transition an Order state to Shipped."
+    },
+    {
+      "id": "k7",
+      "target": "c3",
+      "category": "precondition",
+      "text": "Cart is non-empty before conversion to Order."
+    },
+    {
+      "id": "k8",
+      "target": "c5",
+      "category": "postcondition",
+      "text": "Payment success sets Paid and decrements stock; decline sets PaymentFailed and notifies Customer."
+    },
+    {
+      "id": "k9",
+      "target": "c5",
+      "category": "invariant",
+      "text": "State changes record automatic timestamps; Shipped requires Paid."
+    },
+    {
+      "id": "k10",
+      "target": "c5",
+      "category": "authorization",
+      "text": "Customer cannot modify a Paid Order and only Administrator marks it Shipped."
+    }
+  ]
+}

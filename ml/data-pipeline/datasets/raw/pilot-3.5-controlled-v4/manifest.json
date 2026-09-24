@@ -14,9 +14,9 @@
     "sample.lint": 0.166667,
     "schema.validation": 0.333333
   },
-  "attempts": 125,
+  "attempts": 127,
   "normalizations": 0,
-  "stages": 62,
+  "stages": 63,
   "distribution": {
     "domain": {
       "e-commerce": 3
@@ -32,7 +32,7 @@
     "model": {
       "gemini-2.5-flash-lite": 1,
       "gemini-3.5-flash": 12,
-      "gemini-3.5-flash-lite": 14,
+      "gemini-3.5-flash-lite": 16,
       "gemini-3.6-flash": 10,
       "gemini-3.7-flash": 14,
       "gemini-3.8-flash": 9,
@@ -85,7 +85,7 @@
       "modelId": "gemini-3.1-flash-lite",
       "state": "DISABLED",
       "reason": "pilot fixed to gemini-3.5-flash-lite",
-      "cooldownUntil": "2026-09-22T15:07:43.454198+00:00"
+      "cooldownUntil": "2026-09-22T16:18:12.633805+00:00"
     },
     {
       "modelId": "gemini-3.1-pro-preview",
@@ -102,8 +102,8 @@
     {
       "modelId": "gemini-3.5-flash-lite",
       "state": "COOLDOWN",
-      "reason": "provider 503/504 fast fallback",
-      "cooldownUntil": "2026-09-22T15:10:52.177346+00:00"
+      "reason": "provider transport failure",
+      "cooldownUntil": "2026-09-22T16:19:57.309269+00:00"
     },
     {
       "modelId": "gemini-3.6-flash",
@@ -146,12 +146,12 @@
       "bytes": 3457
     },
     "attempts.jsonl": {
-      "sha256": "d335faa3366f81c8fa222a3e0a20fe823f893731d920c425d4065e2a5203ba50",
-      "bytes": 99309
+      "sha256": "6091bc38227e33a7c0abc2a1ca267db7708fabd18a883580243050aa6fb4ee37",
+      "bytes": 100930
     },
     "stages.jsonl": {
-      "sha256": "d74ba264a8a721dd852c6bb4df2d8d6f205a240b896b94e5b30384597f4edbd9",
-      "bytes": 139673
+      "sha256": "15d89f28a25111454d8bb025ea14dabcd49c79409d2f34a85df9e6686a6259fd",
+      "bytes": 142529
     },
     "checkpoint.json": {
       "sha256": "89c987b62c7c1c00f788a1b222f58becc42a5fa8b8af4a0c21e635941bd51b3d",

@@ -1,0 +1,214 @@
+{
+  "schemaVersion": "1.2",
+  "system": {
+    "name": "E-commerce System"
+  },
+  "actors": [
+    {
+      "id": "a1",
+      "name": "Customer",
+      "kind": "primary"
+    },
+    {
+      "id": "a2",
+      "name": "Registered User",
+      "kind": "primary"
+    },
+    {
+      "id": "a3",
+      "name": "Administrator",
+      "kind": "primary"
+    },
+    {
+      "id": "a4",
+      "name": "Warehouse Staff",
+      "kind": "primary"
+    }
+  ],
+  "useCases": [
+    {
+      "id": "uc1",
+      "name": "Browse Product Catalog",
+      "description": "Customer browses categorized Products."
+    },
+    {
+      "id": "uc2",
+      "name": "View Product Details",
+      "description": "Customer views description, price, stock, and Unavailable state."
+    },
+    {
+      "id": "uc3",
+      "name": "Register Account",
+      "description": "User registers with a unique email."
+    },
+    {
+      "id": "uc4",
+      "name": "Manage Profile",
+      "description": "Registered User updates profile information."
+    },
+    {
+      "id": "uc5",
+      "name": "Manage Shopping Cart",
+      "description": "Registered User maintains Cart items and sees derived subtotal."
+    },
+    {
+      "id": "uc6",
+      "name": "Checkout Order",
+      "description": "Logged-in User checks a complete address and creates Order."
+    },
+    {
+      "id": "uc7",
+      "name": "Process Payment",
+      "description": "System records successful or failed payment."
+    },
+    {
+      "id": "uc8",
+      "name": "Process Shipment",
+      "description": "Warehouse Staff ships paid Order and decrements stock."
+    },
+    {
+      "id": "uc9",
+      "name": "Manage Inventory",
+      "description": "Administrator adds, updates, or deletes Products."
+    },
+    {
+      "id": "uc10",
+      "name": "Manage Users",
+      "description": "Administrator deactivates user accounts."
+    },
+    {
+      "id": "uc11",
+      "name": "Issue Refund",
+      "description": "Administrator refunds an Order."
+    },
+    {
+      "id": "uc12",
+      "name": "Track Order",
+      "description": "Customer views status and estimated delivery date."
+    }
+  ],
+  "relations": [
+    {
+      "id": "r1",
+      "type": "association",
+      "from": "a1",
+      "to": "uc1"
+    },
+    {
+      "id": "r2",
+      "type": "association",
+      "from": "a1",
+      "to": "uc2"
+    },
+    {
+      "id": "r3",
+      "type": "association",
+      "from": "a2",
+      "to": "uc3"
+    },
+    {
+      "id": "r4",
+      "type": "association",
+      "from": "a2",
+      "to": "uc4"
+    },
+    {
+      "id": "r5",
+      "type": "association",
+      "from": "a2",
+      "to": "uc5"
+    },
+    {
+      "id": "r6",
+      "type": "association",
+      "from": "a2",
+      "to": "uc6"
+    },
+    {
+      "id": "r7",
+      "type": "association",
+      "from": "a2",
+      "to": "uc7"
+    },
+    {
+      "id": "r8",
+      "type": "association",
+      "from": "a4",
+      "to": "uc8"
+    },
+    {
+      "id": "r9",
+      "type": "association",
+      "from": "a3",
+      "to": "uc9"
+    },
+    {
+      "id": "r10",
+      "type": "association",
+      "from": "a3",
+      "to": "uc10"
+    },
+    {
+      "id": "r11",
+      "type": "association",
+      "from": "a3",
+      "to": "uc11"
+    },
+    {
+      "id": "r12",
+      "type": "association",
+      "from": "a1",
+      "to": "uc12"
+    }
+  ],
+  "constraints": [
+    {
+      "id": "k1",
+      "target": "uc3",
+      "category": "uniqueness",
+      "text": "Email address is unique."
+    },
+    {
+      "id": "k2",
+      "target": "uc5",
+      "category": "derivation",
+      "text": "Subtotal is the sum of CartItem quantity multiplied by unit price."
+    },
+    {
+      "id": "k3",
+      "target": "uc6",
+      "category": "precondition",
+      "text": "User is logged in and ShippingAddress is complete."
+    },
+    {
+      "id": "k4",
+      "target": "uc6",
+      "category": "uniqueness",
+      "text": "Order ID is unique."
+    },
+    {
+      "id": "k5",
+      "target": "uc7",
+      "category": "postcondition",
+      "text": "Success changes Pending to Paid; insufficient funds changes PaymentFailed and prompts retry."
+    },
+    {
+      "id": "k6",
+      "target": "uc8",
+      "category": "precondition",
+      "text": "Order status is Paid."
+    },
+    {
+      "id": "k7",
+      "target": "uc8",
+      "category": "postcondition",
+      "text": "Paid changes to Shipped and Product stock is decremented by ordered quantity."
+    },
+    {
+      "id": "k8",
+      "target": "uc11",
+      "category": "authorization",
+      "text": "Only Administrator issues a refund, changing Order to Refunded."
+    }
+  ]
+}

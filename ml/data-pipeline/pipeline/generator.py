@@ -12,7 +12,7 @@ from typing import Any, Iterable
 from uml_schema import ID_NORMALIZER_VERSION, PROMPT_VERSION
 from uml_schema.prompts import build_repair_messages
 
-from . import PIPELINE_VERSION
+from . import GENERATION_REPAIR_NORMALIZATION_VERSION, PIPELINE_VERSION
 from .config import DomainConfig, SizeConfig, StyleConfig, TaxonomyConfig
 from .fewshot import FewShotRepository
 from .prompting import REQUIREMENTS_PROMPT_VERSION, SCENARIO_REQUIREMENTS_PROMPT_VERSION, build_requirements_messages
@@ -20,6 +20,7 @@ from .router import ModelRouter
 from .storage import PipelineStore
 from .types import GenerationRequest, ModelRole, RoutedResponse, RoutingDeferred, RoutingError, RoutingUnavailable
 from .validation import (
+    DiagramValidation,
     OutputRejected,
     assert_no_golden_similarity,
     parse_diagram,
@@ -144,6 +145,26 @@ class PipelineRunner:
             fallback = replace(request, response_schema=None)
             return await self._route(ModelRole.IR_FALLBACK, fallback, estimated_tokens=estimated_tokens)
 
+    def _record_normalization(
+        self,
+        *,
+        seed: Seed,
+        task: str,
+        raw_text: str,
+        validation: DiagramValidation | OutputRejected,
+    ) -> str | None:
+        normalization = validation.normalization
+        if normalization is None or not normalization.changes:
+            return None
+        return self.store.record_normalization(
+            job_id=seed.job_id,
+            task=task,
+            raw_text=raw_text,
+            normalized_diagram=normalization.diagram,
+            changes=[change.as_dict() for change in normalization.changes],
+            version=ID_NORMALIZER_VERSION,
+        )
+
     async def _repair(
         self,
         *,
@@ -152,9 +173,18 @@ class PipelineRunner:
         diagram_type: str,
         raw_text: str,
         rejection: OutputRejected,
-    ) -> tuple[dict[str, Any], str]:
+    ) -> tuple[dict[str, Any], str, str | None]:
         try:
-            current = strict_json_object(raw_text)
+            if rejection.normalization is not None and rejection.normalization.changes:
+                current = rejection.normalization.diagram
+                self._record_normalization(
+                    seed=seed,
+                    task=f"{diagram_type}_draft",
+                    raw_text=raw_text,
+                    validation=rejection,
+                )
+            else:
+                current = strict_json_object(raw_text)
             messages = build_repair_messages(requirements, current, rejection.errors)
         except (OutputRejected, TypeError, ValueError) as error:
             raise rejection from error
@@ -186,12 +216,28 @@ class PipelineRunner:
                     result.response.text,
                     diagram_type,  # type: ignore[arg-type]
                     plantuml_jar=self.plantuml_jar,
+                    normalize_ids=True,
                 )
-                return validated.value, result.model_id
+                normalization_id = self._record_normalization(
+                    seed=seed,
+                    task=diagram_type,
+                    raw_text=result.response.text,
+                    validation=validated,
+                )
+                return validated.value, result.model_id, normalization_id
             except OutputRejected as error:
                 latest = error
                 try:
-                    current = strict_json_object(result.response.text)
+                    if error.normalization is not None and error.normalization.changes:
+                        current = error.normalization.diagram
+                        self._record_normalization(
+                            seed=seed,
+                            task=request.task,
+                            raw_text=result.response.text,
+                            validation=error,
+                        )
+                    else:
+                        current = strict_json_object(result.response.text)
                     messages = build_repair_messages(requirements, current, error.errors)
                 except (OutputRejected, TypeError, ValueError):
                     break
@@ -231,16 +277,14 @@ class PipelineRunner:
             repaired = "false"
             normalization_id = None
             if validated.normalization is not None and validated.normalization.changes:
-                normalization_id = self.store.record_normalization(
-                    job_id=seed.job_id,
+                normalization_id = self._record_normalization(
+                    seed=seed,
                     task=diagram_type,
                     raw_text=result.response.text,
-                    normalized_diagram=value,
-                    changes=[change.as_dict() for change in validated.normalization.changes],
-                    version=ID_NORMALIZER_VERSION,
+                    validation=validated,
                 )
         except OutputRejected as rejection:
-            value, final_model = await self._repair(
+            value, final_model, normalization_id = await self._repair(
                 seed=seed,
                 requirements=requirements,
                 diagram_type=diagram_type,
@@ -248,13 +292,13 @@ class PipelineRunner:
                 rejection=rejection,
             )
             repaired = "true"
-            normalization_id = None
         provenance = {
             "generator": result.model_id,
             "final": final_model,
             "fewShot": few_shot_id,
             "repaired": repaired,
             "idNormalizerVersion": ID_NORMALIZER_VERSION,
+            "generationRepairNormalizationVersion": GENERATION_REPAIR_NORMALIZATION_VERSION,
             "idNormalized": "true" if normalization_id else "false",
         }
         if normalization_id:
@@ -268,7 +312,7 @@ class PipelineRunner:
         requirements: str,
         draft_sample: dict[str, Any],
         rejection: OutputRejected,
-    ) -> tuple[dict[str, Any], dict[str, Any], str]:
+    ) -> tuple[dict[str, Any], dict[str, Any], str, str | None]:
         """Repair class-level causes detected only after full sample validation."""
 
         current = draft_sample["class"]
@@ -308,20 +352,47 @@ class PipelineRunner:
                     estimated_tokens=8192,
                 )
             try:
-                validated = parse_diagram(result.response.text, "class", plantuml_jar=self.plantuml_jar)
+                validated = parse_diagram(
+                    result.response.text,
+                    "class",
+                    plantuml_jar=self.plantuml_jar,
+                    normalize_ids=True,
+                )
             except OutputRejected as error:
                 latest = error
                 try:
-                    current = strict_json_object(result.response.text)
+                    if error.normalization is not None and error.normalization.changes:
+                        current = error.normalization.diagram
+                        self._record_normalization(
+                            seed=seed,
+                            task=request.task,
+                            raw_text=result.response.text,
+                            validation=error,
+                        )
+                    else:
+                        current = strict_json_object(result.response.text)
                 except OutputRejected:
                     continue
                 continue
             current = validated.value
             candidate = {**draft_sample, "class": current}
             try:
-                return validate_sample(candidate), current, result.model_id
+                sample = validate_sample(candidate)
+                normalization_id = self._record_normalization(
+                    seed=seed,
+                    task="class",
+                    raw_text=result.response.text,
+                    validation=validated,
+                )
+                return sample, current, result.model_id, normalization_id
             except OutputRejected as error:
                 latest = error
+                self._record_normalization(
+                    seed=seed,
+                    task=request.task,
+                    raw_text=result.response.text,
+                    validation=validated,
+                )
         raise latest
 
     async def _requirements(self, seed: Seed) -> tuple[str, str]:
@@ -442,7 +513,7 @@ class PipelineRunner:
                 error.get("code") == "size-mismatch" for error in rejection.errors
             ):
                 raise
-            sample, class_diagram, repair_model = await self._repair_sample_class(
+            sample, class_diagram, repair_model, normalization_id = await self._repair_sample_class(
                 seed=seed,
                 requirements=requirements,
                 draft_sample=draft_sample,
@@ -450,6 +521,12 @@ class PipelineRunner:
             )
             class_provenance["final"] = repair_model
             class_provenance["repaired"] = "true"
+            class_provenance["idNormalizerVersion"] = ID_NORMALIZER_VERSION
+            class_provenance["generationRepairNormalizationVersion"] = GENERATION_REPAIR_NORMALIZATION_VERSION
+            class_provenance["idNormalized"] = "true" if normalization_id else "false"
+            class_provenance.pop("normalizationId", None)
+            if normalization_id:
+                class_provenance["normalizationId"] = normalization_id
             self.store.record_stage(
                 seed.job_id,
                 "class_final",

@@ -1,0 +1,457 @@
+{
+  "schemaVersion": "1.2",
+  "id": "sample_136",
+  "domain": "logistics",
+  "size": "small",
+  "language": "en",
+  "style": "prose",
+  "requirements": "A Logistics Management System facilitates the movement of goods from warehouses to customers. The primary actors are Dispatchers, Drivers, and Customers. The system manages four core domain classes: Shipment, Vehicle, Route, and DeliveryTask.\n\nA Dispatcher initiates the shipment process by creating a Shipment record. A Shipment must contain a unique tracking number, a valid destination address, and a specified weight. The system validates that the weight is a positive non-zero value before saving. Once a Shipment is created, its status is set to Pending.\n\nTo fulfill a shipment, a Dispatcher assigns a DeliveryTask to a specific Driver and a Vehicle. The system enforces a business rule that a Vehicle cannot be assigned to more than one active DeliveryTask at any given time. When a Driver accepts a task, the DeliveryTask status changes from Pending to InProgress, and the associated Shipment status transitions to Dispatched.\n\nThe Driver follows a generated Route to reach the destination. Upon arrival, the Driver marks the DeliveryTask as Completed. This action triggers a state change in the Shipment status to Delivered. If the Driver attempts to mark a task as Completed but the GPS coordinates do not match the Shipment destination within a 500-meter radius, the system rejects the update and returns a LocationMismatch error, keeping the task status as InProgress.\n\nCustomers can query the status of their Shipment using their unique tracking number. Only the assigned Driver or a Dispatcher is authorized to modify the status of a DeliveryTask. If a Shipment is flagged as Damaged during transit, the Driver updates the status to Exception, which immediately notifies the Dispatcher for manual intervention.",
+  "usecase": {
+    "schemaVersion": "1.2",
+    "system": {
+      "name": "Logistics Management System"
+    },
+    "actors": [
+      {
+        "id": "a1",
+        "name": "Dispatcher",
+        "kind": "primary"
+      },
+      {
+        "id": "a2",
+        "name": "Driver",
+        "kind": "primary"
+      },
+      {
+        "id": "a3",
+        "name": "Customer",
+        "kind": "primary"
+      }
+    ],
+    "useCases": [
+      {
+        "id": "uc1",
+        "name": "Create Shipment",
+        "description": "Dispatcher records a valid Shipment with Pending status."
+      },
+      {
+        "id": "uc2",
+        "name": "Assign Delivery Task",
+        "description": "Dispatcher assigns Driver and Vehicle without active conflicts."
+      },
+      {
+        "id": "uc3",
+        "name": "Accept Delivery Task",
+        "description": "Assigned Driver accepts the task and dispatches Shipment."
+      },
+      {
+        "id": "uc4",
+        "name": "Complete or Report Delivery",
+        "description": "Driver completes at the destination or records a damaged/failed exception."
+      },
+      {
+        "id": "uc5",
+        "name": "Track Shipment",
+        "description": "Customer queries Shipment by tracking number."
+      }
+    ],
+    "relations": [
+      {
+        "id": "r1",
+        "type": "association",
+        "from": "a1",
+        "to": "uc1"
+      },
+      {
+        "id": "r2",
+        "type": "association",
+        "from": "a1",
+        "to": "uc2"
+      },
+      {
+        "id": "r3",
+        "type": "association",
+        "from": "a2",
+        "to": "uc3"
+      },
+      {
+        "id": "r4",
+        "type": "association",
+        "from": "a2",
+        "to": "uc4"
+      },
+      {
+        "id": "r5",
+        "type": "association",
+        "from": "a3",
+        "to": "uc5"
+      }
+    ],
+    "constraints": [
+      {
+        "id": "k1",
+        "target": "uc1",
+        "category": "uniqueness",
+        "text": "Tracking number is unique, destination is valid, and weight is positive."
+      },
+      {
+        "id": "k2",
+        "target": "uc1",
+        "category": "postcondition",
+        "text": "New Shipment status is Pending."
+      },
+      {
+        "id": "k3",
+        "target": "uc2",
+        "category": "precondition",
+        "text": "Vehicle has no other active DeliveryTask."
+      },
+      {
+        "id": "k4",
+        "target": "uc3",
+        "category": "authorization",
+        "text": "Only assigned Driver or Dispatcher modifies DeliveryTask status."
+      },
+      {
+        "id": "k5",
+        "target": "uc3",
+        "category": "postcondition",
+        "text": "Task Pending becomes InProgress and Shipment Pending becomes Dispatched."
+      },
+      {
+        "id": "k6",
+        "target": "uc4",
+        "category": "precondition",
+        "text": "Completion requires GPS within 500 meters of destination; otherwise LocationMismatch keeps InProgress."
+      },
+      {
+        "id": "k7",
+        "target": "uc4",
+        "category": "postcondition",
+        "text": "Success changes Task to Completed and Shipment to Delivered; damage changes Shipment to Exception and notifies Dispatcher."
+      },
+      {
+        "id": "k8",
+        "target": "uc5",
+        "category": "precondition",
+        "text": "Customer supplies the unique tracking number."
+      }
+    ]
+  },
+  "class": {
+    "schemaVersion": "1.2",
+    "classes": [
+      {
+        "id": "c1",
+        "name": "Shipment",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "trackingNumber",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "destinationAddress",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "weight",
+            "type": "decimal",
+            "visibility": "private"
+          },
+          {
+            "name": "customerId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "status",
+            "type": "ShipmentStatus",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "markDispatched",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          },
+          {
+            "name": "markDelivered",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          },
+          {
+            "name": "markDamaged",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          }
+        ]
+      },
+      {
+        "id": "c2",
+        "name": "Vehicle",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "vehicleId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "activeTaskId",
+            "type": "String",
+            "visibility": "private",
+            "isNullable": true
+          }
+        ],
+        "methods": [
+          {
+            "name": "isAvailable",
+            "returnType": "boolean",
+            "visibility": "public",
+            "params": []
+          }
+        ]
+      },
+      {
+        "id": "c3",
+        "name": "Route",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "routeId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "destinationLatitude",
+            "type": "double",
+            "visibility": "private"
+          },
+          {
+            "name": "destinationLongitude",
+            "type": "double",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "withinDestinationRadius",
+            "returnType": "boolean",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "latitude",
+                "type": "double"
+              },
+              {
+                "name": "longitude",
+                "type": "double"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "c4",
+        "name": "DeliveryTask",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "taskId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "status",
+            "type": "TaskStatus",
+            "visibility": "private"
+          },
+          {
+            "name": "assignedDriverId",
+            "type": "String",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "accept",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          },
+          {
+            "name": "complete",
+            "returnType": "void",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "latitude",
+                "type": "double"
+              },
+              {
+                "name": "longitude",
+                "type": "double"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "c5",
+        "name": "Driver",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "driverId",
+            "type": "String",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "updateTask",
+            "returnType": "void",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "task",
+                "type": "DeliveryTask"
+              },
+              {
+                "name": "status",
+                "type": "TaskStatus"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "c6",
+        "name": "ShipmentStatus",
+        "kind": "enum",
+        "isAbstract": false,
+        "attributes": [],
+        "methods": [],
+        "literals": [
+          "PENDING",
+          "DISPATCHED",
+          "DELIVERED",
+          "EXCEPTION"
+        ]
+      },
+      {
+        "id": "c7",
+        "name": "TaskStatus",
+        "kind": "enum",
+        "isAbstract": false,
+        "attributes": [],
+        "methods": [],
+        "literals": [
+          "PENDING",
+          "IN_PROGRESS",
+          "COMPLETED"
+        ]
+      }
+    ],
+    "relations": [
+      {
+        "id": "e1",
+        "type": "composition",
+        "from": "c1",
+        "to": "c4",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "1",
+        "label": "deliveryTask"
+      },
+      {
+        "id": "e2",
+        "type": "association",
+        "from": "c4",
+        "to": "c2",
+        "fromMultiplicity": "0..*",
+        "toMultiplicity": "1",
+        "label": "vehicle"
+      },
+      {
+        "id": "e3",
+        "type": "association",
+        "from": "c4",
+        "to": "c5",
+        "fromMultiplicity": "0..*",
+        "toMultiplicity": "1",
+        "label": "assignedDriver"
+      },
+      {
+        "id": "e4",
+        "type": "association",
+        "from": "c4",
+        "to": "c3",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "1",
+        "label": "route"
+      },
+      {
+        "id": "e5",
+        "type": "dependency",
+        "from": "c1",
+        "to": "c6"
+      },
+      {
+        "id": "e6",
+        "type": "dependency",
+        "from": "c4",
+        "to": "c7"
+      }
+    ],
+    "constraints": [
+      {
+        "id": "k1",
+        "target": "c1",
+        "category": "uniqueness",
+        "text": "Tracking number is unique; weight is greater than zero and destination is valid."
+      },
+      {
+        "id": "k2",
+        "target": "c1",
+        "category": "postcondition",
+        "text": "Creation sets Pending; task acceptance sets Dispatched; valid completion sets Delivered; damage sets Exception and notifies Dispatcher."
+      },
+      {
+        "id": "k3",
+        "target": "c2",
+        "category": "invariant",
+        "text": "Vehicle participates in at most one active DeliveryTask."
+      },
+      {
+        "id": "k4",
+        "target": "c4",
+        "category": "authorization",
+        "text": "Only assigned Driver or Dispatcher changes task status."
+      },
+      {
+        "id": "k5",
+        "target": "c4",
+        "category": "precondition",
+        "text": "Completion GPS is within 500 meters of Route destination; otherwise LocationMismatch leaves InProgress."
+      },
+      {
+        "id": "k6",
+        "target": "c4",
+        "category": "postcondition",
+        "text": "Accept changes Pending to InProgress and complete changes InProgress to Completed."
+      }
+    ]
+  }
+}

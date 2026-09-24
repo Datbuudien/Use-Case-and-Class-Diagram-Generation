@@ -1,0 +1,150 @@
+{
+  "schemaVersion": "1.2",
+  "system": {
+    "name": "E-commerce System"
+  },
+  "actors": [
+    {
+      "id": "a1",
+      "name": "Customer",
+      "kind": "primary"
+    },
+    {
+      "id": "a2",
+      "name": "Administrator",
+      "kind": "primary"
+    },
+    {
+      "id": "a3",
+      "name": "Payment Gateway",
+      "kind": "secondary"
+    }
+  ],
+  "useCases": [
+    {
+      "id": "uc1",
+      "name": "Browse Catalog and Manage Cart",
+      "description": "Customer browses Products and adds an in-stock quantity to a Shopping Cart."
+    },
+    {
+      "id": "uc2",
+      "name": "Place Order",
+      "description": "Customer converts a non-empty Shopping Cart into an Order."
+    },
+    {
+      "id": "uc3",
+      "name": "Process Payment",
+      "description": "Payment Gateway authorizes or declines the Order payment."
+    },
+    {
+      "id": "uc4",
+      "name": "Manage Product Catalog",
+      "description": "Administrator adds Products and updates stock levels."
+    },
+    {
+      "id": "uc5",
+      "name": "Ship Order",
+      "description": "Administrator marks a paid Order shipped after warehouse dispatch."
+    }
+  ],
+  "relations": [
+    {
+      "id": "r1",
+      "type": "association",
+      "from": "a1",
+      "to": "uc1"
+    },
+    {
+      "id": "r2",
+      "type": "association",
+      "from": "a1",
+      "to": "uc2"
+    },
+    {
+      "id": "r3",
+      "type": "association",
+      "from": "a3",
+      "to": "uc3"
+    },
+    {
+      "id": "r4",
+      "type": "association",
+      "from": "a2",
+      "to": "uc4"
+    },
+    {
+      "id": "r5",
+      "type": "association",
+      "from": "a2",
+      "to": "uc5"
+    }
+  ],
+  "constraints": [
+    {
+      "id": "k1",
+      "target": "uc1",
+      "category": "precondition",
+      "text": "Requested Product stock quantity is greater than zero."
+    },
+    {
+      "id": "k2",
+      "target": "uc2",
+      "category": "precondition",
+      "text": "Shopping Cart is not empty."
+    },
+    {
+      "id": "k3",
+      "target": "uc2",
+      "category": "derivation",
+      "text": "Order total is the sum of each OrderItem unit price multiplied by quantity."
+    },
+    {
+      "id": "k4",
+      "target": "uc2",
+      "category": "postcondition",
+      "text": "Submission changes Order Pending to AwaitingPayment and records a timestamp."
+    },
+    {
+      "id": "k5",
+      "target": "uc3",
+      "category": "postcondition",
+      "text": "Success changes Order to Paid, decrements Product stock, and records a timestamp."
+    },
+    {
+      "id": "k6",
+      "target": "uc3",
+      "category": "postcondition",
+      "text": "Decline changes Order to PaymentFailed and notifies Customer to retry."
+    },
+    {
+      "id": "k7",
+      "target": "uc4",
+      "category": "authorization",
+      "text": "Only Administrator adds Products or changes stock."
+    },
+    {
+      "id": "k8",
+      "target": "uc4",
+      "category": "uniqueness",
+      "text": "Product SKU is globally unique."
+    },
+    {
+      "id": "k9",
+      "target": "uc5",
+      "category": "precondition",
+      "text": "Order state is Paid and the physical package has left the warehouse."
+    },
+    {
+      "id": "k10",
+      "target": "uc5",
+      "category": "authorization",
+      "text": "Only Administrator may mark an Order Shipped."
+    },
+    {
+      "id": "k11",
+      "target": "uc2",
+      "category": "authorization",
+      "text": "Customer cannot modify an Order after it reaches Paid."
+    }
+  ]
+}

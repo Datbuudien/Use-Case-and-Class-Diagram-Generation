@@ -1,7 +1,7 @@
 """Conservative, deterministic ID repair for *newly generated* diagrams.
 
 This is not an edit/repair canonicalizer: those tasks must preserve existing IDs.
-Only relation and constraint ID prefixes are changed. Entity IDs and all domain
+Only relation and constraint IDs are canonicalized. Entity IDs and all domain
 content remain untouched, and ordinary schema/lint validation still follows.
 """
 
@@ -12,9 +12,9 @@ import re
 from dataclasses import dataclass
 from typing import Any, Literal
 
-ID_NORMALIZER_VERSION = "1.0.0"
+ID_NORMALIZER_VERSION = "1.1.0"
 DiagramType = Literal["usecase", "class"]
-_MECHANICAL_ID = re.compile(r"^[A-Za-z][A-Za-z_]*[0-9]+$")
+_MECHANICAL_ID = re.compile(r"^[A-Za-z][A-Za-z0-9_]*[0-9]+$")
 
 
 class IdNormalizationError(ValueError):
@@ -80,7 +80,7 @@ def _normalize_collection(
 
 
 def normalize_generated_ids(diagram_type: DiagramType, diagram: dict[str, Any]) -> IdNormalizationResult:
-    """Repair unambiguous relation/constraint prefixes before schema validation.
+    """Repair unambiguous relation/constraint IDs before schema validation.
 
     Valid IDs are never renumbered. Malformed entity IDs, non-mechanical IDs,
     duplicate malformed IDs and every other schema/lint fault remain failures.

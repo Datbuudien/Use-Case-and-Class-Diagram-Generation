@@ -1,0 +1,738 @@
+{
+  "schemaVersion": "1.2",
+  "id": "sample_122",
+  "domain": "healthcare",
+  "size": "medium",
+  "language": "en",
+  "style": "bullet list",
+  "requirements": "Actors\nPatient\nClinic Administrator\nMedical Practitioner\n\nPatient Workflows\nA Patient must register by providing a unique National Insurance number, full name, and date of birth.\nA Patient can request an appointment by selecting an available time slot and a specific medical department.\nA Patient can view their personal medical history once a Practitioner has finalized a consultation record.\n\nClinic Administrator Workflows\nA Clinic Administrator must verify the identity of a Patient before activating their account.\nA Clinic Administrator manages the Practitioner schedule by assigning shifts to specific consultation rooms.\nA Clinic Administrator processes billing by generating an invoice based on the completed consultation type.\nIf a Patient provides a duplicate National Insurance number during registration, the system must reject the entry and display a \"Duplicate Identity\" error.\n\nMedical Practitioner Workflows\nA Medical Practitioner must authenticate using a unique practitioner ID and password to access patient records.\nA Medical Practitioner conducts a consultation by recording symptoms, diagnoses, and prescribed medications.\nA Medical Practitioner updates the status of an appointment from \"Scheduled\" to \"In Progress\" and finally to \"Completed.\"\nA Medical Practitioner can issue a digital prescription which remains in a \"Pending Approval\" state until the Pharmacist module receives it.\n\nBusiness Rules and Validations\nEvery Appointment must be linked to exactly one Patient, one Practitioner, and one Consultation Room.\nA Consultation Room cannot be assigned to two different appointments at the same overlapping time interval.\nAll medical diagnoses must be timestamped and linked to a verified Practitioner ID.\nAn appointment cannot be marked as \"Completed\" unless a diagnosis has been entered into the system.\nBilling cannot be generated for an appointment that is in a \"Cancelled\" or \"No-Show\" state.",
+  "usecase": {
+    "schemaVersion": "1.2",
+    "system": {
+      "name": "Medical Practitioner Management System"
+    },
+    "actors": [
+      {
+        "id": "a1",
+        "name": "Patient",
+        "kind": "primary"
+      },
+      {
+        "id": "a2",
+        "name": "Clinic Administrator",
+        "kind": "primary"
+      },
+      {
+        "id": "a3",
+        "name": "Medical Practitioner",
+        "kind": "primary"
+      },
+      {
+        "id": "a4",
+        "name": "Pharmacist Module",
+        "kind": "secondary"
+      }
+    ],
+    "useCases": [
+      {
+        "id": "uc1",
+        "name": "Register Patient Account",
+        "description": "Patient registers by providing National Insurance number, full name, DOB."
+      },
+      {
+        "id": "uc2",
+        "name": "Request Appointment",
+        "description": "Patient requests an appointment by selecting time slot and department."
+      },
+      {
+        "id": "uc3",
+        "name": "Verify Patient Identity",
+        "description": "Clinic Administrator verifies patient identity before account activation."
+      },
+      {
+        "id": "uc4",
+        "name": "Assign Practitioner Shift",
+        "description": "Clinic Administrator assigns practitioner shifts to consultation rooms."
+      },
+      {
+        "id": "uc5",
+        "name": "Generate Consultation Invoice",
+        "description": "Clinic Administrator generates invoice based on completed consultation."
+      },
+      {
+        "id": "uc6",
+        "name": "Conduct Consultation",
+        "description": "Practitioner records symptoms, diagnoses, and prescribed medications."
+      },
+      {
+        "id": "uc7",
+        "name": "Issue Digital Prescription",
+        "description": "Practitioner issues digital prescription to Pharmacist module."
+      },
+      {
+        "id": "uc8",
+        "name": "View Medical History",
+        "description": "Patient views medical history only after the related consultation is finalized."
+      },
+      {
+        "id": "uc9",
+        "name": "Authenticate Practitioner",
+        "description": "Medical Practitioner authenticates using a unique identifier and password."
+      }
+    ],
+    "relations": [
+      {
+        "id": "r1",
+        "type": "association",
+        "from": "a1",
+        "to": "uc1"
+      },
+      {
+        "id": "r2",
+        "type": "association",
+        "from": "a1",
+        "to": "uc2"
+      },
+      {
+        "id": "r3",
+        "type": "association",
+        "from": "a2",
+        "to": "uc3"
+      },
+      {
+        "id": "r4",
+        "type": "association",
+        "from": "a2",
+        "to": "uc4"
+      },
+      {
+        "id": "r5",
+        "type": "association",
+        "from": "a2",
+        "to": "uc5"
+      },
+      {
+        "id": "r6",
+        "type": "association",
+        "from": "a3",
+        "to": "uc6"
+      },
+      {
+        "id": "r7",
+        "type": "association",
+        "from": "a3",
+        "to": "uc7"
+      },
+      {
+        "id": "r8",
+        "type": "association",
+        "from": "a4",
+        "to": "uc7"
+      },
+      {
+        "id": "r9",
+        "type": "association",
+        "from": "a1",
+        "to": "uc8"
+      },
+      {
+        "id": "r10",
+        "type": "association",
+        "from": "a3",
+        "to": "uc9"
+      }
+    ],
+    "constraints": [
+      {
+        "id": "k1",
+        "target": "uc1",
+        "category": "uniqueness",
+        "text": "National Insurance number must be unique."
+      },
+      {
+        "id": "k2",
+        "target": "uc2",
+        "category": "precondition",
+        "text": "Reject any requested slot that overlaps an Appointment for the Practitioner or Consultation Room."
+      },
+      {
+        "id": "k3",
+        "target": "uc2",
+        "category": "invariant",
+        "text": "Every Appointment links exactly one Patient, one Practitioner, and one Consultation Room."
+      },
+      {
+        "id": "k4",
+        "target": "uc4",
+        "category": "authorization",
+        "text": "Only a Clinic Administrator may assign Practitioner shifts to rooms."
+      },
+      {
+        "id": "k5",
+        "target": "uc6",
+        "category": "postcondition",
+        "text": "Appointment progresses Scheduled to InProgress and cannot become Completed until a timestamped diagnosis is verified by the Practitioner."
+      },
+      {
+        "id": "k6",
+        "target": "uc7",
+        "category": "postcondition",
+        "text": "A submitted digital Prescription becomes PendingApproval and is sent to the Pharmacist Module."
+      },
+      {
+        "id": "k7",
+        "target": "uc5",
+        "category": "precondition",
+        "text": "Do not generate billing for a Cancelled or NoShow Appointment."
+      },
+      {
+        "id": "k8",
+        "target": "uc8",
+        "category": "precondition",
+        "text": "The related consultation must be finalized before the Patient can view it."
+      },
+      {
+        "id": "k9",
+        "target": "uc9",
+        "category": "precondition",
+        "text": "A unique practitioner identifier and valid password are required."
+      }
+    ]
+  },
+  "class": {
+    "schemaVersion": "1.2",
+    "classes": [
+      {
+        "id": "c1",
+        "name": "Patient",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "nin",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "fullName",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "dob",
+            "type": "Date",
+            "visibility": "private"
+          },
+          {
+            "name": "isActivated",
+            "type": "boolean",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "register",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          },
+          {
+            "name": "requestAppointment",
+            "returnType": "Appointment",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "department",
+                "type": "Department"
+              }
+            ]
+          },
+          {
+            "name": "viewMedicalHistory",
+            "returnType": "Consultation",
+            "visibility": "public",
+            "params": []
+          }
+        ]
+      },
+      {
+        "id": "c2",
+        "name": "Practitioner",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "practitionerId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "name",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "department",
+            "type": "String",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "conductConsultation",
+            "returnType": "Consultation",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "appointment",
+                "type": "Appointment"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "c3",
+        "name": "ConsultationRoom",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "roomNumber",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "building",
+            "type": "String",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c4",
+        "name": "Appointment",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "appointmentId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "timeSlot",
+            "type": "DateTime",
+            "visibility": "private"
+          },
+          {
+            "name": "status",
+            "type": "AppointmentStatus",
+            "visibility": "private"
+          },
+          {
+            "name": "endTime",
+            "type": "DateTime",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "start",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          },
+          {
+            "name": "complete",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          }
+        ]
+      },
+      {
+        "id": "c5",
+        "name": "Consultation",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "consultationId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "symptoms",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "diagnosis",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "timestamp",
+            "type": "DateTime",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "finalizeConsultation",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          },
+          {
+            "name": "issuePrescription",
+            "returnType": "Prescription",
+            "visibility": "public",
+            "params": []
+          }
+        ]
+      },
+      {
+        "id": "c6",
+        "name": "Prescription",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "prescriptionId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "medicationDetails",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "status",
+            "type": "PrescriptionStatus",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "submitForApproval",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          }
+        ]
+      },
+      {
+        "id": "c7",
+        "name": "Invoice",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "invoiceId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "amount",
+            "type": "decimal",
+            "visibility": "private"
+          },
+          {
+            "name": "createdAt",
+            "type": "DateTime",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c8",
+        "name": "ShiftAssignment",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "shiftId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "startTime",
+            "type": "DateTime",
+            "visibility": "private"
+          },
+          {
+            "name": "endTime",
+            "type": "DateTime",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c9",
+        "name": "ClinicAdministrator",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "adminId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "name",
+            "type": "String",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c10",
+        "name": "AppointmentStatus",
+        "kind": "enum",
+        "isAbstract": false,
+        "attributes": [],
+        "methods": [],
+        "literals": [
+          "SCHEDULED",
+          "IN_PROGRESS",
+          "COMPLETED",
+          "CANCELLED",
+          "NO_SHOW"
+        ]
+      },
+      {
+        "id": "c11",
+        "name": "PrescriptionStatus",
+        "kind": "enum",
+        "isAbstract": false,
+        "attributes": [],
+        "methods": [],
+        "literals": [
+          "PENDING_APPROVAL",
+          "APPROVED",
+          "DISPENSED"
+        ]
+      },
+      {
+        "id": "c12",
+        "name": "Department",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "departmentId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "name",
+            "type": "String",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c13",
+        "name": "UserAccount",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "username",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "passwordHash",
+            "type": "String",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "authenticate",
+            "returnType": "boolean",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "password",
+                "type": "String"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "relations": [
+      {
+        "id": "e1",
+        "type": "association",
+        "from": "c1",
+        "to": "c4",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..*",
+        "label": "appointments"
+      },
+      {
+        "id": "e2",
+        "type": "association",
+        "from": "c2",
+        "to": "c4",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..*",
+        "label": "practitionerAppointments"
+      },
+      {
+        "id": "e3",
+        "type": "association",
+        "from": "c3",
+        "to": "c4",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..*",
+        "label": "roomAppointments"
+      },
+      {
+        "id": "e4",
+        "type": "composition",
+        "from": "c2",
+        "to": "c8",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..*",
+        "label": "shifts"
+      },
+      {
+        "id": "e5",
+        "type": "association",
+        "from": "c3",
+        "to": "c8",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..*",
+        "label": "assignedRoom"
+      },
+      {
+        "id": "e6",
+        "type": "composition",
+        "from": "c4",
+        "to": "c5",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..1",
+        "label": "consultation"
+      },
+      {
+        "id": "e7",
+        "type": "composition",
+        "from": "c5",
+        "to": "c6",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..*",
+        "label": "prescriptions"
+      },
+      {
+        "id": "e8",
+        "type": "composition",
+        "from": "c4",
+        "to": "c7",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..1",
+        "label": "invoice"
+      },
+      {
+        "id": "e9",
+        "type": "dependency",
+        "from": "c4",
+        "to": "c10"
+      },
+      {
+        "id": "e10",
+        "type": "dependency",
+        "from": "c6",
+        "to": "c11"
+      },
+      {
+        "id": "e11",
+        "type": "association",
+        "from": "c2",
+        "to": "c12",
+        "fromMultiplicity": "0..*",
+        "toMultiplicity": "1",
+        "label": "department"
+      },
+      {
+        "id": "e12",
+        "type": "association",
+        "from": "c4",
+        "to": "c12",
+        "fromMultiplicity": "0..*",
+        "toMultiplicity": "1",
+        "label": "department"
+      },
+      {
+        "id": "e13",
+        "type": "association",
+        "from": "c2",
+        "to": "c13",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "1",
+        "label": "account"
+      }
+    ],
+    "constraints": [
+      {
+        "id": "k1",
+        "target": "c1",
+        "category": "uniqueness",
+        "text": "National Insurance number must be unique."
+      },
+      {
+        "id": "k2",
+        "target": "c4",
+        "category": "invariant",
+        "text": "Every Appointment has exactly one Patient, one Practitioner, one Consultation Room, and one Department."
+      },
+      {
+        "id": "k3",
+        "target": "c4",
+        "category": "precondition",
+        "text": "No Appointment intervals may overlap for the same Practitioner or Consultation Room."
+      },
+      {
+        "id": "k4",
+        "target": "c4",
+        "category": "invariant",
+        "text": "Status follows Scheduled to InProgress to Completed."
+      },
+      {
+        "id": "k5",
+        "target": "c5",
+        "category": "precondition",
+        "text": "A diagnosis must be timestamped and verified by the Practitioner before completion."
+      },
+      {
+        "id": "k6",
+        "target": "c6",
+        "category": "postcondition",
+        "text": "Submitting a digital Prescription changes it to PendingApproval for the Pharmacist Module."
+      },
+      {
+        "id": "k7",
+        "target": "c7",
+        "category": "precondition",
+        "text": "An Invoice cannot be generated for a Cancelled or NoShow Appointment."
+      },
+      {
+        "id": "k8",
+        "target": "c13",
+        "category": "uniqueness",
+        "text": "Practitioner username is unique and authentication requires a valid password."
+      }
+    ]
+  }
+}

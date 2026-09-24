@@ -1,0 +1,637 @@
+{
+  "schemaVersion": "1.2",
+  "classes": [
+    {
+      "id": "c1",
+      "name": "User",
+      "kind": "class",
+      "isAbstract": false,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "UUID",
+          "visibility": "private"
+        },
+        {
+          "name": "email",
+          "type": "String",
+          "visibility": "private"
+        },
+        {
+          "name": "passwordHash",
+          "type": "String",
+          "visibility": "private"
+        },
+        {
+          "name": "role",
+          "type": "UserRole",
+          "visibility": "private"
+        }
+      ],
+      "methods": [
+        {
+          "name": "register",
+          "returnType": "void",
+          "visibility": "public",
+          "params": []
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "name": "Product",
+      "kind": "class",
+      "isAbstract": false,
+      "attributes": [
+        {
+          "name": "sku",
+          "type": "String",
+          "visibility": "private"
+        },
+        {
+          "name": "name",
+          "type": "String",
+          "visibility": "private"
+        },
+        {
+          "name": "price",
+          "type": "decimal",
+          "visibility": "private"
+        },
+        {
+          "name": "stockLevel",
+          "type": "int",
+          "visibility": "private"
+        }
+      ],
+      "methods": [
+        {
+          "name": "checkStock",
+          "returnType": "boolean",
+          "visibility": "public",
+          "params": [
+            {
+              "name": "quantity",
+              "type": "int"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "c3",
+      "name": "Category",
+      "kind": "class",
+      "isAbstract": false,
+      "attributes": [
+        {
+          "name": "name",
+          "type": "String",
+          "visibility": "private"
+        }
+      ],
+      "methods": []
+    },
+    {
+      "id": "c4",
+      "name": "Brand",
+      "kind": "class",
+      "isAbstract": false,
+      "attributes": [
+        {
+          "name": "name",
+          "type": "String",
+          "visibility": "private"
+        }
+      ],
+      "methods": []
+    },
+    {
+      "id": "c5",
+      "name": "Supplier",
+      "kind": "class",
+      "isAbstract": false,
+      "attributes": [
+        {
+          "name": "name",
+          "type": "String",
+          "visibility": "private"
+        }
+      ],
+      "methods": []
+    },
+    {
+      "id": "c6",
+      "name": "ShoppingCart",
+      "kind": "class",
+      "isAbstract": false,
+      "attributes": [],
+      "methods": [
+        {
+          "name": "addItem",
+          "returnType": "void",
+          "visibility": "public",
+          "params": [
+            {
+              "name": "product",
+              "type": "Product"
+            },
+            {
+              "name": "quantity",
+              "type": "int"
+            }
+          ]
+        },
+        {
+          "name": "removeItem",
+          "returnType": "void",
+          "visibility": "public",
+          "params": [
+            {
+              "name": "product",
+              "type": "Product"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "c7",
+      "name": "LineItem",
+      "kind": "class",
+      "isAbstract": false,
+      "attributes": [
+        {
+          "name": "quantity",
+          "type": "int",
+          "visibility": "private"
+        }
+      ],
+      "methods": []
+    },
+    {
+      "id": "c8",
+      "name": "Order",
+      "kind": "class",
+      "isAbstract": false,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "UUID",
+          "visibility": "private"
+        },
+        {
+          "name": "totalAmount",
+          "type": "decimal",
+          "visibility": "private"
+        },
+        {
+          "name": "status",
+          "type": "OrderStatus",
+          "visibility": "private"
+        },
+        {
+          "name": "createdAt",
+          "type": "DateTime",
+          "visibility": "private"
+        }
+      ],
+      "methods": [
+        {
+          "name": "processPayment",
+          "returnType": "void",
+          "visibility": "public",
+          "params": []
+        },
+        {
+          "name": "complete",
+          "returnType": "void",
+          "visibility": "public",
+          "params": []
+        },
+        {
+          "name": "returnOrder",
+          "returnType": "void",
+          "visibility": "public",
+          "params": []
+        }
+      ]
+    },
+    {
+      "id": "c9",
+      "name": "OrderItem",
+      "kind": "class",
+      "isAbstract": false,
+      "attributes": [
+        {
+          "name": "unitPrice",
+          "type": "decimal",
+          "visibility": "private"
+        },
+        {
+          "name": "quantity",
+          "type": "int",
+          "visibility": "private"
+        }
+      ],
+      "methods": []
+    },
+    {
+      "id": "c10",
+      "name": "Shipment",
+      "kind": "class",
+      "isAbstract": false,
+      "attributes": [
+        {
+          "name": "id",
+          "type": "UUID",
+          "visibility": "private"
+        },
+        {
+          "name": "status",
+          "type": "ShipmentStatus",
+          "visibility": "private"
+        },
+        {
+          "name": "shippedAt",
+          "type": "DateTime",
+          "visibility": "private"
+        }
+      ],
+      "methods": []
+    },
+    {
+      "id": "c11",
+      "name": "ShipmentItem",
+      "kind": "class",
+      "isAbstract": false,
+      "attributes": [
+        {
+          "name": "quantity",
+          "type": "int",
+          "visibility": "private"
+        }
+      ],
+      "methods": []
+    },
+    {
+      "id": "c12",
+      "name": "Address",
+      "kind": "class",
+      "isAbstract": false,
+      "attributes": [
+        {
+          "name": "street",
+          "type": "String",
+          "visibility": "private"
+        },
+        {
+          "name": "city",
+          "type": "String",
+          "visibility": "private"
+        },
+        {
+          "name": "country",
+          "type": "String",
+          "visibility": "private"
+        },
+        {
+          "name": "postalCode",
+          "type": "String",
+          "visibility": "private"
+        }
+      ],
+      "methods": []
+    },
+    {
+      "id": "c13",
+      "name": "PaymentMethod",
+      "kind": "class",
+      "isAbstract": false,
+      "attributes": [
+        {
+          "name": "type",
+          "type": "String",
+          "visibility": "private"
+        },
+        {
+          "name": "details",
+          "type": "String",
+          "visibility": "private"
+        }
+      ],
+      "methods": []
+    },
+    {
+      "id": "c14",
+      "name": "DiscountCoupon",
+      "kind": "class",
+      "isAbstract": false,
+      "attributes": [
+        {
+          "name": "code",
+          "type": "String",
+          "visibility": "private"
+        },
+        {
+          "name": "discountPercent",
+          "type": "int",
+          "visibility": "private"
+        },
+        {
+          "name": "expiresAt",
+          "type": "Date",
+          "visibility": "private"
+        }
+      ],
+      "methods": [
+        {
+          "name": "isValid",
+          "returnType": "boolean",
+          "visibility": "public",
+          "params": []
+        }
+      ]
+    },
+    {
+      "id": "c15",
+      "name": "UserRole",
+      "kind": "enum",
+      "isAbstract": false,
+      "attributes": [],
+      "methods": [],
+      "literals": [
+        "CUSTOMER",
+        "ADMINISTRATOR",
+        "WAREHOUSE_STAFF"
+      ]
+    },
+    {
+      "id": "c16",
+      "name": "OrderStatus",
+      "kind": "enum",
+      "isAbstract": false,
+      "attributes": [],
+      "methods": [],
+      "literals": [
+        "PENDING",
+        "PAID",
+        "PROCESSING",
+        "COMPLETED",
+        "RETURNED"
+      ]
+    },
+    {
+      "id": "c17",
+      "name": "ShipmentStatus",
+      "kind": "enum",
+      "isAbstract": false,
+      "attributes": [],
+      "methods": [],
+      "literals": [
+        "PENDING",
+        "DELIVERED",
+        "FAILED"
+      ]
+    },
+    {
+      "id": "c18",
+      "name": "CustomerProfile",
+      "kind": "class",
+      "isAbstract": false,
+      "attributes": [
+        {
+          "name": "profileId",
+          "type": "String",
+          "visibility": "private"
+        },
+        {
+          "name": "verified",
+          "type": "boolean",
+          "visibility": "private"
+        }
+      ],
+      "methods": []
+    }
+  ],
+  "relations": [
+    {
+      "id": "e1",
+      "type": "association",
+      "from": "c2",
+      "to": "c3",
+      "fromMultiplicity": "0..*",
+      "toMultiplicity": "1",
+      "label": "category"
+    },
+    {
+      "id": "e2",
+      "type": "association",
+      "from": "c2",
+      "to": "c4",
+      "fromMultiplicity": "0..*",
+      "toMultiplicity": "1",
+      "label": "brand"
+    },
+    {
+      "id": "e3",
+      "type": "association",
+      "from": "c2",
+      "to": "c5",
+      "fromMultiplicity": "0..*",
+      "toMultiplicity": "1",
+      "label": "supplier"
+    },
+    {
+      "id": "e4",
+      "type": "association",
+      "from": "c1",
+      "to": "c6",
+      "fromMultiplicity": "1",
+      "toMultiplicity": "0..1",
+      "label": "cart"
+    },
+    {
+      "id": "e5",
+      "type": "composition",
+      "from": "c6",
+      "to": "c7",
+      "fromMultiplicity": "1",
+      "toMultiplicity": "0..*",
+      "label": "items"
+    },
+    {
+      "id": "e6",
+      "type": "association",
+      "from": "c7",
+      "to": "c2",
+      "fromMultiplicity": "0..*",
+      "toMultiplicity": "1",
+      "label": "product"
+    },
+    {
+      "id": "e7",
+      "type": "association",
+      "from": "c8",
+      "to": "c1",
+      "fromMultiplicity": "0..*",
+      "toMultiplicity": "1",
+      "label": "customer"
+    },
+    {
+      "id": "e8",
+      "type": "composition",
+      "from": "c8",
+      "to": "c9",
+      "fromMultiplicity": "1",
+      "toMultiplicity": "1..*",
+      "label": "orderItems"
+    },
+    {
+      "id": "e9",
+      "type": "association",
+      "from": "c9",
+      "to": "c2",
+      "fromMultiplicity": "0..*",
+      "toMultiplicity": "1",
+      "label": "product"
+    },
+    {
+      "id": "e10",
+      "type": "association",
+      "from": "c10",
+      "to": "c8",
+      "fromMultiplicity": "0..*",
+      "toMultiplicity": "1",
+      "label": "order"
+    },
+    {
+      "id": "e11",
+      "type": "composition",
+      "from": "c10",
+      "to": "c11",
+      "fromMultiplicity": "1",
+      "toMultiplicity": "1..*",
+      "label": "shipmentItems"
+    },
+    {
+      "id": "e12",
+      "type": "association",
+      "from": "c11",
+      "to": "c9",
+      "fromMultiplicity": "0..*",
+      "toMultiplicity": "1",
+      "label": "orderItem"
+    },
+    {
+      "id": "e13",
+      "type": "association",
+      "from": "c1",
+      "to": "c12",
+      "fromMultiplicity": "1",
+      "toMultiplicity": "0..*",
+      "label": "addresses"
+    },
+    {
+      "id": "e14",
+      "type": "association",
+      "from": "c1",
+      "to": "c13",
+      "fromMultiplicity": "1",
+      "toMultiplicity": "0..*",
+      "label": "paymentMethods"
+    },
+    {
+      "id": "e15",
+      "type": "association",
+      "from": "c8",
+      "to": "c14",
+      "fromMultiplicity": "0..*",
+      "toMultiplicity": "0..1",
+      "label": "coupon"
+    },
+    {
+      "id": "e16",
+      "type": "dependency",
+      "from": "c1",
+      "to": "c15"
+    },
+    {
+      "id": "e17",
+      "type": "dependency",
+      "from": "c8",
+      "to": "c16"
+    },
+    {
+      "id": "e18",
+      "type": "dependency",
+      "from": "c10",
+      "to": "c17"
+    },
+    {
+      "id": "e19",
+      "type": "composition",
+      "from": "c1",
+      "to": "c18",
+      "fromMultiplicity": "1",
+      "toMultiplicity": "1",
+      "label": "profile"
+    }
+  ],
+  "constraints": [
+    {
+      "id": "k1",
+      "target": "c1",
+      "category": "uniqueness",
+      "text": "Customer must register with a unique email address."
+    },
+    {
+      "id": "k2",
+      "target": "c2",
+      "category": "uniqueness",
+      "text": "Each Product must have a unique SKU."
+    },
+    {
+      "id": "k3",
+      "target": "c2",
+      "category": "invariant",
+      "text": "Product price must be non-negative."
+    },
+    {
+      "id": "k4",
+      "target": "c8",
+      "category": "precondition",
+      "text": "Total amount must be greater than zero and all items must be currently in stock."
+    },
+    {
+      "id": "k5",
+      "target": "c14",
+      "category": "uniqueness",
+      "text": "Discount coupon must have a unique code."
+    },
+    {
+      "id": "k6",
+      "target": "c14",
+      "category": "precondition",
+      "text": "Discount coupon must have a valid expiration date."
+    },
+    {
+      "id": "k7",
+      "target": "c8",
+      "category": "precondition",
+      "text": "Total is positive and all LineItems are in stock; Stock Insufficiency prevents creation."
+    },
+    {
+      "id": "k8",
+      "target": "c14",
+      "category": "uniqueness",
+      "text": "Coupon code is unique and expired coupons are rejected with Customer notification."
+    },
+    {
+      "id": "k9",
+      "target": "c10",
+      "category": "postcondition",
+      "text": "Delivery sets Shipment Delivered and Order Completed; failure sets Order Returned and triggers refund."
+    }
+  ]
+}
