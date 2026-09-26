@@ -409,6 +409,7 @@ class ModelRouter:
             errors=errors,
             retryReason=retry_reason,
             fallbackReason=fallback_reason,
+            occurredAt=datetime.now(timezone.utc).isoformat(),
         )
 
     async def health_check(self) -> list[HealthResult]:
@@ -609,8 +610,11 @@ class ModelRouter:
                 )
                 reason = "transport_error"
             else:
-                self.registry.transition(runtime.config.id, ProviderState.DISABLED, f"provider HTTP {status}")
-                reason = "non_retryable_provider_error"
+                # A request-specific 4xx (for example an unsupported schema or
+                # an over-long prompt) does not prove that the endpoint itself
+                # is unhealthy. Preserve READY and fail this job instead of
+                # poisoning the shared provider state across future runs.
+                reason = "request_rejected"
             if attempts:
                 attempts[-1] = AttemptRecord(
                     **{
@@ -621,5 +625,9 @@ class ModelRouter:
                 )
             if status in {401, 403}:
                 break
+            if status is not None and 400 <= status < 500 and status not in {404, 429}:
+                raise RoutingUnavailable(
+                    f"provider rejected request with HTTP {status}", attempts
+                )
 
         raise RoutingUnavailable(f"all candidates failed for role {role.value}", attempts)

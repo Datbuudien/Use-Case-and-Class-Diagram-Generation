@@ -1,0 +1,979 @@
+{
+  "schemaVersion": "1.2",
+  "id": "sample_133",
+  "domain": "education",
+  "size": "large",
+  "language": "en",
+  "style": "prose",
+  "requirements": "An online education system facilitates learning through interactions between Students, Instructors, Administrators, and Payment Processors. The system manages a catalog of Courses, which are composed of multiple Modules, Lessons, and Quizzes. Each Course is assigned to a specific Instructor and requires a minimum enrollment threshold to become active.\n\nStudents browse the Course Catalog to select lessons and enroll in courses. Upon selecting a course, the Student must complete a Payment Transaction via a Payment Processor. The system validates that the Student has a unique Email Address and that the Payment Transaction returns a success status before transitioning the Enrollment status from Pending to Active. If the Payment Processor returns a declined status, the system must trigger a Payment Failure notification to the Student and revert the Enrollment to Cancelled.\n\nInstructors manage Course Content by creating Modules and uploading Lessons. An Instructor can only modify a Course if they are the designated Owner of that Course. Once a Module is completed, the system generates a Quiz. Students must achieve a minimum score of 70% on a Quiz to transition the Module status from In-Progress to Completed. \n\nAdministrators oversee the system by managing User Accounts and auditing Course Content. Administrators have the authority to suspend any User Account if a violation of the Terms of Service is detected. The system maintains a Gradebook that records Quiz scores and Course completion percentages. A Certificate is automatically generated and issued to a Student only when all Modules within a Course reach the Completed state. All Course IDs and Student IDs must be globally unique within the system database. Enrollment records must include a timestamp of the transaction and the current status of the Student's progress.",
+  "usecase": {
+    "schemaVersion": "1.2",
+    "system": {
+      "name": "Online Education System"
+    },
+    "actors": [
+      {
+        "id": "a1",
+        "name": "Student",
+        "kind": "primary"
+      },
+      {
+        "id": "a2",
+        "name": "Instructor",
+        "kind": "primary"
+      },
+      {
+        "id": "a3",
+        "name": "Administrator",
+        "kind": "primary"
+      },
+      {
+        "id": "a4",
+        "name": "Payment Processor",
+        "kind": "secondary"
+      }
+    ],
+    "useCases": [
+      {
+        "id": "uc1",
+        "name": "Browse Course Catalog",
+        "description": "Student browses Courses, Modules, Lessons, and Quizzes."
+      },
+      {
+        "id": "uc2",
+        "name": "Enroll in Course",
+        "description": "Student enrolls after successful payment."
+      },
+      {
+        "id": "uc3",
+        "name": "Process Payment Transaction",
+        "description": "Payment Processor returns success or decline."
+      },
+      {
+        "id": "uc4",
+        "name": "Notify Payment Failure",
+        "description": "System notifies Student and cancels Enrollment."
+      },
+      {
+        "id": "uc5",
+        "name": "Manage Course Content",
+        "description": "Owner Instructor modifies the Course."
+      },
+      {
+        "id": "uc6",
+        "name": "Create Module",
+        "description": "Owner Instructor creates a Module."
+      },
+      {
+        "id": "uc7",
+        "name": "Upload Lesson",
+        "description": "Owner Instructor uploads a Lesson."
+      },
+      {
+        "id": "uc8",
+        "name": "Generate Module Quiz",
+        "description": "System generates a Quiz after Module completion."
+      },
+      {
+        "id": "uc9",
+        "name": "Complete Quiz",
+        "description": "Student completes a Quiz and receives a score."
+      },
+      {
+        "id": "uc10",
+        "name": "Manage User Accounts",
+        "description": "Administrator manages accounts."
+      },
+      {
+        "id": "uc11",
+        "name": "Audit Course Content",
+        "description": "Administrator audits Course content."
+      },
+      {
+        "id": "uc12",
+        "name": "Suspend User Account",
+        "description": "Administrator suspends a User after a Terms violation."
+      },
+      {
+        "id": "uc13",
+        "name": "Issue Course Certificate",
+        "description": "System issues a Certificate after every Module is completed."
+      }
+    ],
+    "relations": [
+      {
+        "id": "r1",
+        "type": "association",
+        "from": "a1",
+        "to": "uc1"
+      },
+      {
+        "id": "r2",
+        "type": "association",
+        "from": "a1",
+        "to": "uc2"
+      },
+      {
+        "id": "r3",
+        "type": "association",
+        "from": "a4",
+        "to": "uc3"
+      },
+      {
+        "id": "r4",
+        "type": "association",
+        "from": "a1",
+        "to": "uc4"
+      },
+      {
+        "id": "r5",
+        "type": "association",
+        "from": "a2",
+        "to": "uc5"
+      },
+      {
+        "id": "r6",
+        "type": "association",
+        "from": "a2",
+        "to": "uc6"
+      },
+      {
+        "id": "r7",
+        "type": "association",
+        "from": "a2",
+        "to": "uc7"
+      },
+      {
+        "id": "r8",
+        "type": "association",
+        "from": "a2",
+        "to": "uc8"
+      },
+      {
+        "id": "r9",
+        "type": "association",
+        "from": "a1",
+        "to": "uc9"
+      },
+      {
+        "id": "r10",
+        "type": "association",
+        "from": "a3",
+        "to": "uc10"
+      },
+      {
+        "id": "r11",
+        "type": "association",
+        "from": "a3",
+        "to": "uc11"
+      },
+      {
+        "id": "r12",
+        "type": "association",
+        "from": "a3",
+        "to": "uc12"
+      },
+      {
+        "id": "r13",
+        "type": "association",
+        "from": "a1",
+        "to": "uc13"
+      }
+    ],
+    "constraints": [
+      {
+        "id": "k1",
+        "target": "uc2",
+        "category": "uniqueness",
+        "text": "Student email, Student ID, and Course ID are globally unique as applicable."
+      },
+      {
+        "id": "k2",
+        "target": "uc2",
+        "category": "precondition",
+        "text": "Course has reached its minimum enrollment threshold and PaymentTransaction succeeds."
+      },
+      {
+        "id": "k3",
+        "target": "uc2",
+        "category": "postcondition",
+        "text": "Success changes Enrollment Pending to Active and records timestamp and progress."
+      },
+      {
+        "id": "k4",
+        "target": "uc3",
+        "category": "postcondition",
+        "text": "Decline triggers Payment Failure notification and changes Enrollment to Cancelled."
+      },
+      {
+        "id": "k5",
+        "target": "uc5",
+        "category": "authorization",
+        "text": "Only the designated Instructor Owner may modify Course content."
+      },
+      {
+        "id": "k6",
+        "target": "uc8",
+        "category": "postcondition",
+        "text": "Completing a Module creates its Quiz."
+      },
+      {
+        "id": "k7",
+        "target": "uc9",
+        "category": "precondition",
+        "text": "A score of at least 70 percent is required to complete the Module."
+      },
+      {
+        "id": "k8",
+        "target": "uc9",
+        "category": "postcondition",
+        "text": "Passing changes Module InProgress to Completed and updates Gradebook."
+      },
+      {
+        "id": "k9",
+        "target": "uc12",
+        "category": "authorization",
+        "text": "Only Administrator suspends an account after a Terms of Service violation."
+      },
+      {
+        "id": "k10",
+        "target": "uc13",
+        "category": "precondition",
+        "text": "Every Module in the Course is Completed."
+      },
+      {
+        "id": "k11",
+        "target": "uc13",
+        "category": "postcondition",
+        "text": "Exactly one Certificate is generated and issued to the Student."
+      }
+    ]
+  },
+  "class": {
+    "schemaVersion": "1.2",
+    "classes": [
+      {
+        "id": "c1",
+        "name": "UserAccount",
+        "kind": "class",
+        "isAbstract": true,
+        "attributes": [
+          {
+            "name": "userId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "email",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "status",
+            "type": "AccountStatus",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "suspend",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          }
+        ]
+      },
+      {
+        "id": "c2",
+        "name": "Student",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "studentId",
+            "type": "String",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "enroll",
+            "returnType": "Enrollment",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "course",
+                "type": "Course"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "c3",
+        "name": "Instructor",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "instructorId",
+            "type": "String",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "modifyCourse",
+            "returnType": "void",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "course",
+                "type": "Course"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "c4",
+        "name": "Administrator",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "administratorId",
+            "type": "String",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "auditCourse",
+            "returnType": "void",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "course",
+                "type": "Course"
+              }
+            ]
+          },
+          {
+            "name": "suspendUser",
+            "returnType": "void",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "user",
+                "type": "UserAccount"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "c5",
+        "name": "CourseCatalog",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "catalogId",
+            "type": "String",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "browse",
+            "returnType": "List<Course>",
+            "visibility": "public",
+            "params": []
+          }
+        ]
+      },
+      {
+        "id": "c6",
+        "name": "Course",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "courseId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "title",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "minimumEnrollment",
+            "type": "int",
+            "visibility": "private"
+          },
+          {
+            "name": "completionPercentage",
+            "type": "decimal",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "isActive",
+            "returnType": "boolean",
+            "visibility": "public",
+            "params": []
+          }
+        ]
+      },
+      {
+        "id": "c7",
+        "name": "Module",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "moduleId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "status",
+            "type": "ModuleStatus",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "complete",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          }
+        ]
+      },
+      {
+        "id": "c8",
+        "name": "Lesson",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "lessonId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "title",
+            "type": "String",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c9",
+        "name": "Quiz",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "quizId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "minimumScore",
+            "type": "decimal",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "grade",
+            "returnType": "decimal",
+            "visibility": "public",
+            "params": []
+          }
+        ]
+      },
+      {
+        "id": "c10",
+        "name": "PaymentTransaction",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "transactionId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "status",
+            "type": "PaymentStatus",
+            "visibility": "private"
+          },
+          {
+            "name": "processedAt",
+            "type": "DateTime",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "process",
+            "returnType": "boolean",
+            "visibility": "public",
+            "params": []
+          }
+        ]
+      },
+      {
+        "id": "c11",
+        "name": "Enrollment",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "enrollmentId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "createdAt",
+            "type": "DateTime",
+            "visibility": "private"
+          },
+          {
+            "name": "status",
+            "type": "EnrollmentStatus",
+            "visibility": "private"
+          },
+          {
+            "name": "progress",
+            "type": "decimal",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "activate",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          },
+          {
+            "name": "cancel",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          }
+        ]
+      },
+      {
+        "id": "c12",
+        "name": "PaymentFailureNotification",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "notificationId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "sentAt",
+            "type": "DateTime",
+            "visibility": "private"
+          },
+          {
+            "name": "message",
+            "type": "String",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "send",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          }
+        ]
+      },
+      {
+        "id": "c13",
+        "name": "Gradebook",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "gradebookId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "completionPercentage",
+            "type": "decimal",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "recordQuizScore",
+            "returnType": "void",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "quiz",
+                "type": "Quiz"
+              },
+              {
+                "name": "score",
+                "type": "decimal"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "c14",
+        "name": "Certificate",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "certificateId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "issuedAt",
+            "type": "DateTime",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "issue",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          }
+        ]
+      },
+      {
+        "id": "c15",
+        "name": "AccountStatus",
+        "kind": "enum",
+        "isAbstract": false,
+        "attributes": [],
+        "methods": [],
+        "literals": [
+          "ACTIVE",
+          "SUSPENDED"
+        ]
+      },
+      {
+        "id": "c16",
+        "name": "ModuleStatus",
+        "kind": "enum",
+        "isAbstract": false,
+        "attributes": [],
+        "methods": [],
+        "literals": [
+          "IN_PROGRESS",
+          "COMPLETED"
+        ]
+      },
+      {
+        "id": "c17",
+        "name": "PaymentStatus",
+        "kind": "enum",
+        "isAbstract": false,
+        "attributes": [],
+        "methods": [],
+        "literals": [
+          "SUCCESS",
+          "DECLINED"
+        ]
+      },
+      {
+        "id": "c18",
+        "name": "EnrollmentStatus",
+        "kind": "enum",
+        "isAbstract": false,
+        "attributes": [],
+        "methods": [],
+        "literals": [
+          "PENDING",
+          "ACTIVE",
+          "CANCELLED"
+        ]
+      },
+      {
+        "id": "c19",
+        "name": "QuizAttempt",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "attemptId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "score",
+            "type": "decimal",
+            "visibility": "private"
+          },
+          {
+            "name": "completedAt",
+            "type": "DateTime",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "grade",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          }
+        ]
+      }
+    ],
+    "relations": [
+      {
+        "id": "e1",
+        "type": "inheritance",
+        "from": "c2",
+        "to": "c1"
+      },
+      {
+        "id": "e2",
+        "type": "inheritance",
+        "from": "c3",
+        "to": "c1"
+      },
+      {
+        "id": "e3",
+        "type": "inheritance",
+        "from": "c4",
+        "to": "c1"
+      },
+      {
+        "id": "e4",
+        "type": "aggregation",
+        "from": "c5",
+        "to": "c6",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..*",
+        "label": "courses"
+      },
+      {
+        "id": "e5",
+        "type": "association",
+        "from": "c3",
+        "to": "c6",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..*",
+        "label": "ownedCourses"
+      },
+      {
+        "id": "e6",
+        "type": "composition",
+        "from": "c6",
+        "to": "c7",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "1..*",
+        "label": "modules"
+      },
+      {
+        "id": "e7",
+        "type": "composition",
+        "from": "c7",
+        "to": "c8",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..*",
+        "label": "lessons"
+      },
+      {
+        "id": "e8",
+        "type": "composition",
+        "from": "c7",
+        "to": "c9",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..1",
+        "label": "quiz"
+      },
+      {
+        "id": "e9",
+        "type": "association",
+        "from": "c2",
+        "to": "c11",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..*",
+        "label": "enrollments"
+      },
+      {
+        "id": "e10",
+        "type": "composition",
+        "from": "c6",
+        "to": "c11",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..*",
+        "label": "enrollments"
+      },
+      {
+        "id": "e11",
+        "type": "composition",
+        "from": "c11",
+        "to": "c10",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "1",
+        "label": "payment"
+      },
+      {
+        "id": "e12",
+        "type": "composition",
+        "from": "c11",
+        "to": "c12",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..1",
+        "label": "failureNotification"
+      },
+      {
+        "id": "e13",
+        "type": "composition",
+        "from": "c2",
+        "to": "c13",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "1",
+        "label": "gradebook"
+      },
+      {
+        "id": "e14",
+        "type": "composition",
+        "from": "c11",
+        "to": "c14",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..1",
+        "label": "certificate"
+      },
+      {
+        "id": "e15",
+        "type": "dependency",
+        "from": "c1",
+        "to": "c15"
+      },
+      {
+        "id": "e16",
+        "type": "dependency",
+        "from": "c7",
+        "to": "c16"
+      },
+      {
+        "id": "e17",
+        "type": "dependency",
+        "from": "c10",
+        "to": "c17"
+      },
+      {
+        "id": "e18",
+        "type": "dependency",
+        "from": "c11",
+        "to": "c18"
+      },
+      {
+        "id": "e19",
+        "type": "composition",
+        "from": "c13",
+        "to": "c19",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..*",
+        "label": "quizAttempts"
+      },
+      {
+        "id": "e20",
+        "type": "association",
+        "from": "c19",
+        "to": "c9",
+        "fromMultiplicity": "0..*",
+        "toMultiplicity": "1",
+        "label": "quiz"
+      }
+    ],
+    "constraints": [
+      {
+        "id": "k1",
+        "target": "c1",
+        "category": "uniqueness",
+        "text": "Email and Student ID are globally unique for Students."
+      },
+      {
+        "id": "k2",
+        "target": "c6",
+        "category": "uniqueness",
+        "text": "Course ID is globally unique."
+      },
+      {
+        "id": "k3",
+        "target": "c6",
+        "category": "authorization",
+        "text": "Only designated Instructor Owner modifies content."
+      },
+      {
+        "id": "k4",
+        "target": "c6",
+        "category": "precondition",
+        "text": "Minimum enrollment threshold is required for active delivery."
+      },
+      {
+        "id": "k5",
+        "target": "c11",
+        "category": "postcondition",
+        "text": "Successful Payment changes Pending to Active; decline changes to Cancelled and sends PaymentFailureNotification."
+      },
+      {
+        "id": "k6",
+        "target": "c11",
+        "category": "invariant",
+        "text": "Enrollment records transaction timestamp, status, and progress."
+      },
+      {
+        "id": "k7",
+        "target": "c7",
+        "category": "postcondition",
+        "text": "Quiz score at least 70 changes InProgress to Completed."
+      },
+      {
+        "id": "k8",
+        "target": "c9",
+        "category": "postcondition",
+        "text": "Score and completion percentage are written to Gradebook."
+      },
+      {
+        "id": "k9",
+        "target": "c1",
+        "category": "authorization",
+        "text": "Only Administrator suspends after a Terms violation."
+      },
+      {
+        "id": "k10",
+        "target": "c14",
+        "category": "precondition",
+        "text": "All Course Modules must be Completed."
+      },
+      {
+        "id": "k11",
+        "target": "c14",
+        "category": "uniqueness",
+        "text": "At most one Certificate is issued per Student Enrollment."
+      }
+    ]
+  }
+}

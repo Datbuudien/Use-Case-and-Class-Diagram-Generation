@@ -1,0 +1,480 @@
+{
+  "schemaVersion": "1.2",
+  "id": "sample_114",
+  "domain": "banking",
+  "size": "medium",
+  "language": "en",
+  "style": "user stories",
+  "requirements": "Actors: Customer, Bank Teller, System Administrator.\n\nUser Story: As a Customer, I want to open a new Savings Account so that I can store my funds securely.\nAcceptance Rules:\n1. The system must validate that the Customer has a unique CustomerID.\n2. A new Savings Account must be initialized with a status of 'Pending Verification'.\n3. Upon successful identity verification by a Bank Teller, the account status must change to 'Active'.\n4. The system must prevent account creation if the Customer's credit score is below the minimum threshold.\n\nUser Story: As a Customer, I want to transfer funds between my accounts to manage my balance.\nAcceptance Rules:\n1. The system must verify that the Source Account has a status of 'Active'.\n2. The system must validate that the transfer amount is greater than zero and does not exceed the Available Balance.\n3. If the transfer is successful, the system must decrease the Source Account balance and increase the Destination Account balance simultaneously.\n4. If the Source Account has insufficient funds, the system must reject the transaction and return an 'Insufficient Funds' error.\n\nUser Story: As a Bank Teller, I want to process a cash deposit to increase a customer's balance.\nAcceptance Rules:\n1. The Teller must provide a valid TellerID for authorization.\n2. The system must validate that the AccountNumber exists in the system.\n3. A successful deposit must create a new Transaction record with a status of 'Completed'.\n4. The system must update the Account balance immediately upon transaction confirmation.\n\nUser Story: As a System Administrator, I want to freeze an account to prevent unauthorized access.\nAcceptance Rules:\n1. The Administrator must have 'Admin' privileges to execute this action.\n2. Changing the Account status to 'Frozen' must immediately block all outgoing transfers and withdrawals.\n3. The system must log the AdministratorID and the timestamp of the status change.",
+  "usecase": {
+    "schemaVersion": "1.2",
+    "system": {
+      "name": "Retail Banking System"
+    },
+    "actors": [
+      {
+        "id": "a1",
+        "name": "Customer",
+        "kind": "primary"
+      },
+      {
+        "id": "a2",
+        "name": "Bank Teller",
+        "kind": "primary"
+      },
+      {
+        "id": "a3",
+        "name": "System Administrator",
+        "kind": "primary"
+      }
+    ],
+    "useCases": [
+      {
+        "id": "uc1",
+        "name": "Open Savings Account",
+        "description": "Customer requests a Savings Account."
+      },
+      {
+        "id": "uc2",
+        "name": "Verify Customer Identity",
+        "description": "Teller verifies identity and activates Account."
+      },
+      {
+        "id": "uc3",
+        "name": "Transfer Funds",
+        "description": "Customer transfers a positive available amount atomically."
+      },
+      {
+        "id": "uc4",
+        "name": "Process Cash Deposit",
+        "description": "Authorized Teller deposits cash."
+      },
+      {
+        "id": "uc5",
+        "name": "Freeze Account",
+        "description": "Administrator freezes a suspicious Account."
+      },
+      {
+        "id": "uc6",
+        "name": "Audit Account Status Change",
+        "description": "System records administrator and timestamp."
+      }
+    ],
+    "relations": [
+      {
+        "id": "r1",
+        "type": "association",
+        "from": "a1",
+        "to": "uc1"
+      },
+      {
+        "id": "r2",
+        "type": "association",
+        "from": "a2",
+        "to": "uc2"
+      },
+      {
+        "id": "r3",
+        "type": "association",
+        "from": "a1",
+        "to": "uc3"
+      },
+      {
+        "id": "r4",
+        "type": "association",
+        "from": "a2",
+        "to": "uc4"
+      },
+      {
+        "id": "r5",
+        "type": "association",
+        "from": "a3",
+        "to": "uc5"
+      },
+      {
+        "id": "r6",
+        "type": "include",
+        "from": "uc5",
+        "to": "uc6"
+      }
+    ],
+    "constraints": [
+      {
+        "id": "k1",
+        "target": "uc1",
+        "category": "uniqueness",
+        "text": "CustomerID is unique and credit score meets minimum threshold."
+      },
+      {
+        "id": "k2",
+        "target": "uc1",
+        "category": "postcondition",
+        "text": "New Savings Account starts PendingVerification."
+      },
+      {
+        "id": "k3",
+        "target": "uc2",
+        "category": "postcondition",
+        "text": "Successful Teller verification changes PendingVerification to Active."
+      },
+      {
+        "id": "k4",
+        "target": "uc3",
+        "category": "precondition",
+        "text": "Source is Active and amount is positive and no greater than available balance."
+      },
+      {
+        "id": "k5",
+        "target": "uc3",
+        "category": "postcondition",
+        "text": "Success atomically debits source and credits destination; insufficient funds returns error."
+      },
+      {
+        "id": "k6",
+        "target": "uc4",
+        "category": "authorization",
+        "text": "A valid TellerID is required and AccountNumber must exist."
+      },
+      {
+        "id": "k7",
+        "target": "uc4",
+        "category": "postcondition",
+        "text": "Success creates Completed Transaction and immediately increases balance."
+      },
+      {
+        "id": "k8",
+        "target": "uc5",
+        "category": "authorization",
+        "text": "Admin privilege is required."
+      },
+      {
+        "id": "k9",
+        "target": "uc5",
+        "category": "postcondition",
+        "text": "Frozen blocks outgoing transfers and withdrawals and records AdministratorID and timestamp."
+      }
+    ]
+  },
+  "class": {
+    "schemaVersion": "1.2",
+    "classes": [
+      {
+        "id": "c1",
+        "name": "Customer",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "customerId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "creditScore",
+            "type": "int",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c2",
+        "name": "Account",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "accountNumber",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "balance",
+            "type": "decimal",
+            "visibility": "private"
+          },
+          {
+            "name": "status",
+            "type": "AccountStatus",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "transfer",
+            "returnType": "void",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "destination",
+                "type": "Account"
+              },
+              {
+                "name": "amount",
+                "type": "decimal"
+              }
+            ]
+          },
+          {
+            "name": "deposit",
+            "returnType": "void",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "amount",
+                "type": "decimal"
+              }
+            ]
+          },
+          {
+            "name": "freeze",
+            "returnType": "void",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "adminId",
+                "type": "String"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "c3",
+        "name": "Transaction",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "transactionId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "amount",
+            "type": "decimal",
+            "visibility": "private"
+          },
+          {
+            "name": "status",
+            "type": "TransactionStatus",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c4",
+        "name": "AccountStatus",
+        "kind": "enum",
+        "isAbstract": false,
+        "attributes": [],
+        "methods": [],
+        "literals": [
+          "PENDING_VERIFICATION",
+          "ACTIVE",
+          "FROZEN"
+        ]
+      },
+      {
+        "id": "c5",
+        "name": "TransactionStatus",
+        "kind": "enum",
+        "isAbstract": false,
+        "attributes": [],
+        "methods": [],
+        "literals": [
+          "COMPLETED",
+          "REJECTED"
+        ]
+      },
+      {
+        "id": "c6",
+        "name": "BankTeller",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "tellerId",
+            "type": "String",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c7",
+        "name": "SystemAdministrator",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "adminId",
+            "type": "String",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c8",
+        "name": "AuditLog",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "logId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "adminId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "timestamp",
+            "type": "DateTime",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c9",
+        "name": "SavingsAccount",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "minimumCreditScore",
+            "type": "int",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      }
+    ],
+    "relations": [
+      {
+        "id": "e1",
+        "type": "association",
+        "from": "c1",
+        "to": "c2",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..*",
+        "label": "owns"
+      },
+      {
+        "id": "e2",
+        "type": "dependency",
+        "from": "c2",
+        "to": "c4"
+      },
+      {
+        "id": "e3",
+        "type": "dependency",
+        "from": "c3",
+        "to": "c5"
+      },
+      {
+        "id": "e4",
+        "type": "association",
+        "from": "c7",
+        "to": "c8",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..*",
+        "label": "creates"
+      },
+      {
+        "id": "e5",
+        "type": "inheritance",
+        "from": "c9",
+        "to": "c2"
+      },
+      {
+        "id": "e6",
+        "type": "association",
+        "from": "c3",
+        "to": "c2",
+        "fromMultiplicity": "0..*",
+        "toMultiplicity": "0..1",
+        "label": "sourceAccount"
+      },
+      {
+        "id": "e7",
+        "type": "association",
+        "from": "c3",
+        "to": "c2",
+        "fromMultiplicity": "0..*",
+        "toMultiplicity": "1",
+        "label": "targetAccount"
+      },
+      {
+        "id": "e8",
+        "type": "composition",
+        "from": "c2",
+        "to": "c8",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..*",
+        "label": "statusChanges"
+      }
+    ],
+    "constraints": [
+      {
+        "id": "k1",
+        "target": "c1",
+        "category": "uniqueness",
+        "text": "Customer must have a unique CustomerID."
+      },
+      {
+        "id": "k2",
+        "target": "c2",
+        "category": "precondition",
+        "text": "Transfer requires source account status 'Active' and amount > 0 and amount <= balance."
+      },
+      {
+        "id": "k3",
+        "target": "c2",
+        "category": "postcondition",
+        "text": "Freeze sets status to 'Frozen' and logs adminId and timestamp."
+      },
+      {
+        "id": "k4",
+        "target": "c6",
+        "category": "authorization",
+        "text": "Deposit requires valid TellerID."
+      },
+      {
+        "id": "k5",
+        "target": "c7",
+        "category": "authorization",
+        "text": "Freeze requires Admin privileges."
+      },
+      {
+        "id": "k6",
+        "target": "c1",
+        "category": "precondition",
+        "text": "Opening a Savings Account requires the Customer credit score to meet the minimum threshold."
+      },
+      {
+        "id": "k7",
+        "target": "c2",
+        "category": "postcondition",
+        "text": "New Savings Account starts PendingVerification and Teller verification changes it to Active."
+      },
+      {
+        "id": "k8",
+        "target": "c3",
+        "category": "postcondition",
+        "text": "Transfer updates balances atomically; deposit creates Completed record and updates balance immediately."
+      },
+      {
+        "id": "k9",
+        "target": "c2",
+        "category": "authorization",
+        "text": "Only Admin freezes; Frozen blocks all outgoing transfers and withdrawals."
+      }
+    ]
+  }
+}

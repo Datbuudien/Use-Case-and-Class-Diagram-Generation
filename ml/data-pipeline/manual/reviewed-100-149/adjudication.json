@@ -1,0 +1,123 @@
+{
+  "version": 1,
+  "sourceManifestSha256": "c979f222570aa12085efb050622b6c63794f588c44f41ebd7d3020b669bebba3",
+  "sourceCount": 50,
+  "screen": {
+    "modelCounts": {
+      "gemini-3.1-flash-lite": 10,
+      "gemini-3.5-flash-lite": 40
+    },
+    "judged": 50,
+    "accepted": 43,
+    "rejected": 7,
+    "failedResponses": 0,
+    "manifestSha256": "052ab32a14dd7607880a6dc92b2647f08f04847f62f4c73ec6e2cfa638227446"
+  },
+  "crossJudge": {
+    "model": "gemini-3.5-flash-lite",
+    "selected": 7,
+    "judged": 7,
+    "accepted": 7,
+    "rejected": 0,
+    "historicalFailedResponses": 1,
+    "manifestSha256": "27e3e531bdaa9b0f3b883eb98d345e6ba42526528cbd0e24faf8cc884858ccd8"
+  },
+  "strongAdjudication": {
+    "selected": 7,
+    "judged": 2,
+    "accepted": 2,
+    "rejected": 0,
+    "acceptedSampleIds": [
+      "sample_101",
+      "sample_122"
+    ],
+    "attempts": 29,
+    "transportErrors": 7,
+    "http503Errors": 20,
+    "partial": true,
+    "manifestSha256": "ff23c396518ae139adc7e29a1b71b2e913ca1bb7d5a15627cbd04a3eeef19932"
+  },
+  "textFallbackAdjudication": {
+    "models": [
+      "gemma-4-31b-it",
+      "gemma-4-26b-a4b-it"
+    ],
+    "selected": 6,
+    "judged": 5,
+    "accepted": 5,
+    "rejected": 0,
+    "acceptedSampleIds": [
+      "sample_111",
+      "sample_116",
+      "sample_117",
+      "sample_119",
+      "sample_120"
+    ],
+    "historicalFailedResponses": 1,
+    "providerErrors": 1,
+    "manifestSha256": "b2528950a54dc1f77e55725b76e2c05cc1b6b220b02d8841cb6f89b043b7a221"
+  },
+  "unopposedScreenAccepted": [
+    "sample_100",
+    "sample_102",
+    "sample_103",
+    "sample_104",
+    "sample_105",
+    "sample_106",
+    "sample_107",
+    "sample_108",
+    "sample_109",
+    "sample_110",
+    "sample_112",
+    "sample_113",
+    "sample_114",
+    "sample_115",
+    "sample_118",
+    "sample_121",
+    "sample_123",
+    "sample_124",
+    "sample_125",
+    "sample_126",
+    "sample_127",
+    "sample_128",
+    "sample_129",
+    "sample_130",
+    "sample_131",
+    "sample_132",
+    "sample_133",
+    "sample_134",
+    "sample_135",
+    "sample_136",
+    "sample_137",
+    "sample_138",
+    "sample_139",
+    "sample_140",
+    "sample_141",
+    "sample_142",
+    "sample_143",
+    "sample_144",
+    "sample_145",
+    "sample_146",
+    "sample_147",
+    "sample_148",
+    "sample_149"
+  ],
+  "initiallyDisputed": [
+    "sample_101",
+    "sample_111",
+    "sample_116",
+    "sample_117",
+    "sample_119",
+    "sample_120",
+    "sample_122"
+  ],
+  "remainingDisputed": [],
+  "finalAdjudication": {
+    "accepted": 50,
+    "rejected": 0,
+    "unresolved": 0
+  },
+  "status": "50-adjudicated-accepted-pending-dedup-human-review",
+  "promotionReady": false,
+  "nextGate": "Run deterministic deduplication, then sampled human review and dataset versioning."
+}

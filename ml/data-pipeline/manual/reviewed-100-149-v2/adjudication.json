@@ -1,0 +1,237 @@
+{
+  "adjudicationVersion": "1.0.0",
+  "sourceManifestSha256": "0ed83fba6057d66c2edf4fbc142533eb80abd940707e9b38c8972190ee590b62",
+  "evidenceManifestSha256": {
+    "primary": "8e85438d0a7b60cc616beefdc2eb18930ee6d46d73959a30247defb27ef7b555",
+    "cross": "332e721c59ecbe84d8af2fb03815aba3c572c1a5bf20f0f21df68a2b528b5416",
+    "strong": "ea7c8c90df6899d2e58d044fc95521ba7229bbb21f73edef5c39dfd631dbf0ff",
+    "fallback": "2c30b8ca8bb25f92b0d804305d168b1b3e0cf45f578f5e5ea749a2ea1f510593",
+    "risk": "9dd44ee5df1c67c9e9f36d0b88f308d88d1101b9836418be7b110028e02d69db"
+  },
+  "decisions": [
+    {
+      "sampleId": "sample_100",
+      "sampleSha256": "40c1000870ffb047d3b991e1190acb4455b3d7c5104964af9df04c34184d5c52",
+      "riskRequiredStrong": true,
+      "decision": "accepted",
+      "reason": "risk-routed strong verdict",
+      "selectedVerdict": {
+        "role": "strong",
+        "modelId": "gemini-3.7-flash",
+        "modelVersion": "gemini-3.7-flash",
+        "responseSha256": "4b18ca653b5fbcb8e26cfe00e16f8583188095c27550e4faaebcdb1b835f95d5",
+        "assessment": {
+          "criticalIssues": [],
+          "rationale": "The candidate provides a highly coherent and complete UML representation of the e-commerce requirements. All actors, lifecycle states, business constraints (such as stock checks, SKU uniqueness, state-transition guards, and derived total calculation), and domain relationships are accurately modeled across both the Use Case and Class diagrams without extraneous or unsupported inventions.",
+          "sampleId": "sample_100",
+          "scores": {
+            "datasetUsefulness": 5,
+            "internalConsistency": 5,
+            "requirementsCoverage": 5,
+            "semanticCorrectness": 5,
+            "umlQuality": 5
+          },
+          "warnings": []
+        }
+      }
+    },
+    {
+      "sampleId": "sample_101",
+      "sampleSha256": "180437414fcab4091a640a013bb13c041252d08fe11e9105521b8adca49b6b98",
+      "riskRequiredStrong": true,
+      "decision": "accepted",
+      "reason": "risk-routed strong verdict",
+      "selectedVerdict": {
+        "role": "strong",
+        "modelId": "gemini-3.5-flash",
+        "modelVersion": "gemini-3.5-flash",
+        "responseSha256": "33ea71a13a2c535fcb061e91822520cd1411ab8cd7e0311fbe8942574e680e26",
+        "assessment": {
+          "criticalIssues": [],
+          "rationale": "This dataset is of exceptionally high quality. The requirements are fully and cleanly mapped to both diagrams. The Use Case diagram correctly identifies primary actors and their goals without redundant or non-observable use cases. The Class diagram accurately models the domain entities, relationships, multiplicities, and operations required by the workflows. The constraints are well-defined and mapped to the appropriate elements. Only minor improvements regarding the use of enumerations for state/status attributes are suggested as warnings.",
+          "sampleId": "sample_101",
+          "scores": {
+            "datasetUsefulness": 5,
+            "internalConsistency": 5,
+            "requirementsCoverage": 5,
+            "semanticCorrectness": 5,
+            "umlQuality": 5
+          },
+          "warnings": [
+            {
+              "code": "class_semantics",
+              "message": "The 'state' attribute in the Product class is modeled as a String. Using an explicit enumeration (e.g., ProductState: Draft, Active) would provide stronger type safety and better represent the state transitions described in the requirements.",
+              "path": "class/classes/c2"
+            },
+            {
+              "code": "class_semantics",
+              "message": "The 'status' attribute in the Order class is modeled as a String. Using an explicit enumeration (e.g., OrderStatus: PendingPayment, Paid, Shipped, Cancelled) would improve semantic precision and align with the state-based constraints.",
+              "path": "class/classes/c5"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "sampleId": "sample_102",
+      "sampleSha256": "acd6e000db622386448097e6c78f0c2d4338173159e0c074bba2f5fa0352243a",
+      "riskRequiredStrong": true,
+      "decision": "accepted",
+      "reason": "risk-routed strong verdict",
+      "selectedVerdict": {
+        "role": "strong",
+        "modelId": "gemini-3.8-flash",
+        "modelVersion": "gemini-3.8-flash",
+        "responseSha256": "22ae8c5a9574e6d52ba96ae80eeecdc01d9f2914353c38f81974bcdc0021e732",
+        "assessment": {
+          "criticalIssues": [],
+          "rationale": "The candidate models the specified requirements with exceptional fidelity. The use case diagram correctly captures primary actors, the secondary Payment Gateway actor, and cleanly decomposes payment processing via an include relationship. The class model appropriately normalizes cart/order contents via LineItem and audit history via StockLog without over-engineering. Business constraints, lifecycles, and derivations are precisely mapped across both models.",
+          "sampleId": "sample_102",
+          "scores": {
+            "datasetUsefulness": 5,
+            "internalConsistency": 5,
+            "requirementsCoverage": 5,
+            "semanticCorrectness": 5,
+            "umlQuality": 5
+          },
+          "warnings": []
+        }
+      }
+    },
+    {
+      "sampleId": "sample_103",
+      "sampleSha256": "4d47e3f1192162d287f13195977fa1949aac66470ba22bdc9fef388c9d196790",
+      "riskRequiredStrong": true,
+      "decision": "accepted",
+      "reason": "risk-routed strong verdict",
+      "selectedVerdict": {
+        "role": "strong",
+        "modelId": "gemini-3.8-flash",
+        "modelVersion": "gemini-3.8-flash",
+        "responseSha256": "e8b871d3d8bbe0c79e8120bb49506cfdc1ee335df73c7b8d5dc835b8e29b8dd7",
+        "assessment": {
+          "criticalIssues": [],
+          "rationale": "The candidate models the problem domain faithfully across all artifacts. The use case model clearly delineates primary and secondary actor responsibilities, including checkout and payment interaction. The class diagram cleanly realizes all domain entities with appropriate attribute types, methods directly tied to business operations (such as price updating and stock checking), and accurate structural multiplicities.",
+          "sampleId": "sample_103",
+          "scores": {
+            "datasetUsefulness": 5,
+            "internalConsistency": 5,
+            "requirementsCoverage": 5,
+            "semanticCorrectness": 5,
+            "umlQuality": 5
+          },
+          "warnings": [
+            {
+              "code": "usecase_semantics",
+              "message": "Constraint k4 on uc5 duplicate precondition k3 with slightly altered phrasing.",
+              "path": "usecase/constraints/k4"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "sampleId": "sample_104",
+      "sampleSha256": "7eea6d0affd187a2f05c5ef77085ddbd75e39f6f9e2c4a05e805dd17f78682f0",
+      "riskRequiredStrong": true,
+      "decision": "accepted",
+      "reason": "risk-routed strong verdict",
+      "selectedVerdict": {
+        "role": "strong",
+        "modelId": "gemini-3.6-flash",
+        "modelVersion": "gemini-3.6-flash",
+        "responseSha256": "c2dec6a097c05c054aef29af310351cd1062c1b9c4f53add88ca58f86f5aff3f",
+        "assessment": {
+          "criticalIssues": [],
+          "rationale": "This dataset sample is of excellent quality. The requirements are fully covered across both the Use Case diagram and Class diagram. Primary actors map cleanly to an abstract User inheritance hierarchy in the class model. Key domain concepts like ShoppingCart/CartItem, Order/OrderItem, ShippingAddress, PaymentMethod, and Product are correctly modeled with appropriate composition/association semantics, proper multiplicity bounds, accurate attribute visibilities, and domain-driven methods without generic CRUD pollution. Cross-diagram consistency is maintained throughout.",
+          "sampleId": "sample_104",
+          "scores": {
+            "datasetUsefulness": 5,
+            "internalConsistency": 5,
+            "requirementsCoverage": 5,
+            "semanticCorrectness": 5,
+            "umlQuality": 5
+          },
+          "warnings": []
+        }
+      }
+    },
+    {
+      "sampleId": "sample_105",
+      "sampleSha256": "97c756c976f934def979b89886d7e77d2443a079c8ab7cebc2738679e87d3bf3",
+      "riskRequiredStrong": true,
+      "decision": "accepted",
+      "reason": "risk-routed strong verdict",
+      "selectedVerdict": {
+        "role": "strong",
+        "modelId": "gemini-3.5-flash",
+        "modelVersion": "gemini-3.5-flash",
+        "responseSha256": "b143062bea7bc03a0ac82e126e1e86e7830bfdbb44bde1e66a437b359793eec7",
+        "assessment": {
+          "criticalIssues": [],
+          "rationale": "This is an exceptionally high-quality UML dataset sample. It perfectly captures all requirements, including complex workflows, failure paths, and business rules. The class diagram is highly detailed, with appropriate attributes, methods, multiplicities, and inheritance. The use case diagram correctly identifies primary and secondary actors, use cases, and includes. Constraints are precisely mapped to the relevant classes and use cases. It is an exemplary training sample.",
+          "sampleId": "sample_105",
+          "scores": {
+            "datasetUsefulness": 5,
+            "internalConsistency": 5,
+            "requirementsCoverage": 5,
+            "semanticCorrectness": 5,
+            "umlQuality": 5
+          },
+          "warnings": []
+        }
+      }
+    }
+  ],
+  "unresolvedSampleIds": [
+    "sample_106",
+    "sample_107",
+    "sample_108",
+    "sample_109",
+    "sample_110",
+    "sample_111",
+    "sample_112",
+    "sample_113",
+    "sample_114",
+    "sample_115",
+    "sample_116",
+    "sample_117",
+    "sample_118",
+    "sample_119",
+    "sample_120",
+    "sample_121",
+    "sample_122",
+    "sample_123",
+    "sample_124",
+    "sample_125",
+    "sample_126",
+    "sample_127",
+    "sample_128",
+    "sample_129",
+    "sample_130",
+    "sample_131",
+    "sample_132",
+    "sample_133",
+    "sample_134",
+    "sample_135",
+    "sample_136",
+    "sample_137",
+    "sample_138",
+    "sample_139",
+    "sample_140",
+    "sample_141",
+    "sample_142",
+    "sample_143",
+    "sample_144",
+    "sample_145",
+    "sample_146",
+    "sample_147",
+    "sample_148",
+    "sample_149"
+  ],
+  "finalAdjudication": {
+    "accepted": 6,
+    "rejected": 0,
+    "unresolved": 44
+  }
+}

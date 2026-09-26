@@ -20,14 +20,14 @@ models:
     thinkingLevel: minimal
     quota: {rpm: 30, tpm: 16000, rpd: 14400}
   - id: gemini-3.5-flash-lite
-    roles: [structured_ir]
+    roles: [structured_ir, judge_screen]
     capabilities: [text, structured_output]
     priority: 10
     weight: 70 # initial planning weight; update only from controlled pilot evidence
     thinkingLevel: low
     quota: {rpm: 15, tpm: 250000, rpd: 500}
   - id: gemini-3.1-flash-lite
-    roles: [structured_ir]
+    roles: [structured_ir, judge_screen]
     capabilities: [text, structured_output]
     priority: 10
     weight: 30 # initial planning weight; update only from controlled pilot evidence

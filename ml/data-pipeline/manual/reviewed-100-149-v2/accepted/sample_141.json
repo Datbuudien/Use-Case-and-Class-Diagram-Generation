@@ -1,0 +1,639 @@
+{
+  "schemaVersion": "1.2",
+  "id": "sample_141",
+  "domain": "logistics",
+  "size": "medium",
+  "language": "en",
+  "style": "user stories",
+  "requirements": "Actors: Dispatcher, Driver, Customer, Warehouse Manager.\n\nDomain Classes: Shipment, Vehicle, Route, DeliveryTask, DriverProfile, Warehouse, CustomerAccount, Package, DeliveryStatus, GPSLog.\n\nUser Story: As a Dispatcher, I want to assign a Shipment to a Driver so that the delivery can be initiated.\nAcceptance Rules:\n1. A Shipment must be linked to exactly one Vehicle and one Driver.\n2. A Driver can only be assigned to one active Route at a time.\n3. The system must validate that the Vehicle capacity is greater than or equal to the total weight of all Packages in the Shipment.\n4. If the assigned Driver is currently marked as 'On Break' or 'Off Duty', the assignment must fail with an error message.\n\nUser Story: As a Driver, I want to update the status of a DeliveryTask so that the Customer and Dispatcher are informed.\nAcceptance Rules:\n1. A DeliveryTask status can transition from 'Pending' to 'In Transit', 'Delivered', or 'Failed'.\n2. A status change to 'Delivered' requires a unique digital signature from the Customer.\n3. A status change to 'Failed' requires a mandatory reason code (e.g., 'Recipient Absent', 'Incorrect Address').\n4. Upon 'Delivered' status, the Shipment state must automatically transition to 'Completed'.\n\nUser Story: As a Customer, I want to track my Package so that I know the estimated arrival time.\nAcceptance Rules:\n1. Customers can only view the GPSLog and DeliveryStatus of Shipments associated with their unique CustomerAccount.\n2. The system must provide the current location of the Vehicle assigned to the Shipment.\n\nUser Story: As a Warehouse Manager, I want to register new Packages so that they are ready for dispatch.\nAcceptance Rules:\n1. Every Package must have a globally unique TrackingID.\n2. A Package cannot be assigned to a Shipment unless its status is 'Received at Warehouse'.",
+  "usecase": {
+    "schemaVersion": "1.2",
+    "system": {
+      "name": "Logistics Management System"
+    },
+    "actors": [
+      {
+        "id": "a1",
+        "name": "Dispatcher",
+        "kind": "primary"
+      },
+      {
+        "id": "a2",
+        "name": "Driver",
+        "kind": "primary"
+      },
+      {
+        "id": "a3",
+        "name": "Customer",
+        "kind": "primary"
+      },
+      {
+        "id": "a4",
+        "name": "Warehouse Manager",
+        "kind": "primary"
+      }
+    ],
+    "useCases": [
+      {
+        "id": "uc1",
+        "name": "Assign Shipment to Driver",
+        "description": "Dispatcher assigns one capable Vehicle and on-duty Driver."
+      },
+      {
+        "id": "uc2",
+        "name": "Start Delivery Task",
+        "description": "Driver changes Pending task to InTransit."
+      },
+      {
+        "id": "uc3",
+        "name": "Complete Delivery Task",
+        "description": "Driver records unique Customer Signature and completes delivery."
+      },
+      {
+        "id": "uc4",
+        "name": "Report Delivery Failure",
+        "description": "Driver records mandatory failure reason code."
+      },
+      {
+        "id": "uc5",
+        "name": "Track Package Location",
+        "description": "Customer views GPS and status for their own Shipment."
+      },
+      {
+        "id": "uc6",
+        "name": "Register Warehouse Package",
+        "description": "Warehouse Manager receives a uniquely tracked Package."
+      },
+      {
+        "id": "uc7",
+        "name": "Add Package to Shipment",
+        "description": "Warehouse Manager adds only a received Package to Shipment."
+      }
+    ],
+    "relations": [
+      {
+        "id": "r1",
+        "type": "association",
+        "from": "a1",
+        "to": "uc1"
+      },
+      {
+        "id": "r2",
+        "type": "association",
+        "from": "a2",
+        "to": "uc2"
+      },
+      {
+        "id": "r3",
+        "type": "association",
+        "from": "a2",
+        "to": "uc3"
+      },
+      {
+        "id": "r4",
+        "type": "association",
+        "from": "a2",
+        "to": "uc4"
+      },
+      {
+        "id": "r5",
+        "type": "association",
+        "from": "a3",
+        "to": "uc5"
+      },
+      {
+        "id": "r6",
+        "type": "association",
+        "from": "a4",
+        "to": "uc6"
+      },
+      {
+        "id": "r7",
+        "type": "association",
+        "from": "a4",
+        "to": "uc7"
+      }
+    ],
+    "constraints": [
+      {
+        "id": "k1",
+        "target": "uc1",
+        "category": "invariant",
+        "text": "Shipment links exactly one Vehicle and one Driver."
+      },
+      {
+        "id": "k2",
+        "target": "uc1",
+        "category": "precondition",
+        "text": "Driver is neither OnBreak nor OffDuty and has no other active Route; Vehicle capacity covers all Package weights."
+      },
+      {
+        "id": "k3",
+        "target": "uc2",
+        "category": "postcondition",
+        "text": "Task Pending changes to InTransit."
+      },
+      {
+        "id": "k4",
+        "target": "uc3",
+        "category": "precondition",
+        "text": "Delivered requires a unique Customer digital Signature."
+      },
+      {
+        "id": "k5",
+        "target": "uc3",
+        "category": "postcondition",
+        "text": "Delivered task automatically changes Shipment to Completed."
+      },
+      {
+        "id": "k6",
+        "target": "uc4",
+        "category": "precondition",
+        "text": "Failed status requires a non-empty reason code."
+      },
+      {
+        "id": "k7",
+        "target": "uc5",
+        "category": "authorization",
+        "text": "CustomerAccount may access only its Shipments and sees assigned Vehicle current GPS location."
+      },
+      {
+        "id": "k8",
+        "target": "uc6",
+        "category": "uniqueness",
+        "text": "Package TrackingID is globally unique."
+      },
+      {
+        "id": "k9",
+        "target": "uc7",
+        "category": "precondition",
+        "text": "Package status is ReceivedAtWarehouse."
+      }
+    ]
+  },
+  "class": {
+    "schemaVersion": "1.2",
+    "classes": [
+      {
+        "id": "c1",
+        "name": "Shipment",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "shipmentId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "status",
+            "type": "ShipmentStatus",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "complete",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          }
+        ]
+      },
+      {
+        "id": "c2",
+        "name": "Vehicle",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "vehicleId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "capacity",
+            "type": "decimal",
+            "visibility": "private"
+          },
+          {
+            "name": "currentLatitude",
+            "type": "double",
+            "visibility": "private"
+          },
+          {
+            "name": "currentLongitude",
+            "type": "double",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "canCarry",
+            "returnType": "boolean",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "totalWeight",
+                "type": "decimal"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "c3",
+        "name": "Route",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "routeId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "active",
+            "type": "boolean",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c4",
+        "name": "DeliveryTask",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "taskId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "status",
+            "type": "TaskStatus",
+            "visibility": "private"
+          },
+          {
+            "name": "failureReasonCode",
+            "type": "String",
+            "visibility": "private",
+            "isNullable": true
+          }
+        ],
+        "methods": [
+          {
+            "name": "updateStatus",
+            "returnType": "void",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "status",
+                "type": "TaskStatus"
+              },
+              {
+                "name": "reasonCode",
+                "type": "String"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "c5",
+        "name": "DriverProfile",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "driverId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "workStatus",
+            "type": "DriverWorkStatus",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "acceptRoute",
+            "returnType": "void",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "route",
+                "type": "Route"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "c6",
+        "name": "Warehouse",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "warehouseId",
+            "type": "String",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c7",
+        "name": "CustomerAccount",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "customerId",
+            "type": "String",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "trackPackage",
+            "returnType": "GPSLog",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "package",
+                "type": "Package"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "c8",
+        "name": "Package",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "trackingId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "weight",
+            "type": "decimal",
+            "visibility": "private"
+          },
+          {
+            "name": "warehouseStatus",
+            "type": "String",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c9",
+        "name": "GPSLog",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "gpsLogId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "latitude",
+            "type": "double",
+            "visibility": "private"
+          },
+          {
+            "name": "longitude",
+            "type": "double",
+            "visibility": "private"
+          },
+          {
+            "name": "recordedAt",
+            "type": "DateTime",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c10",
+        "name": "Signature",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "signatureId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "capturedAt",
+            "type": "DateTime",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c11",
+        "name": "ShipmentStatus",
+        "kind": "enum",
+        "isAbstract": false,
+        "attributes": [],
+        "methods": [],
+        "literals": [
+          "ASSIGNED",
+          "COMPLETED"
+        ]
+      },
+      {
+        "id": "c12",
+        "name": "TaskStatus",
+        "kind": "enum",
+        "isAbstract": false,
+        "attributes": [],
+        "methods": [],
+        "literals": [
+          "PENDING",
+          "IN_TRANSIT",
+          "DELIVERED",
+          "FAILED"
+        ]
+      },
+      {
+        "id": "c13",
+        "name": "DriverWorkStatus",
+        "kind": "enum",
+        "isAbstract": false,
+        "attributes": [],
+        "methods": [],
+        "literals": [
+          "AVAILABLE",
+          "ON_BREAK",
+          "OFF_DUTY"
+        ]
+      }
+    ],
+    "relations": [
+      {
+        "id": "e1",
+        "type": "association",
+        "from": "c1",
+        "to": "c2",
+        "fromMultiplicity": "0..*",
+        "toMultiplicity": "1",
+        "label": "vehicle"
+      },
+      {
+        "id": "e2",
+        "type": "association",
+        "from": "c1",
+        "to": "c5",
+        "fromMultiplicity": "0..*",
+        "toMultiplicity": "1",
+        "label": "driver"
+      },
+      {
+        "id": "e3",
+        "type": "association",
+        "from": "c1",
+        "to": "c3",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "1",
+        "label": "route"
+      },
+      {
+        "id": "e4",
+        "type": "composition",
+        "from": "c3",
+        "to": "c4",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "1..*",
+        "label": "tasks"
+      },
+      {
+        "id": "e5",
+        "type": "composition",
+        "from": "c1",
+        "to": "c8",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..*",
+        "label": "packages"
+      },
+      {
+        "id": "e6",
+        "type": "aggregation",
+        "from": "c6",
+        "to": "c8",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..*",
+        "label": "registeredPackages"
+      },
+      {
+        "id": "e7",
+        "type": "association",
+        "from": "c7",
+        "to": "c1",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..*",
+        "label": "shipments"
+      },
+      {
+        "id": "e8",
+        "type": "composition",
+        "from": "c2",
+        "to": "c9",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..*",
+        "label": "gpsLogs"
+      },
+      {
+        "id": "e9",
+        "type": "composition",
+        "from": "c4",
+        "to": "c10",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..1",
+        "label": "signature"
+      },
+      {
+        "id": "e10",
+        "type": "dependency",
+        "from": "c1",
+        "to": "c11"
+      },
+      {
+        "id": "e11",
+        "type": "dependency",
+        "from": "c4",
+        "to": "c12"
+      },
+      {
+        "id": "e12",
+        "type": "dependency",
+        "from": "c5",
+        "to": "c13"
+      }
+    ],
+    "constraints": [
+      {
+        "id": "k1",
+        "target": "c1",
+        "category": "invariant",
+        "text": "Shipment has exactly one Vehicle and one Driver; capacity covers total Package weight."
+      },
+      {
+        "id": "k2",
+        "target": "c5",
+        "category": "precondition",
+        "text": "Driver has at most one active Route and is not OnBreak or OffDuty."
+      },
+      {
+        "id": "k3",
+        "target": "c4",
+        "category": "invariant",
+        "text": "Allowed transitions begin Pending then InTransit and end Delivered or Failed."
+      },
+      {
+        "id": "k4",
+        "target": "c4",
+        "category": "precondition",
+        "text": "Delivered requires unique Signature; Failed requires non-empty failureReasonCode."
+      },
+      {
+        "id": "k5",
+        "target": "c4",
+        "category": "postcondition",
+        "text": "Delivered automatically changes Shipment to Completed."
+      },
+      {
+        "id": "k6",
+        "target": "c7",
+        "category": "authorization",
+        "text": "Customer views GPSLog and delivery status only for associated Shipments."
+      },
+      {
+        "id": "k7",
+        "target": "c8",
+        "category": "uniqueness",
+        "text": "TrackingID is globally unique."
+      },
+      {
+        "id": "k8",
+        "target": "c8",
+        "category": "precondition",
+        "text": "Package must be ReceivedAtWarehouse before adding to Shipment."
+      }
+    ]
+  }
+}

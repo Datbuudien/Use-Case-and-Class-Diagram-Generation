@@ -1,0 +1,13 @@
+version: "1.2.0"
+provider: google-ai-studio
+embeddingModels:
+  - gemini-embedding-2
+  - gemini-embedding-001
+cosineThreshold: 0.92
+# Semantic similarity queues human review. Only exact or independently
+# near-verbatim requirements are removed automatically.
+autoDuplicateJaccardThreshold: 0.90
+minhashPermutations: 128
+shingleWidth: 5
+batchSize: 50
+requestTimeoutSeconds: 120

@@ -11,6 +11,7 @@ class ModelRole(StrEnum):
     REQUIREMENTS = "requirements"
     STRUCTURED_IR = "structured_ir"
     REPAIR = "repair"
+    JUDGE_SCREEN = "judge_screen"
     JUDGE = "judge"
     IR_FALLBACK = "ir_fallback"
 
@@ -88,6 +89,7 @@ class AttemptRecord:
     errors: list[dict[str, Any]]
     retryReason: str | None
     fallbackReason: str | None
+    occurredAt: str | None = None
 
     def as_dict(self) -> dict[str, Any]:
         return dict(self.__dict__)

@@ -7,12 +7,18 @@ import asyncio
 import json
 from pathlib import Path
 
+from .adjudication import build_adjudication
 from .config import load_registry, load_taxonomy
+from .dedup import DedupRunner, GoogleEmbeddingClient, load_dedup_config
 from .fewshot import FewShotRepository
 from .generator import PipelineRunner, seeds
+from .human_review import build_review_packet
+from .judging import JudgeRunner, JudgeStore, validate_fallback_evidence
+from .release import build_release, verify_release
 from .provider import FakeProvider, GoogleAIStudioProvider, live_credentials
 from .reporting import summarize_run
 from .router import ModelRegistry, ModelRouter
+from .risk import score_candidates, strong_sample_ids
 from .storage import PipelineStore, single_writer_lock
 from .types import ModelRole
 
@@ -43,7 +49,71 @@ def _health_payload(router: ModelRouter, results) -> dict[str, object]:
 
 
 async def _run(args: argparse.Namespace) -> int:
-    if args.command == "generate" and not args.fake:
+    if args.command == "adjudicate":
+        result = build_adjudication(
+            Path(args.dataset).resolve(),
+            Path(args.primary_dir).resolve(),
+            Path(args.cross_dir).resolve(),
+            Path(args.risk_dir).resolve(),
+            Path(args.strong_dir).resolve(),
+            Path(args.fallback_dir).resolve() if args.fallback_dir else None,
+            Path(args.out).resolve(),
+        )
+        print(json.dumps(result["finalAdjudication"], ensure_ascii=False, sort_keys=True))
+        return 0 if result["finalAdjudication"]["unresolved"] == 0 else 2
+    if args.command == "review-packet":
+        packet = build_review_packet(
+            Path(args.dataset).resolve(),
+            Path(args.adjudication).resolve(),
+            Path(args.dedup_dir).resolve(),
+            Path(args.out).resolve(),
+            seed=args.seed,
+            fraction=args.fraction,
+            notes_dirs=[Path(value).resolve() for value in args.notes_dir or []],
+        )
+        print(
+            json.dumps(
+                {
+                    "requiredSamples": len(packet["requiredSamples"]),
+                    "pairs": len(packet["pairs"]),
+                    "randomSampleIds": packet["randomSampleIds"],
+                    "excluded": packet["excluded"],
+                },
+                ensure_ascii=False,
+                sort_keys=True,
+            )
+        )
+        return 0
+    if args.command == "release":
+        manifest = build_release(
+            Path(args.dataset).resolve(),
+            Path(args.adjudication).resolve(),
+            Path(args.dedup_dir).resolve(),
+            Path(args.review_dir).resolve(),
+            Path(args.out).resolve(),
+            version=args.version,
+            validation_fraction=args.validation_fraction,
+            seed=args.seed,
+        )
+        print(json.dumps(manifest["counts"], ensure_ascii=False, sort_keys=True))
+        return 0
+    if args.command == "verify-release":
+        manifest = verify_release(Path(args.dir).resolve())
+        print(json.dumps({"datasetVersion": manifest["datasetVersion"], **manifest["counts"]}, sort_keys=True))
+        return 0
+    if args.command == "risk":
+        manifest = score_candidates(
+            Path(args.dataset).resolve(),
+            Path(args.screen_dir).resolve(),
+            Path(args.out).resolve(),
+        )
+        print(json.dumps(manifest, ensure_ascii=False, sort_keys=True))
+        return 0
+    if args.command == "dedup":
+        output_dir = Path(args.out).resolve()
+        with single_writer_lock(output_dir / ".dedup.lock"):
+            return await _run_dedup(args, output_dir)
+    if args.command in {"generate", "judge"} and not args.fake:
         quota_path = (
             Path(args.quota_state).resolve()
             if args.quota_state
@@ -52,6 +122,27 @@ async def _run(args: argparse.Namespace) -> int:
         with single_writer_lock(quota_path.with_name(quota_path.name + ".lock")):
             return await _run_unlocked(args)
     return await _run_unlocked(args)
+
+
+async def _run_dedup(args: argparse.Namespace, output_dir: Path) -> int:
+    config = load_dedup_config(Path(args.dedup_config).resolve())
+    client = None
+    if not args.offline:
+        client = GoogleEmbeddingClient(
+            live_credentials(PROJECT_ROOT),
+            timeout=config.requestTimeoutSeconds,
+        )
+    try:
+        manifest = await DedupRunner(config, client=client).run(
+            Path(args.dataset).resolve(),
+            Path(args.adjudication).resolve() if args.adjudication else Path(args.dataset).resolve() / "adjudication.json",
+            output_dir,
+        )
+        print(json.dumps(manifest, ensure_ascii=False, sort_keys=True))
+        return 0
+    finally:
+        if client is not None:
+            await client.close()
 
 
 async def _run_unlocked(args: argparse.Namespace) -> int:
@@ -70,6 +161,24 @@ async def _run_unlocked(args: argparse.Namespace) -> int:
             if ModelRole.STRUCTURED_IR in model.roles and model.id != structured_model:
                 model.enabled = False
                 model.disabledReason = f"pilot fixed to {structured_model}"
+    judge_model = getattr(args, "judge_model", None)
+    if judge_model:
+        judge_role = {
+            "screen": ModelRole.JUDGE_SCREEN,
+            "strong": ModelRole.JUDGE,
+            "fallback": ModelRole.IR_FALLBACK,
+        }[args.tier]
+        selected = [
+            model
+            for model in registry_config.models
+            if model.id == judge_model and model.enabled and judge_role in model.roles
+        ]
+        if not selected:
+            raise ValueError(f"judge model is not enabled/eligible for {args.tier}: {judge_model}")
+        for model in registry_config.models:
+            if judge_role in model.roles and model.id != judge_model:
+                model.enabled = False
+                model.disabledReason = f"judge fixed to {judge_model}"
     taxonomy = load_taxonomy(config_dir / "taxonomy.yaml")
     thinking = {
         model.id: (
@@ -91,7 +200,7 @@ async def _run_unlocked(args: argparse.Namespace) -> int:
     )
     registry = ModelRegistry(registry_config)
     store = None
-    if args.command == "generate":
+    if args.command in {"generate", "judge"}:
         output_dir = Path(args.out).resolve()
         quota_state_path = (
             Path(args.quota_state).resolve()
@@ -106,7 +215,7 @@ async def _run_unlocked(args: argparse.Namespace) -> int:
     router = ModelRouter(
         registry,
         {registry_config.provider: provider},
-        wait_for_cooldown=not args.fake and args.command == "generate",
+        wait_for_cooldown=not args.fake and args.command in {"generate", "judge"},
     )
     try:
         health_results = await router.health_check()
@@ -124,6 +233,41 @@ async def _run_unlocked(args: argparse.Namespace) -> int:
             json.dumps(health_payload, ensure_ascii=False, indent=2) + "\n",
             encoding="utf-8",
         )
+        if args.command == "judge":
+            role = {
+                "screen": ModelRole.JUDGE_SCREEN,
+                "strong": ModelRole.JUDGE,
+                "fallback": ModelRole.IR_FALLBACK,
+            }[args.tier]
+            judge = JudgeRunner(
+                router,
+                JudgeStore(output_dir),
+                role=role,
+                structured_output=args.tier != "fallback",
+            )
+            selected_ids = (
+                {value.strip() for value in args.sample_ids.split(",") if value.strip()}
+                if args.sample_ids
+                else None
+            )
+            if args.risk_dir:
+                risky = strong_sample_ids(Path(args.risk_dir).resolve())
+                selected_ids = risky if selected_ids is None else selected_ids & risky
+            if args.tier == "fallback":
+                if not selected_ids or not args.strong_evidence:
+                    raise ValueError("fallback requires --sample-ids/--risk-dir and --strong-evidence")
+                validate_fallback_evidence(
+                    Path(args.dataset).resolve(),
+                    Path(args.strong_evidence).resolve(),
+                    selected_ids,
+                )
+            stats = await judge.run(
+                Path(args.dataset).resolve(),
+                limit=args.limit,
+                sample_ids=selected_ids,
+            )
+            print(json.dumps(stats.as_dict(), ensure_ascii=False, sort_keys=True))
+            return 0 if stats.blocker is None and stats.failed == 0 else 2
         if args.requirements_from:
             source_dir = Path(args.requirements_from).resolve()
             if not source_dir.is_dir() or not (source_dir / "stages.jsonl").is_file():
@@ -173,6 +317,59 @@ def parser() -> argparse.ArgumentParser:
         "--structured-model",
         help="fix structured IR generation to one enabled model for controlled pilots",
     )
+    judge = subparsers.add_parser("judge", help="run the resumable semantic judge over reviewed candidates")
+    judge.add_argument("--dataset", required=True, help="reviewed dataset directory containing manifest.json")
+    judge.add_argument("--out", required=True)
+    judge.add_argument("--fake", action="store_true")
+    judge.add_argument("--limit", type=int, help="judge only the first N manifest candidates")
+    judge.add_argument("--sample-ids", help="comma-separated manifest sample IDs to judge")
+    judge.add_argument("--judge-model", help="fix this judge run to one eligible model")
+    judge.add_argument("--risk-dir", help="select only samples marked requiresStrong by this risk output")
+    judge.add_argument("--strong-evidence", help="required for fallback; directory of unresolved strong attempts")
+    judge.add_argument(
+        "--tier",
+        choices=("screen", "strong", "fallback"),
+        default="screen",
+        help="Lite screening, strong Flash adjudication, or final strict-JSON text fallback",
+    )
+    judge.add_argument("--quota-state", help="shared credential-free quota state JSON (live default is shared across runs)")
+    dedup = subparsers.add_parser("dedup", help="deduplicate fully adjudicated candidates without deleting source files")
+    dedup.add_argument("--dataset", required=True, help="reviewed dataset directory containing manifest.json")
+    dedup.add_argument("--adjudication", help="final adjudication roll-up; defaults to DATASET/adjudication.json")
+    dedup.add_argument("--out", required=True)
+    dedup.add_argument("--offline", action="store_true", help="skip embeddings and use conservative local similarity")
+    dedup.add_argument("--dedup-config", default=str(DEFAULT_CONFIG / "dedup.yaml"))
+    risk = subparsers.add_parser("risk", help="score deterministic judge-escalation risk without API calls")
+    risk.add_argument("--dataset", required=True)
+    risk.add_argument("--screen-dir", required=True)
+    risk.add_argument("--out", required=True)
+    adjudicate = subparsers.add_parser("adjudicate", help="derive fail-closed final decisions from judge evidence")
+    adjudicate.add_argument("--dataset", required=True)
+    adjudicate.add_argument("--primary-dir", required=True)
+    adjudicate.add_argument("--cross-dir", required=True)
+    adjudicate.add_argument("--risk-dir", required=True)
+    adjudicate.add_argument("--strong-dir", required=True)
+    adjudicate.add_argument("--fallback-dir")
+    adjudicate.add_argument("--out", required=True)
+    review = subparsers.add_parser("review-packet", help="write the human review packet without API calls")
+    review.add_argument("--dataset", required=True)
+    review.add_argument("--adjudication", required=True)
+    review.add_argument("--dedup-dir", required=True)
+    review.add_argument("--out", required=True)
+    review.add_argument("--seed", required=True, help="deterministic seed for the random review sample")
+    review.add_argument("--fraction", type=float, default=0.10, help="random review fraction (PLAN: 10%%)")
+    review.add_argument("--notes-dir", action="append", help="extra hash-checked judge output whose issues become hints")
+    release = subparsers.add_parser("release", help="build an immutable dataset version after human approval")
+    release.add_argument("--dataset", required=True)
+    release.add_argument("--adjudication", required=True)
+    release.add_argument("--dedup-dir", required=True)
+    release.add_argument("--review-dir", required=True)
+    release.add_argument("--out", required=True)
+    release.add_argument("--version", required=True)
+    release.add_argument("--validation-fraction", type=float, required=True, help="explicit human choice, 0 to <0.5")
+    release.add_argument("--seed", required=True, help="deterministic split seed")
+    verify = subparsers.add_parser("verify-release", help="verify a released dataset version's file hashes")
+    verify.add_argument("--dir", required=True)
     return result
 
 

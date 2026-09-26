@@ -1,0 +1,1127 @@
+{
+  "schemaVersion": "1.2",
+  "id": "sample_124",
+  "domain": "healthcare",
+  "size": "large",
+  "language": "en",
+  "style": "prose",
+  "requirements": "A healthcare clinic system manages interactions between Patients, Doctors, Receptionists, and Administrators. Patients must register with a unique National Health ID and a verified email address. Receptionists manage the Appointment schedule, where an Appointment must be linked to exactly one Patient, one Doctor, and one Consultation Room. An Appointment status transitions from Scheduled to Checked-In, then to In-Progress, and finally to Completed or Cancelled.\n\nDoctors manage Clinical Records, which consist of Observations, Diagnoses, and Prescriptions. A Prescription must be validated against the Patient’s Allergy Profile before being finalized; if a drug conflict is detected, the system must trigger a Medication Alert and prevent the prescription from being saved. Doctors can also issue Referrals to external specialists.\n\nThe system enforces strict authorization: only Doctors can modify Clinical Records, while Receptionists can only view schedules and manage Patient demographics. Administrators manage the Staff Directory and Clinic Resource inventory, including medical equipment and room availability.\n\nWhen a Patient attempts to book an Appointment, the system validates that the selected Doctor is not already assigned to another Appointment at that specific time. If a scheduling conflict occurs, the system must display a Conflict Error and suggest the next available time slot.\n\nThe Billing module generates Invoices based on completed Consultations and administered Procedures. An Invoice must remain in a Pending state until a Payment is processed. Once a Payment is recorded, the Invoice status changes to Paid. All medical staff must authenticate via a secure login to access the system. Any attempt to access a Clinical Record without the appropriate Doctor role results in an Access Denied exception. All changes to a Patient’s medical history must be logged with a timestamp and the ID of the performing practitioner.",
+  "usecase": {
+    "schemaVersion": "1.2",
+    "system": {
+      "name": "Healthcare Clinic Administration System"
+    },
+    "actors": [
+      {
+        "id": "a1",
+        "name": "Patient",
+        "kind": "primary"
+      },
+      {
+        "id": "a2",
+        "name": "Doctor",
+        "kind": "primary"
+      },
+      {
+        "id": "a3",
+        "name": "Receptionist",
+        "kind": "primary"
+      },
+      {
+        "id": "a4",
+        "name": "Administrator",
+        "kind": "primary"
+      }
+    ],
+    "useCases": [
+      {
+        "id": "uc1",
+        "name": "Register Patient Profile",
+        "description": "Patient registers with unique National Health ID and email."
+      },
+      {
+        "id": "uc2",
+        "name": "Schedule Appointment",
+        "description": "Receptionist schedules appointment for patient and doctor."
+      },
+      {
+        "id": "uc3",
+        "name": "Check In Patient",
+        "description": "Receptionist checks in patient upon arrival."
+      },
+      {
+        "id": "uc4",
+        "name": "Start Appointment Consultation",
+        "description": "Doctor starts appointment consultation."
+      },
+      {
+        "id": "uc5",
+        "name": "Record Clinical Observation",
+        "description": "Doctor records clinical observations."
+      },
+      {
+        "id": "uc6",
+        "name": "Enter Clinical Diagnosis",
+        "description": "Doctor enters clinical diagnoses."
+      },
+      {
+        "id": "uc7",
+        "name": "Finalize Prescription",
+        "description": "Doctor finalizes prescription validated against allergy profile."
+      },
+      {
+        "id": "uc8",
+        "name": "Issue Specialist Referral",
+        "description": "Doctor issues referral to external specialist."
+      },
+      {
+        "id": "uc9",
+        "name": "Manage Staff Directory",
+        "description": "Administrator manages staff directory credentials."
+      },
+      {
+        "id": "uc10",
+        "name": "Manage Clinic Resources",
+        "description": "Administrator manages equipment and room availability."
+      },
+      {
+        "id": "uc11",
+        "name": "Generate Patient Invoice",
+        "description": "Receptionist generates invoice for completed procedures."
+      },
+      {
+        "id": "uc12",
+        "name": "Process Invoice Payment",
+        "description": "Patient processes payment for pending invoice."
+      },
+      {
+        "id": "uc13",
+        "name": "Authenticate Staff",
+        "description": "Staff securely signs in before accessing role-protected functions."
+      },
+      {
+        "id": "uc14",
+        "name": "Record Medical History Audit",
+        "description": "The system records every medical-history change with timestamp and performer identity."
+      },
+      {
+        "id": "uc15",
+        "name": "Handle Medication Alert",
+        "description": "Doctor is warned about an allergy conflict and the Prescription is not saved."
+      }
+    ],
+    "relations": [
+      {
+        "id": "r1",
+        "type": "association",
+        "from": "a1",
+        "to": "uc1"
+      },
+      {
+        "id": "r2",
+        "type": "association",
+        "from": "a1",
+        "to": "uc12"
+      },
+      {
+        "id": "r3",
+        "type": "association",
+        "from": "a3",
+        "to": "uc2"
+      },
+      {
+        "id": "r4",
+        "type": "association",
+        "from": "a3",
+        "to": "uc3"
+      },
+      {
+        "id": "r5",
+        "type": "association",
+        "from": "a3",
+        "to": "uc11"
+      },
+      {
+        "id": "r6",
+        "type": "association",
+        "from": "a2",
+        "to": "uc4"
+      },
+      {
+        "id": "r7",
+        "type": "association",
+        "from": "a2",
+        "to": "uc5"
+      },
+      {
+        "id": "r8",
+        "type": "association",
+        "from": "a2",
+        "to": "uc6"
+      },
+      {
+        "id": "r9",
+        "type": "association",
+        "from": "a2",
+        "to": "uc7"
+      },
+      {
+        "id": "r10",
+        "type": "association",
+        "from": "a2",
+        "to": "uc8"
+      },
+      {
+        "id": "r11",
+        "type": "association",
+        "from": "a4",
+        "to": "uc9"
+      },
+      {
+        "id": "r12",
+        "type": "association",
+        "from": "a4",
+        "to": "uc10"
+      },
+      {
+        "id": "r13",
+        "type": "association",
+        "from": "a2",
+        "to": "uc13"
+      },
+      {
+        "id": "r14",
+        "type": "association",
+        "from": "a3",
+        "to": "uc13"
+      },
+      {
+        "id": "r15",
+        "type": "association",
+        "from": "a4",
+        "to": "uc13"
+      },
+      {
+        "id": "r16",
+        "type": "include",
+        "from": "uc5",
+        "to": "uc14"
+      },
+      {
+        "id": "r17",
+        "type": "include",
+        "from": "uc6",
+        "to": "uc14"
+      },
+      {
+        "id": "r18",
+        "type": "include",
+        "from": "uc7",
+        "to": "uc14"
+      },
+      {
+        "id": "r19",
+        "type": "extend",
+        "from": "uc15",
+        "to": "uc7",
+        "condition": "a drug conflict is detected"
+      }
+    ],
+    "constraints": [
+      {
+        "id": "k1",
+        "target": "uc1",
+        "category": "uniqueness",
+        "text": "National Health ID and verified email must each be unique."
+      },
+      {
+        "id": "k2",
+        "target": "uc2",
+        "category": "precondition",
+        "text": "Reject an occupied Doctor or Consultation Room time and suggest the next available slot."
+      },
+      {
+        "id": "k3",
+        "target": "uc2",
+        "category": "invariant",
+        "text": "Every Appointment links exactly one Patient, one Doctor, and one Consultation Room."
+      },
+      {
+        "id": "k4",
+        "target": "uc4",
+        "category": "precondition",
+        "text": "Appointment must progress Scheduled to CheckedIn to InProgress before clinical work."
+      },
+      {
+        "id": "k5",
+        "target": "uc5",
+        "category": "authorization",
+        "text": "Only a Doctor may modify a ClinicalRecord."
+      },
+      {
+        "id": "k6",
+        "target": "uc7",
+        "category": "precondition",
+        "text": "Validate the Prescription against AllergyProfile before saving."
+      },
+      {
+        "id": "k7",
+        "target": "uc9",
+        "category": "authorization",
+        "text": "Only an Administrator may manage staff accounts."
+      },
+      {
+        "id": "k8",
+        "target": "uc10",
+        "category": "authorization",
+        "text": "Only an Administrator may manage rooms and equipment."
+      },
+      {
+        "id": "k9",
+        "target": "uc11",
+        "category": "precondition",
+        "text": "Generate an Invoice only for completed consultations and procedures."
+      },
+      {
+        "id": "k10",
+        "target": "uc12",
+        "category": "postcondition",
+        "text": "A valid Payment changes Invoice from Pending to Paid."
+      },
+      {
+        "id": "k11",
+        "target": "uc13",
+        "category": "precondition",
+        "text": "Secure login is required for all Staff; unauthorized record access returns Access Denied."
+      },
+      {
+        "id": "k12",
+        "target": "uc14",
+        "category": "postcondition",
+        "text": "Every medical-history change records its timestamp and performer ID."
+      },
+      {
+        "id": "k13",
+        "target": "uc15",
+        "category": "postcondition",
+        "text": "An allergy conflict creates a Medication Alert and prevents Prescription saving."
+      }
+    ]
+  },
+  "class": {
+    "schemaVersion": "1.2",
+    "classes": [
+      {
+        "id": "c1",
+        "name": "Patient",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "nationalHealthId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "email",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "name",
+            "type": "String",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "register",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          }
+        ]
+      },
+      {
+        "id": "c2",
+        "name": "Staff",
+        "kind": "class",
+        "isAbstract": true,
+        "attributes": [
+          {
+            "name": "staffId",
+            "type": "String",
+            "visibility": "protected"
+          },
+          {
+            "name": "name",
+            "type": "String",
+            "visibility": "protected"
+          }
+        ],
+        "methods": [
+          {
+            "name": "authenticate",
+            "returnType": "boolean",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "password",
+                "type": "String"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "c3",
+        "name": "Doctor",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [],
+        "methods": []
+      },
+      {
+        "id": "c4",
+        "name": "Receptionist",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [],
+        "methods": []
+      },
+      {
+        "id": "c5",
+        "name": "Administrator",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [],
+        "methods": []
+      },
+      {
+        "id": "c6",
+        "name": "ConsultationRoom",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "roomNumber",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "isAvailable",
+            "type": "boolean",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c7",
+        "name": "Appointment",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "appointmentId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "scheduledTime",
+            "type": "DateTime",
+            "visibility": "private"
+          },
+          {
+            "name": "status",
+            "type": "AppointmentStatus",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "schedule",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          },
+          {
+            "name": "checkIn",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          },
+          {
+            "name": "start",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          },
+          {
+            "name": "complete",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          },
+          {
+            "name": "cancel",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          }
+        ]
+      },
+      {
+        "id": "c8",
+        "name": "ClinicalRecord",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "recordId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "createdAt",
+            "type": "DateTime",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "addObservation",
+            "returnType": "void",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "observation",
+                "type": "Observation"
+              }
+            ]
+          },
+          {
+            "name": "addDiagnosis",
+            "returnType": "void",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "diagnosis",
+                "type": "Diagnosis"
+              }
+            ]
+          },
+          {
+            "name": "recordChange",
+            "returnType": "AuditLog",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "performerId",
+                "type": "String"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "c9",
+        "name": "Observation",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "observationId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "notes",
+            "type": "String",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c10",
+        "name": "Diagnosis",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "diagnosisCode",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "description",
+            "type": "String",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c11",
+        "name": "Prescription",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "prescriptionId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "medicationName",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "dosage",
+            "type": "String",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "validateAllergy",
+            "returnType": "boolean",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "profile",
+                "type": "AllergyProfile"
+              }
+            ]
+          },
+          {
+            "name": "save",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          }
+        ]
+      },
+      {
+        "id": "c12",
+        "name": "AllergyProfile",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "profileId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "knownAllergies",
+            "type": "String",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c13",
+        "name": "Referral",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "referralId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "specialistName",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "reason",
+            "type": "String",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c14",
+        "name": "MedicalEquipment",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "equipmentId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "name",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "status",
+            "type": "String",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c15",
+        "name": "Invoice",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "invoiceId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "totalAmount",
+            "type": "decimal",
+            "visibility": "private"
+          },
+          {
+            "name": "status",
+            "type": "InvoiceStatus",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "generate",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          },
+          {
+            "name": "recordPayment",
+            "returnType": "void",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "payment",
+                "type": "Payment"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "c16",
+        "name": "Procedure",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "procedureId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "name",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "cost",
+            "type": "decimal",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c17",
+        "name": "Payment",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "paymentId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "amount",
+            "type": "decimal",
+            "visibility": "private"
+          },
+          {
+            "name": "processedAt",
+            "type": "DateTime",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c18",
+        "name": "AppointmentStatus",
+        "kind": "enum",
+        "isAbstract": false,
+        "attributes": [],
+        "methods": [],
+        "literals": [
+          "SCHEDULED",
+          "CHECKED_IN",
+          "IN_PROGRESS",
+          "COMPLETED",
+          "CANCELLED"
+        ]
+      },
+      {
+        "id": "c19",
+        "name": "InvoiceStatus",
+        "kind": "enum",
+        "isAbstract": false,
+        "attributes": [],
+        "methods": [],
+        "literals": [
+          "PENDING",
+          "PAID"
+        ]
+      },
+      {
+        "id": "c20",
+        "name": "UserAccount",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "username",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "passwordHash",
+            "type": "String",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "authenticate",
+            "returnType": "boolean",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "password",
+                "type": "String"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "c21",
+        "name": "MedicationAlert",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "alertId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "medicationName",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "reason",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "createdAt",
+            "type": "DateTime",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "notifyDoctor",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          }
+        ]
+      },
+      {
+        "id": "c22",
+        "name": "AuditLog",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "auditId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "changedAt",
+            "type": "DateTime",
+            "visibility": "private"
+          },
+          {
+            "name": "performerId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "details",
+            "type": "String",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      }
+    ],
+    "relations": [
+      {
+        "id": "e1",
+        "type": "inheritance",
+        "from": "c3",
+        "to": "c2"
+      },
+      {
+        "id": "e2",
+        "type": "inheritance",
+        "from": "c4",
+        "to": "c2"
+      },
+      {
+        "id": "e3",
+        "type": "inheritance",
+        "from": "c5",
+        "to": "c2"
+      },
+      {
+        "id": "e4",
+        "type": "association",
+        "from": "c1",
+        "to": "c7",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..*",
+        "label": "appointments"
+      },
+      {
+        "id": "e5",
+        "type": "association",
+        "from": "c3",
+        "to": "c7",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..*",
+        "label": "doctorAppointments"
+      },
+      {
+        "id": "e6",
+        "type": "association",
+        "from": "c6",
+        "to": "c7",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..*",
+        "label": "roomAppointments"
+      },
+      {
+        "id": "e7",
+        "type": "composition",
+        "from": "c7",
+        "to": "c8",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..1",
+        "label": "clinicalRecord"
+      },
+      {
+        "id": "e8",
+        "type": "composition",
+        "from": "c8",
+        "to": "c9",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..*",
+        "label": "observations"
+      },
+      {
+        "id": "e9",
+        "type": "composition",
+        "from": "c8",
+        "to": "c10",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..*",
+        "label": "diagnoses"
+      },
+      {
+        "id": "e10",
+        "type": "composition",
+        "from": "c8",
+        "to": "c11",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..*",
+        "label": "prescriptions"
+      },
+      {
+        "id": "e11",
+        "type": "composition",
+        "from": "c1",
+        "to": "c12",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "1",
+        "label": "allergyProfile"
+      },
+      {
+        "id": "e12",
+        "type": "composition",
+        "from": "c8",
+        "to": "c13",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..*",
+        "label": "referrals"
+      },
+      {
+        "id": "e13",
+        "type": "aggregation",
+        "from": "c6",
+        "to": "c14",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..*",
+        "label": "equipment"
+      },
+      {
+        "id": "e14",
+        "type": "composition",
+        "from": "c7",
+        "to": "c15",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..1",
+        "label": "invoice"
+      },
+      {
+        "id": "e15",
+        "type": "composition",
+        "from": "c15",
+        "to": "c16",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..*",
+        "label": "procedures"
+      },
+      {
+        "id": "e16",
+        "type": "composition",
+        "from": "c15",
+        "to": "c17",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..1",
+        "label": "payment"
+      },
+      {
+        "id": "e17",
+        "type": "dependency",
+        "from": "c7",
+        "to": "c18"
+      },
+      {
+        "id": "e18",
+        "type": "dependency",
+        "from": "c15",
+        "to": "c19"
+      },
+      {
+        "id": "e19",
+        "type": "association",
+        "from": "c2",
+        "to": "c20",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "1",
+        "label": "account"
+      },
+      {
+        "id": "e20",
+        "type": "composition",
+        "from": "c8",
+        "to": "c22",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..*",
+        "label": "auditLogs"
+      },
+      {
+        "id": "e21",
+        "type": "composition",
+        "from": "c12",
+        "to": "c21",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..*",
+        "label": "medicationAlerts"
+      }
+    ],
+    "constraints": [
+      {
+        "id": "k1",
+        "target": "c1",
+        "category": "uniqueness",
+        "text": "National Health ID is unique and email must be verified."
+      },
+      {
+        "id": "k2",
+        "target": "c7",
+        "category": "precondition",
+        "text": "Doctor and Consultation Room must both be free; reject a conflict and suggest the next available slot."
+      },
+      {
+        "id": "k3",
+        "target": "c7",
+        "category": "invariant",
+        "text": "Every Appointment links exactly one Patient, one Doctor, and one Consultation Room and follows Scheduled, CheckedIn, InProgress, then Completed or Cancelled."
+      },
+      {
+        "id": "k4",
+        "target": "c8",
+        "category": "authorization",
+        "text": "Only a Doctor may modify ClinicalRecord; unauthorized access returns Access Denied."
+      },
+      {
+        "id": "k5",
+        "target": "c8",
+        "category": "postcondition",
+        "text": "Every medical-history change creates an AuditLog with changedAt and performerId."
+      },
+      {
+        "id": "k6",
+        "target": "c11",
+        "category": "precondition",
+        "text": "Validate against AllergyProfile before save; a conflict creates a MedicationAlert and prevents saving."
+      },
+      {
+        "id": "k7",
+        "target": "c5",
+        "category": "authorization",
+        "text": "Only Administrator manages staff accounts, rooms, and MedicalEquipment."
+      },
+      {
+        "id": "k8",
+        "target": "c15",
+        "category": "precondition",
+        "text": "Invoice is generated only from completed consultations and procedures."
+      },
+      {
+        "id": "k9",
+        "target": "c15",
+        "category": "postcondition",
+        "text": "Invoice remains Pending until a valid Payment changes it to Paid."
+      },
+      {
+        "id": "k10",
+        "target": "c20",
+        "category": "authorization",
+        "text": "All Staff must authenticate before using protected functions."
+      }
+    ]
+  }
+}

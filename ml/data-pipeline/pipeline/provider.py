@@ -271,7 +271,26 @@ class FakeProvider:
         style = str(request.metadata.get("style", "prose"))
         index = int(request.metadata.get("index", 0))
         diagram_type = request.metadata.get("diagramType")
-        if request.task == "requirements":
+        if request.task == "judge":
+            sample_id = str(request.metadata.get("sampleId", "sample_100"))
+            text = json.dumps(
+                {
+                    "sampleId": sample_id,
+                    "scores": {
+                        "requirementsCoverage": 4,
+                        "semanticCorrectness": 4,
+                        "umlQuality": 4,
+                        "internalConsistency": 4,
+                        "datasetUsefulness": 4,
+                    },
+                    "criticalIssues": [],
+                    "warnings": [],
+                    "rationale": "The candidate is coherent and covers the stated behavior.",
+                },
+                ensure_ascii=False,
+                separators=(",", ":"),
+            )
+        elif request.task == "requirements":
             text = _fake_requirements(domain, style, index)
         elif request.task == "usecase" or diagram_type == "usecase":
             text = json.dumps(_fake_usecase(domain, size), ensure_ascii=False, separators=(",", ":"))

@@ -142,6 +142,19 @@ def test_404_disables_model_then_falls_back() -> None:
     assert result.attempts[0].fallbackReason == "model_unavailable"
 
 
+def test_request_specific_400_fails_job_without_disabling_or_fallback() -> None:
+    router, provider = _router(
+        [_model("first", 10), _model("second", 20)],
+        {"first": [ProviderError("bad schema", status_code=400)], "second": [_response("second")]},
+    )
+    with pytest.raises(RoutingUnavailable, match="rejected request") as caught:
+        asyncio.run(router.route(ModelRole.STRUCTURED_IR, _request()))
+    assert provider.calls["second"] == 0
+    assert router.registry.models["first"].state == ProviderState.READY
+    assert caught.value.attempts[-1].fallbackReason == "request_rejected"
+    assert caught.value.attempts[-1].occurredAt is not None
+
+
 def test_retryable_500_retries_twice_then_succeeds_or_falls_back() -> None:
     errors = [ProviderError("temporary", status_code=500), ProviderError("temporary", status_code=500)]
     router, provider = _router([_model("first", 10)], {"first": [*errors, _response("first")]})

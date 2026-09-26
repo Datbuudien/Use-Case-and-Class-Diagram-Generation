@@ -20,18 +20,74 @@ The fake provider is deterministic and exercises routing, prompt composition, st
 attempt lineage, manifests, checkpoints and idempotent resume without a network call. Pass `--plantuml-jar <path>` to also
 render each Use Case/Class diagram to SVG as a syntax gate; a missing or failed JAR stops/rejects the run.
 
-## Reviewed 50-sample candidate set
+## Corrected 50-sample candidate set
 
-`manual/reviewed-100-149/manifest.json` indexes exactly 50 self-contained corrected candidates in its local `accepted/`
-directory. The IDs begin at 100, so this range is not 150 samples. Rejected manual Gemini outputs and their prompt machinery
-were deliberately removed after the corrected files were consolidated. Verify all 50 Samples and 100 diagrams with:
+`manual/reviewed-100-149-v2/manifest.json` indexes the current 50 corrected candidates. The IDs begin at 100, so this range is
+not 150 samples. The original `reviewed-100-149/` set and judge/dedup evidence are retained as superseded audit history after
+the independent Claude review found recurring semantic defects. Requirements are byte-identical between v1 and v2; every v2
+source/target hash and repair note is outside the IR in `repair_ledger.jsonl`. Verify the deterministic rebuild and all diagrams:
 
 ```powershell
-python -B manual/reviewed-100-149/verify_reviewed.py
-python -B manual/reviewed-100-149/verify_reviewed.py --plantuml-jar "$env:TEMP\plantuml-1.2026.8.jar"
+python -B manual/reviewed-100-149-v2/repair_reviewed_v2.py --check
+python -B manual/reviewed-100-149-v2/verify_reviewed_v2.py --plantuml-jar "$env:TEMP\plantuml-1.2026.8.jar"
 ```
 
-The manifest intentionally remains `candidate-pending-judge-dedup-human-review`; it is not a train-clean dataset version.
+The manifest intentionally remains `candidate-v2-pending-independent-review-judge-dedup-human-approval`; it is not train-clean.
+
+Run the resumable semantic judge separately from generation. The screen tier uses the two Flash-Lite models for all candidates;
+the strong tier is reserved for selected risky or disputed IDs. Every assessment is structured JSON, and the system—not the
+model—applies the fixed rule: accept only when there are no critical issues and all five scores are at least 4.
+
+```powershell
+python -B -m pipeline judge --tier screen --judge-model gemini-3.5-flash-lite --dataset manual/reviewed-100-149-v2 --out manual/reviewed-100-149-v2/judge-screen-3.5-final
+python -B -m pipeline judge --tier screen --judge-model gemini-3.1-flash-lite --dataset manual/reviewed-100-149-v2 --out manual/reviewed-100-149-v2/judge-screen-3.1-final
+python -B -m pipeline risk --dataset manual/reviewed-100-149-v2 --screen-dir manual/reviewed-100-149-v2/judge-screen-3.5-final --out manual/reviewed-100-149-v2/risk-final
+python -B -m pipeline judge --tier strong --risk-dir manual/reviewed-100-149-v2/risk-final --dataset manual/reviewed-100-149-v2 --out manual/reviewed-100-149-v2/judge-strong-final
+python -B -m pipeline judge --tier fallback --strong-evidence manual/reviewed-100-149-v2/judge-strong-final --sample-ids <unresolved-attempted-ids> --dataset manual/reviewed-100-149-v2 --out manual/reviewed-100-149-v2/judge-fallback-final
+python -B -m pipeline adjudicate --dataset manual/reviewed-100-149-v2 --primary-dir manual/reviewed-100-149-v2/judge-screen-3.5-final --cross-dir manual/reviewed-100-149-v2/judge-screen-3.1-final --risk-dir manual/reviewed-100-149-v2/risk-final --strong-dir manual/reviewed-100-149-v2/judge-strong-final --fallback-dir manual/reviewed-100-149-v2/judge-fallback-final --out manual/reviewed-100-149-v2/adjudication.json
+```
+
+Fallback is fail-closed: every selected ID must have at least one strong attempt and no strong verdict. If strong capacity later
+returns and judges a fallback ID, the strong verdict takes precedence; a disagreeing fallback verdict makes adjudication fail. Judge output stores raw
+responses, timestamps, append-only attempts and invocation history; the adjudicator rejects missing, contradictory or hash-drifted
+evidence. Resume uses the same output directory and skips completed sample IDs.
+
+After fully accepted adjudication, run dedup v1.2. Cosine `> 0.92` creates a mandatory human-review queue and never deletes a
+record. Only exact requirements or independently near-verbatim 5-shingle Jaccard `>= 0.90` are automatic duplicate edges. This
+removes the inert v1.1 confirmation rule without treating same-domain semantic similarity as deletion authority.
+
+```powershell
+python -B -m pipeline dedup --dataset manual/reviewed-100-149-v2 --adjudication manual/reviewed-100-149-v2/adjudication.json --out manual/reviewed-100-149-v2/dedup-final
+# Add --offline to prove the deterministic local fallback without an API call.
+```
+
+Dedup refuses to run while adjudication has rejected or unresolved samples. It never marks data train-clean; human approval,
+the two uncertain v1 pairs (`114/117`, `128/131`), and dataset versioning remain separate gates.
+
+## Human review and dataset versions
+
+PLAN §8.2 [7] requires a human decision for a 10% random sample and for every high-risk/borderline sample. `review-packet`
+writes that queue without API calls. Every accepted sample marked `riskRequiredStrong`, every borderline judge result, the
+seeded random sample (lowest `sha256("<seed>:<sampleId>")`) and both members of every dedup review pair get a row in
+`sample_decisions.csv`; every dedup review pair gets a row in `pair_decisions.csv`. Judge issues are copied as hints only.
+
+```powershell
+python -B -m pipeline review-packet --dataset manual/reviewed-100-149-v2 --adjudication manual/reviewed-100-149-v2/adjudication.json --dedup-dir manual/reviewed-100-149-v2/dedup-final --out manual/reviewed-100-149-v2/human-review --seed AI-W2.4-human-review-v1 --notes-dir manual/reviewed-100-149-v2/judge-screen-3.1-final
+python -B ../schema/visualize_samples.py --input-dir manual/reviewed-100-149-v2/accepted --output-dir manual/reviewed-100-149-v2/human-review/gallery --plantuml-jar "$env:TEMP\plantuml-1.2026.8.jar"
+```
+
+The human fills `decision` (`accept`/`fix`/`reject`; pairs `keep_both`/`drop_left`/`drop_right`), `reviewer` and `reviewedAt`;
+`fix`/`reject` also need `notes`. The packet refuses to overwrite recorded decisions.
+
+`release` builds an immutable version only when every required row is decided and the packet is still bound to the current
+candidate manifest, adjudication and dedup hashes. Only human-`accept` samples that passed adjudication and dedup are included.
+Split assignment is deterministic and keeps each human `keep_both` pair in one split. Each sample yields a Use Case and a Class
+record whose system/user messages come unchanged from `uml_schema.prompts` and whose assistant message is the canonical IR.
+
+```powershell
+python -B -m pipeline release --dataset manual/reviewed-100-149-v2 --adjudication manual/reviewed-100-149-v2/adjudication.json --dedup-dir manual/reviewed-100-149-v2/dedup-final --review-dir manual/reviewed-100-149-v2/human-review --out datasets/versions/<version> --version <version> --validation-fraction <human-chosen> --seed <split-seed>
+python -B -m pipeline verify-release --dir datasets/versions/<version>
+```
 
 ## Live operation
 

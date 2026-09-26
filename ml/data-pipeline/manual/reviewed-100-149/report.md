@@ -30,6 +30,24 @@ python -B ml/data-pipeline/manual/reviewed-100-149/verify_reviewed.py --plantuml
 
 The verifier checks exact file hashes, immutable requirements, taxonomy metadata/ranges, required business concepts/workflows, actor usage, strict canonical parsing, full-sample validation, ledger/attempt parity and optional real PlantUML rendering.
 
-## Promotion status
+## Judge, dedup and promotion status
 
-Status is deliberately `candidate-pending-judge-dedup-human-review`. These 50 files are not yet called train-clean and do not satisfy a separate 150-record evaluation-set target.
+> Superseded after independent review on 2026-09-26. The evidence below is authentic and reproducible, but it is not a valid
+> promotion signal: the primary Lite judge was non-discriminating, strong routing was incomplete, the roll-up was assembled by
+> hand, and semantic defects remained. The source files and evidence are preserved unchanged for audit history. Current corrected
+> candidates and fail-closed evidence live in `../reviewed-100-149-v2/`.
+
+The Lite screen produced 50/50 verdicts: 43 accepted and 7 rejected by Gemini 3.1 Flash-Lite. A pinned Gemini 3.5
+Flash-Lite cross-judge accepted all seven rejected IDs. Strong Flash later accepted `sample_101` and `sample_122` despite
+repeated HTTP 503 high-demand responses; the configured strict-JSON Gemma fallback accepted the remaining five. Final
+adjudication is therefore 50 accepted, 0 rejected and 0 unresolved. Exact evidence and the fail-closed interpretation are in
+`judge-v1/`, `judge-cross-v1/`, `judge-strong-v1/`, `judge-fallback-v1/` and `adjudication.json`.
+
+The live dedup gate used `gemini-embedding-2` (3,072 dimensions) and compared all 1,225 pairs. The first batch request received
+an RPM 429 with a 39-second retry delay; the honored retry succeeded. Cosine `> 0.92` identified 22 same-domain candidate pairs,
+but none had the independent MinHash/Jaccard confirmation required for deletion. This avoids collapsing intentionally different
+sizes, workflows and styles: the final selection keeps 50 and removes 0. Exact vectors, pair scores, provider attempts and hashes
+are under `dedup-v1/`; no source candidate was changed or deleted.
+
+Status remains historical `candidate-pending-judge-dedup-human-review`. These 50 v1 files are not train-clean, their old final
+adjudication must not be reused for v2, and they do not satisfy a separate 150-record evaluation-set target.

@@ -1,0 +1,139 @@
+{
+  "judgePromptVersion": "1.0.1",
+  "judgeRole": "judge",
+  "sourceManifestSha256": "dc4bf851a276925b4957ffb2b232400668469e504c9d4a4cc4d23ee8555192f0",
+  "sourceCount": 50,
+  "selectedCount": 50,
+  "judged": 2,
+  "accepted": 2,
+  "rejected": 0,
+  "failedResponses": 0,
+  "attempts": 10,
+  "providerErrors": 8,
+  "blocker": "all candidates failed for role judge",
+  "decisionRule": "accept iff criticalIssues is empty and every score is >= 4",
+  "averageScores": {
+    "datasetUsefulness": 5.0,
+    "internalConsistency": 5.0,
+    "requirementsCoverage": 5.0,
+    "semanticCorrectness": 5.0,
+    "umlQuality": 5.0
+  },
+  "modelCounts": {
+    "gemini-3.6-flash": 1,
+    "gemini-3.8-flash": 1
+  },
+  "attemptModelCounts": {
+    "gemini-3.5-flash": 2,
+    "gemini-3.6-flash": 3,
+    "gemini-3.7-flash": 2,
+    "gemini-3.8-flash": 3
+  },
+  "criticalIssueCodes": {},
+  "registryState": [
+    {
+      "modelId": "gemini-2-flash",
+      "state": "DISABLED",
+      "reason": "project quota is zero",
+      "cooldownUntil": null
+    },
+    {
+      "modelId": "gemini-2-flash-lite",
+      "state": "DISABLED",
+      "reason": "project quota is zero",
+      "cooldownUntil": null
+    },
+    {
+      "modelId": "gemini-2.5-flash",
+      "state": "DISABLED",
+      "reason": "observed HTTP 404 for this project",
+      "cooldownUntil": null
+    },
+    {
+      "modelId": "gemini-2.5-flash-lite",
+      "state": "DISABLED",
+      "reason": "generation HTTP 404 for new users on 2026-09-18",
+      "cooldownUntil": null
+    },
+    {
+      "modelId": "gemini-2.5-pro",
+      "state": "DISABLED",
+      "reason": "project quota is zero or endpoint unavailable",
+      "cooldownUntil": null
+    },
+    {
+      "modelId": "gemini-3-flash",
+      "state": "DISABLED",
+      "reason": "observed HTTP 404 during 2026-09-18 health check",
+      "cooldownUntil": null
+    },
+    {
+      "modelId": "gemini-3.1-flash-lite",
+      "state": "READY",
+      "reason": null,
+      "cooldownUntil": null
+    },
+    {
+      "modelId": "gemini-3.1-pro-preview",
+      "state": "DISABLED",
+      "reason": "project free-tier quota is zero",
+      "cooldownUntil": null
+    },
+    {
+      "modelId": "gemini-3.5-flash",
+      "state": "COOLDOWN",
+      "reason": "provider 503/504 fast fallback",
+      "cooldownUntil": "2026-09-26T10:36:04.484456+00:00"
+    },
+    {
+      "modelId": "gemini-3.5-flash-lite",
+      "state": "READY",
+      "reason": null,
+      "cooldownUntil": null
+    },
+    {
+      "modelId": "gemini-3.6-flash",
+      "state": "COOLDOWN",
+      "reason": "provider 503/504 fast fallback",
+      "cooldownUntil": "2026-09-26T10:35:32.781820+00:00"
+    },
+    {
+      "modelId": "gemini-3.7-flash",
+      "state": "COOLDOWN",
+      "reason": "provider 503/504 fast fallback",
+      "cooldownUntil": "2026-09-26T10:35:26.219196+00:00"
+    },
+    {
+      "modelId": "gemini-3.8-flash",
+      "state": "COOLDOWN",
+      "reason": "provider 503/504 fast fallback",
+      "cooldownUntil": "2026-09-26T10:35:22.767530+00:00"
+    },
+    {
+      "modelId": "gemma-4-26b-a4b-it",
+      "state": "READY",
+      "reason": null,
+      "cooldownUntil": null
+    },
+    {
+      "modelId": "gemma-4-31b-it",
+      "state": "READY",
+      "reason": null,
+      "cooldownUntil": null
+    }
+  ],
+  "files": {
+    "verdicts.jsonl": {
+      "sha256": "2ba49c45c1d4ec83425a047180679d2ab04ea02305a7a635f9ec4fae3fe63f8e",
+      "bytes": 3412
+    },
+    "attempts.jsonl": {
+      "sha256": "024239cbbabf163041649797675602d50f7faf8791175cd71627f2d16a35fcef",
+      "bytes": 9212
+    },
+    "invocations.jsonl": {
+      "sha256": "4725522b2e5f01fff55850d557fd75a9c312c8376bd8c832a0f6854bca4afdbb",
+      "bytes": 3926
+    }
+  }
+}

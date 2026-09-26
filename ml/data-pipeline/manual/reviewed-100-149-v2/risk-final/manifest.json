@@ -1,0 +1,19 @@
+{
+  "riskVersion": "1.0.0",
+  "sourceManifestSha256": "0ed83fba6057d66c2edf4fbc142533eb80abd940707e9b38c8972190ee590b62",
+  "screenManifestSha256": "8e85438d0a7b60cc616beefdc2eb18930ee6d46d73959a30247defb27ef7b555",
+  "count": 50,
+  "requiresStrong": 50,
+  "levels": {
+    "high": 50
+  },
+  "reasonCounts": {
+    "constraints.high": 15,
+    "judge.borderline": 5,
+    "judge.warning": 5,
+    "origin.repaired": 50,
+    "relations.high": 27,
+    "size.large": 15
+  },
+  "riskSha256": "245a467a00a177dff1733b0d6397ecde9dc4b1f3bbcca49f250a30992de5b12d"
+}

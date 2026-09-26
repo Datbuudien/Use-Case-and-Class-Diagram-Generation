@@ -1,0 +1,924 @@
+{
+  "schemaVersion": "1.2",
+  "id": "sample_144",
+  "domain": "logistics",
+  "size": "large",
+  "language": "en",
+  "style": "user stories",
+  "requirements": "Actors include Dispatchers, Drivers, Customers, and Warehouse Staff.\n\nAs a Customer, I want to create a Shipment so that I can initiate a delivery.\nAcceptance Rules:\n- A Shipment must have a unique Tracking Number.\n- A Shipment must include a Sender, a Recipient, and a Weight.\n- A Shipment status must transition from Pending to Scheduled once a Dispatcher assigns a Driver.\n- If the Weight exceeds 50kg, the system must flag the Shipment as Heavy Load.\n\nAs a Dispatcher, I want to assign a Driver to a Shipment so that the delivery can proceed.\nAcceptance Rules:\n- A Driver can only be assigned to one active Shipment at a time.\n- The system must validate that the Driver has a valid License Type matching the Vehicle assigned.\n- If no Driver is available, the system must trigger a Notification to the Dispatcher.\n\nAs a Driver, I want to update the Shipment status to Out for Delivery so that the Customer is informed.\nAcceptance Rules:\n- The status must transition from Scheduled to Out for Delivery.\n- The Driver must record the current GPS Coordinates during the update.\n\nAs a Warehouse Staff, I want to scan a Package into a Hub so that its location is tracked.\nAcceptance Rules:\n- A Package must be linked to a specific Shipment.\n- The Hub location must be updated in the Shipment History.\n\nAs a Customer, I want to view my Shipment status so that I can track my package.\nAcceptance Rules:\n- Only the Sender or Recipient can view the detailed Shipment History.\n- The system must display the current Status, Location, and Estimated Delivery Time.\n\nAs a Dispatcher, I want to cancel a Shipment if the Customer requests it.\nAcceptance Rules:\n- A Shipment can only be cancelled if the status is Pending or Scheduled.\n- If the status is Out for Delivery, the cancellation must be rejected with an error message.\n\nDomain Classes: Shipment, TrackingNumber, Sender, Recipient, Driver, Vehicle, License, Package, Hub, Route, Dispatcher, Customer, Warehouse, StatusHistory, GPSCoordinate, Weight, DeliveryWindow, Notification, HeavyLoadFlag, CancellationRequest.",
+  "usecase": {
+    "schemaVersion": "1.2",
+    "system": {
+      "name": "Logistics Management System"
+    },
+    "actors": [
+      {
+        "id": "a1",
+        "name": "Dispatcher",
+        "kind": "primary"
+      },
+      {
+        "id": "a2",
+        "name": "Driver",
+        "kind": "primary"
+      },
+      {
+        "id": "a3",
+        "name": "Customer",
+        "kind": "primary"
+      },
+      {
+        "id": "a4",
+        "name": "Warehouse Staff",
+        "kind": "primary"
+      }
+    ],
+    "useCases": [
+      {
+        "id": "uc1",
+        "name": "Create Shipment",
+        "description": "Customer creates a Shipment with sender, recipient, and weight."
+      },
+      {
+        "id": "uc2",
+        "name": "Flag Heavy Load",
+        "description": "System flags weight above 50kg."
+      },
+      {
+        "id": "uc3",
+        "name": "Assign Driver and Vehicle",
+        "description": "Dispatcher assigns an available licensed Driver and Vehicle."
+      },
+      {
+        "id": "uc4",
+        "name": "Notify No Available Driver",
+        "description": "System notifies Dispatcher when assignment cannot be made."
+      },
+      {
+        "id": "uc5",
+        "name": "Update Out for Delivery",
+        "description": "Assigned Driver records GPS and changes Scheduled to OutForDelivery."
+      },
+      {
+        "id": "uc6",
+        "name": "Scan Package into Hub",
+        "description": "Warehouse Staff links Package to Hub and updates history."
+      },
+      {
+        "id": "uc7",
+        "name": "View Shipment Status",
+        "description": "Sender or Recipient views status, location, ETA, and history."
+      },
+      {
+        "id": "uc8",
+        "name": "Request Shipment Cancellation",
+        "description": "Customer submits a CancellationRequest."
+      },
+      {
+        "id": "uc9",
+        "name": "Cancel Shipment",
+        "description": "Dispatcher cancels only Pending or Scheduled Shipment."
+      },
+      {
+        "id": "uc10",
+        "name": "Reject Late Cancellation",
+        "description": "System rejects cancellation while OutForDelivery."
+      }
+    ],
+    "relations": [
+      {
+        "id": "r1",
+        "type": "association",
+        "from": "a3",
+        "to": "uc1"
+      },
+      {
+        "id": "r2",
+        "type": "association",
+        "from": "a1",
+        "to": "uc3"
+      },
+      {
+        "id": "r3",
+        "type": "association",
+        "from": "a2",
+        "to": "uc5"
+      },
+      {
+        "id": "r4",
+        "type": "association",
+        "from": "a4",
+        "to": "uc6"
+      },
+      {
+        "id": "r5",
+        "type": "association",
+        "from": "a3",
+        "to": "uc7"
+      },
+      {
+        "id": "r6",
+        "type": "association",
+        "from": "a3",
+        "to": "uc8"
+      },
+      {
+        "id": "r7",
+        "type": "association",
+        "from": "a1",
+        "to": "uc9"
+      },
+      {
+        "id": "r8",
+        "type": "extend",
+        "from": "uc2",
+        "to": "uc1",
+        "condition": "Weight exceeds 50kg"
+      },
+      {
+        "id": "r9",
+        "type": "extend",
+        "from": "uc4",
+        "to": "uc3",
+        "condition": "no Driver is available"
+      },
+      {
+        "id": "r10",
+        "type": "extend",
+        "from": "uc10",
+        "to": "uc9",
+        "condition": "Shipment is OutForDelivery"
+      }
+    ],
+    "constraints": [
+      {
+        "id": "k1",
+        "target": "uc1",
+        "category": "uniqueness",
+        "text": "Tracking Number is unique and Shipment includes one Sender, Recipient, and Weight."
+      },
+      {
+        "id": "k2",
+        "target": "uc2",
+        "category": "postcondition",
+        "text": "Weight above 50kg creates HeavyLoadFlag."
+      },
+      {
+        "id": "k3",
+        "target": "uc3",
+        "category": "precondition",
+        "text": "Driver has no active Shipment and License type matches assigned Vehicle."
+      },
+      {
+        "id": "k4",
+        "target": "uc3",
+        "category": "postcondition",
+        "text": "Assignment changes Pending to Scheduled."
+      },
+      {
+        "id": "k5",
+        "target": "uc4",
+        "category": "postcondition",
+        "text": "No available Driver creates a Notification for Dispatcher."
+      },
+      {
+        "id": "k6",
+        "target": "uc5",
+        "category": "postcondition",
+        "text": "Driver records current GPSCoordinate and changes Scheduled to OutForDelivery."
+      },
+      {
+        "id": "k7",
+        "target": "uc6",
+        "category": "postcondition",
+        "text": "Package is linked to Shipment and Hub update is appended to StatusHistory."
+      },
+      {
+        "id": "k8",
+        "target": "uc7",
+        "category": "authorization",
+        "text": "Only Sender or Recipient views detailed StatusHistory."
+      },
+      {
+        "id": "k9",
+        "target": "uc9",
+        "category": "precondition",
+        "text": "Status is Pending or Scheduled."
+      },
+      {
+        "id": "k10",
+        "target": "uc10",
+        "category": "precondition",
+        "text": "OutForDelivery cancellation is rejected with an error."
+      }
+    ]
+  },
+  "class": {
+    "schemaVersion": "1.2",
+    "classes": [
+      {
+        "id": "c1",
+        "name": "Shipment",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "shipmentId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "status",
+            "type": "ShipmentStatus",
+            "visibility": "private"
+          },
+          {
+            "name": "estimatedDeliveryTime",
+            "type": "DateTime",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "schedule",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          },
+          {
+            "name": "cancel",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          },
+          {
+            "name": "markOutForDelivery",
+            "returnType": "void",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "coordinate",
+                "type": "GPSCoordinate"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "c2",
+        "name": "TrackingNumber",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "value",
+            "type": "String",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c3",
+        "name": "Sender",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "senderId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "name",
+            "type": "String",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c4",
+        "name": "Recipient",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "recipientId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "name",
+            "type": "String",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c5",
+        "name": "Driver",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "driverId",
+            "type": "String",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "updateLocation",
+            "returnType": "void",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "coordinate",
+                "type": "GPSCoordinate"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "c6",
+        "name": "Vehicle",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "vehicleId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "licenseTypeRequired",
+            "type": "String",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c7",
+        "name": "License",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "licenseId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "licenseType",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "valid",
+            "type": "boolean",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c8",
+        "name": "Package",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "packageId",
+            "type": "String",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c9",
+        "name": "Hub",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "hubId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "location",
+            "type": "String",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c10",
+        "name": "Route",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "routeId",
+            "type": "String",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c11",
+        "name": "Dispatcher",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "dispatcherId",
+            "type": "String",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "assignDriver",
+            "returnType": "void",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "shipment",
+                "type": "Shipment"
+              },
+              {
+                "name": "driver",
+                "type": "Driver"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "c12",
+        "name": "Customer",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "customerId",
+            "type": "String",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "requestCancellation",
+            "returnType": "CancellationRequest",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "shipment",
+                "type": "Shipment"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "c13",
+        "name": "Warehouse",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "warehouseId",
+            "type": "String",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c14",
+        "name": "StatusHistory",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "historyId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "status",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "location",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "recordedAt",
+            "type": "DateTime",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c15",
+        "name": "GPSCoordinate",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "latitude",
+            "type": "double",
+            "visibility": "private"
+          },
+          {
+            "name": "longitude",
+            "type": "double",
+            "visibility": "private"
+          },
+          {
+            "name": "recordedAt",
+            "type": "DateTime",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c16",
+        "name": "Weight",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "kilograms",
+            "type": "decimal",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c17",
+        "name": "DeliveryWindow",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "startsAt",
+            "type": "DateTime",
+            "visibility": "private"
+          },
+          {
+            "name": "endsAt",
+            "type": "DateTime",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c18",
+        "name": "Notification",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "notificationId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "message",
+            "type": "String",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "send",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          }
+        ]
+      },
+      {
+        "id": "c19",
+        "name": "HeavyLoadFlag",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "flagId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "flaggedAt",
+            "type": "DateTime",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c20",
+        "name": "CancellationRequest",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "requestId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "requestedAt",
+            "type": "DateTime",
+            "visibility": "private"
+          },
+          {
+            "name": "reason",
+            "type": "String",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "approve",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          },
+          {
+            "name": "reject",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          }
+        ]
+      },
+      {
+        "id": "c21",
+        "name": "ShipmentStatus",
+        "kind": "enum",
+        "isAbstract": false,
+        "attributes": [],
+        "methods": [],
+        "literals": [
+          "PENDING",
+          "SCHEDULED",
+          "OUT_FOR_DELIVERY",
+          "CANCELLED"
+        ]
+      }
+    ],
+    "relations": [
+      {
+        "id": "e1",
+        "type": "composition",
+        "from": "c1",
+        "to": "c2",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "1",
+        "label": "trackingNumber"
+      },
+      {
+        "id": "e2",
+        "type": "association",
+        "from": "c1",
+        "to": "c3",
+        "fromMultiplicity": "0..*",
+        "toMultiplicity": "1",
+        "label": "sender"
+      },
+      {
+        "id": "e3",
+        "type": "association",
+        "from": "c1",
+        "to": "c4",
+        "fromMultiplicity": "0..*",
+        "toMultiplicity": "1",
+        "label": "recipient"
+      },
+      {
+        "id": "e4",
+        "type": "association",
+        "from": "c1",
+        "to": "c5",
+        "fromMultiplicity": "0..*",
+        "toMultiplicity": "0..1",
+        "label": "driver"
+      },
+      {
+        "id": "e5",
+        "type": "association",
+        "from": "c1",
+        "to": "c6",
+        "fromMultiplicity": "0..*",
+        "toMultiplicity": "0..1",
+        "label": "vehicle"
+      },
+      {
+        "id": "e6",
+        "type": "composition",
+        "from": "c5",
+        "to": "c7",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "1",
+        "label": "license"
+      },
+      {
+        "id": "e7",
+        "type": "composition",
+        "from": "c1",
+        "to": "c8",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "1..*",
+        "label": "packages"
+      },
+      {
+        "id": "e8",
+        "type": "association",
+        "from": "c8",
+        "to": "c9",
+        "fromMultiplicity": "0..*",
+        "toMultiplicity": "0..1",
+        "label": "currentHub"
+      },
+      {
+        "id": "e9",
+        "type": "composition",
+        "from": "c1",
+        "to": "c10",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..1",
+        "label": "route"
+      },
+      {
+        "id": "e10",
+        "type": "association",
+        "from": "c11",
+        "to": "c1",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..*",
+        "label": "managedShipments"
+      },
+      {
+        "id": "e11",
+        "type": "association",
+        "from": "c12",
+        "to": "c1",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..*",
+        "label": "shipments"
+      },
+      {
+        "id": "e12",
+        "type": "aggregation",
+        "from": "c13",
+        "to": "c9",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "1..*",
+        "label": "hubs"
+      },
+      {
+        "id": "e13",
+        "type": "composition",
+        "from": "c1",
+        "to": "c14",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "1..*",
+        "label": "history"
+      },
+      {
+        "id": "e14",
+        "type": "composition",
+        "from": "c14",
+        "to": "c15",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..1",
+        "label": "coordinate"
+      },
+      {
+        "id": "e15",
+        "type": "composition",
+        "from": "c1",
+        "to": "c16",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "1",
+        "label": "weight"
+      },
+      {
+        "id": "e16",
+        "type": "composition",
+        "from": "c1",
+        "to": "c17",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..1",
+        "label": "deliveryWindow"
+      },
+      {
+        "id": "e17",
+        "type": "composition",
+        "from": "c1",
+        "to": "c18",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..*",
+        "label": "notifications"
+      },
+      {
+        "id": "e18",
+        "type": "composition",
+        "from": "c1",
+        "to": "c19",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..1",
+        "label": "heavyLoadFlag"
+      },
+      {
+        "id": "e19",
+        "type": "composition",
+        "from": "c1",
+        "to": "c20",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..*",
+        "label": "cancellationRequests"
+      },
+      {
+        "id": "e20",
+        "type": "dependency",
+        "from": "c1",
+        "to": "c21"
+      }
+    ],
+    "constraints": [
+      {
+        "id": "k1",
+        "target": "c2",
+        "category": "uniqueness",
+        "text": "Tracking Number is unique."
+      },
+      {
+        "id": "k2",
+        "target": "c1",
+        "category": "invariant",
+        "text": "Shipment includes exactly one Sender, Recipient, Weight, and TrackingNumber."
+      },
+      {
+        "id": "k3",
+        "target": "c16",
+        "category": "postcondition",
+        "text": "kilograms greater than 50 creates HeavyLoadFlag."
+      },
+      {
+        "id": "k4",
+        "target": "c5",
+        "category": "precondition",
+        "text": "Driver has no active Shipment and License.valid is true with type matching Vehicle."
+      },
+      {
+        "id": "k5",
+        "target": "c1",
+        "category": "postcondition",
+        "text": "Assignment changes Pending to Scheduled; Driver GPS update changes Scheduled to OutForDelivery."
+      },
+      {
+        "id": "k6",
+        "target": "c14",
+        "category": "authorization",
+        "text": "Only Sender or Recipient views detailed Shipment history."
+      },
+      {
+        "id": "k7",
+        "target": "c20",
+        "category": "precondition",
+        "text": "Approval requires Shipment Pending or Scheduled; OutForDelivery is rejected."
+      },
+      {
+        "id": "k8",
+        "target": "c8",
+        "category": "postcondition",
+        "text": "Hub scan appends Hub location to Shipment StatusHistory."
+      },
+      {
+        "id": "k9",
+        "target": "c18",
+        "category": "postcondition",
+        "text": "No available Driver sends Dispatcher Notification."
+      }
+    ]
+  }
+}

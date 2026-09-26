@@ -9,3 +9,6 @@ datasets/raw/*/.pipeline.lock
 datasets/raw/.provider-state.json
 datasets/raw/.provider-state.json.tmp
 datasets/raw/.provider-state.json.lock
+manual/**/.judge.lock
+manual/**/.dedup*.lock
+manual/**/human-review/gallery/

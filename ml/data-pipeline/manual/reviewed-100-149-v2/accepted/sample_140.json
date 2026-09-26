@@ -1,0 +1,593 @@
+{
+  "schemaVersion": "1.2",
+  "id": "sample_140",
+  "domain": "logistics",
+  "size": "medium",
+  "language": "en",
+  "style": "bullet list",
+  "requirements": "Actors\n\nDispatcher\n- Create a new Shipment record by entering sender details, recipient details, package dimensions, and weight.\n- Assign a Driver to a Shipment only if the Driver is currently in an \"Available\" status.\n- Validate that the package weight does not exceed the maximum capacity of the assigned Vehicle.\n- Generate a unique Tracking Number for every new Shipment.\n\nDriver\n- Update Shipment status to \"In Transit\" upon departure from the warehouse.\n- Record \"Delivered\" status by capturing a digital signature from the recipient.\n- Mark a Shipment as \"Delivery Failed\" if the recipient is unavailable.\n\nCustomer\n- Query the status of a Shipment using a valid Tracking Number.\n- Receive an automated notification when the Shipment status changes to \"Delivered\".\n\nSystem Rules and Constraints\n\n- A Shipment must transition through the following states in order: Created, Assigned, In Transit, and either Delivered or Delivery Failed.\n- A Driver cannot be assigned to more than one active Shipment at a time.\n- A Vehicle must have a capacity greater than or equal to the weight of the Shipment being assigned.\n- If a Driver attempts to mark a Shipment as \"Delivered\" without a captured signature, the system must reject the update and return a validation error.\n- All Tracking Numbers must be globally unique within the system.\n- If a Shipment is marked as \"Delivery Failed\", the Dispatcher must be notified to reschedule the delivery.\n\nDomain Entities\n\nShipment, Tracking Number, Package, Weight, Dimension, Driver, Vehicle, Customer, Recipient, Signature, Delivery Status, Warehouse.",
+  "usecase": {
+    "schemaVersion": "1.2",
+    "system": {
+      "name": "Logistics Management System"
+    },
+    "actors": [
+      {
+        "id": "a1",
+        "name": "Dispatcher",
+        "kind": "primary"
+      },
+      {
+        "id": "a2",
+        "name": "Driver",
+        "kind": "primary"
+      },
+      {
+        "id": "a3",
+        "name": "Customer",
+        "kind": "primary"
+      }
+    ],
+    "useCases": [
+      {
+        "id": "uc1",
+        "name": "Create Shipment Record",
+        "description": "Dispatcher records sender, recipient, Package dimensions, weight, and unique tracking number."
+      },
+      {
+        "id": "uc2",
+        "name": "Assign Driver and Vehicle",
+        "description": "Dispatcher assigns an Available Driver and capable Vehicle."
+      },
+      {
+        "id": "uc3",
+        "name": "Start Shipment Transit",
+        "description": "Driver changes Assigned Shipment to InTransit."
+      },
+      {
+        "id": "uc4",
+        "name": "Record Delivered Shipment",
+        "description": "Driver captures recipient Signature and records Delivered."
+      },
+      {
+        "id": "uc5",
+        "name": "Report Delivery Failure",
+        "description": "Driver records DeliveryFailed when recipient is unavailable."
+      },
+      {
+        "id": "uc6",
+        "name": "Query Shipment Status",
+        "description": "Customer queries Shipment with a valid tracking number."
+      },
+      {
+        "id": "uc7",
+        "name": "Reschedule Failed Delivery",
+        "description": "Dispatcher responds to failure notification and reschedules."
+      }
+    ],
+    "relations": [
+      {
+        "id": "r1",
+        "type": "association",
+        "from": "a1",
+        "to": "uc1"
+      },
+      {
+        "id": "r2",
+        "type": "association",
+        "from": "a1",
+        "to": "uc2"
+      },
+      {
+        "id": "r3",
+        "type": "association",
+        "from": "a2",
+        "to": "uc3"
+      },
+      {
+        "id": "r4",
+        "type": "association",
+        "from": "a2",
+        "to": "uc4"
+      },
+      {
+        "id": "r5",
+        "type": "association",
+        "from": "a2",
+        "to": "uc5"
+      },
+      {
+        "id": "r6",
+        "type": "association",
+        "from": "a3",
+        "to": "uc6"
+      },
+      {
+        "id": "r7",
+        "type": "association",
+        "from": "a1",
+        "to": "uc7"
+      }
+    ],
+    "constraints": [
+      {
+        "id": "k1",
+        "target": "uc1",
+        "category": "uniqueness",
+        "text": "Tracking number is globally unique."
+      },
+      {
+        "id": "k2",
+        "target": "uc2",
+        "category": "precondition",
+        "text": "Driver is Available with no active Shipment and Vehicle capacity covers Shipment weight."
+      },
+      {
+        "id": "k3",
+        "target": "uc3",
+        "category": "postcondition",
+        "text": "Status changes Assigned to InTransit."
+      },
+      {
+        "id": "k4",
+        "target": "uc4",
+        "category": "precondition",
+        "text": "A captured digital Signature is required; otherwise reject the update."
+      },
+      {
+        "id": "k5",
+        "target": "uc4",
+        "category": "postcondition",
+        "text": "Valid delivery changes InTransit to Delivered and notifies Customer."
+      },
+      {
+        "id": "k6",
+        "target": "uc5",
+        "category": "postcondition",
+        "text": "Recipient absence changes status to DeliveryFailed and notifies Dispatcher."
+      },
+      {
+        "id": "k7",
+        "target": "uc7",
+        "category": "precondition",
+        "text": "Shipment status is DeliveryFailed."
+      },
+      {
+        "id": "k8",
+        "target": "uc6",
+        "category": "precondition",
+        "text": "Customer supplies a valid Tracking Number."
+      }
+    ]
+  },
+  "class": {
+    "schemaVersion": "1.2",
+    "classes": [
+      {
+        "id": "c1",
+        "name": "Shipment",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "trackingNumber",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "senderDetails",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "weight",
+            "type": "decimal",
+            "visibility": "private"
+          },
+          {
+            "name": "status",
+            "type": "ShipmentStatus",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "startTransit",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          },
+          {
+            "name": "markDelivered",
+            "returnType": "void",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "signature",
+                "type": "Signature"
+              }
+            ]
+          },
+          {
+            "name": "markFailed",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          },
+          {
+            "name": "rescheduleDelivery",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          }
+        ]
+      },
+      {
+        "id": "c2",
+        "name": "Package",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "packageId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "length",
+            "type": "decimal",
+            "visibility": "private"
+          },
+          {
+            "name": "width",
+            "type": "decimal",
+            "visibility": "private"
+          },
+          {
+            "name": "height",
+            "type": "decimal",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c3",
+        "name": "Driver",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "driverId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "availability",
+            "type": "DriverAvailability",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "assignShipment",
+            "returnType": "void",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "shipment",
+                "type": "Shipment"
+              }
+            ]
+          },
+          {
+            "name": "recordDelivery",
+            "returnType": "void",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "shipment",
+                "type": "Shipment"
+              },
+              {
+                "name": "signature",
+                "type": "Signature"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "c4",
+        "name": "Vehicle",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "vehicleId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "maximumCapacity",
+            "type": "decimal",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "canCarry",
+            "returnType": "boolean",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "weight",
+                "type": "decimal"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "c5",
+        "name": "Customer",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "customerId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "contact",
+            "type": "String",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "queryShipment",
+            "returnType": "Shipment",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "trackingNumber",
+                "type": "String"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "c6",
+        "name": "Recipient",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "recipientId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "address",
+            "type": "String",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c7",
+        "name": "Signature",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "signatureId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "capturedAt",
+            "type": "DateTime",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c8",
+        "name": "Warehouse",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "warehouseId",
+            "type": "String",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c9",
+        "name": "Notification",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "notificationId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "message",
+            "type": "String",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "send",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          }
+        ]
+      },
+      {
+        "id": "c10",
+        "name": "ShipmentStatus",
+        "kind": "enum",
+        "isAbstract": false,
+        "attributes": [],
+        "methods": [],
+        "literals": [
+          "CREATED",
+          "ASSIGNED",
+          "IN_TRANSIT",
+          "DELIVERED",
+          "DELIVERY_FAILED"
+        ]
+      },
+      {
+        "id": "c11",
+        "name": "DriverAvailability",
+        "kind": "enum",
+        "isAbstract": false,
+        "attributes": [],
+        "methods": [],
+        "literals": [
+          "AVAILABLE",
+          "ASSIGNED"
+        ]
+      }
+    ],
+    "relations": [
+      {
+        "id": "e1",
+        "type": "composition",
+        "from": "c1",
+        "to": "c2",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "1",
+        "label": "package"
+      },
+      {
+        "id": "e2",
+        "type": "association",
+        "from": "c1",
+        "to": "c3",
+        "fromMultiplicity": "0..*",
+        "toMultiplicity": "0..1",
+        "label": "driver"
+      },
+      {
+        "id": "e3",
+        "type": "association",
+        "from": "c1",
+        "to": "c4",
+        "fromMultiplicity": "0..*",
+        "toMultiplicity": "0..1",
+        "label": "vehicle"
+      },
+      {
+        "id": "e4",
+        "type": "association",
+        "from": "c5",
+        "to": "c1",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..*",
+        "label": "shipments"
+      },
+      {
+        "id": "e5",
+        "type": "association",
+        "from": "c6",
+        "to": "c1",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..*",
+        "label": "receivedShipments"
+      },
+      {
+        "id": "e6",
+        "type": "composition",
+        "from": "c1",
+        "to": "c7",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..1",
+        "label": "deliverySignature"
+      },
+      {
+        "id": "e7",
+        "type": "association",
+        "from": "c8",
+        "to": "c1",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..*",
+        "label": "shipments"
+      },
+      {
+        "id": "e8",
+        "type": "composition",
+        "from": "c1",
+        "to": "c9",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..*",
+        "label": "notifications"
+      },
+      {
+        "id": "e9",
+        "type": "dependency",
+        "from": "c1",
+        "to": "c10"
+      },
+      {
+        "id": "e10",
+        "type": "dependency",
+        "from": "c3",
+        "to": "c11"
+      }
+    ],
+    "constraints": [
+      {
+        "id": "k1",
+        "target": "c1",
+        "category": "uniqueness",
+        "text": "Tracking Number is globally unique."
+      },
+      {
+        "id": "k2",
+        "target": "c1",
+        "category": "invariant",
+        "text": "State order is Created, Assigned, InTransit, then Delivered or DeliveryFailed."
+      },
+      {
+        "id": "k3",
+        "target": "c3",
+        "category": "precondition",
+        "text": "Driver is Available and has no other active Shipment."
+      },
+      {
+        "id": "k4",
+        "target": "c4",
+        "category": "precondition",
+        "text": "maximumCapacity is at least Shipment.weight."
+      },
+      {
+        "id": "k5",
+        "target": "c7",
+        "category": "precondition",
+        "text": "Delivered update requires a captured Signature; missing signature returns validation error."
+      },
+      {
+        "id": "k6",
+        "target": "c1",
+        "category": "postcondition",
+        "text": "Delivered sends Customer notification; DeliveryFailed sends Dispatcher notification for rescheduling."
+      }
+    ]
+  }
+}

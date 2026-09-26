@@ -48,7 +48,7 @@ class ModelConfig(StrictConfig):
             raise ValueError("enabled model cannot have zero quota")
         if Capability.TEXT not in self.capabilities:
             raise ValueError("every configured generation model requires text capability")
-        structured_roles = {ModelRole.STRUCTURED_IR, ModelRole.REPAIR, ModelRole.JUDGE}
+        structured_roles = {ModelRole.STRUCTURED_IR, ModelRole.REPAIR, ModelRole.JUDGE_SCREEN, ModelRole.JUDGE}
         if structured_roles.intersection(self.roles) and Capability.STRUCTURED_OUTPUT not in self.capabilities:
             raise ValueError("structured_ir/repair/judge roles require structured_output capability")
         if self.thinkingLevel is not None and self.thinkingBudget is not None:
