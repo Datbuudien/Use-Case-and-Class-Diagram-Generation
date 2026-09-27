@@ -18,7 +18,10 @@ from .human_review import load_review_decisions, load_review_inputs
 from .storage import _atomic_json, _sha256
 from .validation import parse_diagram, validate_sample
 
-RELEASE_VERSION = "1.0.0"
+RELEASE_VERSION = "1.1.0"
+# "ai-delegated" records that the project owner delegated the PLAN §8.2 [7] review to an AI reviewer;
+# it must never be presented as a human review.
+REVIEW_KINDS = ("human", "ai-delegated")
 _VERSION_PATTERN = re.compile(r"^[a-z0-9][a-z0-9.-]{1,63}$")
 
 
@@ -94,7 +97,10 @@ def build_release(
     version: str,
     validation_fraction: float,
     seed: str,
+    review_kind: str,
 ) -> dict[str, Any]:
+    if review_kind not in REVIEW_KINDS:
+        raise ValueError(f"review kind must be one of {', '.join(REVIEW_KINDS)}")
     if not _VERSION_PATTERN.fullmatch(version):
         raise ValueError("version must be lowercase letters, digits, dots or hyphens")
     if not 0 <= validation_fraction < 0.5:
@@ -120,9 +126,9 @@ def build_release(
     dropped: dict[str, str] = {}
     for (left, right), row in review.pairs.items():
         if row["decision"] == "drop_left":
-            dropped[left] = f"human dropped in favour of {right}"
+            dropped[left] = f"review dropped in favour of {right}"
         elif row["decision"] == "drop_right":
-            dropped[right] = f"human dropped in favour of {left}"
+            dropped[right] = f"review dropped in favour of {left}"
 
     included: list[str] = []
     excluded: list[dict[str, str]] = []
@@ -133,7 +139,7 @@ def build_release(
         elif sample_id not in inputs.kept_ids:
             reason = "dedup removed"
         elif sample_id in required and review.samples[sample_id]["decision"] != "accept":
-            reason = f"human {review.samples[sample_id]['decision']}"
+            reason = f"review {review.samples[sample_id]['decision']}"
         elif sample_id in dropped:
             reason = dropped[sample_id]
         if reason is None:
@@ -176,7 +182,7 @@ def build_release(
                     "line": len(rows[split]) + 1,
                     "promptSha256": _hash(prompt),
                     "targetSha256": _hash(target),
-                    "humanReviewed": sample_id in required,
+                    "reviewed": sample_id in required,
                     "judgeModel": decisions[sample_id]["selectedVerdict"]["modelId"],
                 }
             )
@@ -214,7 +220,8 @@ def build_release(
         "sourceManifestSha256": inputs.source_manifest_hash,
         "adjudicationSha256": inputs.adjudication_hash,
         "dedupManifestSha256": inputs.dedup_manifest_hash,
-        "humanReview": {
+        "review": {
+            "kind": review_kind,
             "packetSha256": review.packet_sha256,
             "sampleDecisionsSha256": review.sample_file_sha256,
             "pairDecisionsSha256": review.pair_file_sha256,
@@ -243,7 +250,7 @@ def build_release(
         f"- Samples: {len(included)} included, {len(excluded)} excluded of {len(inputs.candidates)} candidates\n"
         f"- Records: {len(rows['train'])} train, {len(rows['validation'])} validation (use case + class per sample)\n"
         f"- Schema {SCHEMA_VERSION}, prompt {PROMPT_VERSION}; prompts are byte-identical to `uml_schema.prompts`\n"
-        f"- Human review: {len(required)} decisions by {', '.join(manifest['humanReview']['reviewers'])}\n\n"
+        f"- Review ({review_kind}): {len(required)} sample decisions by {', '.join(manifest['review']['reviewers'])}\n\n"
         "This directory is immutable. Build a new version instead of editing it.\n",
         encoding="utf-8",
         newline="\n",

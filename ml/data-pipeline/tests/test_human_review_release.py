@@ -49,7 +49,7 @@ class _FakeEmbeddings:
         return None
 
 
-def _chain(tmp_path: Path) -> dict[str, Path]:
+def _chain(tmp_path: Path, rejected: frozenset[str] = frozenset()) -> dict[str, Path]:
     dataset = tmp_path / "dataset"
     rows = []
     requirements = {}
@@ -72,7 +72,7 @@ def _chain(tmp_path: Path) -> dict[str, Path]:
             "sampleId": row["sampleId"],
             "sampleSha256": row["sha256"],
             "riskRequiredStrong": row["sampleId"] == "sample_007",
-            "decision": "accepted",
+            "decision": "rejected" if row["sampleId"] in rejected else "accepted",
             "reason": "test",
             "selectedVerdict": {
                 "role": "strong",
@@ -93,7 +93,7 @@ def _chain(tmp_path: Path) -> dict[str, Path]:
             "evidenceManifestSha256": {},
             "decisions": decisions,
             "unresolvedSampleIds": [],
-            "finalAdjudication": {"accepted": 3, "rejected": 0, "unresolved": 0},
+            "finalAdjudication": {"accepted": 3 - len(rejected), "rejected": len(rejected), "unresolved": 0},
         },
     )
     dedup = tmp_path / "dedup"
@@ -131,6 +131,7 @@ def _release(paths: dict[str, Path], out: Path) -> dict[str, Any]:
         version="test-v1",
         validation_fraction=0.34,
         seed="split",
+        review_kind="human",
     )
 
 
@@ -169,6 +170,7 @@ def test_release_is_human_gated_grouped_and_byte_identical(tmp_path: Path) -> No
     manifest = _release(paths, tmp_path / "v1")
     assert manifest["counts"]["includedSamples"] == 3
     assert manifest["counts"]["validationSamples"] == 1
+    assert manifest["review"]["kind"] == "human"
     samples = [json.loads(line) for line in (tmp_path / "v1" / "samples.jsonl").read_text(encoding="utf-8").splitlines()]
     split = {row["sample"]["id"]: row["split"] for row in samples}
     assert split["sample_001"] == split["sample_003"]
@@ -204,7 +206,7 @@ def test_human_fix_and_pair_drop_exclude_samples(tmp_path: Path) -> None:
     _fill(paths["review"] / "sample_decisions.csv", {"sample_007": "fix"}, notes="class.relations[0] direction")
     manifest = _release(paths, tmp_path / "v1")
     excluded = {row["sampleId"]: row["reason"] for row in manifest["excluded"]}
-    assert excluded == {"sample_001": "human dropped in favour of sample_003", "sample_007": "human fix"}
+    assert excluded == {"sample_001": "review dropped in favour of sample_003", "sample_007": "review fix"}
     assert manifest["counts"]["includedSamples"] == 1
 
 
@@ -216,6 +218,59 @@ def test_review_is_bound_to_the_adjudication_it_saw(tmp_path: Path) -> None:
     _json(paths["adjudication"], adjudication)
     with pytest.raises(ValueError, match="dedup was not produced from this adjudication"):
         _release(paths, tmp_path / "v1")
+
+
+def test_judge_rejected_samples_are_removed_but_unresolved_blocks(tmp_path: Path) -> None:
+    paths = _chain(tmp_path / "rejected", frozenset({"sample_007"}))
+    dedup = json.loads((paths["dedup"] / "manifest.json").read_text(encoding="utf-8"))
+    assert dedup["sourceCount"] == 2
+    packet = _packet(paths)
+    assert {"sampleId": "sample_007", "reason": "adjudication rejected"} in packet["excluded"]
+    assert "sample_007" not in {row["sampleId"] for row in packet["requiredSamples"]}
+
+    blocked = _chain(tmp_path / "blocked-base")
+    adjudication = json.loads(blocked["adjudication"].read_text(encoding="utf-8"))
+    adjudication["unresolvedSampleIds"] = ["sample_007"]
+    adjudication["finalAdjudication"] = {"accepted": 2, "rejected": 0, "unresolved": 1}
+    adjudication["decisions"] = [row for row in adjudication["decisions"] if row["sampleId"] != "sample_007"]
+    _json(blocked["adjudication"], adjudication)
+    config = load_dedup_config(PACKAGE / "config" / "dedup.yaml")
+    with pytest.raises(ValueError, match="zero unresolved"):
+        asyncio.run(DedupRunner(config).run(blocked["dataset"], blocked["adjudication"], tmp_path / "blocked-dedup"))
+
+
+def test_recorded_ai_review_is_hash_bound_complete_and_labelled(tmp_path: Path) -> None:
+    from pipeline.human_review import apply_review_record
+
+    paths = _chain(tmp_path)
+    packet = _packet(paths)
+    rows = [
+        {"type": "sample", "sampleId": row["sampleId"], "sampleSha256": row["sampleSha256"], "decision": "accept",
+         "reviewer": "independent-ai-review", "reviewedAt": "2026-09-27", "notes": ""}
+        for row in packet["requiredSamples"]
+    ] + [{"type": "pair", "left": "sample_001", "right": "sample_003", "decision": "keep_both",
+          "reviewer": "independent-ai-review", "reviewedAt": "2026-09-27", "notes": "different sizes"}]
+    record = tmp_path / "record.jsonl"
+
+    def write(values: list[dict[str, Any]]) -> None:
+        record.write_text("".join(json.dumps(value) + "\n" for value in values), encoding="utf-8")
+
+    write([dict(rows[0], sampleSha256="0" * 64), *rows[1:]])
+    with pytest.raises(ValueError, match="different content"):
+        apply_review_record(paths["review"], record)
+    write(rows[1:])
+    with pytest.raises(ValueError, match="incomplete"):
+        apply_review_record(paths["review"], record)
+    write(rows)
+    assert apply_review_record(paths["review"], record) == {"samples": len(packet["requiredSamples"]), "pairs": 1}
+    with pytest.raises(ValueError, match="overwrite"):
+        apply_review_record(paths["review"], record)
+    manifest = build_release(
+        paths["dataset"], paths["adjudication"], paths["dedup"], paths["review"], tmp_path / "v1",
+        version="test-v1", validation_fraction=0.34, seed="split", review_kind="ai-delegated",
+    )
+    assert manifest["review"]["kind"] == "ai-delegated"
+    assert "Review (ai-delegated)" in (tmp_path / "v1" / "README.md").read_text(encoding="utf-8")
 
 
 def test_grouped_split_is_deterministic_and_keeps_links_together() -> None:

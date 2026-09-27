@@ -1,0 +1,492 @@
+{
+  "schemaVersion": "1.2",
+  "id": "sample_128",
+  "domain": "education",
+  "size": "small",
+  "language": "en",
+  "style": "bullet list",
+  "requirements": "Actors:\nStudent\nInstructor\nAdministrator\n\nStudent Workflows:\n- Browse Course Catalog: The system displays all available courses. A student may filter courses by category or difficulty level.\n- Enroll in Course: A student selects an active course and submits an enrollment request. The system validates that the student has no outstanding tuition balances. Upon successful validation, the Enrollment status changes from Pending to Active, and the Student is added to the Course Roster.\n- Submit Assignment: A student uploads a digital file to a specific Assignment. The system validates that the file format is permitted and that the submission occurs before the Assignment deadline. If the deadline has passed, the system rejects the upload and displays a \"Late Submission Prohibited\" error.\n\nInstructor Workflows:\n- Create Course: An instructor defines a new Course with a unique Course Code, Title, and Description. The system ensures no two courses share the same Course Code.\n- Grade Assignment: An instructor reviews a submitted Assignment and enters a numerical score. Upon saving, the Assignment status changes from Submitted to Graded, and the Grade is recorded in the Student's Transcript.\n\nAdministrator Workflows:\n- Manage User Accounts: An administrator creates, updates, or deactivates User accounts. Only users with Administrator authorization can modify Instructor permissions.\n\nDomain Rules:\n- A Course must have exactly one Instructor assigned.\n- An Enrollment must link exactly one Student to exactly one Course.\n- A Course cannot be deleted if it contains active Enrollments.\n- All User accounts must possess a unique Email Address.",
+  "usecase": {
+    "schemaVersion": "1.2",
+    "system": {
+      "name": "Online Education System"
+    },
+    "actors": [
+      {
+        "id": "a1",
+        "name": "Student",
+        "kind": "primary"
+      },
+      {
+        "id": "a2",
+        "name": "Instructor",
+        "kind": "primary"
+      },
+      {
+        "id": "a3",
+        "name": "Administrator",
+        "kind": "primary"
+      }
+    ],
+    "useCases": [
+      {
+        "id": "uc1",
+        "name": "Browse Course Catalog",
+        "description": "Student filters available Courses by category or difficulty."
+      },
+      {
+        "id": "uc2",
+        "name": "Enroll in Course",
+        "description": "Student enrolls in an active Course with no outstanding tuition."
+      },
+      {
+        "id": "uc3",
+        "name": "Submit Assignment",
+        "description": "Student uploads an allowed file before the deadline."
+      },
+      {
+        "id": "uc4",
+        "name": "Manage Course Delivery",
+        "description": "Instructor creates a unique Course and grades submitted work."
+      },
+      {
+        "id": "uc5",
+        "name": "Manage User Accounts",
+        "description": "Administrator maintains accounts and Instructor permissions."
+      }
+    ],
+    "relations": [
+      {
+        "id": "r1",
+        "type": "association",
+        "from": "a1",
+        "to": "uc1"
+      },
+      {
+        "id": "r2",
+        "type": "association",
+        "from": "a1",
+        "to": "uc2"
+      },
+      {
+        "id": "r3",
+        "type": "association",
+        "from": "a1",
+        "to": "uc3"
+      },
+      {
+        "id": "r4",
+        "type": "association",
+        "from": "a2",
+        "to": "uc4"
+      },
+      {
+        "id": "r5",
+        "type": "association",
+        "from": "a3",
+        "to": "uc5"
+      }
+    ],
+    "constraints": [
+      {
+        "id": "k1",
+        "target": "uc2",
+        "category": "precondition",
+        "text": "Course is active and Student has no outstanding tuition balance."
+      },
+      {
+        "id": "k2",
+        "target": "uc2",
+        "category": "postcondition",
+        "text": "Enrollment changes Pending to Active and adds Student to the Course roster."
+      },
+      {
+        "id": "k3",
+        "target": "uc3",
+        "category": "precondition",
+        "text": "File format is permitted and submission time is not after the deadline; otherwise reject with Late Submission Prohibited."
+      },
+      {
+        "id": "k4",
+        "target": "uc4",
+        "category": "uniqueness",
+        "text": "Course Code is unique."
+      },
+      {
+        "id": "k5",
+        "target": "uc4",
+        "category": "postcondition",
+        "text": "Saving a numerical score changes Submitted to Graded and records the Grade in Transcript."
+      },
+      {
+        "id": "k6",
+        "target": "uc5",
+        "category": "authorization",
+        "text": "Only Administrator modifies Instructor permissions."
+      },
+      {
+        "id": "k7",
+        "target": "uc5",
+        "category": "uniqueness",
+        "text": "Every account email address is unique."
+      }
+    ]
+  },
+  "class": {
+    "schemaVersion": "1.2",
+    "classes": [
+      {
+        "id": "c1",
+        "name": "User",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "userId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "email",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "role",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "active",
+            "type": "boolean",
+            "visibility": "private"
+          },
+          {
+            "name": "outstandingTuitionBalance",
+            "type": "decimal",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "deactivate",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          }
+        ]
+      },
+      {
+        "id": "c2",
+        "name": "Course",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "courseCode",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "title",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "description",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "category",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "difficulty",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "active",
+            "type": "boolean",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "create",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          },
+          {
+            "name": "canDelete",
+            "returnType": "boolean",
+            "visibility": "public",
+            "params": []
+          }
+        ]
+      },
+      {
+        "id": "c3",
+        "name": "Enrollment",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "enrollmentId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "status",
+            "type": "String",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "activate",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          }
+        ]
+      },
+      {
+        "id": "c4",
+        "name": "Assignment",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "assignmentId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "deadline",
+            "type": "DateTime",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c5",
+        "name": "Submission",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "submissionId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "fileName",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "submittedAt",
+            "type": "DateTime",
+            "visibility": "private"
+          },
+          {
+            "name": "score",
+            "type": "decimal",
+            "visibility": "private",
+            "isNullable": true
+          },
+          {
+            "name": "status",
+            "type": "String",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "submit",
+            "returnType": "void",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "fileName",
+                "type": "String"
+              }
+            ]
+          },
+          {
+            "name": "grade",
+            "returnType": "void",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "score",
+                "type": "decimal"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "c6",
+        "name": "Transcript",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "transcriptId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "finalGrade",
+            "type": "decimal",
+            "visibility": "private",
+            "isNullable": true
+          }
+        ],
+        "methods": [
+          {
+            "name": "recordGrade",
+            "returnType": "void",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "score",
+                "type": "decimal"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "relations": [
+      {
+        "id": "e1",
+        "type": "association",
+        "from": "c1",
+        "to": "c2",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..*",
+        "label": "instructedCourses"
+      },
+      {
+        "id": "e2",
+        "type": "association",
+        "from": "c1",
+        "to": "c3",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..*",
+        "label": "enrollments"
+      },
+      {
+        "id": "e3",
+        "type": "composition",
+        "from": "c2",
+        "to": "c3",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..*",
+        "label": "roster"
+      },
+      {
+        "id": "e4",
+        "type": "composition",
+        "from": "c2",
+        "to": "c4",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..*",
+        "label": "assignments"
+      },
+      {
+        "id": "e5",
+        "type": "composition",
+        "from": "c4",
+        "to": "c5",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..*",
+        "label": "submissions"
+      },
+      {
+        "id": "e6",
+        "type": "composition",
+        "from": "c1",
+        "to": "c6",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..1",
+        "label": "transcript"
+      },
+      {
+        "id": "e7",
+        "type": "association",
+        "from": "c5",
+        "to": "c6",
+        "fromMultiplicity": "0..*",
+        "toMultiplicity": "1",
+        "label": "recordedGrade"
+      },
+      {
+        "id": "e8",
+        "type": "association",
+        "from": "c1",
+        "to": "c5",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..*",
+        "label": "studentSubmissions"
+      }
+    ],
+    "constraints": [
+      {
+        "id": "k1",
+        "target": "c1",
+        "category": "uniqueness",
+        "text": "Email address is unique across all accounts."
+      },
+      {
+        "id": "k2",
+        "target": "c2",
+        "category": "uniqueness",
+        "text": "Course Code is unique and each Course has exactly one Instructor."
+      },
+      {
+        "id": "k3",
+        "target": "c2",
+        "category": "precondition",
+        "text": "Course cannot be deleted while it has an Active Enrollment."
+      },
+      {
+        "id": "k4",
+        "target": "c3",
+        "category": "uniqueness",
+        "text": "Enrollment links exactly one Student and exactly one Course."
+      },
+      {
+        "id": "k5",
+        "target": "c3",
+        "category": "precondition",
+        "text": "Student outstandingTuitionBalance must be zero and the Course active."
+      },
+      {
+        "id": "k6",
+        "target": "c4",
+        "category": "precondition",
+        "text": "Submission file type is allowed and submittedAt is no later than deadline."
+      },
+      {
+        "id": "k7",
+        "target": "c4",
+        "category": "postcondition",
+        "text": "Grading changes Submitted to Graded and records score in Transcript."
+      },
+      {
+        "id": "k8",
+        "target": "c1",
+        "category": "authorization",
+        "text": "Only Administrator modifies Instructor permissions."
+      }
+    ]
+  }
+}

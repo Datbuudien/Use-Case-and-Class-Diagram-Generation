@@ -10,6 +10,7 @@ import os
 import re
 import time
 import unicodedata
+from collections import Counter
 from dataclasses import dataclass
 from itertools import combinations
 from pathlib import Path
@@ -287,21 +288,34 @@ def load_adjudicated_candidates(dataset_dir: Path, adjudication_path: Path) -> t
     final = adjudication.get("finalAdjudication")
     if adjudication.get("sourceManifestSha256") != source_manifest_hash:
         raise ValueError("adjudication source manifest hash drift")
-    if final != {"accepted": len(samples), "rejected": 0, "unresolved": 0}:
-        raise ValueError("dedup requires every source candidate to have final accepted adjudication")
 
     source_hashes = {str(sample["id"]): digest for sample, digest in samples}
     decisions = adjudication.get("decisions")
     if isinstance(decisions, list):
+        # Generated adjudication: nothing may remain unresolved, and a sample the
+        # judges rejected is removed from this version rather than deduplicated.
+        if not isinstance(final, dict) or final.get("unresolved") != 0 or adjudication.get("unresolvedSampleIds"):
+            raise ValueError("dedup requires an adjudication with zero unresolved samples")
         by_id = {str(row.get("sampleId")): row for row in decisions}
         if len(by_id) != len(decisions) or set(by_id) != set(source_hashes):
             raise ValueError("generated adjudication decisions are incomplete or duplicated")
+        counts = Counter(str(row.get("decision")) for row in decisions)
+        if set(counts) - {"accepted", "rejected"} or final != {
+            "accepted": counts["accepted"],
+            "rejected": counts["rejected"],
+            "unresolved": 0,
+        }:
+            raise ValueError("generated adjudication counts do not match its decisions")
+        if not counts["accepted"]:
+            raise ValueError("dedup requires at least one accepted candidate")
         result: list[Candidate] = []
         for sample, sample_hash in samples:
             sample_id = str(sample["id"])
             decision = by_id[sample_id]
-            if decision.get("sampleSha256") != sample_hash or decision.get("decision") != "accepted":
+            if decision.get("sampleSha256") != sample_hash:
                 raise ValueError(f"generated adjudication evidence mismatch: {sample_id}")
+            if decision.get("decision") != "accepted":
+                continue
             selected = decision.get("selectedVerdict")
             if not isinstance(selected, dict) or not isinstance(selected.get("assessment"), dict):
                 raise ValueError(f"generated adjudication selected verdict missing: {sample_id}")
@@ -324,6 +338,8 @@ def load_adjudicated_candidates(dataset_dir: Path, adjudication_path: Path) -> t
             )
         return result, source_manifest_hash, _sha256(adjudication_path)
 
+    if final != {"accepted": len(samples), "rejected": 0, "unresolved": 0}:
+        raise ValueError("dedup requires every source candidate to have final accepted adjudication")
     selected: dict[str, tuple[dict[str, Any], str]] = {}
     evidence = (
         ("screen", dataset_dir / "judge-v1" / "verdicts.jsonl"),

@@ -1,0 +1,471 @@
+{
+  "schemaVersion": "1.2",
+  "id": "sample_127",
+  "domain": "education",
+  "size": "small",
+  "language": "en",
+  "style": "prose",
+  "requirements": "An online education system facilitates learning through interactions between Students, Instructors, and Administrators. The system manages four primary domain entities: Course, Enrollment, Lesson, and Assessment.\n\nAn Instructor must be authorized to create a Course, which requires a unique course title and a non-empty description. Once a Course is created, its status is set to Draft. To make a Course available for registration, the Instructor must transition the status to Published. A Course can only contain Lessons if the status is Published.\n\nA Student may browse Published Courses and initiate an Enrollment. During the enrollment workflow, the system validates that the Student has not already enrolled in the specific Course. If the Student is already enrolled, the system must return an error message and terminate the process. Upon successful validation, the Enrollment status changes from Pending to Active.\n\nInstructors manage Assessments within a Course. An Assessment must be linked to at least one Lesson. When a Student completes an Assessment, the system calculates a score and updates the Enrollment record to reflect the progress.\n\nAdministrators hold elevated privileges to manage user accounts and moderate Course content. An Administrator can change a Course status from Published to Archived, which prevents new Enrollments but allows existing Students to continue accessing Lessons. All user identifiers, including Student and Instructor email addresses, must be unique across the entire system to prevent duplicate profiles.",
+  "usecase": {
+    "schemaVersion": "1.2",
+    "system": {
+      "name": "Online Education System"
+    },
+    "actors": [
+      {
+        "id": "a1",
+        "name": "Student",
+        "kind": "primary"
+      },
+      {
+        "id": "a2",
+        "name": "Instructor",
+        "kind": "primary"
+      },
+      {
+        "id": "a3",
+        "name": "Administrator",
+        "kind": "primary"
+      }
+    ],
+    "useCases": [
+      {
+        "id": "uc1",
+        "name": "Manage Course Content",
+        "description": "Instructor creates, publishes, and adds Lessons to a Course."
+      },
+      {
+        "id": "uc2",
+        "name": "Browse and Enroll in Course",
+        "description": "Student browses Published Courses and enrolls once."
+      },
+      {
+        "id": "uc3",
+        "name": "Manage Assessments",
+        "description": "Instructor links Assessments to Lessons."
+      },
+      {
+        "id": "uc4",
+        "name": "Complete Assessment",
+        "description": "Student completes an Assessment and receives a score."
+      },
+      {
+        "id": "uc5",
+        "name": "Administer Platform",
+        "description": "Administrator manages accounts and archives Course content."
+      }
+    ],
+    "relations": [
+      {
+        "id": "r1",
+        "type": "association",
+        "from": "a2",
+        "to": "uc1"
+      },
+      {
+        "id": "r2",
+        "type": "association",
+        "from": "a1",
+        "to": "uc2"
+      },
+      {
+        "id": "r3",
+        "type": "association",
+        "from": "a2",
+        "to": "uc3"
+      },
+      {
+        "id": "r4",
+        "type": "association",
+        "from": "a1",
+        "to": "uc4"
+      },
+      {
+        "id": "r5",
+        "type": "association",
+        "from": "a3",
+        "to": "uc5"
+      }
+    ],
+    "constraints": [
+      {
+        "id": "k1",
+        "target": "uc1",
+        "category": "uniqueness",
+        "text": "Course title is unique and description is non-empty."
+      },
+      {
+        "id": "k2",
+        "target": "uc1",
+        "category": "precondition",
+        "text": "Only an authorized Instructor may create a Course; Lessons require Published status."
+      },
+      {
+        "id": "k3",
+        "target": "uc1",
+        "category": "postcondition",
+        "text": "Creation sets Draft and publishing changes Draft to Published."
+      },
+      {
+        "id": "k4",
+        "target": "uc2",
+        "category": "precondition",
+        "text": "Only Published Courses accept a Student who is not already enrolled."
+      },
+      {
+        "id": "k5",
+        "target": "uc2",
+        "category": "postcondition",
+        "text": "Successful enrollment changes Pending to Active; duplicate enrollment returns an error."
+      },
+      {
+        "id": "k6",
+        "target": "uc3",
+        "category": "invariant",
+        "text": "An Assessment is linked to at least one Lesson."
+      },
+      {
+        "id": "k7",
+        "target": "uc4",
+        "category": "postcondition",
+        "text": "Completion calculates a score and updates Enrollment progress."
+      },
+      {
+        "id": "k8",
+        "target": "uc5",
+        "category": "postcondition",
+        "text": "Archiving prevents new Enrollments but preserves existing Lesson access."
+      },
+      {
+        "id": "k9",
+        "target": "uc5",
+        "category": "uniqueness",
+        "text": "Student and Instructor email addresses are globally unique."
+      }
+    ]
+  },
+  "class": {
+    "schemaVersion": "1.2",
+    "classes": [
+      {
+        "id": "c1",
+        "name": "User",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "userId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "email",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "role",
+            "type": "String",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "manageAccount",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          }
+        ]
+      },
+      {
+        "id": "c2",
+        "name": "Course",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "courseId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "title",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "description",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "status",
+            "type": "String",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "publish",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          },
+          {
+            "name": "archive",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          }
+        ]
+      },
+      {
+        "id": "c3",
+        "name": "Enrollment",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "enrollmentId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "status",
+            "type": "EnrollmentStatus",
+            "visibility": "private"
+          },
+          {
+            "name": "progress",
+            "type": "decimal",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "activate",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          },
+          {
+            "name": "updateProgress",
+            "returnType": "void",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "score",
+                "type": "decimal"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "c4",
+        "name": "Lesson",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "lessonId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "title",
+            "type": "String",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "addToCourse",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          }
+        ]
+      },
+      {
+        "id": "c5",
+        "name": "Assessment",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "assessmentId",
+            "type": "String",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "calculateScore",
+            "returnType": "decimal",
+            "visibility": "public",
+            "params": []
+          }
+        ]
+      },
+      {
+        "id": "c6",
+        "name": "EnrollmentStatus",
+        "kind": "enum",
+        "isAbstract": false,
+        "attributes": [],
+        "methods": [],
+        "literals": [
+          "PENDING",
+          "ACTIVE"
+        ]
+      },
+      {
+        "id": "c7",
+        "name": "AssessmentResult",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "resultId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "score",
+            "type": "decimal",
+            "visibility": "private"
+          },
+          {
+            "name": "completedAt",
+            "type": "DateTime",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      }
+    ],
+    "relations": [
+      {
+        "id": "e1",
+        "type": "association",
+        "from": "c1",
+        "to": "c2",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..*",
+        "label": "instructedCourses"
+      },
+      {
+        "id": "e2",
+        "type": "association",
+        "from": "c1",
+        "to": "c3",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..*",
+        "label": "enrollments"
+      },
+      {
+        "id": "e3",
+        "type": "composition",
+        "from": "c2",
+        "to": "c3",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..*",
+        "label": "enrollments"
+      },
+      {
+        "id": "e4",
+        "type": "composition",
+        "from": "c2",
+        "to": "c4",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..*",
+        "label": "lessons"
+      },
+      {
+        "id": "e5",
+        "type": "association",
+        "from": "c4",
+        "to": "c5",
+        "fromMultiplicity": "1..*",
+        "toMultiplicity": "0..*",
+        "label": "assessments"
+      },
+      {
+        "id": "e6",
+        "type": "dependency",
+        "from": "c3",
+        "to": "c6"
+      },
+      {
+        "id": "e7",
+        "type": "association",
+        "from": "c7",
+        "to": "c5",
+        "fromMultiplicity": "0..*",
+        "toMultiplicity": "1",
+        "label": "assessment"
+      },
+      {
+        "id": "e8",
+        "type": "composition",
+        "from": "c3",
+        "to": "c7",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..*",
+        "label": "results"
+      }
+    ],
+    "constraints": [
+      {
+        "id": "k1",
+        "target": "c1",
+        "category": "uniqueness",
+        "text": "Email is globally unique for Student and Instructor roles."
+      },
+      {
+        "id": "k2",
+        "target": "c2",
+        "category": "uniqueness",
+        "text": "Course title is unique and description is non-empty."
+      },
+      {
+        "id": "k3",
+        "target": "c2",
+        "category": "authorization",
+        "text": "Only an authorized Instructor creates or publishes; only Administrator archives."
+      },
+      {
+        "id": "k4",
+        "target": "c2",
+        "category": "invariant",
+        "text": "Lessons may be added only while status is Published."
+      },
+      {
+        "id": "k5",
+        "target": "c3",
+        "category": "uniqueness",
+        "text": "A Student-Course pair occurs at most once."
+      },
+      {
+        "id": "k6",
+        "target": "c3",
+        "category": "precondition",
+        "text": "Course must be Published and not Archived before enrollment."
+      },
+      {
+        "id": "k7",
+        "target": "c5",
+        "category": "invariant",
+        "text": "Assessment is linked to at least one Lesson."
+      },
+      {
+        "id": "k8",
+        "target": "c7",
+        "category": "postcondition",
+        "text": "Completing an Assessment records its score for the Student Enrollment and updates Enrollment progress."
+      }
+    ]
+  }
+}

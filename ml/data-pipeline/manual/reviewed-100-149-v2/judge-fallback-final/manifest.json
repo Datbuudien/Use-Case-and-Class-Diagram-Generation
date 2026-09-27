@@ -3,27 +3,29 @@
   "judgeRole": "ir_fallback",
   "sourceManifestSha256": "0ed83fba6057d66c2edf4fbc142533eb80abd940707e9b38c8972190ee590b62",
   "sourceCount": 50,
-  "selectedCount": 1,
-  "judged": 1,
-  "accepted": 1,
+  "selectedCount": 2,
+  "judged": 12,
+  "accepted": 12,
   "rejected": 0,
-  "failedResponses": 0,
-  "attempts": 1,
-  "providerErrors": 0,
-  "blocker": null,
+  "failedResponses": 11,
+  "attempts": 29,
+  "providerErrors": 6,
+  "blocker": "retry would exceed local quota reserve",
   "decisionRule": "accept iff criticalIssues is empty and every score is >= 4",
   "averageScores": {
     "datasetUsefulness": 5.0,
     "internalConsistency": 5.0,
     "requirementsCoverage": 5.0,
     "semanticCorrectness": 5.0,
-    "umlQuality": 5.0
+    "umlQuality": 4.917
   },
   "modelCounts": {
+    "gemma-4-26b-a4b-it": 11,
     "gemma-4-31b-it": 1
   },
   "attemptModelCounts": {
-    "gemma-4-31b-it": 1
+    "gemma-4-26b-a4b-it": 17,
+    "gemma-4-31b-it": 12
   },
   "criticalIssueCodes": {},
   "registryState": [
@@ -77,9 +79,9 @@
     },
     {
       "modelId": "gemini-3.5-flash",
-      "state": "COOLDOWN",
-      "reason": "provider 503/504 fast fallback",
-      "cooldownUntil": "2026-09-26T11:00:03.199418+00:00"
+      "state": "READY",
+      "reason": null,
+      "cooldownUntil": null
     },
     {
       "modelId": "gemini-3.5-flash-lite",
@@ -89,47 +91,51 @@
     },
     {
       "modelId": "gemini-3.6-flash",
-      "state": "COOLDOWN",
-      "reason": "provider 503/504 fast fallback",
-      "cooldownUntil": "2026-09-26T10:59:39.670459+00:00"
+      "state": "READY",
+      "reason": null,
+      "cooldownUntil": null
     },
     {
       "modelId": "gemini-3.7-flash",
-      "state": "COOLDOWN",
-      "reason": "provider 503/504 fast fallback",
-      "cooldownUntil": "2026-09-26T10:59:37.575434+00:00"
+      "state": "READY",
+      "reason": null,
+      "cooldownUntil": null
     },
     {
       "modelId": "gemini-3.8-flash",
-      "state": "COOLDOWN",
-      "reason": "provider 503/504 fast fallback",
-      "cooldownUntil": "2026-09-26T10:59:28.520817+00:00"
+      "state": "READY",
+      "reason": null,
+      "cooldownUntil": null
     },
     {
       "modelId": "gemma-4-26b-a4b-it",
-      "state": "READY",
-      "reason": null,
+      "state": "DISABLED",
+      "reason": "judge fixed to gemma-4-31b-it",
       "cooldownUntil": null
     },
     {
       "modelId": "gemma-4-31b-it",
-      "state": "READY",
-      "reason": null,
-      "cooldownUntil": null
+      "state": "COOLDOWN",
+      "reason": "local 90% TPM reserve reached before retry",
+      "cooldownUntil": "2026-09-27T12:53:34.809476+00:00"
     }
   ],
   "files": {
     "verdicts.jsonl": {
-      "sha256": "0015cd31fdf6c8c43e82b2ebf9f42c7d71fde828f0f771d1844955bfd20ac0be",
-      "bytes": 1910
+      "sha256": "d66d994747c2676194eeb3fcc7cb0016d5efd6c995c6cf9f23a42deaf68d2809",
+      "bytes": 29002
     },
     "attempts.jsonl": {
-      "sha256": "0404a22997e5bb702c53735ca7b506a1c47b74734b4c3345731f515dfda0adfa",
-      "bytes": 770
+      "sha256": "72d787059416e1d734aea22d7c088a99f64f8aca8b3f020f5a0ea10a7d9648b3",
+      "bytes": 22681
+    },
+    "failures.jsonl": {
+      "sha256": "353260255864f41899b4e06a9dbf1923f638d00ef734126b86301050dd8046a8",
+      "bytes": 17240
     },
     "invocations.jsonl": {
-      "sha256": "e82f8f7dca844b8cfccf3983099f5ce7a806b290e364b31c380aabf52d9a182a",
-      "bytes": 686
+      "sha256": "cae197678374c8e3698820bd4670cf6205153b25256c1e5a2c4363c0586f63fb",
+      "bytes": 6032
     }
   }
 }

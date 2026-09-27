@@ -40,8 +40,8 @@ The pre-final judge runs under `superseded-pre-final/` target an older manifest 
 - Added `review-packet`, `release` and `verify-release` (human-gated, immutable, grouped split). A dry run on the real 50
   samples in a temporary directory produced 45/5 samples, 90/10 records and 100/100 strictly re-parsed targets.
 
-## Remaining gates
+## Closed 2026-09-27
 
-1. Resume Strong Flash when provider capacity recovers; fallback only IDs with unresolved strong attempts.
-2. Regenerate adjudication until unresolved is zero; any rejection must be repaired or removed.
-3. Run dedup v1.2, review its queue, obtain human approval, then version/split the dataset.
+Candidate-v2 evidence is closed: final adjudication 43 accepted, 1 rejected (`sample_116`), 6 unresolved. The independent AI
+review found material defects in 20 v2 files, so work continues in `../reviewed-100-149-v3/` (see its `review-status.md`).
+Do not resume judging or promotion from this directory.

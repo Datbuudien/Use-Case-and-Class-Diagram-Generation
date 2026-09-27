@@ -7,12 +7,12 @@ import asyncio
 import json
 from pathlib import Path
 
-from .adjudication import build_adjudication
+from .adjudication import build_adjudication, build_carried_adjudication
 from .config import load_registry, load_taxonomy
 from .dedup import DedupRunner, GoogleEmbeddingClient, load_dedup_config
 from .fewshot import FewShotRepository
 from .generator import PipelineRunner, seeds
-from .human_review import build_review_packet
+from .human_review import apply_review_record, build_review_packet
 from .judging import JudgeRunner, JudgeStore, validate_fallback_evidence
 from .release import build_release, verify_release
 from .provider import FakeProvider, GoogleAIStudioProvider, live_credentials
@@ -49,6 +49,17 @@ def _health_payload(router: ModelRouter, results) -> dict[str, object]:
 
 
 async def _run(args: argparse.Namespace) -> int:
+    if args.command == "adjudicate-carried":
+        result = build_carried_adjudication(
+            Path(args.dataset).resolve(),
+            Path(args.base_dataset).resolve(),
+            Path(args.base_adjudication).resolve(),
+            Path(args.strong_dir).resolve(),
+            Path(args.fallback_dir).resolve() if args.fallback_dir else None,
+            Path(args.out).resolve(),
+        )
+        print(json.dumps(result["finalAdjudication"], ensure_ascii=False, sort_keys=True))
+        return 0 if result["finalAdjudication"]["unresolved"] == 0 else 2
     if args.command == "adjudicate":
         result = build_adjudication(
             Path(args.dataset).resolve(),
@@ -84,6 +95,10 @@ async def _run(args: argparse.Namespace) -> int:
             )
         )
         return 0
+    if args.command == "review-apply":
+        counts = apply_review_record(Path(args.review_dir).resolve(), Path(args.record).resolve())
+        print(json.dumps(counts, sort_keys=True))
+        return 0
     if args.command == "release":
         manifest = build_release(
             Path(args.dataset).resolve(),
@@ -94,6 +109,7 @@ async def _run(args: argparse.Namespace) -> int:
             version=args.version,
             validation_fraction=args.validation_fraction,
             seed=args.seed,
+            review_kind=args.review_kind,
         )
         print(json.dumps(manifest["counts"], ensure_ascii=False, sort_keys=True))
         return 0
@@ -351,6 +367,16 @@ def parser() -> argparse.ArgumentParser:
     adjudicate.add_argument("--strong-dir", required=True)
     adjudicate.add_argument("--fallback-dir")
     adjudicate.add_argument("--out", required=True)
+    carried = subparsers.add_parser(
+        "adjudicate-carried",
+        help="adjudicate a repaired version, carrying base decisions only for byte-identical samples",
+    )
+    carried.add_argument("--dataset", required=True)
+    carried.add_argument("--base-dataset", required=True)
+    carried.add_argument("--base-adjudication", required=True)
+    carried.add_argument("--strong-dir", required=True)
+    carried.add_argument("--fallback-dir")
+    carried.add_argument("--out", required=True)
     review = subparsers.add_parser("review-packet", help="write the human review packet without API calls")
     review.add_argument("--dataset", required=True)
     review.add_argument("--adjudication", required=True)
@@ -359,6 +385,9 @@ def parser() -> argparse.ArgumentParser:
     review.add_argument("--seed", required=True, help="deterministic seed for the random review sample")
     review.add_argument("--fraction", type=float, default=0.10, help="random review fraction (PLAN: 10%%)")
     review.add_argument("--notes-dir", action="append", help="extra hash-checked judge output whose issues become hints")
+    apply = subparsers.add_parser("review-apply", help="fill empty review rows from a hash-bound review record")
+    apply.add_argument("--review-dir", required=True)
+    apply.add_argument("--record", required=True, help="JSONL of sample/pair decisions bound to reviewed sample hashes")
     release = subparsers.add_parser("release", help="build an immutable dataset version after human approval")
     release.add_argument("--dataset", required=True)
     release.add_argument("--adjudication", required=True)
@@ -368,6 +397,12 @@ def parser() -> argparse.ArgumentParser:
     release.add_argument("--version", required=True)
     release.add_argument("--validation-fraction", type=float, required=True, help="explicit human choice, 0 to <0.5")
     release.add_argument("--seed", required=True, help="deterministic split seed")
+    release.add_argument(
+        "--review-kind",
+        required=True,
+        choices=("human", "ai-delegated"),
+        help="who made the recorded review decisions; ai-delegated is never presented as human review",
+    )
     verify = subparsers.add_parser("verify-release", help="verify a released dataset version's file hashes")
     verify.add_argument("--dir", required=True)
     return result

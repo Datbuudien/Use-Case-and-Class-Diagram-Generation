@@ -188,4 +188,99 @@ def build_adjudication(
     return result
 
 
-__all__ = ["ADJUDICATION_VERSION", "build_adjudication"]
+CARRIED_ADJUDICATION_VERSION = "1.0.0"
+
+
+def build_carried_adjudication(
+    dataset_dir: Path,
+    base_dataset_dir: Path,
+    base_adjudication_path: Path,
+    strong_dir: Path,
+    fallback_dir: Path | None,
+    output_path: Path,
+) -> dict[str, Any]:
+    """Adjudicate a repaired candidate version without discarding evidence for unchanged files.
+
+    A sample whose file hash is identical to the base version keeps the base decision. A changed
+    (repaired) sample is always treated as risky and needs a strong verdict for the new hash, or a
+    validated fallback after an unresolved strong attempt. Everything else stays unresolved.
+    """
+
+    candidates, source_manifest_hash = load_candidates(dataset_dir)
+    base_candidates, base_manifest_hash = load_candidates(base_dataset_dir)
+    manifest = json.loads((dataset_dir / "manifest.json").read_text(encoding="utf-8"))
+    if manifest.get("sourceManifestSha256") != base_manifest_hash:
+        raise ValueError("candidate manifest does not declare the base version as its source")
+    base = json.loads(base_adjudication_path.read_text(encoding="utf-8"))
+    if base.get("sourceManifestSha256") != base_manifest_hash:
+        raise ValueError("base adjudication is bound to a different base manifest")
+    base_hashes = {str(sample["id"]): digest for sample, digest in base_candidates}
+    base_decisions = {str(row["sampleId"]): row for row in base.get("decisions", [])}
+    for sample_id, row in base_decisions.items():
+        if base_hashes.get(sample_id) != row.get("sampleSha256"):
+            raise ValueError(f"base adjudication sample hash drift: {sample_id}")
+
+    source_hashes = {str(sample["id"]): digest for sample, digest in candidates}
+    evidence = {
+        "strong": _verify_evidence_manifest(strong_dir, source_manifest_hash, "strong"),
+        "fallback": _verify_evidence_manifest(fallback_dir, source_manifest_hash, "fallback") if fallback_dir else None,
+        "baseAdjudication": _sha256(base_adjudication_path),
+        "baseManifest": base_manifest_hash,
+    }
+    strong = _verdicts(strong_dir, source_hashes, "strong")
+    fallback = _verdicts(fallback_dir, source_hashes, "fallback") if fallback_dir else {}
+    fallback_only = set(fallback) - set(strong)
+    if fallback_only:
+        validate_fallback_evidence(dataset_dir, strong_dir, fallback_only)
+
+    decisions: list[dict[str, Any]] = []
+    unresolved: list[str] = []
+    for sample_id in sorted(source_hashes):
+        unchanged = base_hashes.get(sample_id) == source_hashes[sample_id]
+        record: dict[str, Any] | None = None
+        if sample_id in strong:
+            if sample_id in fallback and fallback[sample_id]["decision"] != strong[sample_id]["decision"]:
+                raise ValueError(f"contradictory strong/fallback verdicts: {sample_id}")
+            record = {
+                "riskRequiredStrong": True,
+                "decision": strong[sample_id]["decision"],
+                "reason": "strong verdict for this version",
+                "selectedVerdict": _selected("strong", strong[sample_id]),
+            }
+        elif sample_id in fallback:
+            record = {
+                "riskRequiredStrong": True,
+                "decision": fallback[sample_id]["decision"],
+                "reason": "strong attempts unresolved; validated fallback verdict",
+                "selectedVerdict": _selected("fallback", fallback[sample_id]),
+            }
+        elif unchanged and sample_id in base_decisions:
+            carried = base_decisions[sample_id]
+            record = {
+                "riskRequiredStrong": bool(carried.get("riskRequiredStrong")),
+                "decision": carried["decision"],
+                "reason": "unchanged file; carried from base adjudication",
+                "selectedVerdict": carried["selectedVerdict"],
+                "carriedFrom": {"adjudicationSha256": evidence["baseAdjudication"], "reason": carried.get("reason")},
+            }
+        if record is None:
+            unresolved.append(sample_id)
+            continue
+        decisions.append({"sampleId": sample_id, "sampleSha256": source_hashes[sample_id], **record})
+
+    counts = Counter(row["decision"] for row in decisions)
+    result = {
+        "adjudicationVersion": CARRIED_ADJUDICATION_VERSION,
+        "mode": "carried",
+        "sourceManifestSha256": source_manifest_hash,
+        "evidenceManifestSha256": evidence,
+        "decisions": decisions,
+        "unresolvedSampleIds": unresolved,
+        "finalAdjudication": {"accepted": counts["accepted"], "rejected": counts["rejected"], "unresolved": len(unresolved)},
+    }
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    _atomic_json(output_path, result)
+    return result
+
+
+__all__ = ["ADJUDICATION_VERSION", "CARRIED_ADJUDICATION_VERSION", "build_adjudication", "build_carried_adjudication"]

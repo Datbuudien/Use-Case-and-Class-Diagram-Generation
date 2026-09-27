@@ -154,6 +154,69 @@ def test_later_strong_verdict_supersedes_an_agreeing_fallback(tmp_path: Path) ->
         build_adjudication(dataset, primary, cross, risk, no_strong, agreeing, tmp_path / "c.json")
 
 
+def _versioned(root: Path, samples: dict[str, bytes], source_manifest: str | None = None) -> Path:
+    rows = []
+    for sample_id, payload in samples.items():
+        target = root / "accepted" / f"{sample_id}.json"
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(payload)
+        rows.append({"sampleId": sample_id, "path": f"accepted/{sample_id}.json", "sha256": _sha(target)})
+    manifest: dict[str, object] = {"count": len(rows), "samples": rows}
+    if source_manifest is not None:
+        manifest["sourceManifestSha256"] = source_manifest
+    _json(root / "manifest.json", manifest)
+    return root
+
+
+def test_carried_adjudication_reuses_only_byte_identical_samples(tmp_path: Path) -> None:
+    from pipeline.adjudication import build_carried_adjudication
+
+    original = {sample_id: (V2 / "accepted" / f"{sample_id}.json").read_bytes() for sample_id in ("sample_101", "sample_102")}
+    base = _versioned(tmp_path / "base", original)
+    base_hashes = {row["sampleId"]: row["sha256"] for row in json.loads((base / "manifest.json").read_text(encoding="utf-8"))["samples"]}
+    base_adjudication = tmp_path / "base-adjudication.json"
+    _json(
+        base_adjudication,
+        {
+            "sourceManifestSha256": _sha(base / "manifest.json"),
+            "decisions": [
+                {
+                    "sampleId": sample_id,
+                    "sampleSha256": base_hashes[sample_id],
+                    "riskRequiredStrong": True,
+                    "decision": decision,
+                    "reason": "test",
+                    "selectedVerdict": {"role": "strong", "modelId": "strong-a", "assessment": _verdict(sample_id, "x", "m")["assessment"]},
+                }
+                for sample_id, decision in (("sample_101", "accepted"), ("sample_102", "rejected"))
+            ],
+        },
+    )
+    repaired = json.loads(original["sample_102"])
+    repaired["class"]["constraints"][0]["text"] += " Repaired."
+    changed = dict(original, sample_102=(json.dumps(repaired, ensure_ascii=False, indent=2) + "\n").encode("utf-8"))
+    candidate = _versioned(tmp_path / "v3", changed, _sha(base / "manifest.json"))
+    new_hash = _sha(candidate / "accepted" / "sample_102.json")
+
+    empty = _evidence(tmp_path / "strong-empty", candidate, [], [])
+    result = build_carried_adjudication(candidate, base, base_adjudication, empty, None, tmp_path / "a.json")
+    assert result["finalAdjudication"] == {"accepted": 1, "rejected": 0, "unresolved": 1}
+    assert result["unresolvedSampleIds"] == ["sample_102"]
+    assert result["decisions"][0]["carriedFrom"]["adjudicationSha256"] == _sha(base_adjudication)
+
+    stale = _evidence(tmp_path / "strong-stale", candidate, [_verdict("sample_102", base_hashes["sample_102"], "strong-a")], [])
+    with pytest.raises(ValueError, match="sample hash drift"):
+        build_carried_adjudication(candidate, base, base_adjudication, stale, None, tmp_path / "b.json")
+
+    judged = _evidence(tmp_path / "strong", candidate, [_verdict("sample_102", new_hash, "strong-a")], [])
+    result = build_carried_adjudication(candidate, base, base_adjudication, judged, None, tmp_path / "c.json")
+    assert result["finalAdjudication"] == {"accepted": 2, "rejected": 0, "unresolved": 0}
+
+    orphan = _versioned(tmp_path / "orphan", changed)
+    with pytest.raises(ValueError, match="does not declare the base"):
+        build_carried_adjudication(orphan, base, base_adjudication, judged, None, tmp_path / "d.json")
+
+
 def test_corrected_v2_is_deterministic_and_requirements_are_immutable() -> None:
     script = V2 / "repair_reviewed_v2.py"
     completed = subprocess.run(

@@ -9,12 +9,6 @@
       "detail": "model metadata available"
     },
     {
-      "model_id": "gemma-4-26b-a4b-it",
-      "ok": true,
-      "status_code": 200,
-      "detail": "model metadata available"
-    },
-    {
       "model_id": "gemini-3.5-flash-lite",
       "ok": true,
       "status_code": 200,
@@ -22,6 +16,30 @@
     },
     {
       "model_id": "gemini-3.1-flash-lite",
+      "ok": true,
+      "status_code": 200,
+      "detail": "model metadata available"
+    },
+    {
+      "model_id": "gemini-3.8-flash",
+      "ok": true,
+      "status_code": 200,
+      "detail": "model metadata available"
+    },
+    {
+      "model_id": "gemini-3.7-flash",
+      "ok": true,
+      "status_code": 200,
+      "detail": "model metadata available"
+    },
+    {
+      "model_id": "gemini-3.6-flash",
+      "ok": true,
+      "status_code": 200,
+      "detail": "model metadata available"
+    },
+    {
+      "model_id": "gemini-3.5-flash",
       "ok": true,
       "status_code": 200,
       "detail": "model metadata available"
@@ -78,9 +96,9 @@
     },
     {
       "modelId": "gemini-3.5-flash",
-      "state": "COOLDOWN",
-      "reason": "provider 503/504 fast fallback",
-      "cooldownUntil": "2026-09-26T11:00:03.199418+00:00"
+      "state": "READY",
+      "reason": null,
+      "cooldownUntil": null
     },
     {
       "modelId": "gemini-3.5-flash-lite",
@@ -90,26 +108,26 @@
     },
     {
       "modelId": "gemini-3.6-flash",
-      "state": "COOLDOWN",
-      "reason": "provider 503/504 fast fallback",
-      "cooldownUntil": "2026-09-26T10:59:39.670459+00:00"
+      "state": "READY",
+      "reason": null,
+      "cooldownUntil": null
     },
     {
       "modelId": "gemini-3.7-flash",
-      "state": "COOLDOWN",
-      "reason": "provider 503/504 fast fallback",
-      "cooldownUntil": "2026-09-26T10:59:37.575434+00:00"
+      "state": "READY",
+      "reason": null,
+      "cooldownUntil": null
     },
     {
       "modelId": "gemini-3.8-flash",
-      "state": "COOLDOWN",
-      "reason": "provider 503/504 fast fallback",
-      "cooldownUntil": "2026-09-26T10:59:28.520817+00:00"
+      "state": "READY",
+      "reason": null,
+      "cooldownUntil": null
     },
     {
       "modelId": "gemma-4-26b-a4b-it",
-      "state": "READY",
-      "reason": null,
+      "state": "DISABLED",
+      "reason": "judge fixed to gemma-4-31b-it",
       "cooldownUntil": null
     },
     {

@@ -1,0 +1,742 @@
+{
+  "schemaVersion": "1.2",
+  "id": "sample_121",
+  "domain": "healthcare",
+  "size": "medium",
+  "language": "en",
+  "style": "prose",
+  "requirements": "A healthcare clinic system manages interactions between Patients, Doctors, Receptionists, and Administrators. Patients must provide a unique National Insurance Number and a valid contact email during registration. A Receptionist creates a Patient record and schedules an Appointment. An Appointment must be linked to exactly one Patient and one Doctor, and it must occur within the clinic's operating hours of 08:00 to 18:00.\n\nWhen a Patient requests a consultation, the Receptionist checks the Doctor's Availability. If the Doctor is already assigned to another Appointment at that time, the system must trigger a scheduling conflict error and prevent the booking. Once an Appointment is confirmed, its status changes from Pending to Scheduled.\n\nDuring a consultation, a Doctor creates a Medical Record associated with the Patient. The Medical Record contains Clinical Notes and a list of Prescriptions. A Prescription must include a Medication Name, Dosage, and Duration. After the consultation, the Doctor updates the Appointment status to Completed.\n\nA Pharmacist accesses the system to view active Prescriptions. The Pharmacist can mark a Prescription as Dispensed, which changes the Prescription status from Active to Dispensed. \n\nAdministrators manage the Clinic Staff records, including Doctor credentials and Receptionist access levels. Only an Administrator can authorize a Doctor to prescribe controlled substances. All users must authenticate via a secure login. If a user enters an incorrect password three times, the system must lock the User Account for thirty minutes. Medical Records are immutable once the status is set to Completed; any corrections require the creation of a new Amendment Record linked to the original entry.",
+  "usecase": {
+    "schemaVersion": "1.2",
+    "system": {
+      "name": "Healthcare Clinic Management System"
+    },
+    "actors": [
+      {
+        "id": "a1",
+        "name": "Patient",
+        "kind": "primary"
+      },
+      {
+        "id": "a2",
+        "name": "Doctor",
+        "kind": "primary"
+      },
+      {
+        "id": "a3",
+        "name": "Receptionist",
+        "kind": "primary"
+      },
+      {
+        "id": "a4",
+        "name": "Pharmacist",
+        "kind": "primary"
+      },
+      {
+        "id": "a5",
+        "name": "Administrator",
+        "kind": "primary"
+      }
+    ],
+    "useCases": [
+      {
+        "id": "uc1",
+        "name": "Register Patient Record",
+        "description": "Receptionist creates a new patient record."
+      },
+      {
+        "id": "uc2",
+        "name": "Schedule Appointment",
+        "description": "Receptionist schedules an appointment within operating hours."
+      },
+      {
+        "id": "uc3",
+        "name": "Check Doctor Availability",
+        "description": "Checks doctor schedule availability."
+      },
+      {
+        "id": "uc4",
+        "name": "Create Medical Record",
+        "description": "Doctor creates medical record with clinical notes and prescriptions."
+      },
+      {
+        "id": "uc5",
+        "name": "Mark Prescription Dispensed",
+        "description": "Pharmacist updates prescription status to dispensed."
+      },
+      {
+        "id": "uc6",
+        "name": "Manage Staff Credentials",
+        "description": "Administrator manages clinic staff records."
+      },
+      {
+        "id": "uc7",
+        "name": "Authorize Controlled Substances",
+        "description": "Administrator authorizes doctor to prescribe controlled substances."
+      },
+      {
+        "id": "uc8",
+        "name": "Authenticate User",
+        "description": "User signs in and the account is temporarily locked after repeated incorrect passwords."
+      }
+    ],
+    "relations": [
+      {
+        "id": "r1",
+        "type": "association",
+        "from": "a3",
+        "to": "uc1"
+      },
+      {
+        "id": "r2",
+        "type": "association",
+        "from": "a3",
+        "to": "uc2"
+      },
+      {
+        "id": "r3",
+        "type": "association",
+        "from": "a3",
+        "to": "uc3"
+      },
+      {
+        "id": "r4",
+        "type": "association",
+        "from": "a2",
+        "to": "uc4"
+      },
+      {
+        "id": "r5",
+        "type": "association",
+        "from": "a4",
+        "to": "uc5"
+      },
+      {
+        "id": "r6",
+        "type": "association",
+        "from": "a5",
+        "to": "uc6"
+      },
+      {
+        "id": "r7",
+        "type": "association",
+        "from": "a5",
+        "to": "uc7"
+      },
+      {
+        "id": "r8",
+        "type": "include",
+        "from": "uc2",
+        "to": "uc3"
+      },
+      {
+        "id": "r9",
+        "type": "association",
+        "from": "a1",
+        "to": "uc8"
+      },
+      {
+        "id": "r10",
+        "type": "association",
+        "from": "a2",
+        "to": "uc8"
+      },
+      {
+        "id": "r11",
+        "type": "association",
+        "from": "a3",
+        "to": "uc8"
+      },
+      {
+        "id": "r12",
+        "type": "association",
+        "from": "a4",
+        "to": "uc8"
+      },
+      {
+        "id": "r13",
+        "type": "association",
+        "from": "a5",
+        "to": "uc8"
+      }
+    ],
+    "constraints": [
+      {
+        "id": "k1",
+        "target": "uc1",
+        "category": "uniqueness",
+        "text": "National Insurance Number must be unique and the contact email must be valid."
+      },
+      {
+        "id": "k2",
+        "target": "uc2",
+        "category": "precondition",
+        "text": "The Appointment must be between 08:00 and 18:00 and the Doctor must be available; reject conflicts."
+      },
+      {
+        "id": "k3",
+        "target": "uc2",
+        "category": "postcondition",
+        "text": "A valid booking changes Pending to Scheduled."
+      },
+      {
+        "id": "k4",
+        "target": "uc4",
+        "category": "authorization",
+        "text": "Only the assigned Doctor may create the MedicalRecord and Prescription."
+      },
+      {
+        "id": "k5",
+        "target": "uc4",
+        "category": "postcondition",
+        "text": "Completing the consultation changes the Appointment to Completed."
+      },
+      {
+        "id": "k6",
+        "target": "uc5",
+        "category": "precondition",
+        "text": "Only an Active Prescription may be marked Dispensed."
+      },
+      {
+        "id": "k7",
+        "target": "uc7",
+        "category": "authorization",
+        "text": "Only an Administrator may authorize a Doctor for controlled substances."
+      },
+      {
+        "id": "k8",
+        "target": "uc8",
+        "category": "precondition",
+        "text": "After three incorrect passwords the UserAccount is locked for 30 minutes."
+      }
+    ]
+  },
+  "class": {
+    "schemaVersion": "1.2",
+    "classes": [
+      {
+        "id": "c1",
+        "name": "Patient",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "nin",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "email",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "name",
+            "type": "String",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "register",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          }
+        ]
+      },
+      {
+        "id": "c2",
+        "name": "Staff",
+        "kind": "class",
+        "isAbstract": true,
+        "attributes": [
+          {
+            "name": "staffId",
+            "type": "String",
+            "visibility": "protected"
+          },
+          {
+            "name": "name",
+            "type": "String",
+            "visibility": "protected"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c3",
+        "name": "Doctor",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "licenseNumber",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "canPrescribeControlled",
+            "type": "boolean",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "createMedicalRecord",
+            "returnType": "MedicalRecord",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "appointment",
+                "type": "Appointment"
+              }
+            ]
+          },
+          {
+            "name": "completeAppointment",
+            "returnType": "void",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "appointment",
+                "type": "Appointment"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "c4",
+        "name": "Receptionist",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "accessLevel",
+            "type": "String",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "scheduleAppointment",
+            "returnType": "Appointment",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "patient",
+                "type": "Patient"
+              },
+              {
+                "name": "doctor",
+                "type": "Doctor"
+              },
+              {
+                "name": "startTime",
+                "type": "DateTime"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "c5",
+        "name": "Appointment",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "appointmentId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "scheduledTime",
+            "type": "DateTime",
+            "visibility": "private"
+          },
+          {
+            "name": "status",
+            "type": "AppointmentStatus",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c6",
+        "name": "MedicalRecord",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "recordId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "clinicalNotes",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "isCompleted",
+            "type": "boolean",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "addAmendment",
+            "returnType": "AmendmentRecord",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "correction",
+                "type": "String"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "c7",
+        "name": "Prescription",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "prescriptionId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "medicationName",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "dosage",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "duration",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "status",
+            "type": "PrescriptionStatus",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "markDispensed",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          }
+        ]
+      },
+      {
+        "id": "c8",
+        "name": "Pharmacist",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "pharmacistId",
+            "type": "String",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c9",
+        "name": "Administrator",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "adminId",
+            "type": "String",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c10",
+        "name": "AmendmentRecord",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "amendmentId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "correctionNotes",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "createdAt",
+            "type": "DateTime",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c11",
+        "name": "AppointmentStatus",
+        "kind": "enum",
+        "isAbstract": false,
+        "attributes": [],
+        "methods": [],
+        "literals": [
+          "PENDING",
+          "SCHEDULED",
+          "COMPLETED"
+        ]
+      },
+      {
+        "id": "c12",
+        "name": "PrescriptionStatus",
+        "kind": "enum",
+        "isAbstract": false,
+        "attributes": [],
+        "methods": [],
+        "literals": [
+          "ACTIVE",
+          "DISPENSED"
+        ]
+      },
+      {
+        "id": "c13",
+        "name": "UserAccount",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "username",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "passwordHash",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "failedLoginAttempts",
+            "type": "int",
+            "visibility": "private"
+          },
+          {
+            "name": "lockedUntil",
+            "type": "DateTime",
+            "visibility": "private",
+            "isNullable": true
+          }
+        ],
+        "methods": [
+          {
+            "name": "authenticate",
+            "returnType": "boolean",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "password",
+                "type": "String"
+              },
+              {
+                "name": "now",
+                "type": "DateTime"
+              }
+            ]
+          },
+          {
+            "name": "recordFailedLogin",
+            "returnType": "void",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "now",
+                "type": "DateTime"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "c14",
+        "name": "Person",
+        "kind": "class",
+        "isAbstract": true,
+        "attributes": [],
+        "methods": []
+      }
+    ],
+    "relations": [
+      {
+        "id": "e1",
+        "type": "inheritance",
+        "from": "c3",
+        "to": "c2"
+      },
+      {
+        "id": "e2",
+        "type": "inheritance",
+        "from": "c4",
+        "to": "c2"
+      },
+      {
+        "id": "e3",
+        "type": "inheritance",
+        "from": "c8",
+        "to": "c2"
+      },
+      {
+        "id": "e4",
+        "type": "inheritance",
+        "from": "c9",
+        "to": "c2"
+      },
+      {
+        "id": "e5",
+        "type": "association",
+        "from": "c1",
+        "to": "c5",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..*",
+        "label": "appointments"
+      },
+      {
+        "id": "e6",
+        "type": "association",
+        "from": "c3",
+        "to": "c5",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..*",
+        "label": "doctorAppointments"
+      },
+      {
+        "id": "e7",
+        "type": "composition",
+        "from": "c5",
+        "to": "c6",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..1",
+        "label": "medicalRecord"
+      },
+      {
+        "id": "e8",
+        "type": "composition",
+        "from": "c6",
+        "to": "c7",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..*",
+        "label": "prescriptions"
+      },
+      {
+        "id": "e9",
+        "type": "composition",
+        "from": "c6",
+        "to": "c10",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..*",
+        "label": "amendments"
+      },
+      {
+        "id": "e10",
+        "type": "dependency",
+        "from": "c5",
+        "to": "c11"
+      },
+      {
+        "id": "e11",
+        "type": "dependency",
+        "from": "c7",
+        "to": "c12"
+      },
+      {
+        "id": "e12",
+        "type": "inheritance",
+        "from": "c1",
+        "to": "c14"
+      },
+      {
+        "id": "e13",
+        "type": "inheritance",
+        "from": "c2",
+        "to": "c14"
+      },
+      {
+        "id": "e14",
+        "type": "association",
+        "from": "c14",
+        "to": "c13",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "1",
+        "label": "account"
+      }
+    ],
+    "constraints": [
+      {
+        "id": "k1",
+        "target": "c1",
+        "category": "uniqueness",
+        "text": "National Insurance Number is unique and the contact email must be valid."
+      },
+      {
+        "id": "k2",
+        "target": "c5",
+        "category": "precondition",
+        "text": "Appointment time must be within 08:00-18:00 and must not overlap another Appointment for the Doctor."
+      },
+      {
+        "id": "k3",
+        "target": "c5",
+        "category": "invariant",
+        "text": "A booking moves Pending to Scheduled and a completed consultation moves Scheduled to Completed."
+      },
+      {
+        "id": "k4",
+        "target": "c6",
+        "category": "invariant",
+        "text": "A completed MedicalRecord is immutable; corrections are separate AmendmentRecords."
+      },
+      {
+        "id": "k5",
+        "target": "c7",
+        "category": "authorization",
+        "text": "Only an Administrator-authorized Doctor may prescribe controlled substances."
+      },
+      {
+        "id": "k6",
+        "target": "c7",
+        "category": "postcondition",
+        "text": "A Pharmacist changes only an Active Prescription to Dispensed."
+      },
+      {
+        "id": "k7",
+        "target": "c13",
+        "category": "uniqueness",
+        "text": "Username must be unique."
+      },
+      {
+        "id": "k8",
+        "target": "c13",
+        "category": "invariant",
+        "text": "Three incorrect passwords set lockedUntil to 30 minutes after the third failure."
+      }
+    ]
+  }
+}

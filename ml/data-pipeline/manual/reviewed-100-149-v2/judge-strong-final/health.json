@@ -25,49 +25,43 @@
       "ok": true,
       "status_code": 200,
       "detail": "model metadata available"
-    },
-    {
-      "model_id": "gemini-3.8-flash",
-      "ok": true,
-      "status_code": 200,
-      "detail": "model metadata available"
     }
   ],
   "registryState": [
     {
       "modelId": "gemini-2-flash",
       "state": "DISABLED",
-      "reason": "judge fixed to gemini-3.8-flash",
+      "reason": "project quota is zero",
       "cooldownUntil": null
     },
     {
       "modelId": "gemini-2-flash-lite",
       "state": "DISABLED",
-      "reason": "judge fixed to gemini-3.8-flash",
+      "reason": "project quota is zero",
       "cooldownUntil": null
     },
     {
       "modelId": "gemini-2.5-flash",
       "state": "DISABLED",
-      "reason": "judge fixed to gemini-3.8-flash",
+      "reason": "observed HTTP 404 for this project",
       "cooldownUntil": null
     },
     {
       "modelId": "gemini-2.5-flash-lite",
       "state": "DISABLED",
-      "reason": "judge fixed to gemini-3.8-flash",
+      "reason": "generation HTTP 404 for new users on 2026-09-18",
       "cooldownUntil": null
     },
     {
       "modelId": "gemini-2.5-pro",
       "state": "DISABLED",
-      "reason": "judge fixed to gemini-3.8-flash",
+      "reason": "project quota is zero or endpoint unavailable",
       "cooldownUntil": null
     },
     {
       "modelId": "gemini-3-flash",
       "state": "DISABLED",
-      "reason": "judge fixed to gemini-3.8-flash",
+      "reason": "observed HTTP 404 during 2026-09-18 health check",
       "cooldownUntil": null
     },
     {
@@ -79,13 +73,13 @@
     {
       "modelId": "gemini-3.1-pro-preview",
       "state": "DISABLED",
-      "reason": "judge fixed to gemini-3.8-flash",
+      "reason": "project free-tier quota is zero",
       "cooldownUntil": null
     },
     {
       "modelId": "gemini-3.5-flash",
-      "state": "DISABLED",
-      "reason": "judge fixed to gemini-3.8-flash",
+      "state": "EXHAUSTED_TODAY",
+      "reason": "local 90% RPD reserve reached",
       "cooldownUntil": null
     },
     {
@@ -96,20 +90,20 @@
     },
     {
       "modelId": "gemini-3.6-flash",
-      "state": "DISABLED",
-      "reason": "judge fixed to gemini-3.8-flash",
+      "state": "EXHAUSTED_TODAY",
+      "reason": "local 90% RPD reserve reached",
       "cooldownUntil": null
     },
     {
       "modelId": "gemini-3.7-flash",
-      "state": "DISABLED",
-      "reason": "judge fixed to gemini-3.8-flash",
+      "state": "EXHAUSTED_TODAY",
+      "reason": "local 90% RPD reserve reached",
       "cooldownUntil": null
     },
     {
       "modelId": "gemini-3.8-flash",
-      "state": "READY",
-      "reason": null,
+      "state": "EXHAUSTED_TODAY",
+      "reason": "local 90% RPD reserve reached",
       "cooldownUntil": null
     },
     {

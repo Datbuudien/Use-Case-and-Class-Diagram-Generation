@@ -66,27 +66,38 @@ the two uncertain v1 pairs (`114/117`, `128/131`), and dataset versioning remain
 
 ## Human review and dataset versions
 
-PLAN §8.2 [7] requires a human decision for a 10% random sample and for every high-risk/borderline sample. `review-packet`
+PLAN §8.2 [7] requires a review decision for a 10% random sample and for every high-risk/borderline sample. `review-packet`
 writes that queue without API calls. Every accepted sample marked `riskRequiredStrong`, every borderline judge result, the
 seeded random sample (lowest `sha256("<seed>:<sampleId>")`) and both members of every dedup review pair get a row in
 `sample_decisions.csv`; every dedup review pair gets a row in `pair_decisions.csv`. Judge issues are copied as hints only.
 
+A repaired candidate version is adjudicated with `adjudicate-carried`: a file that is byte-identical to the base version keeps
+its base decision, while a repaired file needs a strong verdict for its new hash (or a validated fallback after an unresolved
+strong attempt). This keeps valid evidence without ever transferring a verdict to changed content.
+
 ```powershell
-python -B -m pipeline review-packet --dataset manual/reviewed-100-149-v2 --adjudication manual/reviewed-100-149-v2/adjudication.json --dedup-dir manual/reviewed-100-149-v2/dedup-final --out manual/reviewed-100-149-v2/human-review --seed AI-W2.4-human-review-v1 --notes-dir manual/reviewed-100-149-v2/judge-screen-3.1-final
-python -B ../schema/visualize_samples.py --input-dir manual/reviewed-100-149-v2/accepted --output-dir manual/reviewed-100-149-v2/human-review/gallery --plantuml-jar "$env:TEMP\plantuml-1.2026.8.jar"
+python -B manual/reviewed-100-149-v3/repair_reviewed_v3.py --check
+python -B manual/reviewed-100-149-v3/verify_reviewed_v3.py --plantuml-jar "$env:TEMP\plantuml-1.2026.8.jar"
+python -B -m pipeline adjudicate-carried --dataset manual/reviewed-100-149-v3 --base-dataset manual/reviewed-100-149-v2 --base-adjudication manual/reviewed-100-149-v2/adjudication.json --strong-dir manual/reviewed-100-149-v3/judge-strong-final --fallback-dir manual/reviewed-100-149-v3/judge-fallback-final --out manual/reviewed-100-149-v3/adjudication.json
+python -B -m pipeline review-packet --dataset manual/reviewed-100-149-v3 --adjudication manual/reviewed-100-149-v3/adjudication.json --dedup-dir manual/reviewed-100-149-v3/dedup-final --out manual/reviewed-100-149-v3/human-review --seed AI-W2.4-human-review-v1
+python -B ../schema/visualize_samples.py --input-dir manual/reviewed-100-149-v3/accepted --output-dir manual/reviewed-100-149-v3/human-review/gallery --plantuml-jar "$env:TEMP\plantuml-1.2026.8.jar"
 ```
 
-The human fills `decision` (`accept`/`fix`/`reject`; pairs `keep_both`/`drop_left`/`drop_right`), `reviewer` and `reviewedAt`;
-`fix`/`reject` also need `notes`. The packet refuses to overwrite recorded decisions.
+A reviewer fills `decision` (`accept`/`fix`/`reject`; pairs `keep_both`/`drop_left`/`drop_right`), `reviewer` and `reviewedAt`;
+`fix`/`reject` also need `notes`. The packet refuses to overwrite recorded decisions. `review-apply` fills the rows from a JSONL
+record instead; every sample row must name the exact candidate hash that was reviewed and every required row must be covered.
 
 `release` builds an immutable version only when every required row is decided and the packet is still bound to the current
-candidate manifest, adjudication and dedup hashes. Only human-`accept` samples that passed adjudication and dedup are included.
-Split assignment is deterministic and keeps each human `keep_both` pair in one split. Each sample yields a Use Case and a Class
-record whose system/user messages come unchanged from `uml_schema.prompts` and whose assistant message is the canonical IR.
+candidate manifest, adjudication and dedup hashes. Only `accept` samples that passed adjudication and dedup are included.
+`--review-kind` is mandatory: `human`, or `ai-delegated` when the project owner delegated the review to an AI reviewer; the
+kind and reviewers are written to the manifest and README and an AI review is never presented as human review. Split
+assignment is deterministic and keeps each `keep_both` pair in one split. Each sample yields a Use Case and a Class record
+whose system/user messages come unchanged from `uml_schema.prompts` and whose assistant message is the canonical IR.
 
 ```powershell
-python -B -m pipeline release --dataset manual/reviewed-100-149-v2 --adjudication manual/reviewed-100-149-v2/adjudication.json --dedup-dir manual/reviewed-100-149-v2/dedup-final --review-dir manual/reviewed-100-149-v2/human-review --out datasets/versions/<version> --version <version> --validation-fraction <human-chosen> --seed <split-seed>
-python -B -m pipeline verify-release --dir datasets/versions/<version>
+python -B -m pipeline review-apply --review-dir manual/reviewed-100-149-v3/human-review --record manual/reviewed-100-149-v3/ai-review-decisions.jsonl
+python -B -m pipeline release --dataset manual/reviewed-100-149-v3 --adjudication manual/reviewed-100-149-v3/adjudication.json --dedup-dir manual/reviewed-100-149-v3/dedup-final --review-dir manual/reviewed-100-149-v3/human-review --out datasets/versions/uml-v1.0.0 --version uml-v1.0.0 --validation-fraction 0.1 --seed AI-W2.4-split-v1 --review-kind ai-delegated
+python -B -m pipeline verify-release --dir datasets/versions/uml-v1.0.0
 ```
 
 ## Live operation

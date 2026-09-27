@@ -1,0 +1,468 @@
+{
+  "schemaVersion": "1.2",
+  "id": "sample_101",
+  "domain": "ecommerce",
+  "size": "small",
+  "language": "en",
+  "style": "bullet list",
+  "requirements": "Actors\n\nCustomer\n* Browse the product catalog to view available items.\n* Add items to a shopping cart.\n* Place an order by providing shipping details and payment information.\n* Track the status of an existing order.\n\nAdministrator\n* Add, update, or remove products from the catalog.\n* Manage inventory levels for each product.\n* Update order fulfillment statuses.\n\nWorkflows\n\nProduct Management\n* The Administrator selects a product to modify.\n* The system validates that the product name is unique and not empty.\n* Upon saving, the product state changes from Draft to Active if all required fields are present.\n\nOrdering Process\n* The Customer selects a product and adds it to the Shopping Cart.\n* The system validates that the requested quantity does not exceed the current Inventory level.\n* If the quantity is available, the system creates an Order with a status of Pending Payment.\n* If the quantity is insufficient, the system displays an \"Insufficient Stock\" error and prevents the item from being added.\n* The Customer submits payment.\n* Upon successful payment authorization, the Order status changes to Paid and the Inventory level decreases by the ordered amount.\n\nOrder Fulfillment\n* The Administrator views all orders with a Paid status.\n* The Administrator marks an order as Shipped.\n* The system updates the Order status to Shipped and records the timestamp.\n* If a product becomes unavailable during the processing phase, the Administrator marks the Order as Cancelled, and the system triggers a refund process.\n\nDomain Entities\n* Product: Contains unique ID, name, description, price, and stock quantity.\n* Shopping Cart: Contains a list of selected products and quantities.\n* Order: Contains unique order number, customer details, total amount, and current status.\n* Customer: Contains unique customer ID, name, email, and shipping address.\n* Inventory: Tracks the real-time availability of each Product ID.",
+  "usecase": {
+    "schemaVersion": "1.2",
+    "system": {
+      "name": "E-commerce System"
+    },
+    "actors": [
+      {
+        "id": "a1",
+        "name": "Customer",
+        "kind": "primary"
+      },
+      {
+        "id": "a2",
+        "name": "Administrator",
+        "kind": "primary"
+      }
+    ],
+    "useCases": [
+      {
+        "id": "uc1",
+        "name": "Browse Catalog and Manage Cart",
+        "description": "Customer browses Products and manages available quantities in a Shopping Cart."
+      },
+      {
+        "id": "uc2",
+        "name": "Place and Pay Order",
+        "description": "Customer supplies shipping and payment data and submits an Order."
+      },
+      {
+        "id": "uc3",
+        "name": "Track Order",
+        "description": "Customer views current Order fulfillment status."
+      },
+      {
+        "id": "uc4",
+        "name": "Manage Products and Inventory",
+        "description": "Administrator maintains Product data and stock."
+      },
+      {
+        "id": "uc5",
+        "name": "Fulfill or Cancel Order",
+        "description": "Administrator ships paid Orders or cancels unavailable processing Orders and refunds them."
+      }
+    ],
+    "relations": [
+      {
+        "id": "r1",
+        "type": "association",
+        "from": "a1",
+        "to": "uc1"
+      },
+      {
+        "id": "r2",
+        "type": "association",
+        "from": "a1",
+        "to": "uc2"
+      },
+      {
+        "id": "r3",
+        "type": "association",
+        "from": "a1",
+        "to": "uc3"
+      },
+      {
+        "id": "r4",
+        "type": "association",
+        "from": "a2",
+        "to": "uc4"
+      },
+      {
+        "id": "r5",
+        "type": "association",
+        "from": "a2",
+        "to": "uc5"
+      }
+    ],
+    "constraints": [
+      {
+        "id": "k1",
+        "target": "uc1",
+        "category": "precondition",
+        "text": "Requested quantity is positive and no greater than Inventory availability; otherwise return Insufficient Stock."
+      },
+      {
+        "id": "k2",
+        "target": "uc2",
+        "category": "postcondition",
+        "text": "Order starts PendingPayment; authorization changes it to Paid and decrements Inventory."
+      },
+      {
+        "id": "k3",
+        "target": "uc4",
+        "category": "uniqueness",
+        "text": "Product name is unique and non-empty."
+      },
+      {
+        "id": "k4",
+        "target": "uc4",
+        "category": "postcondition",
+        "text": "Complete required Product data changes Draft to Active."
+      },
+      {
+        "id": "k5",
+        "target": "uc5",
+        "category": "precondition",
+        "text": "Only Paid Orders may be marked Shipped."
+      },
+      {
+        "id": "k6",
+        "target": "uc5",
+        "category": "postcondition",
+        "text": "Dispatch records Shipped timestamp; unavailable Product changes Order to Cancelled and triggers refund."
+      }
+    ]
+  },
+  "class": {
+    "schemaVersion": "1.2",
+    "classes": [
+      {
+        "id": "c1",
+        "name": "Customer",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "customerId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "name",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "email",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "shippingAddress",
+            "type": "String",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "placeOrder",
+            "returnType": "Order",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "cart",
+                "type": "ShoppingCart"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "c2",
+        "name": "Product",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "productId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "name",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "description",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "price",
+            "type": "decimal",
+            "visibility": "private"
+          },
+          {
+            "name": "state",
+            "type": "String",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "activate",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          }
+        ]
+      },
+      {
+        "id": "c3",
+        "name": "Inventory",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "inventoryId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "stockQuantity",
+            "type": "int",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "reserve",
+            "returnType": "boolean",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "quantity",
+                "type": "int"
+              }
+            ]
+          },
+          {
+            "name": "decrement",
+            "returnType": "void",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "quantity",
+                "type": "int"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "c4",
+        "name": "ShoppingCart",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "cartId",
+            "type": "String",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "addItem",
+            "returnType": "void",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "product",
+                "type": "Product"
+              },
+              {
+                "name": "quantity",
+                "type": "int"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "c5",
+        "name": "Order",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "orderNumber",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "totalAmount",
+            "type": "decimal",
+            "visibility": "private"
+          },
+          {
+            "name": "status",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "shippedAt",
+            "type": "DateTime",
+            "visibility": "private",
+            "isNullable": true
+          }
+        ],
+        "methods": [
+          {
+            "name": "markPaid",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          },
+          {
+            "name": "ship",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          },
+          {
+            "name": "cancelAndRefund",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          }
+        ]
+      },
+      {
+        "id": "c6",
+        "name": "OrderItem",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "quantity",
+            "type": "int",
+            "visibility": "private"
+          },
+          {
+            "name": "unitPrice",
+            "type": "decimal",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c7",
+        "name": "CartItem",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "quantity",
+            "type": "int",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      }
+    ],
+    "relations": [
+      {
+        "id": "e1",
+        "type": "composition",
+        "from": "c1",
+        "to": "c4",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "1",
+        "label": "cart"
+      },
+      {
+        "id": "e2",
+        "type": "composition",
+        "from": "c4",
+        "to": "c7",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..*",
+        "label": "items"
+      },
+      {
+        "id": "e3",
+        "type": "association",
+        "from": "c6",
+        "to": "c2",
+        "fromMultiplicity": "0..*",
+        "toMultiplicity": "1",
+        "label": "product"
+      },
+      {
+        "id": "e4",
+        "type": "composition",
+        "from": "c2",
+        "to": "c3",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "1",
+        "label": "inventory"
+      },
+      {
+        "id": "e5",
+        "type": "association",
+        "from": "c1",
+        "to": "c5",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..*",
+        "label": "orders"
+      },
+      {
+        "id": "e6",
+        "type": "composition",
+        "from": "c5",
+        "to": "c6",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "1..*",
+        "label": "items"
+      },
+      {
+        "id": "e7",
+        "type": "association",
+        "from": "c7",
+        "to": "c2",
+        "fromMultiplicity": "0..*",
+        "toMultiplicity": "1",
+        "label": "product"
+      }
+    ],
+    "constraints": [
+      {
+        "id": "k1",
+        "target": "c2",
+        "category": "uniqueness",
+        "text": "Product name is unique and non-empty; complete data changes Draft to Active."
+      },
+      {
+        "id": "k2",
+        "target": "c3",
+        "category": "precondition",
+        "text": "Requested quantity is positive and does not exceed stock; otherwise return Insufficient Stock."
+      },
+      {
+        "id": "k3",
+        "target": "c5",
+        "category": "postcondition",
+        "text": "Successful payment changes PendingPayment to Paid and decrements Inventory."
+      },
+      {
+        "id": "k4",
+        "target": "c5",
+        "category": "postcondition",
+        "text": "Dispatch changes Paid to Shipped and records timestamp; unavailable Product changes processing Order to Cancelled and triggers refund."
+      },
+      {
+        "id": "k5",
+        "target": "c1",
+        "category": "uniqueness",
+        "text": "Customer customerId is unique."
+      },
+      {
+        "id": "k6",
+        "target": "c5",
+        "category": "uniqueness",
+        "text": "Order orderNumber is unique."
+      }
+    ]
+  }
+}
