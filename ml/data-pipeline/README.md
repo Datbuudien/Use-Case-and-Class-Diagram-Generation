@@ -1,4 +1,37 @@
-# UML synthetic-data pipeline v0
+# UML synthetic-data pipeline
+
+## Pipeline v1 agent layer (AI-W4.1 / AI-W4.1a)
+
+The v1 agent boundary lives alongside the retained v0 worker fallback. Frozen assets are under `agents/`; `manifest.json`
+binds `agent-assets-v1.1`: rubric v1, the strict R1-R8 verdict schema, shared judge prompt/focus lines, worker tasks,
+the agy completion schema, and three light-review prompts to one aggregate SHA-256. Every v1 worker/judge provenance row records that asset version and hash plus pipeline,
+agent, pinned model, CLI version, role, attempt/round, fallback reason, prompt/input/output/verdict hashes, duration, exit code,
+state, status, and available CLI usage metadata.
+
+`config/agents.yaml` pins the official `agy-headless` worker to `gemini-3.8-flash-high` / effort `high`, `gpt-6-astra`
+for `codex-exec`, and `claude-opus-4-6` for `claude-p`. Override binary discovery with `AGY_BIN`, `CODEX_BIN`,
+`CLAUDE_BIN`, or `ANTIGRAVITY_BIN`; override external scratch placement with `UML_AGENT_WORKSPACE_ROOT` or the doctor flag.
+Worker and judge working directories must be outside the repository. Codex runs ephemeral/read-only with shell, unified exec,
+browser, computer use, apps, and plugins disabled. Claude runs with `--tools ""`, safe mode, and no session persistence.
+Invalid verdicts retry once and then become `judge_error`; quota/auth failures defer work through explicit states.
+
+Run the real environment check without starting a batch or changing a dataset:
+
+```powershell
+python -B -m pipeline agents doctor --workspace-root "$env:TEMP\uml-pipeline-agents"
+```
+
+The doctor performs a real `agy -p` structured-output smoke and asks each judge from an empty directory to list/read a secret
+probe file. It passes only when agy returns the exact `structured_output` contract and both judges return strict verdicts without
+the secret. Use `--skip-judge-probes` to repeat only the worker smoke without spending judge quota.
+
+`AgyHeadlessWorker` creates immutable inbox/context/outbox workspaces and invokes `agy` with pinned model/effort,
+`--output-format json`, and `--json-schema`. It reads only `structured_output`, copies validated files into the run tree,
+preserves completed jobs, retries each unfinished job once, then invokes `api-v0` only for that job. Quota/login failure falls
+back all pending jobs directly. The disabled `antigravity-file` GUI inbox/outbox adapter remains a last-resort manual fallback.
+Workers never receive verdicts, scores, or judge identities. Fake worker/judge and fake CLI paths are test-only.
+
+## Retained pipeline v0 worker fallback
 
 This package builds English requirements and canonical UML IR through a resumable, auditable multi-model router. It never changes
 the frozen golden samples. Diagram prompts come only from `uml_schema.prompts`; accepted model output is strict IR JSON. For

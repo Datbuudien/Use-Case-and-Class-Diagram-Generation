@@ -1,0 +1,1 @@
+Review exactly 10 edit-instruction items. Check that each instruction faithfully and completely describes its structured diff, names every changed element, invents no change, and is natural. Use the shared verdict schema for the packet; identify an item in `element` as `<item-id>:<element-id>`.

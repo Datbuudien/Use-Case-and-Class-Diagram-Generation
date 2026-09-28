@@ -1,0 +1,1 @@
+Review exactly 10 paraphrase items. Confirm preservation of every requirement, actor, use case, class, enum, constant, and business rule; reject added or removed meaning. Use the shared verdict schema for the packet; identify an item in `element` as `<item-id>:requirements`.

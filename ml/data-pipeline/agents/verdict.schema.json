@@ -1,0 +1,45 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://local.uml-data-pipeline/verdict-v1.schema.json",
+  "title": "Synthetic UML review verdict v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["rubricVersion", "packetId", "decision", "scores", "issues", "confidence"],
+  "properties": {
+    "rubricVersion": {"type": "string", "const": "1.0.0"},
+    "packetId": {"type": "string", "pattern": "^rv-[0-9a-f]{16,64}$"},
+    "decision": {"type": "string", "enum": ["accept", "fix", "reject"]},
+    "scores": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["R1", "R2", "R3", "R4", "R5", "R6", "R7", "R8"],
+      "properties": {
+        "R1": {"type": "integer", "minimum": 1, "maximum": 5},
+        "R2": {"type": "integer", "minimum": 1, "maximum": 5},
+        "R3": {"type": "integer", "minimum": 1, "maximum": 5},
+        "R4": {"type": "integer", "minimum": 1, "maximum": 5},
+        "R5": {"type": "integer", "minimum": 1, "maximum": 5},
+        "R6": {"type": "integer", "minimum": 1, "maximum": 5},
+        "R7": {"type": "integer", "minimum": 1, "maximum": 5},
+        "R8": {"type": "integer", "minimum": 1, "maximum": 5}
+      }
+    },
+    "issues": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["severity", "rubric", "diagram", "element", "problem", "fix"],
+        "properties": {
+          "severity": {"type": "string", "enum": ["critical", "major", "minor"]},
+          "rubric": {"type": "string", "enum": ["R1", "R2", "R3", "R4", "R5", "R6", "R7", "R8"]},
+          "diagram": {"type": "string", "enum": ["usecase", "class", "requirements"]},
+          "element": {"type": "string", "minLength": 1},
+          "problem": {"type": "string", "minLength": 1},
+          "fix": {"type": "string", "minLength": 1}
+        }
+      }
+    },
+    "confidence": {"type": "string", "enum": ["high", "medium", "low"]}
+  }
+}

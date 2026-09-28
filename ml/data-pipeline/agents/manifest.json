@@ -1,0 +1,18 @@
+{
+  "version": "agent-assets-v1.1",
+  "aggregateSha256": "3588fe0df1bcf8d7668b45f3afc4785fe748038f3ea7f88add67306aaae4264b",
+  "files": {
+    "rubric-v1.md": "7e67ae80dac60f7c42077b55839671c02ab8cd3c404903b9d8cccd2c18f827c8",
+    "verdict.schema.json": "524d088ab2a51524633ce28cddf162bf554c5f421da0516aa2b79b551a6f16aa",
+    "judge-prompt.md": "f5d595ae5bbe8457cf8f1471609967b923feb34beebcbc9d04aafe8423ccf240",
+    "focus-codex.txt": "250532580221744e883e85167c33e2168cc21f18f9c1214177e41d33361801d2",
+    "focus-claude.txt": "bdabfb34250872481bc289a9495e75191182f65d92ff32ef274c02d8bb9a7e75",
+    "worker-generate-batch.md": "8608aff47e6f0ece7a1e6233e16df91b175bfcb58bd21a4029c0501257f30497",
+    "worker-fix-batch.md": "deef03eb0532d9a063f3615109c5fe9c3ddf0b144b4f51dc2311bca3b99000df",
+    "worker-edit-instruction-batch.md": "fc418c276500dfcc932b83bfba884581edfe41ca9ec23acd23831779f9e88b44",
+    "worker-result.schema.json": "dbab46d859db53a543eabb8ff7442e8a2ce28d61a4e9d4210b8427204d4a6d47",
+    "light-edit-instruction.md": "bfd97c433f21d268edf8e79dff33942913e87c5062e17561d7c6f74d02767bf7",
+    "light-semantic-repair.md": "c132e7487728cf45e1402b04a973ab6a5aff1a6d0c5c7c37887ae301e4c83b53",
+    "light-paraphrase.md": "cea511fc6f4dc6557ea781af29b7fc40cc1cdb60c0fe471cd1b3081f4c107d88"
+  }
+}

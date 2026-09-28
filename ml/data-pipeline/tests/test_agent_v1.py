@@ -1,0 +1,569 @@
+from __future__ import annotations
+
+import json
+import subprocess
+from pathlib import Path
+
+import pytest
+
+from uml_schema.prompts import build_class_messages, build_usecase_messages, modelling_policy
+
+from pipeline.agent_assets import ASSET_FILENAMES, load_assets, stable_json
+from pipeline.agent_config import load_agents_config
+from pipeline.judge_adapters_v1 import (
+    ClaudePrintJudge,
+    CodexExecJudge,
+    FakeJudgeAdapter,
+    map_failure_state,
+)
+from pipeline.provenance import AttemptProvenance, ProvenanceLedger
+from pipeline.review_contract import build_review_packet, parse_and_normalize_verdict
+from pipeline.worker_adapters import AntigravityFileWorker, ApiV0WorkerAdapter, FakeWorkerAdapter, write_fake_outbox
+from pipeline.worker_adapters import AgyHeadlessWorker, map_worker_failure
+
+
+PACKAGE = Path(__file__).resolve().parents[1]
+ASSETS = PACKAGE / "agents"
+SAMPLES = PACKAGE.parent / "schema" / "samples"
+
+
+def _assets():
+    return load_assets(ASSETS)
+
+
+def _sample() -> dict:
+    return json.loads((SAMPLES / "sample_001.json").read_text(encoding="utf-8"))
+
+
+def _worker(tmp_path: Path, **kwargs: object) -> tuple[AntigravityFileWorker, ProvenanceLedger]:
+    run_tree = tmp_path / "run"
+    ledger = ProvenanceLedger(run_tree)
+    worker = AntigravityFileWorker(
+        workspace_root=tmp_path / "workspaces",
+        run_tree=run_tree,
+        assets=_assets(),
+        ledger=ledger,
+        timeout_seconds=kwargs.pop("timeout_seconds", 0.05),
+        poll_seconds=kwargs.pop("poll_seconds", 0.005),
+        printer=lambda _: None,
+        **kwargs,
+    )
+    return worker, ledger
+
+
+def _agy_worker(tmp_path: Path, process_runner) -> tuple[AgyHeadlessWorker, ProvenanceLedger]:
+    run_tree = tmp_path / "run"
+    ledger = ProvenanceLedger(run_tree)
+    worker = AgyHeadlessWorker(
+        workspace_root=tmp_path / "workspaces",
+        run_tree=run_tree,
+        assets=_assets(),
+        ledger=ledger,
+        binary="agy",
+        model="gemini-test",
+        effort="high",
+        agent_version="agy-test",
+        timeout_seconds=1,
+        max_output_bytes=2 * 1024 * 1024,
+        process_runner=process_runner,
+        printer=lambda _: None,
+    )
+    return worker, ledger
+
+
+def _job(job_id: str = "job_001") -> dict:
+    return {
+        "job_id": job_id,
+        "domain": "library",
+        "size": "small",
+        "style": "prose",
+        "language": "en",
+        "seed": 1,
+    }
+
+
+def _outputs(batch, sample: dict) -> dict[str, str]:
+    return {
+        f"{batch.jobs[0]['job_id']}.requirements.txt": str(sample["requirements"]),
+        f"{batch.jobs[0]['job_id']}.usecase.json": json.dumps(sample["usecase"], ensure_ascii=False),
+        f"{batch.jobs[0]['job_id']}.class.json": json.dumps(sample["class"], ensure_ascii=False),
+    }
+
+
+def _job_outputs(job_id: str, sample: dict) -> dict[str, str]:
+    return {
+        f"{job_id}.requirements.txt": str(sample["requirements"]),
+        f"{job_id}.usecase.json": json.dumps(sample["usecase"], ensure_ascii=False),
+        f"{job_id}.class.json": json.dumps(sample["class"], ensure_ascii=False),
+    }
+
+
+def _agy_stdout(batch_id: str, jobs: list[str], *, status: str = "complete") -> str:
+    return json.dumps(
+        {
+            "status": "SUCCESS",
+            "response": "ignored free text",
+            "structured_output": {
+                "contractVersion": "1.0.0",
+                "batchId": batch_id,
+                "status": status,
+                "completedJobs": jobs,
+            },
+            "usage": {"input_tokens": 12, "output_tokens": 4, "total_tokens": 16},
+        }
+    )
+
+
+def _packet():
+    sample = _sample()
+    return build_review_packet(
+        seed={"domain": "library", "size": "small", "style": "prose", "language": "en"},
+        requirements=str(sample["requirements"]),
+        usecase=sample["usecase"],
+        class_diagram=sample["class"],
+        usecase_plantuml="@startuml\n@enduml",
+        class_plantuml="@startuml\n@enduml",
+    )
+
+
+def _verdict(packet_id: str, *, decision: str = "accept", score: int = 5, severity: str | None = None) -> str:
+    issues = []
+    if severity:
+        issues.append(
+            {
+                "severity": severity,
+                "rubric": "R4",
+                "diagram": "class",
+                "element": "c1",
+                "problem": "A concrete problem.",
+                "fix": "A concrete fix.",
+            }
+        )
+    return stable_json(
+        {
+            "rubricVersion": "1.0.0",
+            "packetId": packet_id,
+            "decision": decision,
+            "scores": {f"R{number}": score for number in range(1, 9)},
+            "issues": issues,
+            "confidence": "high",
+        }
+    )
+
+
+def test_agent_assets_are_frozen_and_light_packets_are_ten_items() -> None:
+    assets = _assets()
+    assert assets.version == "agent-assets-v1.1"
+    assert set(assets.files) == set(ASSET_FILENAMES)
+    assert len(assets.aggregate_sha256) == 64
+    for name in ("light-edit-instruction.md", "light-semantic-repair.md", "light-paraphrase.md"):
+        assert "exactly 10" in assets.text(name)
+
+
+def test_worker_success_context_is_canonical_and_writes_only_scoped_roots(tmp_path: Path) -> None:
+    sentinel = tmp_path / "outside.txt"
+    sentinel.write_text("unchanged", encoding="utf-8")
+    worker, _ = _worker(tmp_path)
+    batch = worker.prepare_batch("batch_success", "generate", [_job()])
+    sample = _sample()
+    demo = json.loads((batch.workspace / "context" / "few-shot-small.json").read_text(encoding="utf-8"))
+    assert demo["id"] == "sample_001"
+    assert (batch.workspace / "context" / "usecase-system.txt").read_text(encoding="utf-8") == (
+        build_usecase_messages("WORKER_CONTEXT_REQUIREMENTS")[0]["content"]
+    )
+    assert (batch.workspace / "context" / "class-system.txt").read_text(encoding="utf-8") == (
+        build_class_messages(str(demo["requirements"]), demo["usecase"])[0]["content"]
+    )
+    assert "from uml_schema import lint_class, lint_usecase" in (
+        batch.workspace / "self_check.py"
+    ).read_text(encoding="utf-8")
+    assert (batch.workspace / "context" / "worker-result.schema.json").read_bytes() == (
+        ASSETS / "worker-result.schema.json"
+    ).read_bytes()
+    result = FakeWorkerAdapter(worker).complete(batch, _outputs(batch, sample))
+    assert set(path.name for path in result.copied_outbox.iterdir()) == set(batch.expected_files) | {"done.json"}
+    assert sentinel.read_text(encoding="utf-8") == "unchanged"
+    assert {path.relative_to(tmp_path).parts[0] for path in tmp_path.rglob("*") if path.is_file()} <= {
+        "run", "workspaces", "outside.txt"
+    }
+
+
+def test_worker_timeout_and_malformed_outbox_are_fail_closed_and_recorded(tmp_path: Path) -> None:
+    worker, ledger = _worker(tmp_path / "timeout", timeout_seconds=0.01, poll_seconds=0.002)
+    batch = worker.prepare_batch("batch_timeout", "generate", [_job()])
+    with pytest.raises(TimeoutError):
+        worker.run_batch(batch, model="gemini-test", agent_version="antigravity-test")
+    timeout_row = json.loads(ledger.path.read_text(encoding="utf-8"))
+    assert timeout_row["status"] == "worker_error"
+    assert timeout_row["assets_hash"] == _assets().aggregate_sha256
+
+    malformed, _ = _worker(tmp_path / "malformed")
+    malformed_batch = malformed.prepare_batch("batch_malformed", "generate", [_job("job_002")])
+    write_fake_outbox(malformed_batch, _outputs(malformed_batch, _sample()))
+    (malformed_batch.workspace / "outbox" / "unexpected.txt").write_text("bad", encoding="utf-8")
+    with pytest.raises(ValueError, match="names mismatch"):
+        malformed.wait_and_collect(malformed_batch)
+    assert not (malformed.run_tree / "worker").exists()
+
+
+def test_worker_never_receives_verdict_scores_or_judge_identity(tmp_path: Path) -> None:
+    worker, _ = _worker(tmp_path)
+    with pytest.raises(ValueError, match="review metadata"):
+        worker.prepare_batch(
+            "batch_blind",
+            "fix",
+            [_job()],
+            supplemental=[{"job_id": "job_001", "scores": {"R1": 2}, "issues": []}],
+        )
+    with pytest.raises(ValueError, match="one supplemental row"):
+        worker.prepare_batch("batch_missing_issues", "fix", [_job()])
+    assert not list(worker.workspace_root.iterdir())
+
+
+def test_antigravity_trigger_is_exact_and_api_v0_is_worker_only(tmp_path: Path) -> None:
+    calls = []
+
+    def runner(command, **kwargs):
+        calls.append((command, kwargs))
+        return subprocess.CompletedProcess(command, 0, "", "")
+
+    worker, ledger = _worker(tmp_path, enabled=True, process_runner=runner)
+    batch = worker.prepare_batch(
+        "batch_trigger", "edit-instruction", [_job()], supplemental=[{"job_id": "job_001", "changes": []}]
+    )
+    assert worker.trigger(batch) == 0
+    assert calls[0][0][:5] == ["antigravity", "chat", "-r", "-m", "agent"]
+    api = ApiV0WorkerAdapter(lambda job: {"job_id": job["job_id"]}, assets=_assets(), ledger=ledger)
+    assert api.run_job(
+        _job(), model="gemini-fallback", agent_version="api-v0-1", fallback_reason="worker timeout"
+    ) == {"job_id": "job_001"}
+    rows = [json.loads(line) for line in ledger.path.read_text(encoding="utf-8").splitlines()]
+    assert rows[-1]["pipeline"] == "api-v0"
+    assert rows[-1]["role"] == "worker"
+    assert rows[-1]["fallback_reason"] == "worker timeout"
+
+
+def test_agy_headless_fake_cli_uses_pinned_structured_command_and_usage(tmp_path: Path) -> None:
+    calls = []
+
+    def runner(command, **kwargs):
+        calls.append((command, kwargs))
+        return subprocess.CompletedProcess(command, 0, _agy_stdout("batch_agy", ["job_001"]), "")
+
+    worker, ledger = _agy_worker(tmp_path, runner)
+    batch = worker.prepare_batch("batch_agy", "generate", [_job()])
+    write_fake_outbox(batch, _outputs(batch, _sample()))
+    result = worker.invoke_batch(batch)
+    assert result.status == "complete"
+    command = worker.command(batch)
+    assert command[0] == "agy"
+    assert command[command.index("--model") + 1] == "gemini-test"
+    assert command[command.index("--effort") + 1] == "high"
+    assert command[command.index("--output-format") + 1] == "json"
+    assert "--json-schema" in command and "--sandbox" in command
+    assert command[-1] == "-p=Open-inbox/task.md-and-complete-batch-batch_agy-writing-only-under-outbox"
+    row = json.loads(ledger.path.read_text(encoding="utf-8"))
+    assert row["agent"] == "agy-headless"
+    assert row["usage"] == {"input_tokens": 12, "output_tokens": 4, "total_tokens": 16}
+
+
+def test_agy_reads_only_structured_output_and_malformed_outbox_falls_back_per_job(tmp_path: Path) -> None:
+    calls = []
+
+    def no_structured(command, **kwargs):
+        calls.append(command)
+        value = {
+            "result": {
+                "contractVersion": "1.0.0",
+                "batchId": "batch_only_structured",
+                "status": "complete",
+                "completedJobs": ["job_001"],
+            }
+        }
+        return subprocess.CompletedProcess(command, 0, json.dumps(value), "")
+
+    worker, _ = _agy_worker(tmp_path / "strict", no_structured)
+    batch = worker.prepare_batch("batch_only_structured", "generate", [_job()])
+    attempt = worker.invoke_batch(batch)
+    assert attempt.status == "failed"
+    assert attempt.reason == "agy JSON output has no structured_output object"
+
+    malformed_calls = []
+
+    def malformed(command, **kwargs):
+        malformed_calls.append(command)
+        jobs = [json.loads(line) for line in (Path(kwargs["cwd"]) / "inbox" / "jobs.jsonl").read_text().splitlines()]
+        expected_batch = "batch_malformed_agy" if len(malformed_calls) == 1 else Path(kwargs["cwd"]).name.split("-")[0]
+        return subprocess.CompletedProcess(
+            command,
+            0,
+            _agy_stdout(expected_batch, [str(jobs[0]["job_id"])]),
+            "",
+        )
+
+    fallback_jobs = []
+    malformed_worker, malformed_ledger = _agy_worker(tmp_path / "malformed", malformed)
+    malformed_batch = malformed_worker.prepare_batch("batch_malformed_agy", "generate", [_job()])
+    api = ApiV0WorkerAdapter(
+        lambda job: fallback_jobs.append(str(job["job_id"])) or {"fallback": job["job_id"]},
+        assets=_assets(),
+        ledger=malformed_ledger,
+    )
+    outcome = malformed_worker.run_with_fallback(
+        malformed_batch,
+        api_v0=api,
+        fallback_model="gemini-api-v0",
+        fallback_agent_version="api-v0-test",
+    )
+    assert fallback_jobs == ["job_001"]
+    assert outcome.jobs["job_001"].adapter == "api-v0"
+    assert len(malformed_calls) == 2
+
+
+def test_agy_partial_batch_preserves_finished_job_and_retries_only_unfinished(tmp_path: Path) -> None:
+    calls = []
+
+    def runner(command, **kwargs):
+        calls.append(command)
+        if len(calls) == 1:
+            return subprocess.CompletedProcess(
+                command,
+                0,
+                _agy_stdout("batch_partial", ["job_001"], status="partial"),
+                "",
+            )
+        raise subprocess.TimeoutExpired(command, timeout=1)
+
+    worker, ledger = _agy_worker(tmp_path, runner)
+    batch = worker.prepare_batch("batch_partial", "generate", [_job("job_001"), _job("job_002")])
+    for name, payload in _job_outputs("job_001", _sample()).items():
+        (batch.workspace / "outbox" / name).write_text(payload, encoding="utf-8")
+    fallback_jobs = []
+    api = ApiV0WorkerAdapter(
+        lambda job: fallback_jobs.append(str(job["job_id"])) or {"fallback": job["job_id"]},
+        assets=_assets(),
+        ledger=ledger,
+    )
+    result = worker.run_with_fallback(
+        batch,
+        api_v0=api,
+        fallback_model="gemini-api-v0",
+        fallback_agent_version="api-v0-test",
+    )
+    assert result.jobs["job_001"].adapter == "agy-headless"
+    assert result.jobs["job_002"].adapter == "api-v0"
+    assert fallback_jobs == ["job_002"]
+    assert len(calls) == 2
+
+
+@pytest.mark.parametrize(
+    ("stderr", "state"),
+    [
+        ("daily quota exhausted; resets at midnight", "EXHAUSTED_TODAY"),
+        ("authentication failed: please sign in", "DISABLED"),
+    ],
+)
+def test_agy_quota_and_auth_fall_back_all_pending_without_retry(tmp_path: Path, stderr: str, state: str) -> None:
+    calls = []
+
+    def runner(command, **kwargs):
+        calls.append(command)
+        return subprocess.CompletedProcess(command, 1, "", stderr)
+
+    worker, ledger = _agy_worker(tmp_path, runner)
+    batch = worker.prepare_batch("batch_quota", "generate", [_job("job_001"), _job("job_002")])
+    fallback_jobs = []
+    api = ApiV0WorkerAdapter(
+        lambda job: fallback_jobs.append(str(job["job_id"])) or {"fallback": job["job_id"]},
+        assets=_assets(),
+        ledger=ledger,
+    )
+    result = worker.run_with_fallback(
+        batch,
+        api_v0=api,
+        fallback_model="gemini-api-v0",
+        fallback_agent_version="api-v0-test",
+    )
+    assert result.primary_state == state
+    assert fallback_jobs == ["job_001", "job_002"]
+    assert all(value.adapter == "api-v0" for value in result.jobs.values())
+    assert len(calls) == 1
+
+
+def test_agy_timeout_retries_each_job_once_then_falls_back(tmp_path: Path) -> None:
+    calls = []
+
+    def runner(command, **kwargs):
+        calls.append(command)
+        raise subprocess.TimeoutExpired(command, timeout=1)
+
+    worker, ledger = _agy_worker(tmp_path, runner)
+    batch = worker.prepare_batch("batch_timeout_agy", "generate", [_job("job_001"), _job("job_002")])
+    fallback_jobs = []
+    api = ApiV0WorkerAdapter(
+        lambda job: fallback_jobs.append(str(job["job_id"])) or {"fallback": job["job_id"]},
+        assets=_assets(),
+        ledger=ledger,
+    )
+    result = worker.run_with_fallback(
+        batch,
+        api_v0=api,
+        fallback_model="gemini-api-v0",
+        fallback_agent_version="api-v0-test",
+    )
+    assert result.primary_state == "COOLDOWN"
+    assert fallback_jobs == ["job_001", "job_002"]
+    assert len(calls) == 3
+
+
+@pytest.mark.parametrize(
+    ("exit_code", "detail", "state"),
+    [
+        (1, "daily quota exhausted", "EXHAUSTED_TODAY"),
+        (1, "HTTP 429 resource exhausted", "COOLDOWN"),
+        (1, "not logged in", "DISABLED"),
+        (None, "timeout", "COOLDOWN"),
+        (None, "executable not found", "DISABLED"),
+    ],
+)
+def test_worker_state_mapping(exit_code, detail, state) -> None:
+    assert map_worker_failure(exit_code, detail) == state
+
+
+def test_packet_is_opaque_and_contains_only_review_evidence() -> None:
+    packet = _packet()
+    assert packet.packet_id.startswith("rv-")
+    assert len(packet.packet_id) == 27
+    assert set(packet.value) == {
+        "packetId", "seed", "requirements", "usecase", "class", "plantuml", "modellingPolicy"
+    }
+    assert packet.value["modellingPolicy"] == modelling_policy()
+    serialized = packet.json()
+    for forbidden in ("sourceId", "source_id", "round", "pipeline", "agent-v1", "codex", "claude"):
+        assert forbidden not in serialized
+
+
+def test_verdict_normalization_for_major_issue_and_low_score() -> None:
+    packet = _packet()
+    major = parse_and_normalize_verdict(_verdict(packet.packet_id, severity="major"), packet_id=packet.packet_id)
+    low = parse_and_normalize_verdict(_verdict(packet.packet_id, score=3), packet_id=packet.packet_id)
+    clean = parse_and_normalize_verdict(_verdict(packet.packet_id), packet_id=packet.packet_id)
+    assert major.decision == "fix"
+    assert low.decision == "fix"
+    assert clean.decision == "accept"
+
+
+def test_fake_judge_retries_invalid_json_once_and_binds_hash(tmp_path: Path) -> None:
+    packet = _packet()
+    ledger = ProvenanceLedger(tmp_path / "run")
+    judge = FakeJudgeAdapter(
+        responses=["not json", _verdict(packet.packet_id)],
+        workspace_root=tmp_path / "judges",
+        assets=_assets(),
+        ledger=ledger,
+        model="deterministic-fake",
+        agent_version="fake-1",
+    )
+    result = judge.review(packet)
+    assert result.status == "verdict"
+    assert result.attempts == judge.calls == 2
+    assert result.bound_verdict()["packetContentHash"] == packet.content_hash
+    rows = [json.loads(line) for line in ledger.path.read_text(encoding="utf-8").splitlines()]
+    assert [row["status"] for row in rows] == ["invalid_verdict", "verdict"]
+    assert rows[1]["verdict_hash"] is not None
+    assert all(row["input_hash"] == packet.content_hash for row in rows)
+
+
+def test_fake_judge_invalid_twice_waits_as_judge_error(tmp_path: Path) -> None:
+    packet = _packet()
+    judge = FakeJudgeAdapter(
+        responses=["bad", "still bad"],
+        workspace_root=tmp_path / "judges",
+        assets=_assets(),
+        ledger=ProvenanceLedger(tmp_path / "run"),
+        model="deterministic-fake",
+        agent_version="fake-1",
+    )
+    result = judge.review(packet)
+    assert result.status == "judge_error"
+    assert result.state == "READY"
+    assert result.verdict is None
+    assert result.attempts == 2
+
+
+@pytest.mark.parametrize(
+    ("exit_code", "stderr", "state"),
+    [
+        (1, "usage limit reached; resets at midnight", "EXHAUSTED_TODAY"),
+        (1, "HTTP 429 rate limit", "COOLDOWN"),
+        (1, "authentication failed: not logged in", "DISABLED"),
+        (None, "timeout after 10 seconds", "COOLDOWN"),
+        (None, "executable not found", "DISABLED"),
+    ],
+)
+def test_judge_quota_and_auth_state_mapping(exit_code, stderr, state) -> None:
+    assert map_failure_state(exit_code, stderr) == state
+
+
+def test_judge_commands_disable_tools_and_never_use_bare(tmp_path: Path) -> None:
+    assets = _assets()
+    ledger = ProvenanceLedger(tmp_path / "run")
+    common = {
+        "workspace_root": tmp_path / "judges",
+        "assets": assets,
+        "ledger": ledger,
+        "model": "pinned-model",
+        "agent_version": "test-version",
+    }
+    codex = CodexExecJudge(binary="codex", **common)
+    command = codex.command(cwd=tmp_path, output_path=tmp_path / "out.json")
+    assert command[:2] == ["codex", "exec"]
+    assert "--output-schema" in command and "--ephemeral" in command
+    assert command[command.index("--sandbox") + 1] == "read-only"
+    for feature in ("shell_tool", "unified_exec", "browser_use", "computer_use", "apps", "plugins"):
+        assert ["--disable", feature] == command[command.index(feature) - 1 : command.index(feature) + 1]
+    claude = ClaudePrintJudge(binary="claude", **common)
+    command = claude.command(cwd=tmp_path, output_path=tmp_path / "ignored")
+    assert command[:2] == ["claude", "-p"]
+    assert "--json-schema" in command and "--tools" in command and "--no-session-persistence" in command
+    assert "--bare" not in command
+    prompt = codex._prompt(_packet().json())
+    assert "R1 requirement coverage" in prompt
+    assert "R8 seed fit" in prompt
+    assert "Focus (Codex)" in prompt
+
+
+def test_provenance_rows_are_complete_and_asset_bound(tmp_path: Path) -> None:
+    packet = _packet()
+    ledger = ProvenanceLedger(tmp_path / "run")
+    result = FakeJudgeAdapter(
+        responses=[_verdict(packet.packet_id)],
+        workspace_root=tmp_path / "judges",
+        assets=_assets(),
+        ledger=ledger,
+        model="fake",
+        agent_version="fake-1",
+    ).review(packet)
+    assert result.status == "verdict"
+    row = json.loads(ledger.path.read_text(encoding="utf-8"))
+    validated = AttemptProvenance.model_validate(row)
+    assert validated.pipeline == "agent-v1"
+    assert validated.assets_version == "agent-assets-v1.1"
+    assert validated.assets_hash == _assets().aggregate_sha256
+    assert validated.input_hash == packet.content_hash
+
+
+def test_agents_config_pins_both_judge_models() -> None:
+    config = load_agents_config(PACKAGE / "config" / "agents.yaml")
+    assert config.version == 2
+    assert config.assetsVersion == "agent-assets-v1.1"
+    assert config.worker.adapter == "agy-headless"
+    assert config.worker.model == "gemini-3.8-flash-high"
+    assert config.worker.effort == "high"
+    assert config.worker.maxAttempts == 2
+    assert config.manualFallback.adapter == "antigravity-file"
+    assert config.manualFallback.enabled is False
+    assert config.judges.codex.model == "gpt-6-astra"
+    assert config.judges.claude.model == "claude-opus-4-6"
+    assert config.judges.codex.model not in {"", "default", "latest"}
+    assert config.judges.claude.model not in {"", "default", "latest", "opus"}

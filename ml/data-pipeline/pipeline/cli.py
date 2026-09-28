@@ -5,8 +5,13 @@ from __future__ import annotations
 import argparse
 import asyncio
 import json
+import os
+import tempfile
 from pathlib import Path
 
+from .agent_assets import load_assets
+from .agent_config import load_agents_config
+from .agent_doctor import run_doctor
 from .adjudication import build_adjudication, build_carried_adjudication
 from .config import load_registry, load_taxonomy
 from .dedup import DedupRunner, GoogleEmbeddingClient, load_dedup_config
@@ -315,6 +320,18 @@ def parser() -> argparse.ArgumentParser:
     result = argparse.ArgumentParser(description=__doc__)
     result.add_argument("--config-dir", default=str(DEFAULT_CONFIG))
     subparsers = result.add_subparsers(dest="command", required=True)
+    agents = subparsers.add_parser("agents", help="inspect pipeline-v1 external agent adapters")
+    agent_commands = agents.add_subparsers(dest="agents_command", required=True)
+    doctor = agent_commands.add_parser("doctor", help="check CLI paths/versions and run no-file-access probes")
+    doctor.add_argument("--agents-config", default=str(DEFAULT_CONFIG / "agents.yaml"))
+    doctor.add_argument("--workspace-root", help="external scratch root; defaults to configured env or system temp")
+    doctor.add_argument("--run-tree", help="doctor ledger directory; defaults under the external scratch root")
+    doctor.add_argument("--probe-timeout", type=float, default=120.0)
+    doctor.add_argument(
+        "--skip-judge-probes",
+        action="store_true",
+        help="run only the real agy structured-output smoke (does not spend judge quota)",
+    )
     health = subparsers.add_parser("health", help="health-check configured enabled models")
     health.add_argument("--fake", action="store_true")
     health.add_argument("--out")
@@ -411,6 +428,23 @@ def parser() -> argparse.ArgumentParser:
 def main(argv: list[str] | None = None) -> int:
     args = parser().parse_args(argv)
     try:
+        if args.command == "agents" and args.agents_command == "doctor":
+            config = load_agents_config(Path(args.agents_config).resolve())
+            configured_root = os.environ.get(config.workspaceRootEnv, "").strip()
+            workspace_root = Path(
+                args.workspace_root or configured_root or (Path(tempfile.gettempdir()) / "uml-pipeline-agents")
+            ).resolve()
+            run_tree = Path(args.run_tree).resolve() if args.run_tree else workspace_root / "doctor-run"
+            payload, ok = run_doctor(
+                config,
+                assets=load_assets(PACKAGE_ROOT / "agents"),
+                workspace_root=workspace_root,
+                run_tree=run_tree,
+                probe_timeout_seconds=args.probe_timeout,
+                probe_judges=not args.skip_judge_probes,
+            )
+            print(json.dumps(payload, ensure_ascii=False, sort_keys=True))
+            return 0 if ok else 2
         if args.command == "report":
             summary = summarize_run(Path(args.dir).resolve())
             if args.brief:

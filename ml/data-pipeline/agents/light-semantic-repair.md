@@ -1,0 +1,1 @@
+Review exactly 10 lint-clean semantic-repair items. Confirm that each injected fault really contradicts the requirements and that the unchanged original target corrects it without unrelated edits. Use the shared verdict schema for the packet; identify an item in `element` as `<item-id>:<element-id>`.
