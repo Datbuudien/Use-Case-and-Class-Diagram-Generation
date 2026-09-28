@@ -12,3 +12,5 @@ datasets/raw/.provider-state.json.lock
 manual/**/.judge.lock
 manual/**/.dedup*.lock
 manual/**/human-review/gallery/
+runs/
+.orchestrator-private/

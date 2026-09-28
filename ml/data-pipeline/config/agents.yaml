@@ -25,11 +25,13 @@ judges:
     adapter: codex-exec
     binary: codex
     binaryEnv: CODEX_BIN
-    model: gpt-6-astra
+    model: gpt-5.6-sol
+    reasoningEffort: high
     timeoutSeconds: 600
   claude:
     adapter: claude-p
     binary: claude
     binaryEnv: CLAUDE_BIN
-    model: claude-opus-4-6
+    model: claude-opus-5-5
+    reasoningEffort: medium
     timeoutSeconds: 600

@@ -57,6 +57,7 @@ class JudgeConfig(StrictConfig):
     binary: str
     binaryEnv: str
     model: str
+    reasoningEffort: Literal["low", "medium", "high", "xhigh", "max"] | None = None
     timeoutSeconds: float = Field(gt=0, le=3600)
 
     @field_validator("binary", "binaryEnv", "model")

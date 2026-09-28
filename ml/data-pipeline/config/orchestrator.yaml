@@ -1,0 +1,34 @@
+version: 1
+batchSize: 10
+runSeed: pipeline-v1
+privateRootEnv: UML_ORCHESTRATOR_PRIVATE_ROOT
+reservedTestDomains: [manufacturing, public_services]
+languages:
+  en: 0.6
+  vi: 0.4
+phase:
+  p1ReviewedSources: 300
+  disagreementMax: 0.15
+  canaryRecallMin: 0.80
+  auditErrorMax: 0.05
+  rollingWindow: 100
+  secondaryRandomRate: 0.10
+audit:
+  rate: 0.05
+  seed: audit-v1
+canaries:
+  bankSize: 40
+  defectCount: 30
+  cleanCount: 10
+  mixRate: 0.10
+  seed: canary-v1
+judges:
+  timezone: Asia/Saigon
+  codex:
+    dailyCap: 100
+    windowStart: "00:00"
+    windowEnd: "23:59"
+  claude:
+    dailyCap: 100
+    windowStart: "19:00"
+    windowEnd: "08:00"

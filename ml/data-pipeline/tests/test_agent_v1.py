@@ -188,6 +188,17 @@ def test_worker_success_context_is_canonical_and_writes_only_scoped_roots(tmp_pa
     }
 
 
+def test_prepared_worker_batch_reopens_idempotently_and_rejects_input_drift(tmp_path: Path) -> None:
+    worker, _ = _worker(tmp_path)
+    first = worker.prepare_batch("batch_resume", "generate", [_job()])
+    second = worker.prepare_batch("batch_resume", "generate", [_job()])
+    assert second.workspace == first.workspace
+    assert second.expected_files == first.expected_files
+    changed = {**_job(), "domain": "banking"}
+    with pytest.raises(ValueError, match="jobs drifted"):
+        worker.prepare_batch("batch_resume", "generate", [changed])
+
+
 def test_worker_timeout_and_malformed_outbox_are_fail_closed_and_recorded(tmp_path: Path) -> None:
     worker, ledger = _worker(tmp_path / "timeout", timeout_seconds=0.01, poll_seconds=0.002)
     batch = worker.prepare_batch("batch_timeout", "generate", [_job()])
@@ -356,6 +367,32 @@ def test_agy_partial_batch_preserves_finished_job_and_retries_only_unfinished(tm
     assert len(calls) == 2
 
 
+def test_api_failure_does_not_discard_a_finished_agy_job(tmp_path: Path) -> None:
+    def runner(command, **kwargs):
+        return subprocess.CompletedProcess(
+            command, 0, _agy_stdout("batch_api_failure", ["job_001"], status="partial"), ""
+        )
+
+    worker, ledger = _agy_worker(tmp_path, runner)
+    batch = worker.prepare_batch("batch_api_failure", "generate", [_job("job_001"), _job("job_002")])
+    for name, payload in _job_outputs("job_001", _sample()).items():
+        (batch.workspace / "outbox" / name).write_text(payload, encoding="utf-8")
+    api = ApiV0WorkerAdapter(
+        lambda job: (_ for _ in ()).throw(RuntimeError(f"failed {job['job_id']}")),
+        assets=_assets(),
+        ledger=ledger,
+    )
+    result = worker.run_with_fallback(
+        batch,
+        api_v0=api,
+        fallback_model="gemini-api-v0",
+        fallback_agent_version="api-v0-test",
+    )
+    assert set(result.jobs) == {"job_001"}
+    assert result.jobs["job_001"].adapter == "agy-headless"
+    assert "job_002" in result.failures
+
+
 @pytest.mark.parametrize(
     ("stderr", "state"),
     [
@@ -491,6 +528,22 @@ def test_fake_judge_invalid_twice_waits_as_judge_error(tmp_path: Path) -> None:
     assert result.attempts == 2
 
 
+def test_judge_failure_uses_json_stdout_detail_when_stderr_is_empty(tmp_path: Path) -> None:
+    packet = _packet()
+    judge = FakeJudgeAdapter(
+        responses=[(1, '{"result":"API Error: model requires a newer CLI"}', "")],
+        workspace_root=tmp_path / "judges",
+        assets=_assets(),
+        ledger=ProvenanceLedger(tmp_path / "run"),
+        model="deterministic-fake",
+        agent_version="fake-1",
+    )
+    result = judge.review(packet)
+    assert result.status == "deferred"
+    assert result.state == "DISABLED"
+    assert "requires a newer CLI" in str(result.detail)
+
+
 @pytest.mark.parametrize(
     ("exit_code", "stderr", "state"),
     [
@@ -499,6 +552,7 @@ def test_fake_judge_invalid_twice_waits_as_judge_error(tmp_path: Path) -> None:
         (1, "authentication failed: not logged in", "DISABLED"),
         (None, "timeout after 10 seconds", "COOLDOWN"),
         (None, "executable not found", "DISABLED"),
+        (1, "this CLI does not support this model; a newer version is required", "DISABLED"),
     ],
 )
 def test_judge_quota_and_auth_state_mapping(exit_code, stderr, state) -> None:
@@ -515,22 +569,73 @@ def test_judge_commands_disable_tools_and_never_use_bare(tmp_path: Path) -> None
         "model": "pinned-model",
         "agent_version": "test-version",
     }
-    codex = CodexExecJudge(binary="codex", **common)
+    codex = CodexExecJudge(binary="codex", reasoning_effort="high", **common)
     command = codex.command(cwd=tmp_path, output_path=tmp_path / "out.json")
     assert command[:2] == ["codex", "exec"]
+    assert command[command.index("-c") + 1] == 'model_reasoning_effort="high"'
     assert "--output-schema" in command and "--ephemeral" in command
     assert command[command.index("--sandbox") + 1] == "read-only"
     for feature in ("shell_tool", "unified_exec", "browser_use", "computer_use", "apps", "plugins"):
         assert ["--disable", feature] == command[command.index(feature) - 1 : command.index(feature) + 1]
-    claude = ClaudePrintJudge(binary="claude", **common)
+    claude = ClaudePrintJudge(binary="claude", reasoning_effort="high", **common)
     command = claude.command(cwd=tmp_path, output_path=tmp_path / "ignored")
     assert command[:2] == ["claude", "-p"]
+    assert command[command.index("--effort") + 1] == "high"
     assert "--json-schema" in command and "--tools" in command and "--no-session-persistence" in command
     assert "--bare" not in command
     prompt = codex._prompt(_packet().json())
     assert "R1 requirement coverage" in prompt
     assert "R8 seed fit" in prompt
     assert "Focus (Codex)" in prompt
+
+
+def test_judge_subprocess_forces_utf8_for_policy_arrows(tmp_path: Path) -> None:
+    calls = []
+
+    def runner(command, **kwargs):
+        calls.append(kwargs)
+        return subprocess.CompletedProcess(command, 1, "", "usage limit reached")
+
+    judge = CodexExecJudge(
+        binary="codex",
+        workspace_root=tmp_path / "judges",
+        assets=_assets(),
+        ledger=ProvenanceLedger(tmp_path / "run"),
+        model="pinned-model",
+        agent_version="test-version",
+        process_runner=runner,
+    )
+    result = judge.review(_packet())
+    assert result.status == "deferred"
+    assert calls[0]["encoding"] == "utf-8"
+    assert "→" in calls[0]["input"]
+
+
+def test_judge_usage_is_normalized_from_each_cli_wrapper(tmp_path: Path) -> None:
+    common = {
+        "workspace_root": tmp_path / "judges",
+        "assets": _assets(),
+        "ledger": ProvenanceLedger(tmp_path / "run"),
+        "model": "pinned-model",
+        "agent_version": "test-version",
+    }
+    codex = CodexExecJudge(binary="codex", **common)
+    assert codex._extract_usage(
+        subprocess.CompletedProcess([], 0, "", "tokens used\n12,345\n")
+    ) == {"total_tokens": 12345}
+    claude = ClaudePrintJudge(binary="claude", **common)
+    stdout = json.dumps(
+        {
+            "usage": {
+                "input_tokens": 10,
+                "cache_creation_input_tokens": 20,
+                "cache_read_input_tokens": 30,
+                "output_tokens": 4,
+                "server_tool_use": {},
+            }
+        }
+    )
+    assert claude._extract_usage(subprocess.CompletedProcess([], 0, stdout, ""))["total_tokens"] == 64
 
 
 def test_provenance_rows_are_complete_and_asset_bound(tmp_path: Path) -> None:
@@ -563,7 +668,9 @@ def test_agents_config_pins_both_judge_models() -> None:
     assert config.worker.maxAttempts == 2
     assert config.manualFallback.adapter == "antigravity-file"
     assert config.manualFallback.enabled is False
-    assert config.judges.codex.model == "gpt-6-astra"
-    assert config.judges.claude.model == "claude-opus-4-6"
+    assert config.judges.codex.model == "gpt-5.6-sol"
+    assert config.judges.codex.reasoningEffort == "high"
+    assert config.judges.claude.model == "claude-opus-5-5"
+    assert config.judges.claude.reasoningEffort == "medium"
     assert config.judges.codex.model not in {"", "default", "latest"}
     assert config.judges.claude.model not in {"", "default", "latest", "opus"}

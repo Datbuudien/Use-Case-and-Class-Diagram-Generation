@@ -12,12 +12,14 @@ from pathlib import Path
 from .agent_assets import load_assets
 from .agent_config import load_agents_config
 from .agent_doctor import run_doctor
+from .canaries import build_canary_bank
 from .adjudication import build_adjudication, build_carried_adjudication
 from .config import load_registry, load_taxonomy
 from .dedup import DedupRunner, GoogleEmbeddingClient, load_dedup_config
 from .fewshot import FewShotRepository
 from .generator import PipelineRunner, seeds
 from .human_review import apply_review_record, build_review_packet
+from .judge_adapters_v1 import resolve_binary
 from .judging import JudgeRunner, JudgeStore, validate_fallback_evidence
 from .release import build_release, verify_release
 from .provider import FakeProvider, GoogleAIStudioProvider, live_credentials
@@ -26,11 +28,159 @@ from .router import ModelRegistry, ModelRouter
 from .risk import score_candidates, strong_sample_ids
 from .storage import PipelineStore, single_writer_lock
 from .types import ModelRole
+from .orchestrator import JudgeQuota, OrchestratorStore, PhaseController
+from .orchestrator_config import load_orchestrator_config
+from .orchestrator_engine import OrchestratorEngine, import_legacy_v3
+from .orchestrator_runtime import (
+    AgentWorkerBackend,
+    DeterministicJudgeBackend,
+    DeterministicWorkerBackend,
+    V0JobExecutor,
+    build_live_judges,
+    cli_version,
+)
+from .provenance import ProvenanceLedger, digest
+from .worker_adapters import AgyHeadlessWorker, ApiV0WorkerAdapter
 
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
 PACKAGE_ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_CONFIG = PACKAGE_ROOT / "config"
 SCHEMA_ROOT = PROJECT_ROOT / "ml" / "schema"
+
+
+def _run_orchestrate(args: argparse.Namespace) -> int:
+    if args.sources < 0:
+        raise ValueError("sources must be non-negative")
+    if args.sources == 0 and args.canaries != 40:
+        raise ValueError("a zero-source run is reserved for the full 40-canary calibration")
+    config_dir = Path(args.config_dir).resolve()
+    agents_config = load_agents_config(Path(args.agents_config).resolve())
+    orchestrator_config = load_orchestrator_config(Path(args.orchestrator_config).resolve())
+    assets = load_assets(PACKAGE_ROOT / "agents")
+    config_hash = digest(
+        {
+            "agents": Path(args.agents_config).read_text(encoding="utf-8"),
+            "orchestrator": Path(args.orchestrator_config).read_text(encoding="utf-8"),
+            "assets": assets.aggregate_sha256,
+            "sources": args.sources,
+            "legacy": args.include_legacy_v3,
+            "canaries": args.canaries,
+            "fake": args.fake,
+        }
+    )
+    run_tree = (PACKAGE_ROOT / "runs" / args.run).resolve()
+    configured_workspace = os.environ.get(agents_config.workspaceRootEnv, "").strip()
+    workspace_root = Path(
+        args.workspace_root
+        or configured_workspace
+        or (Path(tempfile.gettempdir()) / "uml-pipeline-agents")
+    ).resolve()
+    worker_workspace = workspace_root / args.run / "worker"
+    judge_workspace = workspace_root / args.run / "judges"
+    configured_private = os.environ.get(orchestrator_config.privateRootEnv, "").strip()
+    private_root = Path(
+        args.private_root or configured_private or (PACKAGE_ROOT / ".orchestrator-private")
+    ).resolve() / digest(
+        {
+            "rubric": assets.aggregate_sha256,
+            "codex": agents_config.judges.codex.model,
+            "claude": agents_config.judges.claude.model,
+        }
+    )[:16]
+    store = OrchestratorStore(
+        run_tree,
+        run_id=args.run,
+        resume=args.resume,
+        config_hash=config_hash,
+    )
+    ledger = ProvenanceLedger(run_tree / "ledger")
+    taxonomy = load_taxonomy(config_dir / "taxonomy.yaml")
+    few_shots = FewShotRepository(SCHEMA_ROOT / "samples")
+    if args.fake:
+        worker = DeterministicWorkerBackend()
+        judges = {"codex": DeterministicJudgeBackend(), "claude": DeterministicJudgeBackend()}
+    else:
+        binary = resolve_binary(agents_config.worker.binary, agents_config.worker.binaryEnv)
+        if binary is None:
+            raise RuntimeError(
+                f"agy CLI is unavailable: {agents_config.worker.binaryEnv}/{agents_config.worker.binary}"
+            )
+        agy = AgyHeadlessWorker(
+            workspace_root=worker_workspace,
+            run_tree=run_tree,
+            assets=assets,
+            ledger=ledger,
+            binary=binary,
+            model=agents_config.worker.model,
+            effort=agents_config.worker.effort,
+            agent_version=cli_version(binary),
+            mode=agents_config.worker.mode,
+            sandbox=agents_config.worker.sandbox,
+            max_attempts=agents_config.worker.maxAttempts,
+            timeout_seconds=agents_config.worker.timeoutSeconds,
+            max_output_bytes=agents_config.worker.maxOutputBytes,
+        )
+        quota_state = Path(
+            args.quota_state or (PACKAGE_ROOT / "datasets" / "raw" / ".provider-state.json")
+        ).resolve()
+        fallback_executor = V0JobExecutor(
+            project_root=PROJECT_ROOT,
+            config_dir=config_dir,
+            schema_root=SCHEMA_ROOT,
+            taxonomy=taxonomy,
+            few_shots=few_shots,
+            store_dir=run_tree / "attempts" / "api-v0" / "router",
+            quota_state_path=quota_state,
+        )
+        worker = AgentWorkerBackend(
+            agy,
+            ApiV0WorkerAdapter(fallback_executor, assets=assets, ledger=ledger),
+        )
+        judges = build_live_judges(
+            agents_config=agents_config,
+            assets=assets,
+            ledger=ledger,
+            workspace_root=judge_workspace,
+        )
+    bank = None
+    if args.canaries:
+        bank = build_canary_bank(
+            legacy_dir=PACKAGE_ROOT / "manual" / "reviewed-100-149-v3",
+            samples_dir=SCHEMA_ROOT / "samples",
+            private_root=private_root,
+            worker_workspace_root=worker_workspace,
+            run_tree=run_tree,
+            defect_count=orchestrator_config.canaries.defectCount,
+            clean_count=orchestrator_config.canaries.cleanCount,
+            seed=orchestrator_config.canaries.seed,
+        )
+    phase = PhaseController(run_tree / "ledger" / "phase-transitions.jsonl", orchestrator_config)
+    quota = JudgeQuota(run_tree / "ledger" / "judge-quota.json", orchestrator_config)
+    engine = OrchestratorEngine(
+        store=store,
+        config=orchestrator_config,
+        taxonomy=taxonomy,
+        few_shots=few_shots,
+        worker=worker,
+        judges=judges,
+        quota=quota,
+        phase=phase,
+        plantuml_jar=Path(args.plantuml_jar).resolve() if args.plantuml_jar else None,
+        canary_bank=bank,
+        canary_limit=args.canaries,
+        audit_kind=args.audit_kind,
+    )
+    with single_writer_lock(run_tree / ".run.lock"):
+        engine.plan(args.sources)
+        if args.include_legacy_v3:
+            import_legacy_v3(store, PACKAGE_ROOT / "manual" / "reviewed-100-149-v3")
+        if args.max_actions is not None:
+            engine.step(max_actions=args.max_actions)
+            manifest = store.manifest()
+        else:
+            manifest = engine.run()
+    print(json.dumps(manifest, ensure_ascii=False, sort_keys=True))
+    return 0 if manifest["status"] == "complete" else 2
 
 
 def _health_payload(router: ModelRouter, results) -> dict[str, object]:
@@ -332,6 +482,21 @@ def parser() -> argparse.ArgumentParser:
         action="store_true",
         help="run only the real agy structured-output smoke (does not spend judge quota)",
     )
+    orchestrate = subparsers.add_parser("orchestrate", help="run or resume the pipeline-v1 source state machine")
+    orchestrate.add_argument("--run", required=True, help="safe run id under ml/data-pipeline/runs")
+    orchestrate.add_argument("--sources", type=int, required=True, help="number of new sources to plan")
+    orchestrate.add_argument("--resume", action="store_true")
+    orchestrate.add_argument("--agents-config", default=str(DEFAULT_CONFIG / "agents.yaml"))
+    orchestrate.add_argument("--orchestrator-config", default=str(DEFAULT_CONFIG / "orchestrator.yaml"))
+    orchestrate.add_argument("--workspace-root", help="external worker/judge scratch root")
+    orchestrate.add_argument("--private-root", help="private canary answer-key root")
+    orchestrate.add_argument("--quota-state", help="shared api-v0 provider quota-state path")
+    orchestrate.add_argument("--plantuml-jar")
+    orchestrate.add_argument("--canaries", type=int, default=0, choices=range(0, 41))
+    orchestrate.add_argument("--include-legacy-v3", action="store_true")
+    orchestrate.add_argument("--audit-kind", choices=("human", "ai-delegated"), default="ai-delegated")
+    orchestrate.add_argument("--max-actions", type=int, help="checkpoint after at most this many state actions")
+    orchestrate.add_argument("--fake", action="store_true", help="offline deterministic agents only")
     health = subparsers.add_parser("health", help="health-check configured enabled models")
     health.add_argument("--fake", action="store_true")
     health.add_argument("--out")
@@ -445,6 +610,8 @@ def main(argv: list[str] | None = None) -> int:
             )
             print(json.dumps(payload, ensure_ascii=False, sort_keys=True))
             return 0 if ok else 2
+        if args.command == "orchestrate":
+            return _run_orchestrate(args)
         if args.command == "report":
             summary = summarize_run(Path(args.dir).resolve())
             if args.brief:

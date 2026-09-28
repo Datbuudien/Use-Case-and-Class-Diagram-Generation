@@ -131,6 +131,7 @@ class WorkerJobResult:
 class WorkerFallbackResult:
     jobs: dict[str, WorkerJobResult]
     primary_state: WorkerState
+    failures: dict[str, str]
 
 
 def _inside(path: Path, root: Path) -> bool:
@@ -184,6 +185,47 @@ class AntigravityFileWorker:
         self.process_runner = process_runner
         self.printer = printer
         self.few_shots = FewShotRepository(SCHEMA_SAMPLES)
+        self.copy_subdir = Path("worker")
+
+    def _existing_batch(
+        self,
+        workspace: Path,
+        batch_id: str,
+        task_kind: TaskKind,
+        jobs: list[dict[str, Any]],
+        expected: tuple[str, ...],
+        supplemental: list[dict[str, Any]] | None,
+    ) -> WorkerBatch:
+        """Re-open an immutable prepared batch after an orchestrator restart."""
+
+        inbox = workspace / "inbox"
+        if (inbox / "task-kind.txt").read_text(encoding="utf-8").strip() != task_kind:
+            raise ValueError("existing worker batch task kind drifted")
+        existing_jobs = [
+            json.loads(line)
+            for line in (inbox / "jobs.jsonl").read_text(encoding="utf-8").splitlines()
+            if line.strip()
+        ]
+        if existing_jobs != jobs:
+            raise ValueError("existing worker batch jobs drifted")
+        supplemental_path = inbox / ("issues.jsonl" if task_kind == "fix" else "diffs.jsonl")
+        if supplemental is None:
+            if supplemental_path.exists():
+                raise ValueError("existing worker batch supplemental input drifted")
+        else:
+            existing_supplemental = [
+                json.loads(line)
+                for line in supplemental_path.read_text(encoding="utf-8").splitlines()
+                if line.strip()
+            ]
+            if existing_supplemental != supplemental:
+                raise ValueError("existing worker batch supplemental input drifted")
+        if (inbox / "task.md").read_text(encoding="utf-8") != self.assets.text(TASK_ASSET[task_kind]):
+            raise ValueError("existing worker batch task asset drifted")
+        if (workspace / "self_check.py").read_text(encoding="utf-8") != SELF_CHECK:
+            raise ValueError("existing worker self-check drifted")
+        line = f'Open "{inbox / "task.md"}" and complete this batch; write only under "{workspace / "outbox"}".'
+        return WorkerBatch(batch_id, task_kind, workspace, jobs, expected, line, supplemental)
 
     def prepare_batch(
         self,
@@ -198,8 +240,6 @@ class AntigravityFileWorker:
         workspace = (self.workspace_root / f"{batch_id}-{self.assets.aggregate_sha256[:12]}").resolve()
         if not _inside(workspace, self.workspace_root):
             raise ValueError("worker workspace escaped configured root")
-        if workspace.exists():
-            raise FileExistsError(f"immutable worker workspace already exists: {workspace}")
         safe_jobs = []
         sizes: set[str] = set()
         for job in jobs:
@@ -223,6 +263,22 @@ class AntigravityFileWorker:
             if supplemental is None or len(supplemental) != len(safe_jobs):
                 raise ValueError(f"{task_kind} batches require one supplemental row per job")
             _assert_worker_blind(supplemental)
+        if task_kind == "edit-instruction":
+            expected = tuple(f"{job['job_id']}.instruction.txt" for job in safe_jobs)
+        else:
+            expected = tuple(
+                name
+                for job in safe_jobs
+                for name in (
+                    f"{job['job_id']}.requirements.txt",
+                    f"{job['job_id']}.usecase.json",
+                    f"{job['job_id']}.class.json",
+                )
+            )
+        if workspace.exists():
+            return self._existing_batch(
+                workspace, batch_id, task_kind, safe_jobs, expected, supplemental
+            )
         inbox, context, outbox = workspace / "inbox", workspace / "context", workspace / "outbox"
         inbox.mkdir(parents=True)
         context.mkdir()
@@ -249,18 +305,6 @@ class AntigravityFileWorker:
                 json.dumps(selected, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n"
             )
         (workspace / "self_check.py").write_text(SELF_CHECK, encoding="utf-8", newline="\n")
-        if task_kind == "edit-instruction":
-            expected = tuple(f"{job['job_id']}.instruction.txt" for job in safe_jobs)
-        else:
-            expected = tuple(
-                name
-                for job in safe_jobs
-                for name in (
-                    f"{job['job_id']}.requirements.txt",
-                    f"{job['job_id']}.usecase.json",
-                    f"{job['job_id']}.class.json",
-                )
-            )
         line = f'Open "{inbox / "task.md"}" and complete this batch; write only under "{outbox}".'
         return WorkerBatch(batch_id, task_kind, workspace, safe_jobs, expected, line, supplemental)
 
@@ -315,12 +359,17 @@ class AntigravityFileWorker:
 
     def _copy_job_outputs(self, batch: WorkerBatch, job_id: str) -> Path:
         names = self._validate_job_outputs(batch, job_id)
-        destination = (self.run_tree / "worker" / batch.workspace.name / "partial" / job_id).resolve()
+        destination = (self.run_tree / self.copy_subdir / batch.workspace.name / "partial" / job_id).resolve()
         if not _inside(destination, self.run_tree):
             raise ValueError("worker partial copy destination escaped run tree")
-        destination.mkdir(parents=True, exist_ok=False)
+        destination.mkdir(parents=True, exist_ok=True)
         for name in names:
-            shutil.copy2(batch.workspace / "outbox" / name, destination / name)
+            source = batch.workspace / "outbox" / name
+            target = destination / name
+            if target.is_file() and target.read_bytes() != source.read_bytes():
+                raise ValueError(f"worker retry output drifted: {name}")
+            if not target.exists():
+                shutil.copy2(source, target)
         return destination
 
     def _validate_outbox(self, batch: WorkerBatch) -> dict[str, Any]:
@@ -376,12 +425,17 @@ class AntigravityFileWorker:
                 raise TimeoutError(f"worker batch timed out: {batch.batch_id}")
             time.sleep(min(self.poll_seconds, remaining))
         self._validate_outbox(batch)
-        destination = (self.run_tree / "worker" / batch.workspace.name / "outbox").resolve()
+        destination = (self.run_tree / self.copy_subdir / batch.workspace.name / "outbox").resolve()
         if not _inside(destination, self.run_tree):
             raise ValueError("worker copy destination escaped run tree")
-        destination.mkdir(parents=True, exist_ok=False)
+        destination.mkdir(parents=True, exist_ok=True)
         for name in (*batch.expected_files, "done.json"):
-            shutil.copy2(batch.workspace / "outbox" / name, destination / name)
+            source = batch.workspace / "outbox" / name
+            target = destination / name
+            if target.is_file() and target.read_bytes() != source.read_bytes():
+                raise ValueError(f"worker retry output drifted: {name}")
+            if not target.exists():
+                shutil.copy2(source, target)
         return WorkerResult(batch.workspace, destination, batch.expected_files)
 
     def run_batch(
@@ -532,6 +586,7 @@ class AgyHeadlessWorker(AntigravityFileWorker):
         self.mode = mode
         self.sandbox = sandbox
         self.max_attempts = max_attempts
+        self.copy_subdir = Path("attempts") / "agy-headless"
 
     def _print_prompt(self, batch: WorkerBatch) -> str:
         return (
@@ -628,12 +683,17 @@ class AgyHeadlessWorker(AntigravityFileWorker):
                 if completion.status == "complete":
                     try:
                         self._validate_outbox(batch)
-                        destination = (self.run_tree / "worker" / batch.workspace.name / "outbox").resolve()
+                        destination = (self.run_tree / self.copy_subdir / batch.workspace.name / "outbox").resolve()
                         if not _inside(destination, self.run_tree):
                             raise ValueError("worker copy destination escaped run tree")
-                        destination.mkdir(parents=True, exist_ok=False)
+                        destination.mkdir(parents=True, exist_ok=True)
                         for name in (*batch.expected_files, "done.json"):
-                            shutil.copy2(batch.workspace / "outbox" / name, destination / name)
+                            source = batch.workspace / "outbox" / name
+                            target = destination / name
+                            if target.is_file() and target.read_bytes() != source.read_bytes():
+                                raise ValueError(f"worker retry output drifted: {name}")
+                            if not target.exists():
+                                shutil.copy2(source, target)
                         worker_result = WorkerResult(batch.workspace, destination, batch.expected_files)
                         completed_jobs = {job_id: destination for job_id in completion.completedJobs}
                         status = "completed"
@@ -715,6 +775,7 @@ class AgyHeadlessWorker(AntigravityFileWorker):
             job_id: WorkerJobResult(job_id, "agy-headless", path, None)
             for job_id, path in primary.completed_jobs.items()
         }
+        failures: dict[str, str] = {}
         remaining = [job for job in batch.jobs if str(job["job_id"]) not in outcomes]
         direct_fallback = primary.state in {"DISABLED", "EXHAUSTED_TODAY"}
         for index, job in enumerate(batch.jobs):
@@ -743,16 +804,23 @@ class AgyHeadlessWorker(AntigravityFileWorker):
                 f"agy-{final_attempt.state.lower()}:"
                 f"{final_attempt.reason or final_attempt.status}"
             )
-            output = api_v0.run_job(
-                job,
-                model=fallback_model,
-                agent_version=fallback_agent_version,
-                fallback_reason=fallback_reason,
-                attempt=1,
-                round_number=round_number,
-            )
+            fallback_job = dict(job)
+            if batch.supplemental is not None:
+                fallback_job["supplemental"] = batch.supplemental[index]
+            try:
+                output = api_v0.run_job(
+                    fallback_job,
+                    model=fallback_model,
+                    agent_version=fallback_agent_version,
+                    fallback_reason=fallback_reason,
+                    attempt=1,
+                    round_number=round_number,
+                )
+            except Exception as error:
+                failures[job_id] = f"{type(error).__name__}: {error}"
+                continue
             outcomes[job_id] = WorkerJobResult(job_id, "api-v0", output, fallback_reason)
-        return WorkerFallbackResult(outcomes, primary.state)
+        return WorkerFallbackResult(outcomes, primary.state, failures)
 
 
 def write_fake_outbox(batch: WorkerBatch, outputs: dict[str, str | bytes]) -> None:

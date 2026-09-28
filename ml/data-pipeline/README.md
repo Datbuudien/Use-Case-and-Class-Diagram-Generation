@@ -8,8 +8,9 @@ the agy completion schema, and three light-review prompts to one aggregate SHA-2
 agent, pinned model, CLI version, role, attempt/round, fallback reason, prompt/input/output/verdict hashes, duration, exit code,
 state, status, and available CLI usage metadata.
 
-`config/agents.yaml` pins the official `agy-headless` worker to `gemini-3.8-flash-high` / effort `high`, `gpt-6-astra`
-for `codex-exec`, and `claude-opus-4-6` for `claude-p`. Override binary discovery with `AGY_BIN`, `CODEX_BIN`,
+`config/agents.yaml` pins the official `agy-headless` worker to `gemini-3.8-flash-high` / effort `high`, `gpt-5.6-sol`
+at reasoning effort `high` for `codex-exec`, and `claude-opus-5-5` at effort `medium` for `claude-p`.
+Override binary discovery with `AGY_BIN`, `CODEX_BIN`,
 `CLAUDE_BIN`, or `ANTIGRAVITY_BIN`; override external scratch placement with `UML_AGENT_WORKSPACE_ROOT` or the doctor flag.
 Worker and judge working directories must be outside the repository. Codex runs ephemeral/read-only with shell, unified exec,
 browser, computer use, apps, and plugins disabled. Claude runs with `--tools ""`, safe mode, and no session persistence.

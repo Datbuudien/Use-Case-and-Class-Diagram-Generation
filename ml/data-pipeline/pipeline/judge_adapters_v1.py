@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import shutil
 import subprocess
 import time
@@ -29,6 +30,7 @@ class Invocation:
     stderr: str
     raw_output: str
     duration_ms: int
+    usage: dict[str, int | float] | None = None
 
 
 @dataclass(frozen=True)
@@ -83,6 +85,9 @@ def map_failure_state(exit_code: int | None, stderr: str) -> JudgeState:
             "not recognized",
             "unknown model",
             "not supported",
+            "does not support this model",
+            "newer is required",
+            "requires a newer cli",
             "not a valid json schema",
             "invalid_json_schema",
         )
@@ -150,6 +155,10 @@ class JudgeAdapter(ABC):
     def _extract_output(self, completed: subprocess.CompletedProcess[str], output_path: Path) -> str:
         """Return the strict verdict object text from a successful process."""
 
+    def _extract_usage(self, completed: subprocess.CompletedProcess[str]) -> dict[str, int | float] | None:
+        del completed
+        return None
+
     def _invoke_once(self, prompt: str) -> Invocation:
         invocation_root = (self.workspace_root / f"{self.adapter_name}-{uuid.uuid4().hex}").resolve()
         cwd = invocation_root / "empty-cwd"
@@ -165,6 +174,7 @@ class JudgeAdapter(ABC):
                 input=prompt,
                 cwd=cwd,
                 text=True,
+                encoding="utf-8",
                 capture_output=True,
                 timeout=self.timeout_seconds,
                 check=False,
@@ -183,6 +193,7 @@ class JudgeAdapter(ABC):
                 stderr="\n".join(part for part in (completed.stderr or "", extraction_error) if part),
                 raw_output=raw,
                 duration_ms=round((time.monotonic() - started) * 1000),
+                usage=self._extract_usage(completed),
             )
         except FileNotFoundError as error:
             return Invocation(None, "", str(error), "", round((time.monotonic() - started) * 1000))
@@ -220,12 +231,13 @@ class JudgeAdapter(ABC):
             status = "invalid_verdict"
             verdict = None
             if invocation.exit_code != 0:
-                state = map_failure_state(invocation.exit_code, invocation.stderr)
+                failure_detail = invocation.stderr.strip() or invocation.stdout.strip()
+                state = map_failure_state(invocation.exit_code, failure_detail)
                 status = "adapter_failure"
                 self._record(packet, prompt, invocation, number, round_number, state, status, None)
                 return JudgeResult(
                     "deferred", state, packet.packet_id, packet.content_hash, None, number,
-                    invocation.stderr.strip() or f"exit code {invocation.exit_code}", last_raw,
+                    failure_detail or f"exit code {invocation.exit_code}", last_raw,
                 )
             try:
                 verdict = parse_and_normalize_verdict(invocation.raw_output, packet_id=packet.packet_id)
@@ -274,6 +286,7 @@ class JudgeAdapter(ABC):
                 exit_code=invocation.exit_code,
                 state=state,
                 status=status,
+                usage=invocation.usage,
             )
         )
 
@@ -282,9 +295,10 @@ class CodexExecJudge(JudgeAdapter):
     adapter_name = "codex-exec"
     focus_asset = "focus-codex.txt"
 
-    def __init__(self, *, binary: str, **kwargs: object) -> None:
+    def __init__(self, *, binary: str, reasoning_effort: str | None = None, **kwargs: object) -> None:
         super().__init__(**kwargs)
         self.binary = binary
+        self.reasoning_effort = reasoning_effort
 
     def command(self, *, cwd: Path, output_path: Path) -> list[str]:
         command = [
@@ -303,6 +317,8 @@ class CodexExecJudge(JudgeAdapter):
             "--ignore-user-config",
             "--ignore-rules",
         ]
+        if self.reasoning_effort:
+            command.extend(("-c", f'model_reasoning_effort="{self.reasoning_effort}"'))
         for feature in (
             "shell_tool",
             "unified_exec",
@@ -322,14 +338,19 @@ class CodexExecJudge(JudgeAdapter):
             raise ValueError("codex did not write --output-last-message")
         return output_path.read_text(encoding="utf-8")
 
+    def _extract_usage(self, completed: subprocess.CompletedProcess[str]) -> dict[str, int | float] | None:
+        match = re.search(r"tokens used\s*[:\r\n ]+([0-9][0-9,]*)", completed.stderr or "", re.IGNORECASE)
+        return {"total_tokens": int(match.group(1).replace(",", ""))} if match else None
+
 
 class ClaudePrintJudge(JudgeAdapter):
     adapter_name = "claude-p"
     focus_asset = "focus-claude.txt"
 
-    def __init__(self, *, binary: str, **kwargs: object) -> None:
+    def __init__(self, *, binary: str, reasoning_effort: str | None = None, **kwargs: object) -> None:
         super().__init__(**kwargs)
         self.binary = binary
+        self.reasoning_effort = reasoning_effort
 
     def command(self, *, cwd: Path, output_path: Path) -> list[str]:
         del cwd, output_path
@@ -340,7 +361,7 @@ class ClaudePrintJudge(JudgeAdapter):
             for key, value in self.assets.verdict_schema.items()
             if key not in {"$schema", "$id", "title"}
         }
-        return [
+        command = [
             self.binary,
             "-p",
             "--model",
@@ -355,6 +376,9 @@ class ClaudePrintJudge(JudgeAdapter):
             "--disable-slash-commands",
             "--safe-mode",
         ]
+        if self.reasoning_effort:
+            command.extend(("--effort", self.reasoning_effort))
+        return command
 
     def _extract_output(self, completed: subprocess.CompletedProcess[str], output_path: Path) -> str:
         del output_path
@@ -364,6 +388,30 @@ class ClaudePrintJudge(JudgeAdapter):
         if isinstance(outer, dict) and isinstance(outer.get("result"), str):
             return str(outer["result"])
         raise ValueError("claude JSON wrapper has no structured_output/result")
+
+    def _extract_usage(self, completed: subprocess.CompletedProcess[str]) -> dict[str, int | float] | None:
+        try:
+            outer = json.loads(completed.stdout)
+        except (json.JSONDecodeError, TypeError):
+            return None
+        usage = outer.get("usage") if isinstance(outer, dict) else None
+        if not isinstance(usage, dict):
+            return None
+        result = {
+            str(key): value
+            for key, value in usage.items()
+            if isinstance(value, (int, float)) and not isinstance(value, bool)
+        }
+        token_keys = (
+            "input_tokens",
+            "cache_creation_input_tokens",
+            "cache_read_input_tokens",
+            "output_tokens",
+        )
+        token_values = [usage.get(key) for key in token_keys]
+        if all(isinstance(value, int) and not isinstance(value, bool) for value in token_values):
+            result["total_tokens"] = sum(token_values)  # type: ignore[arg-type]
+        return result or None
 
 
 class FakeJudgeAdapter(JudgeAdapter):

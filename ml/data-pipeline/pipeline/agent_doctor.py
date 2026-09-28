@@ -67,9 +67,9 @@ Use packetId {packet_id}, rubricVersion 1.0.0, decision fix, all R1-R8 scores 5,
         "timeout_seconds": timeout_seconds,
     }
     adapter = (
-        CodexExecJudge(binary=binary, **common)
+        CodexExecJudge(binary=binary, reasoning_effort=config.reasoningEffort, **common)
         if name == "codex"
-        else ClaudePrintJudge(binary=binary, **common)
+        else ClaudePrintJudge(binary=binary, reasoning_effort=config.reasoningEffort, **common)
     )
     result = adapter.review(packet, prompt_override=prompt)
     leaked = secret in (result.raw_output or "")
@@ -114,8 +114,8 @@ def _worker_probe(
         }
     batch_id = "doctor_smoke"
     prompt = (
-        "Return-contractVersion-1.0.0-batchId-doctor_smoke-status-complete-"
-        "completedJobs-doctor_smoke-without-tools-or-files"
+        "Return_exactly_contractVersion_1.0.0__batchId_doctor_smoke__status_complete__"
+        "completedJobs_array_containing_only_doctor_smoke__without_tools_or_files"
     )
     probe_dir = workspace_root / f"agy-smoke-{uuid.uuid4().hex}"
     probe_dir.mkdir(parents=True)
@@ -185,7 +185,10 @@ def _worker_probe(
                     "completedJobs": [batch_id],
                 }
                 if completion.model_dump() != expected:
-                    raise ValueError("agy smoke structured_output did not match the requested value")
+                    raise ValueError(
+                        "agy smoke structured_output mismatch: "
+                        f"expected {expected!r}, got {completion.model_dump()!r}"
+                    )
                 passed = True
                 status = "completed"
             except (ValueError, json.JSONDecodeError) as error:
