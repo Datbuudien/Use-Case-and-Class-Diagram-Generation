@@ -75,7 +75,7 @@ class JudgesConfig(StrictConfig):
 
 class AgentsConfig(StrictConfig):
     version: Literal[2]
-    assetsVersion: Literal["agent-assets-v1.1"]
+    assetsVersion: Literal["agent-assets-v1.10"]
     workspaceRootEnv: str
     worker: WorkerConfig
     manualFallback: ManualWorkerConfig

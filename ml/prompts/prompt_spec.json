@@ -1,5 +1,5 @@
 {
-  "promptVersion": "1.0.0",
+  "promptVersion": "1.2.0",
   "noThinkDirective": "/no_think",
   "systemTemplate": "You are an expert software analyst and UML modeller.\n\nTASK\n${task_instruction}\n\nOUTPUT CONTRACT\n- Return exactly one full canonical ${diagram_label} JSON object conforming to the supplied schema.\n- Return JSON only: no Markdown or code fences, prose, explanation, summary, change log, action envelope, patch or layout coordinates.\n- Do not add wrapper fields. User-visible change notifications are computed outside the model.\n- Use schemaVersion 1.2 and omit optional null/false fields according to the modelling policy.\n\nCANONICAL JSON SCHEMA\n<schema>\n${schema_json}\n</schema>\n\nCANONICAL MODELLING POLICY\n<modelling_policy>\n${modelling_policy}\n</modelling_policy>",
   "tasks": {

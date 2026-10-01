@@ -13,6 +13,7 @@ from .agent_assets import load_assets
 from .agent_config import load_agents_config
 from .agent_doctor import run_doctor
 from .canaries import build_canary_bank
+from .teaching import load_teaching_examples
 from .adjudication import build_adjudication, build_carried_adjudication
 from .config import load_registry, load_taxonomy
 from .dedup import DedupRunner, GoogleEmbeddingClient, load_dedup_config
@@ -51,23 +52,14 @@ SCHEMA_ROOT = PROJECT_ROOT / "ml" / "schema"
 def _run_orchestrate(args: argparse.Namespace) -> int:
     if args.sources < 0:
         raise ValueError("sources must be non-negative")
-    if args.sources == 0 and args.canaries != 40:
-        raise ValueError("a zero-source run is reserved for the full 40-canary calibration")
+    if args.sources == 0 and args.canary_selection == "all" and args.canaries != 40:
+        raise ValueError("a zero-source run is reserved for the full 40-canary calibration or a smoke")
+    if args.canary_selection == "smoke" and (args.sources != 0 or not args.canaries):
+        raise ValueError("a smoke run has zero sources and a nonzero --canaries")
     config_dir = Path(args.config_dir).resolve()
     agents_config = load_agents_config(Path(args.agents_config).resolve())
     orchestrator_config = load_orchestrator_config(Path(args.orchestrator_config).resolve())
     assets = load_assets(PACKAGE_ROOT / "agents")
-    config_hash = digest(
-        {
-            "agents": Path(args.agents_config).read_text(encoding="utf-8"),
-            "orchestrator": Path(args.orchestrator_config).read_text(encoding="utf-8"),
-            "assets": assets.aggregate_sha256,
-            "sources": args.sources,
-            "legacy": args.include_legacy_v3,
-            "canaries": args.canaries,
-            "fake": args.fake,
-        }
-    )
     run_tree = (PACKAGE_ROOT / "runs" / args.run).resolve()
     configured_workspace = os.environ.get(agents_config.workspaceRootEnv, "").strip()
     workspace_root = Path(
@@ -87,6 +79,37 @@ def _run_orchestrate(args: argparse.Namespace) -> int:
             "claude": agents_config.judges.claude.model,
         }
     )[:16]
+    bank = None
+    if args.canaries:
+        bank = build_canary_bank(
+            legacy_dir=PACKAGE_ROOT / "manual" / "reviewed-100-149-v3",
+            samples_dir=SCHEMA_ROOT / "samples",
+            private_root=private_root,
+            worker_workspace_root=worker_workspace,
+            run_tree=run_tree,
+            defect_count=orchestrator_config.canaries.defectCount,
+            clean_count=orchestrator_config.canaries.cleanCount,
+            seed=orchestrator_config.canaries.seed,
+            clean_audit=PACKAGE_ROOT / "calibration" / "clean-control-audit.json",
+            require_clean_count=args.canary_selection == "all",
+        )
+    teaching_examples, teaching_hash = load_teaching_examples(PACKAGE_ROOT / "teaching", SCHEMA_ROOT / "samples")
+    config_hash = digest(
+        {
+            "agents": Path(args.agents_config).read_text(encoding="utf-8"),
+            "orchestrator": Path(args.orchestrator_config).read_text(encoding="utf-8"),
+            "assets": assets.aggregate_sha256,
+            "sources": args.sources,
+            "firstIndex": args.first_index,
+            "legacy": args.include_legacy_v3,
+            "canaries": args.canaries,
+            "canarySelection": args.canary_selection,
+            # a changed golden sample or clean-control audit builds a different bank: never resume across it
+            "canaryBank": bank.name if bank is not None else None,
+            "fake": args.fake,
+            "teaching": teaching_hash,
+        }
+    )
     store = OrchestratorStore(
         run_tree,
         run_id=args.run,
@@ -119,6 +142,7 @@ def _run_orchestrate(args: argparse.Namespace) -> int:
             max_attempts=agents_config.worker.maxAttempts,
             timeout_seconds=agents_config.worker.timeoutSeconds,
             max_output_bytes=agents_config.worker.maxOutputBytes,
+            teaching_examples=teaching_examples,
         )
         quota_state = Path(
             args.quota_state or (PACKAGE_ROOT / "datasets" / "raw" / ".provider-state.json")
@@ -142,20 +166,13 @@ def _run_orchestrate(args: argparse.Namespace) -> int:
             ledger=ledger,
             workspace_root=judge_workspace,
         )
-    bank = None
-    if args.canaries:
-        bank = build_canary_bank(
-            legacy_dir=PACKAGE_ROOT / "manual" / "reviewed-100-149-v3",
-            samples_dir=SCHEMA_ROOT / "samples",
-            private_root=private_root,
-            worker_workspace_root=worker_workspace,
-            run_tree=run_tree,
-            defect_count=orchestrator_config.canaries.defectCount,
-            clean_count=orchestrator_config.canaries.cleanCount,
-            seed=orchestrator_config.canaries.seed,
-        )
     phase = PhaseController(run_tree / "ledger" / "phase-transitions.jsonl", orchestrator_config)
-    quota = JudgeQuota(run_tree / "ledger" / "judge-quota.json", orchestrator_config)
+    quota = JudgeQuota(
+        run_tree / "ledger" / "judge-quota.json",
+        orchestrator_config,
+        enforce_windows=not (args.fake or args.ignore_judge_windows),
+        daily_cap=args.judge_daily_cap,
+    )
     engine = OrchestratorEngine(
         store=store,
         config=orchestrator_config,
@@ -169,9 +186,21 @@ def _run_orchestrate(args: argparse.Namespace) -> int:
         canary_bank=bank,
         canary_limit=args.canaries,
         audit_kind=args.audit_kind,
+        canary_selection=args.canary_selection,
+        judge_concurrency=args.judge_concurrency,
     )
     with single_writer_lock(run_tree / ".run.lock"):
-        engine.plan(args.sources)
+        if args.ignore_judge_windows:
+            store.update_manifest(
+                judgeWindowOverride={"enabled": True, "reason": "owner-authorized"}
+            )
+        if args.judge_concurrency > 1:
+            store.update_manifest(judgeConcurrency={"perJudge": args.judge_concurrency, "reason": "owner-authorized"})
+        if args.judge_daily_cap is not None:
+            store.update_manifest(
+                judgeDailyCapOverride={"dailyCap": args.judge_daily_cap, "reason": "owner-authorized"}
+            )
+        engine.plan(args.sources, first_index=args.first_index)
         if args.include_legacy_v3:
             import_legacy_v3(store, PACKAGE_ROOT / "manual" / "reviewed-100-149-v3")
         if args.max_actions is not None:
@@ -485,6 +514,12 @@ def parser() -> argparse.ArgumentParser:
     orchestrate = subparsers.add_parser("orchestrate", help="run or resume the pipeline-v1 source state machine")
     orchestrate.add_argument("--run", required=True, help="safe run id under ml/data-pipeline/runs")
     orchestrate.add_argument("--sources", type=int, required=True, help="number of new sources to plan")
+    orchestrate.add_argument(
+        "--first-index",
+        type=int,
+        default=0,
+        help="first seed-plan index; continue after earlier runs so no seed is planned twice",
+    )
     orchestrate.add_argument("--resume", action="store_true")
     orchestrate.add_argument("--agents-config", default=str(DEFAULT_CONFIG / "agents.yaml"))
     orchestrate.add_argument("--orchestrator-config", default=str(DEFAULT_CONFIG / "orchestrator.yaml"))
@@ -494,7 +529,30 @@ def parser() -> argparse.ArgumentParser:
     orchestrate.add_argument("--plantuml-jar")
     orchestrate.add_argument("--canaries", type=int, default=0, choices=range(0, 41))
     orchestrate.add_argument("--include-legacy-v3", action="store_true")
+    orchestrate.add_argument(
+        "--canary-selection",
+        choices=("all", "smoke"),
+        default="all",
+        help="smoke = every clean control plus a few defects, before the full 40-canary calibration",
+    )
     orchestrate.add_argument("--audit-kind", choices=("human", "ai-delegated"), default="ai-delegated")
+    orchestrate.add_argument(
+        "--ignore-judge-windows",
+        action="store_true",
+        help="owner-authorized operational override; still enforces daily judge caps",
+    )
+    orchestrate.add_argument(
+        "--judge-concurrency",
+        type=int,
+        default=1,
+        choices=range(1, 7),
+        help="review calls in flight per judge (runtime policy; quota and parking still apply)",
+    )
+    orchestrate.add_argument(
+        "--judge-daily-cap",
+        type=int,
+        help="owner-authorized per-judge daily call budget replacing the configured dailyCap (runtime policy)",
+    )
     orchestrate.add_argument("--max-actions", type=int, help="checkpoint after at most this many state actions")
     orchestrate.add_argument("--fake", action="store_true", help="offline deterministic agents only")
     health = subparsers.add_parser("health", help="health-check configured enabled models")

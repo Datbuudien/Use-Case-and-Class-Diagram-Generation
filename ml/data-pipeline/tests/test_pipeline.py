@@ -6,6 +6,7 @@ from dataclasses import replace
 from pathlib import Path
 
 import pytest
+from uml_schema import PROMPT_VERSION
 
 from pipeline.config import load_registry, load_taxonomy
 from pipeline.fewshot import FewShotRepository
@@ -163,7 +164,7 @@ def test_fake_pipeline_is_valid_auditable_and_resume_safe(tmp_path: Path) -> Non
     assert manifest["accepted"] == 3
     assert manifest["rejected"] == 0
     assert manifest["attempts"] == 9
-    assert manifest["promptVersion"] == "1.0.0"
+    assert manifest["promptVersion"] == PROMPT_VERSION
     assert manifest["generationRepairNormalizationVersion"] == "1.0.0"
 
     second = asyncio.run(runner.run(3))

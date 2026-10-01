@@ -30,9 +30,12 @@ def build_requirements_messages(
     min_words: int,
     max_words: int,
     scenario_variant: int = 0,
+    language: str = "en",
 ) -> list[dict[str, str]]:
     if not 0 <= scenario_variant <= len(SCENARIO_VARIATIONS):
         raise ValueError(f"scenario_variant must be between 0 and {len(SCENARIO_VARIATIONS)}")
+    if language not in {"en", "vi"}:
+        raise ValueError("language must be en or vi")
     system = (
         "You write self-contained software requirements for UML training data. "
         "Return requirements text only: no title, analysis, JSON, Markdown fence, diagram, or commentary. "
@@ -47,4 +50,11 @@ def build_requirements_messages(
     )
     if scenario_variant:
         user += " " + SCENARIO_VARIATIONS[scenario_variant - 1]
+    if language == "vi":
+        # "Create a Vietnamese <domain> specification" was read as a Vietnam-based
+        # system written in English, so the output language is stated explicitly.
+        user = user.replace("Create an English ", "Create a ", 1) + (
+            " Write the entire specification in Vietnamese (tiếng Việt with full diacritics), "
+            "not in English; the word count applies to the Vietnamese text."
+        )
     return [{"role": "system", "content": system}, {"role": "user", "content": user}]

@@ -14,6 +14,22 @@ from .storage import _atomic_json, _read_jsonl, _sha256
 RISK_VERSION = "1.0.0"
 
 
+def source_requires_secondary(
+    sample: dict[str, Any], *, gate_repaired: bool = False, low_confidence: bool = False
+) -> bool:
+    """Shared structural-risk rule for v0 scoring and v1 P2 routing."""
+
+    relation_count = len(sample["usecase"]["relations"]) + len(sample["class"]["relations"])
+    constraint_count = len(sample["usecase"]["constraints"]) + len(sample["class"]["constraints"])
+    return bool(
+        sample["size"] == "large"
+        or relation_count >= 20
+        or constraint_count >= 20
+        or gate_repaired
+        or low_confidence
+    )
+
+
 def _stable(value: object) -> str:
     return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"), allow_nan=False)
 
@@ -147,4 +163,4 @@ def strong_sample_ids(risk_dir: Path) -> set[str]:
     return {str(row["sampleId"]) for row in rows if row.get("requiresStrong") is True}
 
 
-__all__ = ["RISK_VERSION", "score_candidates", "strong_sample_ids"]
+__all__ = ["RISK_VERSION", "score_candidates", "source_requires_secondary", "strong_sample_ids"]

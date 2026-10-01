@@ -22,6 +22,10 @@ ASSET_FILENAMES = (
     "light-edit-instruction.md",
     "light-semantic-repair.md",
     "light-paraphrase.md",
+    "golden-conventions.json",
+    "confirm-prompt.md",
+    "confirmation.schema.json",
+    "worker-lessons.md",
 )
 
 
@@ -47,13 +51,21 @@ class AgentAssets:
 
     @property
     def verdict_schema(self) -> dict[str, Any]:
-        value = json.loads(self.text("verdict.schema.json"))
+        return self.json_schema("verdict.schema.json")
+
+    def json_schema(self, name: str) -> dict[str, Any]:
+        value = json.loads(self.text(name))
         if not isinstance(value, dict):
-            raise ValueError("verdict schema must be an object")
+            raise ValueError(f"{name} must be an object")
         return value
 
+    @property
+    def convention_ids(self) -> frozenset[str]:
+        value = json.loads(self.text("golden-conventions.json"))
+        return frozenset(str(row["id"]) for row in value["conventions"])
 
-def calculate_manifest(root: Path, *, version: str = "agent-assets-v1.1") -> dict[str, Any]:
+
+def calculate_manifest(root: Path, *, version: str = "agent-assets-v1.10") -> dict[str, Any]:
     files = {}
     for name in ASSET_FILENAMES:
         path = root / name

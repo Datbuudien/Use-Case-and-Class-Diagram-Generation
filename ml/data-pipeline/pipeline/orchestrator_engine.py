@@ -5,14 +5,15 @@ from __future__ import annotations
 import hashlib
 import json
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass, field
 from itertools import product
 from pathlib import Path
 from threading import Lock
-from typing import Any, Protocol
+from typing import Any, Callable, Protocol
 
 from uml_schema import plantuml
 
+from . import GENERATION_REPAIR_NORMALIZATION_VERSION
 from .agent_assets import stable_json
 from .canaries import load_canary_packets, score_canary
 from .config import TaxonomyConfig
@@ -24,13 +25,20 @@ from .orchestrator import (
     PhaseController,
     TERMINAL_STATES,
     _append_unique,
-    adjudicate,
     select_audit,
     source_is_high_risk,
 )
 from .orchestrator_config import OrchestratorConfig
 from .provenance import digest
-from .review_contract import ReviewPacket, Verdict, build_review_packet
+from .review_contract import ReviewPacket, Verdict, VerdictIssue, build_confirmation_packet, build_review_packet
+from .two_key import (
+    change_closure,
+    critical_outcome,
+    decide_round,
+    disputed_for_confirmation,
+    issue_key,
+    match_round,
+)
 from .storage import _atomic_json, _read_jsonl
 from .validation import (
     OutputRejected,
@@ -39,6 +47,18 @@ from .validation import (
     validate_requirements,
     validate_sample,
 )
+
+
+SMOKE_DEFECTS = 6
+
+
+def merge_fix_issues_from(issues: list[VerdictIssue]) -> list[dict[str, str]]:
+    """Worker-facing fix list: problem/fix pairs only, deduplicated, never judge identity or scores."""
+
+    seen: dict[tuple[str, str], dict[str, str]] = {}
+    for issue in issues:
+        seen.setdefault((issue.problem, issue.fix), {"problem": issue.problem, "fix": issue.fix})
+    return list(seen.values())
 
 
 class WorkerBackend(Protocol):
@@ -54,26 +74,35 @@ class WorkerBackend(Protocol):
 class JudgeBackend(Protocol):
     def review(self, packet: ReviewPacket, *, round_number: int = 0) -> JudgeResult: ...
 
+    def confirm(self, packet: ReviewPacket, *, round_number: int = 0) -> JudgeResult: ...
+
 
 @dataclass(frozen=True)
 class GateResult:
     sample: dict[str, Any] | None
     plantuml: dict[str, str] | None
     errors: list[dict[str, str]]
+    id_normalizations: dict[str, list[dict[str, str]]] = field(default_factory=dict)
 
 
 def plan_source_seeds(
     taxonomy: TaxonomyConfig,
     config: OrchestratorConfig,
     count: int,
+    *,
+    first_index: int = 0,
 ) -> list[tuple[str, dict[str, Any]]]:
+    """Seeds for plan indices [first_index, first_index + count); a later run continues where an earlier one stopped."""
+
     if count < 1 or count > 650:
         raise ValueError("sources must be between 1 and 650")
+    if first_index < 0 or first_index + count > 650:
+        raise ValueError("first_index + sources must stay within the 650-source plan")
     domains = [domain for domain in taxonomy.domains if domain.id not in set(config.reservedTestDomains)]
     combinations = list(product(domains, taxonomy.sizes, taxonomy.styles))
     language_cycle = ("en", "vi", "en", "en", "vi")
     planned = []
-    for index in range(count):
+    for index in range(first_index, first_index + count):
         domain, size, style = combinations[index % len(combinations)]
         language = language_cycle[index % len(language_cycle)]
         seed = {
@@ -159,8 +188,13 @@ def gate_source(
     seed: dict[str, Any],
     few_shots: FewShotRepository,
     plantuml_jar: Path | None,
+    normalize_ids: bool = False,
 ) -> GateResult:
+    """Gate one source. ``normalize_ids`` applies the offline v0 policy
+    (``GENERATION_REPAIR_NORMALIZATION_VERSION``) to newly generated drafts only."""
+
     errors: list[dict[str, str]] = []
+    id_normalizations: dict[str, list[dict[str, str]]] = {}
     try:
         requirements = validate_requirements(
             str(sample["requirements"]),
@@ -189,8 +223,11 @@ def gate_source(
                 stable_json(sample[key]),
                 diagram_type,  # type: ignore[arg-type]
                 plantuml_jar=plantuml_jar,
+                normalize_ids=normalize_ids,
             )
             sources[key] = validated.plantuml_source
+            if validated.normalization is not None and validated.normalization.changes:
+                id_normalizations[key] = [asdict(change) for change in validated.normalization.changes]
             if key == "usecase":
                 usecase_value = validated.value
             else:
@@ -239,7 +276,7 @@ def gate_source(
             assert_no_golden_similarity(requirements, few_shots.golden_requirements)
         except OutputRejected as error:
             errors.extend(error.errors)
-    return GateResult(canonical, sources if canonical is not None else None, errors)
+    return GateResult(canonical, sources if canonical is not None else None, errors, id_normalizations)
 
 
 def gate_fix_issues(errors: list[dict[str, str]]) -> list[dict[str, str]]:
@@ -300,11 +337,15 @@ class OrchestratorEngine:
         canary_bank: Path | None = None,
         canary_limit: int = 0,
         audit_kind: str = "ai-delegated",
+        canary_selection: str = "all",
+        judge_concurrency: int = 1,
     ) -> None:
         if set(judges) != {"codex", "claude"}:
             raise ValueError("exactly codex and claude judge backends are required")
         if audit_kind not in {"human", "ai-delegated"}:
             raise ValueError("audit kind must be human or ai-delegated")
+        if canary_selection not in {"all", "smoke"}:
+            raise ValueError("canary selection must be all or smoke")
         self.store = store
         self.config = config
         self.taxonomy = taxonomy
@@ -317,12 +358,17 @@ class OrchestratorEngine:
         self.canary_bank = canary_bank
         self.canary_limit = canary_limit
         self.audit_kind = audit_kind
+        self.canary_selection = canary_selection
+        if judge_concurrency < 1:
+            raise ValueError("judge_concurrency must be positive")
+        self.judge_concurrency = judge_concurrency
         self._result_lock = Lock()
 
-    def plan(self, count: int) -> int:
+    def plan(self, count: int, *, first_index: int = 0) -> int:
         if count == 0:
             return 0
-        return sum(self.store.plan(source_id, seed) for source_id, seed in plan_source_seeds(self.taxonomy, self.config, count))
+        planned = plan_source_seeds(self.taxonomy, self.config, count, first_index=first_index)
+        return sum(self.store.plan(source_id, seed) for source_id, seed in planned)
 
     def _process_worker_state(self, state: str, *, max_actions: int | None) -> int:
         jobs = self.store.jobs({state})
@@ -384,10 +430,22 @@ class OrchestratorEngine:
                 seed=job["seed"],
                 few_shots=self.few_shots,
                 plantuml_jar=self.plantuml_jar,
+                normalize_ids=job.get("pipeline") != "legacy-v3",
             )
             if result.sample is not None:
                 self.store.save_artifact(source_id, result.sample)
-                self.store.patch_job(source_id, plantuml=result.plantuml)
+                self.store.patch_job(
+                    source_id,
+                    plantuml=result.plantuml,
+                    idNormalizations=result.id_normalizations or None,
+                    idNormalizationVersion=GENERATION_REPAIR_NORMALIZATION_VERSION if result.id_normalizations else None,
+                )
+                if int(job["reviewFixRounds"]) > 0 and job.get("reviewedRevision") is not None:
+                    before = self.store.artifact_at(source_id, int(job["reviewedRevision"]))
+                    self.store.patch_job(
+                        source_id,
+                        changeClosure=sorted(change_closure(before, result.sample)),
+                    )
                 self.store.transition(source_id, "REVIEW", event="gate_passed")
             elif int(job["gateFixRounds"]) < 2:
                 self.store.transition(
@@ -430,7 +488,7 @@ class OrchestratorEngine:
         result = self.judges[judge].review(packet, round_number=int(job["artifactRevision"]))
         return judge, str(job["sourceId"]), result
 
-    def _process_reviews(self) -> int:
+    def _process_reviews(self, *, max_per_judge: int | None = None) -> int:
         jobs = self.store.jobs({"REVIEW"})
         if not jobs:
             return 0
@@ -458,15 +516,24 @@ class OrchestratorEngine:
                 job = self.store.job(source_id)
             for judge in job["reviewPlan"]:
                 if judge not in existing:
+                    if max_per_judge is not None and len(pending[judge]) >= max_per_judge:
+                        continue
                     available, reason = slots[judge]
                     if available > 0:
                         pending[judge].append((job, packet))
                         slots[judge] = (available - 1, None if available - 1 else "daily_cap")
                     else:
-                        self.store.update_manifest(judgeParking={judge: reason})
-        def sequential(judge: str) -> int:
+                        parking = dict(self.store.manifest().get("judgeParking", {}))
+                        if parking.get(judge) != "judge_error":
+                            parking[judge] = reason
+                        self.store.update_manifest(judgeParking=parking)
+        def sequential(judge: str, lane: int = 0) -> int:
             saved = 0
-            for job, packet in pending[judge]:
+            for job, packet in pending[judge][lane :: self.judge_concurrency]:
+                with self._result_lock:
+                    allowed, _ = self.quota.can_call(judge)  # type: ignore[arg-type]
+                if not allowed:
+                    break  # another lane parked this judge (quota, error) after the queue was built
                 _, source_id, result = self._review_one(judge, job, packet)
                 with self._result_lock:
                     self.quota.record(judge, result.attempts)  # type: ignore[arg-type]
@@ -483,16 +550,33 @@ class OrchestratorEngine:
                                 "verdict": result.verdict.model_dump(),
                             },
                         )
+                        parking = dict(self.store.manifest().get("judgeParking", {}))
+                        if judge in parking:
+                            parking.pop(judge)
+                            self.store.update_manifest(judgeParking=parking)
                         saved += 1
                     else:
                         parking = dict(self.store.manifest().get("judgeParking", {}))
-                        parking[judge] = result.state
+                        parking[judge] = (
+                            "judge_error" if result.status == "judge_error" else result.state
+                        )
                         self.store.update_manifest(judgeParking=parking)
+                        if result.status == "judge_error":
+                            self.quota.park(judge, "COOLDOWN")
+                            break
+                        if result.state != "READY":
+                            self.quota.park(judge, result.state, result.detail)
+                            break
             return saved
 
         progress = 0
-        with ThreadPoolExecutor(max_workers=2) as pool:
-            futures = [pool.submit(sequential, judge) for judge in ("codex", "claude") if pending[judge]]
+        with ThreadPoolExecutor(max_workers=2 * self.judge_concurrency) as pool:
+            futures = [
+                pool.submit(sequential, judge, lane)
+                for judge in ("codex", "claude")
+                if pending[judge]
+                for lane in range(self.judge_concurrency)
+            ]
             for future in futures:
                 progress += future.result()
         for job in self.store.jobs({"REVIEW"}):
@@ -505,190 +589,419 @@ class OrchestratorEngine:
                 progress += 1
         return progress
 
+    def _verdicts(self, job: dict[str, Any], packet: ReviewPacket) -> dict[str, Verdict]:
+        receipts = self.store.reviews(str(job["sourceId"]), int(job["artifactRevision"]), packet.content_hash)
+        return {judge: Verdict.model_validate(value["verdict"]) for judge, value in receipts.items()}
+
     def _process_adjudication(self, *, max_actions: int | None) -> int:
+        """Two-key adjudication (architecture decision 2026-09-30); see pipeline/two_key.py."""
+
         completed = 0
         for job in self.store.jobs({"ADJUDICATE"}):
             if max_actions is not None and completed >= max_actions:
                 break
             source_id = str(job["sourceId"])
             packet = self._packet(job)
-            receipts = self.store.reviews(source_id, int(job["artifactRevision"]), packet.content_hash)
-            verdicts = {judge: Verdict.model_validate(value["verdict"]) for judge, value in receipts.items()}
-            result = adjudicate(
+            verdicts = self._verdicts(job, packet)
+            if any(judge not in verdicts for judge in job["reviewPlan"]):
+                continue
+            fix_round = int(job["reviewFixRounds"])
+            frozen = [VerdictIssue.model_validate(row) for row in job.get("frozenIssues") or []]
+            closure = frozenset(job.get("changeClosure") or [])
+            flags = list(job.get("auditFlags") or [])
+            critical = critical_outcome(verdicts)
+            if critical is not None:
+                self.store.patch_job(source_id, auditFlags=flags)
+                self.store.finish(
+                    source_id, "REJECTED" if critical.decision == "reject" else "QUARANTINED", critical.reason
+                )
+                completed += 1
+                continue
+            match = match_round(verdicts)
+            disputed = disputed_for_confirmation(match, fix_round=fix_round, frozen=frozen, closure=closure)
+            stored = dict(job.get("confirmations") or {})
+            missing = {}
+            for confirmer, issues in disputed.items():
+                keys = [issue_key(issue) for issue in issues]
+                row = stored.get(confirmer)
+                if row is None or row.get("issueKeys") != keys or row.get("stances") is None:
+                    confirmation_packet, _ = build_confirmation_packet(packet, issues)
+                    missing[confirmer] = {
+                        "packetId": confirmation_packet.packet_id,
+                        "packetContentHash": confirmation_packet.content_hash,
+                        "issueKeys": keys,
+                        "issues": [issue.model_dump() for issue in issues],
+                        "stances": None,
+                    }
+            if missing:
+                stored.update(missing)
+                self.store.transition(
+                    source_id,
+                    "CONFIRM",
+                    event="confirmation_required",
+                    updates={"confirmations": stored},
+                )
+                completed += 1
+                continue
+            result = decide_round(
                 verdicts,
-                required_judges=list(job["reviewPlan"]),
-                completed_fix_rounds=int(job["reviewFixRounds"]),
+                fix_round=fix_round,
+                frozen=frozen,
+                closure=closure,
+                confirmations={judge: row["stances"] for judge, row in stored.items() if row.get("stances")},
             )
-            if result.decision == "accept":
-                self.store.finish(source_id, "ACCEPTED", result.reason)
-            elif result.decision == "reject":
-                self.store.finish(source_id, "REJECTED", result.reason)
-            elif result.decision == "quarantine":
-                self.store.finish(source_id, "QUARANTINED", result.reason)
-            elif result.decision == "fix":
+            flags.extend(result.audit_flags)
+            if result.decision in {"accept", "reject", "quarantine"}:
+                self.store.patch_job(source_id, auditFlags=flags, confirmedIssues=[i.model_dump() for i in result.blocking])
+                state = {"accept": "ACCEPTED", "reject": "REJECTED", "quarantine": "QUARANTINED"}[result.decision]
+                self.store.finish(source_id, state, result.reason)  # type: ignore[arg-type]
+            else:
                 self.store.transition(
                     source_id,
                     "FIX",
                     event="review_fix_required",
                     updates={
-                        "reviewFixRounds": int(job["reviewFixRounds"]) + 1,
+                        "reviewFixRounds": fix_round + 1,
                         "wasFixed": True,
                         "pendingFixKind": "review",
-                        "pendingIssues": result.merged_issues,
+                        "pendingIssues": merge_fix_issues_from(result.blocking),
+                        "frozenIssues": [issue.model_dump() for issue in result.new_frozen],
+                        "reviewedRevision": int(job["artifactRevision"]),
+                        "confirmations": {},
+                        "auditFlags": flags,
                         "reviewPlan": [],
                     },
                 )
             completed += 1
         return completed
 
+    def _confirmation_packet(self, job: dict[str, Any], row: dict[str, Any]) -> ReviewPacket:
+        issues = [VerdictIssue.model_validate(value) for value in row["issues"]]
+        packet, _ = build_confirmation_packet(self._packet(job), issues)
+        if packet.packet_id != row["packetId"] or packet.content_hash != row["packetContentHash"]:
+            raise ValueError("confirmation packet drifted from the stored disputed issues")
+        return packet
+
+    def _run_confirmation_queue(
+        self,
+        work: list[tuple[str, ReviewPacket, list[str], Callable[[str, dict[str, str]], None]]],
+        *,
+        parking_key: str,
+    ) -> int:
+        """Run confirm calls, sequential per judge and parallel across judges, honouring quota."""
+
+        pending: dict[str, list[tuple[ReviewPacket, list[str], Callable[[str, dict[str, str]], None]]]] = {
+            "codex": [],
+            "claude": [],
+        }
+        slots = {judge: self.quota.available_slots(judge) for judge in ("codex", "claude")}
+        for judge, packet, keys, on_done in work:
+            available, reason = slots[judge]
+            if available <= 0:
+                parking = dict(self.store.manifest().get(parking_key, {}))
+                if parking.get(judge) != "judge_error":
+                    parking[judge] = reason
+                self.store.update_manifest(**{parking_key: parking})
+                continue
+            pending[judge].append((packet, keys, on_done))
+            slots[judge] = (available - 1, None if available - 1 else "daily_cap")
+
+        def sequential(judge: str) -> int:
+            saved = 0
+            for packet, keys, on_done in pending[judge]:
+                result = self.judges[judge].confirm(packet, round_number=0)
+                with self._result_lock:
+                    self.quota.record(judge, result.attempts)  # type: ignore[arg-type]
+                    if result.status == "verdict" and result.confirmation is not None:
+                        by_id = {f"d{index}": key for index, key in enumerate(keys, start=1)}
+                        stances = {by_id[row.issueId]: row.stance for row in result.confirmation.responses}
+                        on_done(judge, stances)
+                        parking = dict(self.store.manifest().get(parking_key, {}))
+                        if judge in parking:
+                            parking.pop(judge)
+                            self.store.update_manifest(**{parking_key: parking})
+                        saved += 1
+                        continue
+                    parking = dict(self.store.manifest().get(parking_key, {}))
+                    parking[judge] = "judge_error" if result.status == "judge_error" else result.state
+                    self.store.update_manifest(**{parking_key: parking})
+                    if result.status == "judge_error":
+                        self.quota.park(judge, "COOLDOWN")
+                        break
+                    if result.state != "READY":
+                        self.quota.park(judge, result.state, result.detail)
+                        break
+            return saved
+
+        progress = 0
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            futures = [pool.submit(sequential, judge) for judge in ("codex", "claude") if pending[judge]]
+            for future in futures:
+                progress += future.result()
+        return progress
+
+    def _process_confirmations(self) -> int:
+        work = []
+        for job in self.store.jobs({"CONFIRM"}):
+            for judge, row in (job.get("confirmations") or {}).items():
+                if row.get("stances") is not None:
+                    continue
+                source_id = str(job["sourceId"])
+                packet = self._confirmation_packet(job, row)
+
+                def on_done(confirmer: str, stances: dict[str, str], source_id: str = source_id) -> None:
+                    current = self.store.job(source_id)
+                    confirmations = dict(current.get("confirmations") or {})
+                    entry = dict(confirmations[confirmer])
+                    entry["stances"] = stances
+                    confirmations[confirmer] = entry
+                    self.store.patch_job(source_id, confirmations=confirmations)
+                    _atomic_json(
+                        self.store.root / "reviews" / confirmer / f"{source_id}-confirm-{entry['packetContentHash'][:12]}.json",
+                        {"sourceId": source_id, "judge": confirmer, "packetId": entry["packetId"], "stances": stances},
+                    )
+
+                work.append((judge, packet, list(row["issueKeys"]), on_done))
+        progress = self._run_confirmation_queue(work, parking_key="judgeParking")
+        for job in self.store.jobs({"CONFIRM"}):
+            rows = (job.get("confirmations") or {}).values()
+            if rows and all(row.get("stances") is not None for row in rows):
+                self.store.transition(str(job["sourceId"]), "ADJUDICATE", event="confirmations_complete")
+                progress += 1
+        return progress
+
+    def _selected_canaries(self) -> tuple[dict[str, dict[str, Any]], list[tuple[str, ReviewPacket]]]:
+        private = json.loads(self.canary_bank.read_text(encoding="utf-8"))  # type: ignore[union-attr]
+        entries = {str(row["bankId"]): row for row in private["entries"]}
+        packets = load_canary_packets(self.canary_bank)  # type: ignore[arg-type]
+        if self.canary_selection == "smoke":
+            clean = [pair for pair in packets if entries[pair[0]]["kind"] == "clean"]
+            defects = [pair for pair in packets if entries[pair[0]]["kind"] != "clean"][: SMOKE_DEFECTS]
+            return entries, defects + clean
+        return entries, packets[: self.canary_limit]
+
     def _run_canaries(self, *, max_results: int | None = None) -> int:
+        """Round 1 independent verdicts per judge, then the two-key final outcome per canary."""
+
         if self.canary_bank is None or self.canary_limit <= 0:
             return 0
-        private = json.loads(self.canary_bank.read_text(encoding="utf-8"))
-        entries = {str(row["bankId"]): row for row in private["entries"]}
-        packets = load_canary_packets(self.canary_bank)[: self.canary_limit]
-        public_path = self.store.root / "ledger" / "canary-results.jsonl"
-        existing_rows = _read_jsonl(public_path)
-        by_pair: dict[tuple[str, str], list[dict[str, Any]]] = {}
-        for row in existing_rows:
-            by_pair.setdefault((str(row["packetId"]), str(row["judge"])), []).append(row)
+        entries, packets = self._selected_canaries()
+        round1_path = self.store.root / "ledger" / "canary-results.jsonl"
+        final_path = self.store.root / "ledger" / "canary-final.jsonl"
+        confirm_path = self.store.root / "ledger" / "canary-confirmations.jsonl"
+        round1 = {(str(row["packetId"]), str(row["judge"])): row for row in _read_jsonl(round1_path)}
         progress = 0
-        pending: dict[str, list[tuple[str, ReviewPacket, int]]] = {"codex": [], "claude": []}
+        pending: dict[str, list[tuple[str, ReviewPacket]]] = {"codex": [], "claude": []}
         slots = {judge: self.quota.available_slots(judge) for judge in ("codex", "claude")}
         scheduled = 0
         for bank_id, packet in packets:
             for judge in ("codex", "claude"):
-                prior = by_pair.get((packet.packet_id, judge), [])
-                entry = entries[bank_id]
-                needs_recheck = bool(
-                    str(entry["kind"]) == "clean"
-                    and len(prior) == 1
-                    and prior[0]["verdict"]["decision"] != "accept"
-                )
-                if prior and not needs_recheck:
+                if (packet.packet_id, judge) in round1:
                     continue
                 if max_results is not None and scheduled >= max_results:
                     continue
                 available, reason = slots[judge]
                 if available <= 0:
-                    self.store.update_manifest(canaryParking={judge: reason})
+                    parking = dict(self.store.manifest().get("canaryParking", {}))
+                    if parking.get(judge) != "judge_error":
+                        parking[judge] = reason
+                    self.store.update_manifest(canaryParking=parking)
                     continue
-                pending[judge].append((bank_id, packet, 2 if needs_recheck else 1))
+                pending[judge].append((bank_id, packet))
                 slots[judge] = (available - 1, None if available - 1 else "daily_cap")
                 scheduled += 1
 
         def sequential(judge: str) -> int:
             saved = 0
-            for bank_id, packet, review_pass in pending[judge]:
+            for bank_id, packet in pending[judge]:
                 result = self.judges[judge].review(packet, round_number=0)
                 with self._result_lock:
                     self.quota.record(judge, result.attempts)  # type: ignore[arg-type]
                     if result.status != "verdict" or result.verdict is None:
-                        self.store.update_manifest(canaryParking={judge: result.state})
+                        parking = dict(self.store.manifest().get("canaryParking", {}))
+                        parking[judge] = "judge_error" if result.status == "judge_error" else result.state
+                        self.store.update_manifest(canaryParking=parking)
+                        if result.status == "judge_error":
+                            self.quota.park(judge, "COOLDOWN")
+                            break
+                        if result.state != "READY":
+                            self.quota.park(judge, result.state, result.detail)
+                            break
                         continue
                     entry = entries[bank_id]
-                    passed = score_canary(
-                        result.verdict,
-                        kind=str(entry["kind"]),
-                        expected_rubric=entry["expectedRubric"],
-                    )
                     row = {
-                        "resultId": digest(
-                            [packet.packet_id, judge, review_pass, result.verdict.model_dump()]
-                        ),
+                        "resultId": digest([packet.packet_id, judge, result.verdict.model_dump()]),
                         "packetId": packet.packet_id,
                         "packetContentHash": packet.content_hash,
                         "judge": judge,
-                        "reviewPass": review_pass,
-                        "final": str(entry["kind"]) != "clean" or result.verdict.decision == "accept" or review_pass == 2,
-                        "passed": passed,
+                        "reviewPass": 1,
+                        "passed": score_canary(
+                            result.verdict, kind=str(entry["kind"]), expected_rubric=entry["expectedRubric"]
+                        ),
                         "verdict": result.verdict.model_dump(),
                     }
-                    saved += int(_append_unique(public_path, row, "resultId", self.store.lock_path))
+                    parking = dict(self.store.manifest().get("canaryParking", {}))
+                    if judge in parking:
+                        parking.pop(judge)
+                        self.store.update_manifest(canaryParking=parking)
+                    saved += int(_append_unique(round1_path, row, "resultId", self.store.lock_path))
             return saved
 
         with ThreadPoolExecutor(max_workers=2) as pool:
             futures = [pool.submit(sequential, judge) for judge in ("codex", "claude") if pending[judge]]
             for future in futures:
                 progress += future.result()
-        rows = _read_jsonl(public_path)
-        packet_kinds = {
-            packet.packet_id: str(entries[bank_id]["kind"])
-            for bank_id, packet in packets
-        }
-        recall = {}
-        false_reject = {}
-        for judge in ("codex", "claude"):
-            final_rows = [
-                row
-                for row in rows
-                if row["judge"] == judge
-                and (
-                    bool(row.get("final"))
-                    or (
-                        "final" not in row
-                        and packet_kinds.get(str(row["packetId"])) == "defect"
+
+        # Two-key final outcome for every canary with both round-1 verdicts.
+        round1 = {(str(row["packetId"]), str(row["judge"])): row for row in _read_jsonl(round1_path)}
+        finals = {str(row["packetId"]) for row in _read_jsonl(final_path)}
+        stances_by_packet: dict[str, dict[str, dict[str, str]]] = {}
+        for row in _read_jsonl(confirm_path):
+            stances_by_packet.setdefault(str(row["packetId"]), {})[str(row["judge"])] = row["stances"]
+        work = []
+        ready: list[tuple[str, ReviewPacket, dict[str, Verdict], dict[str, list[VerdictIssue]]]] = []
+        for bank_id, packet in packets:
+            if packet.packet_id in finals:
+                continue
+            if not all((packet.packet_id, judge) in round1 for judge in ("codex", "claude")):
+                continue
+            verdicts = {
+                judge: Verdict.model_validate(round1[(packet.packet_id, judge)]["verdict"])
+                for judge in ("codex", "claude")
+            }
+            disputed = (
+                {}
+                if critical_outcome(verdicts) is not None
+                else disputed_for_confirmation(match_round(verdicts), fix_round=0, frozen=[], closure=frozenset())
+            )
+            answered = stances_by_packet.get(packet.packet_id, {})
+            for confirmer, issues in disputed.items():
+                if confirmer in answered:
+                    continue
+                confirmation_packet, _ = build_confirmation_packet(packet, issues)
+                keys = [issue_key(issue) for issue in issues]
+
+                def on_done(judge: str, stances: dict[str, str], review_packet: ReviewPacket = packet) -> None:
+                    _append_unique(
+                        confirm_path,
+                        {
+                            "confirmationId": digest([review_packet.packet_id, judge, stances]),
+                            "packetId": review_packet.packet_id,
+                            "judge": judge,
+                            "stances": stances,
+                        },
+                        "confirmationId",
+                        self.store.lock_path,
                     )
-                    or (
-                        "final" not in row
-                        and packet_kinds.get(str(row["packetId"])) == "clean"
-                        and row["verdict"]["decision"] == "accept"
-                    )
+
+                work.append((confirmer, confirmation_packet, keys, on_done))
+            ready.append((bank_id, packet, verdicts, disputed))
+        if work:
+            progress += self._run_confirmation_queue(work, parking_key="canaryParking")
+            stances_by_packet = {}
+            for row in _read_jsonl(confirm_path):
+                stances_by_packet.setdefault(str(row["packetId"]), {})[str(row["judge"])] = row["stances"]
+        for bank_id, packet, verdicts, disputed in ready:
+            answered = stances_by_packet.get(packet.packet_id, {})
+            if any(confirmer not in answered for confirmer in disputed):
+                continue
+            decision = decide_round(verdicts, fix_round=0, frozen=[], closure=frozenset(), confirmations=answered)
+            entry = entries[bank_id]
+            if entry["kind"] == "clean":
+                passed = decision.decision == "accept"
+            else:
+                passed = decision.decision != "accept" and (
+                    decision.decision in {"reject", "quarantine"}
+                    or any(issue.rubric == entry["expectedRubric"] for issue in decision.blocking)
                 )
-            ]
-            defects = [
-                row for row in rows
-                if row in final_rows and packet_kinds.get(str(row["packetId"])) == "defect"
-            ]
-            clean = [
-                row for row in final_rows
-                if packet_kinds.get(str(row["packetId"])) == "clean"
-            ]
-            recall[judge] = (
-                sum(bool(row["passed"]) for row in defects) / len(defects) if defects else None
+            _append_unique(
+                final_path,
+                {
+                    "packetId": packet.packet_id,
+                    "kind": entry["kind"],
+                    "decision": decision.decision,
+                    "reason": decision.reason,
+                    "blockingRubrics": sorted({issue.rubric for issue in decision.blocking}),
+                    "auditFlags": len(decision.audit_flags),
+                    "passed": passed,
+                },
+                "packetId",
+                self.store.lock_path,
             )
-            false_reject[judge] = (
-                sum(not bool(row["passed"]) for row in clean) / len(clean) if clean else None
-            )
+            progress += 1
+        self._update_calibration(entries, packets)
+        return progress
+
+    def _update_calibration(
+        self, entries: dict[str, dict[str, Any]], packets: list[tuple[str, ReviewPacket]]
+    ) -> None:
+        kinds = {packet.packet_id: str(entries[bank_id]["kind"]) for bank_id, packet in packets}
+        round1 = [row for row in _read_jsonl(self.store.root / "ledger" / "canary-results.jsonl") if row["packetId"] in kinds]
+        finals = [row for row in _read_jsonl(self.store.root / "ledger" / "canary-final.jsonl") if row["packetId"] in kinds]
+
+        def rate(rows: list[dict[str, Any]], kind: str) -> float | None:
+            selected = [row for row in rows if kinds[str(row["packetId"])] == kind]
+            return sum(bool(row["passed"]) for row in selected) / len(selected) if selected else None
+
+        recall = {judge: rate([row for row in round1 if row["judge"] == judge], "defect") for judge in ("codex", "claude")}
+        clean = {judge: rate([row for row in round1 if row["judge"] == judge], "clean") for judge in ("codex", "claude")}
+        pairs: dict[str, dict[str, str]] = {}
+        for row in round1:
+            pairs.setdefault(str(row["packetId"]), {})[str(row["judge"])] = row["verdict"]["decision"]
+        both = [value for value in pairs.values() if len(value) == 2]
+        agreement = (
+            sum((value["codex"] == "accept") == (value["claude"] == "accept") for value in both) / len(both)
+            if both
+            else None
+        )
+        final_recall = rate(finals, "defect")
+        final_clean = rate(finals, "clean")
+        gate = self.config.canaries.gate
+        complete = len(finals) == len(packets)
+        passed = bool(
+            complete
+            and all(value is not None and value >= gate.round1RecallMin for value in recall.values())
+            and final_recall is not None
+            and final_recall >= gate.finalRecallMin
+            and final_clean is not None
+            and final_clean >= gate.finalCleanAcceptMin
+        )
         self.store.update_manifest(
             canaryMetrics=recall,
-            canaryFalseRejectRate=false_reject,
+            canaryFalseRejectRate={judge: (None if value is None else 1 - value) for judge, value in clean.items()},
             canaryPackets=len(packets),
+            calibration={
+                "selection": self.canary_selection,
+                "complete": complete,
+                "round1Recall": recall,
+                "round1CleanAccept": clean,
+                "round1Agreement": agreement,
+                "finalRecall": final_recall,
+                "finalCleanAccept": final_clean,
+                "thresholds": gate.model_dump(),
+                "passed": passed,
+            },
         )
-        return progress
 
     def _canaries_complete(self) -> bool:
         if self.canary_limit <= 0:
             return True
         if self.canary_bank is None:
             return False
-        private = json.loads(self.canary_bank.read_text(encoding="utf-8"))
-        kind_by_packet = {
-            packet.packet_id: str(entry["kind"])
-            for entry, (_, packet) in zip(
-                private["entries"][: self.canary_limit],
-                load_canary_packets(self.canary_bank)[: self.canary_limit],
-                strict=True,
-            )
-        }
-        final_pairs = set()
-        for row in _read_jsonl(self.store.root / "ledger" / "canary-results.jsonl"):
-            kind = kind_by_packet.get(str(row.get("packetId")))
-            if kind is None:
-                continue
-            final = bool(row.get("final"))
-            if "final" not in row:
-                final = kind == "defect" or row["verdict"]["decision"] == "accept"
-            if final:
-                final_pairs.add((str(row["packetId"]), str(row["judge"])))
-        return len(final_pairs) >= self.canary_limit * 2
+        _, packets = self._selected_canaries()
+        finals = {str(row["packetId"]) for row in _read_jsonl(self.store.root / "ledger" / "canary-final.jsonl")}
+        return all(packet.packet_id in finals for _, packet in packets)
 
     def _update_audit(self) -> None:
-        accepted = [str(job["sourceId"]) for job in self.store.jobs({"ACCEPTED"})]
+        accepted_jobs = self.store.jobs({"ACCEPTED"})
+        accepted = [str(job["sourceId"]) for job in accepted_jobs]
         selected = select_audit(accepted, rate=self.config.audit.rate, seed=self.config.audit.seed)
+        # Owner rule (2026-09-30): the two keys are final. Refuted one-sided issues are kept as statistics only;
+        # they never block release or require an audit.
+        flagged = sorted(str(job["sourceId"]) for job in accepted_jobs if job.get("auditFlags"))
         _atomic_json(
             self.store.root / "ledger" / "audit-selection.json",
-            {"version": 1, "reviewKind": self.audit_kind, "sourceIds": selected},
+            {"version": 3, "reviewKind": self.audit_kind, "sourceIds": selected, "flaggedSourceIds": flagged},
         )
         result_rows = _read_jsonl(self.store.root / "ledger" / "audit-results.jsonl")
         by_source = {str(row["sourceId"]): row for row in result_rows if row.get("sourceId") in selected}
@@ -701,6 +1014,7 @@ class OrchestratorEngine:
             audit={
                 "reviewKind": self.audit_kind,
                 "selected": len(selected),
+                "flagged": len(flagged),
                 "completed": len(by_source),
                 "errorRate": error_rate,
             }
@@ -722,7 +1036,7 @@ class OrchestratorEngine:
         disagreement_rows = (
             [row for row in window if row[0].get("reviewPlanReason") == "random_secondary"]
             if self.phase.phase == "P2"
-            else [row for row in window if len(row[0]["reviewPlan"]) == 2]
+            else [row for row in rows if len(row[0]["reviewPlan"]) == 2]
         )
         disagreement_rate = (
             sum(disagreed for _, disagreed in disagreement_rows) / len(disagreement_rows)
@@ -858,6 +1172,7 @@ class OrchestratorEngine:
         )
 
     def step(self, *, max_actions: int | None = None) -> int:
+        self.store.refresh_counts()
         progress = 0
         for job in self.store.jobs({"PLANNED"}):
             if max_actions is not None and progress >= max_actions:
@@ -873,14 +1188,31 @@ class OrchestratorEngine:
         remaining = None if max_actions is None else max(0, max_actions - progress)
         if remaining != 0:
             progress += self._process_worker_state("FIX", max_actions=remaining)
+        mix_canary = bool(
+            self.canary_limit > 0
+            and not self._canaries_complete()
+            and self.store.jobs({"REVIEW"})
+        )
+        source_review_chunk = (
+            max(1, round(1 / self.config.canaries.mixRate) - 1)
+            if mix_canary
+            else None
+        )
         if max_actions is None or progress < max_actions:
-            progress += self._process_reviews()
+            progress += self._process_reviews(max_per_judge=source_review_chunk)
         remaining = None if max_actions is None else max(0, max_actions - progress)
         if remaining != 0:
             progress += self._process_adjudication(max_actions=remaining)
+        if max_actions is None or progress < max_actions:
+            progress += self._process_confirmations()
         remaining = None if max_actions is None else max(0, max_actions - progress)
         if remaining != 0:
-            progress += self._run_canaries(max_results=remaining)
+            canary_results = (
+                min(2, remaining)
+                if mix_canary and remaining is not None
+                else (2 if mix_canary else remaining)
+            )
+            progress += self._run_canaries(max_results=canary_results)
         self._update_audit()
         self._update_phase()
         self._update_metrics()

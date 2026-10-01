@@ -74,7 +74,7 @@ class "Payment\n<size:10><color:#64748b>[c9]</color></size>" as c9 {
   - id: UUID
   - amount: decimal
   - status: PaymentStatus
-  - gatewayRef: String?
+  - gatewayRef: String
   --
   + capture(): void
   + void(): void
@@ -112,7 +112,6 @@ enum "PaymentStatus\n<size:10><color:#64748b>[c14]</color></size>" as c14 {
   AUTHORIZED
   CAPTURED
   VOIDED
-  FAILED
 }
 c2 --|> c1 : [e1]
 c3 --|> c1 : [e2]
@@ -123,7 +122,7 @@ c2 "1" -- "0..*" c7 : [e6] places
 c7 "0..*" -- "1" c5 : [e7] restaurant
 c7 "1" *-- "1..*" c8 : [e8] items
 c8 "0..*" -- "1" c6 : [e9] item
-c7 "1" -- "1" c9 : [e10] payment
+c7 "1" -- "0..1" c9 : [e10] payment
 c7 "1" -- "0..1" c10 : [e11] delivery
 c10 "0..*" -- "1" c4 : [e12] driver
 c7 "0..*" -- "0..1" c11 : [e13] promotion
@@ -135,26 +134,31 @@ legend bottom
 <b>[k1] invariant @ c7 (Order)</b>
 Every OrderItem.item belongs to Order.restaurant.
 <b>[k2] derivation @ c7 (Order)</b>
-totalAmount = sum of OrderItem.subtotal() * (1 - promotion.discountPercent / 100) if a promotion is attached,
-else sum of OrderItem.subtotal(); fixed when the Payment is authorized.
-<b>[k3] precondition @ c7 (Order)</b>
+calculateTotal() = sum of OrderItem.subtotal() * (1 - promotion.discountPercent / 100) if a promotion is
+attached, else sum of OrderItem.subtotal(); totalAmount = calculateTotal(), fixed when the Payment is
+authorized.
+<b>[k3] derivation @ c8 (OrderItem)</b>
+subtotal() = quantity * unitPrice.
+<b>[k4] derivation @ c11 (Promotion)</b>
+isValid() = today ≤ expiresAt.
+<b>[k5] precondition @ c7 (Order)</b>
 applyPromotion() requires promotion.isValid() and no Payment yet; accept()/reject() require status PLACED;
 startPreparing() requires ACCEPTED; cancel() requires PLACED; rate() requires DELIVERED.
-<b>[k4] postcondition @ c7 (Order)</b>
+<b>[k6] postcondition @ c7 (Order)</b>
 accept() sets ACCEPTED and calls payment.capture(); reject() sets REJECTED and calls payment.void();
 startPreparing() sets PREPARING; cancel() sets CANCELLED and calls payment.void().
-<b>[k5] invariant @ c9 (Payment)</b>
+<b>[k7] invariant @ c9 (Payment)</b>
 amount = order.totalAmount at the time the Payment is created (status AUTHORIZED).
-<b>[k6] precondition @ c9 (Payment)</b>
+<b>[k8] precondition @ c9 (Payment)</b>
 capture() and void() require status AUTHORIZED.
-<b>[k7] postcondition @ c9 (Payment)</b>
+<b>[k9] postcondition @ c9 (Payment)</b>
 capture() sets status CAPTURED; void() sets status VOIDED.
-<b>[k8] precondition @ c10 (Delivery)</b>
+<b>[k10] precondition @ c10 (Delivery)</b>
 markPickedUp() requires order status PREPARING; markDelivered() requires DELIVERING.
-<b>[k9] postcondition @ c10 (Delivery)</b>
+<b>[k11] postcondition @ c10 (Delivery)</b>
 markPickedUp() sets pickedUpAt and order status DELIVERING; markDelivered() sets deliveredAt and order status
 DELIVERED.
-<b>[k10] invariant @ c12 (Rating)</b>
+<b>[k12] invariant @ c12 (Rating)</b>
 1 ≤ stars ≤ 5.
 endlegend
 @enduml

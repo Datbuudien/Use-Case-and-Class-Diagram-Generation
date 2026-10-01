@@ -1,0 +1,18 @@
+{
+  "version": "1.0.0",
+  "sources": ["sample_001", "sample_003", "sample_007"],
+  "note": "Modelling choices the approved few-shot golden samples make. Derived only from split_manifest.few_shot; the test_seed samples are never used for calibration.",
+  "conventions": [
+    {"id": "GC01", "text": "A supported entity may carry conventional identity attributes: an identifier, a display name or title, a basic contact channel, and a timestamp set once by the event that creates that record. An event-named timestamp is not permission to add a later lifecycle-transition timestamp.", "examples": ["sample_001 c1 Member.id/name", "sample_007 c2 Course.id/title", "sample_007 Submission.submittedAt", "sample_007 Certificate.issuedAt"]},
+    {"id": "GC02", "text": "A finite set of states or kinds is an enum; the owning class has an attribute of that enum type and a dependency class -> enum.", "examples": ["sample_001 c4 Loan.status: LoanStatus", "sample_003 c7 Order.status: OrderStatus"]},
+    {"id": "GC03", "text": "When the requirements describe state changes, the class exposes one method per stated transition (for example accept, cancel, close, publish).", "examples": ["sample_003 c7 Order.accept/reject/cancel", "sample_001 c4 Loan.close"]},
+    {"id": "GC04", "text": "Parts owned and deleted with their whole use composition from whole to part; independent references use association.", "examples": ["sample_001 Book -> BookCopy composition", "sample_003 Order -> OrderItem composition"]},
+    {"id": "GC05", "text": "A value computed from other data is a derived attribute or a query method, backed by a derivation constraint.", "examples": ["sample_001 c5 Fine.amount derived", "sample_003 c8 OrderItem.subtotal()"]},
+    {"id": "GC06", "text": "Business rules, limits and authorization are constraints with precondition, postcondition, invariant, uniqueness, authorization or derivation categories on the element they govern.", "examples": ["sample_001 loan limit precondition", "sample_007 authorization constraints"]},
+    {"id": "GC07", "text": "A constant stated in the requirements is a static UPPER_SNAKE attribute with a string defaultValue.", "examples": ["sample_001 c5 Fine.DAILY_RATE"]},
+    {"id": "GC08", "text": "A human role becomes a class only when it has persistent data or behaviour; shared account data sits in a base class with inheritance to role classes.", "examples": ["sample_003 User -> Customer/RestaurantOwner/Driver inheritance"]},
+    {"id": "GC09", "text": "Use cases are verb phrases for user goals; include marks a mandatory shared step; extend carries a condition for an optional or exceptional flow.", "examples": ["sample_001 include/extend", "sample_003 extend with conditions"]},
+    {"id": "GC10", "text": "Methods are named after behaviour the requirements state; no generic getters, setters or CRUD helpers.", "examples": ["sample_001 c5 Fine.pay", "sample_007 c2 Course.publish"]},
+    {"id": "GC11", "text": "Each constraint has one category, one target and one coherent rule; clauses requiring different categories or targets are split.", "examples": ["sample_001 separate uniqueness, precondition and derivation constraints", "sample_003 separate authorization and order-state postconditions"]}
+  ]
+}

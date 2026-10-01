@@ -326,8 +326,7 @@
           {
             "name": "gatewayRef",
             "type": "String",
-            "visibility": "private",
-            "isNullable": true
+            "visibility": "private"
           }
         ],
         "methods": [
@@ -467,8 +466,7 @@
         "literals": [
           "AUTHORIZED",
           "CAPTURED",
-          "VOIDED",
-          "FAILED"
+          "VOIDED"
         ]
       }
     ],
@@ -551,7 +549,7 @@
         "from": "c7",
         "to": "c9",
         "fromMultiplicity": "1",
-        "toMultiplicity": "1",
+        "toMultiplicity": "0..1",
         "label": "payment"
       },
       {
@@ -614,52 +612,64 @@
         "id": "k2",
         "target": "c7",
         "category": "derivation",
-        "text": "totalAmount = sum of OrderItem.subtotal() * (1 - promotion.discountPercent / 100) if a promotion is attached, else sum of OrderItem.subtotal(); fixed when the Payment is authorized."
+        "text": "calculateTotal() = sum of OrderItem.subtotal() * (1 - promotion.discountPercent / 100) if a promotion is attached, else sum of OrderItem.subtotal(); totalAmount = calculateTotal(), fixed when the Payment is authorized."
       },
       {
         "id": "k3",
+        "target": "c8",
+        "category": "derivation",
+        "text": "subtotal() = quantity * unitPrice."
+      },
+      {
+        "id": "k4",
+        "target": "c11",
+        "category": "derivation",
+        "text": "isValid() = today <= expiresAt."
+      },
+      {
+        "id": "k5",
         "target": "c7",
         "category": "precondition",
         "text": "applyPromotion() requires promotion.isValid() and no Payment yet; accept()/reject() require status PLACED; startPreparing() requires ACCEPTED; cancel() requires PLACED; rate() requires DELIVERED."
       },
       {
-        "id": "k4",
+        "id": "k6",
         "target": "c7",
         "category": "postcondition",
         "text": "accept() sets ACCEPTED and calls payment.capture(); reject() sets REJECTED and calls payment.void(); startPreparing() sets PREPARING; cancel() sets CANCELLED and calls payment.void()."
       },
       {
-        "id": "k5",
+        "id": "k7",
         "target": "c9",
         "category": "invariant",
         "text": "amount = order.totalAmount at the time the Payment is created (status AUTHORIZED)."
       },
       {
-        "id": "k6",
+        "id": "k8",
         "target": "c9",
         "category": "precondition",
         "text": "capture() and void() require status AUTHORIZED."
       },
       {
-        "id": "k7",
+        "id": "k9",
         "target": "c9",
         "category": "postcondition",
         "text": "capture() sets status CAPTURED; void() sets status VOIDED."
       },
       {
-        "id": "k8",
+        "id": "k10",
         "target": "c10",
         "category": "precondition",
         "text": "markPickedUp() requires order status PREPARING; markDelivered() requires DELIVERING."
       },
       {
-        "id": "k9",
+        "id": "k11",
         "target": "c10",
         "category": "postcondition",
         "text": "markPickedUp() sets pickedUpAt and order status DELIVERING; markDelivered() sets deliveredAt and order status DELIVERED."
       },
       {
-        "id": "k10",
+        "id": "k12",
         "target": "c12",
         "category": "invariant",
         "text": "1 <= stars <= 5."

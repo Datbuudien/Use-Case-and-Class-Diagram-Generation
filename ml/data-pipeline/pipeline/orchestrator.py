@@ -8,7 +8,7 @@ import math
 import os
 import re
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Callable, Iterable, Literal
 from zoneinfo import ZoneInfo
@@ -17,6 +17,7 @@ from .agent_assets import stable_json
 from .orchestrator_config import OrchestratorConfig, RunWindow
 from .provenance import digest
 from .review_contract import Verdict, VerdictIssue
+from .risk import source_requires_secondary
 from .storage import _atomic_json, _file_lock, _read_jsonl
 
 
@@ -26,6 +27,7 @@ SourceState = Literal[
     "GATE",
     "REVIEW",
     "ADJUDICATE",
+    "CONFIRM",
     "FIX",
     "ACCEPTED",
     "REJECTED",
@@ -189,6 +191,11 @@ class OrchestratorStore:
             counts[str(job["state"])] = counts.get(str(job["state"]), 0) + 1
         self.update_manifest(counts=dict(sorted(counts.items())))
 
+    def refresh_counts(self) -> None:
+        """Recover manifest counts from atomic job checkpoints after interruption."""
+
+        self._refresh_counts()
+
     def transition(
         self,
         source_id: str,
@@ -223,7 +230,11 @@ class OrchestratorStore:
         }
         appended = _append_unique(self.transitions_path, record, "transitionId", self.lock_path)
         if not appended:
-            return False
+            # The ledger append is deliberately first.  If the process was
+            # killed before the atomic job write, replay that already-bound
+            # transition instead of leaving the source stuck forever.
+            if int(job["revision"]) != revision - 1 or str(job["state"]) != from_state:
+                return False
         job.update(updates or {})
         job.update({"state": to_state, "revision": revision, "updatedAt": self.now().isoformat()})
         _atomic_json(self.job_path(source_id), job)
@@ -255,6 +266,11 @@ class OrchestratorStore:
         _atomic_json(self.job_path(source_id), job)
         return path, payload_hash
 
+    def artifact_at(self, source_id: str, revision: int) -> dict[str, Any]:
+        """A previously saved artifact revision (used for the change closure of a fix)."""
+
+        return json.loads(self.artifact_path(source_id, revision).read_text(encoding="utf-8"))
+
     def artifact(self, source_id: str) -> dict[str, Any]:
         job = self.job(source_id)
         path = self.root / str(job["artifactPath"])
@@ -269,10 +285,14 @@ class OrchestratorStore:
         if path.is_file():
             if json.loads(path.read_text(encoding="utf-8")) != value:
                 raise ValueError("review receipt collision")
-            return path
-        _atomic_json(path, value)
+        else:
+            _atomic_json(path, value)
         attempt = self.root / "attempts" / ("codex-exec" if judge == "codex" else "claude-p") / path.name
-        _atomic_json(attempt, value)
+        if attempt.is_file():
+            if json.loads(attempt.read_text(encoding="utf-8")) != value:
+                raise ValueError("review attempt receipt collision")
+        else:
+            _atomic_json(attempt, value)
         return path
 
     def reviews(self, source_id: str, round_number: int, content_hash: str) -> dict[str, dict[str, Any]]:
@@ -292,56 +312,11 @@ class OrchestratorStore:
         self.transition(source_id, state, event=reason)
 
 
-@dataclass(frozen=True)
-class AdjudicationResult:
-    decision: Literal["accept", "fix", "reject", "quarantine", "wait"]
-    merged_issues: list[dict[str, str]]
-    reason: str
-
-
-def merge_fix_issues(verdicts: Iterable[Verdict]) -> list[dict[str, str]]:
-    merged: dict[tuple[str, str], VerdictIssue] = {}
-    for verdict in verdicts:
-        for issue in verdict.issues:
-            key = (issue.element, issue.rubric)
-            current = merged.get(key)
-            rank = {"minor": 0, "major": 1, "critical": 2}
-            if current is None or rank[issue.severity] > rank[current.severity]:
-                merged[key] = issue
-    return [
-        {"problem": issue.problem, "fix": issue.fix}
-        for _, issue in sorted(merged.items(), key=lambda item: item[0])
-    ]
-
-
-def adjudicate(
-    verdicts: dict[str, Verdict],
-    *,
-    required_judges: list[str],
-    completed_fix_rounds: int,
-) -> AdjudicationResult:
-    if any(judge not in verdicts for judge in required_judges):
-        return AdjudicationResult("wait", [], "required judge verdict is missing")
-    selected = [verdicts[judge] for judge in required_judges]
-    if any(verdict.decision == "reject" for verdict in selected):
-        return AdjudicationResult("reject", [], "a reject verdict is final")
-    if all(verdict.decision == "accept" for verdict in selected):
-        return AdjudicationResult("accept", [], "all required judges accepted")
-    issues = merge_fix_issues(selected)
-    if completed_fix_rounds >= 2:
-        return AdjudicationResult("quarantine", issues, "not accepted after two review fix rounds")
-    return AdjudicationResult("fix", issues, "at least one required judge requested a repair")
-
-
 def source_is_high_risk(sample: dict[str, Any], *, gate_repaired: bool, low_confidence: bool) -> bool:
-    relations = len(sample["usecase"]["relations"]) + len(sample["class"]["relations"])
-    constraints = len(sample["usecase"]["constraints"]) + len(sample["class"]["constraints"])
-    return bool(
-        sample["size"] == "large"
-        or relations >= 20
-        or constraints >= 20
-        or gate_repaired
-        or low_confidence
+    return source_requires_secondary(
+        sample,
+        gate_repaired=gate_repaired,
+        low_confidence=low_confidence,
     )
 
 
@@ -414,6 +389,8 @@ class PhaseController:
             and audit_error_rate <= p.auditErrorMax
             and all(float(canary_recall[judge]) >= p.canaryRecallMin for judge in ("codex", "claude"))
         )
+        if p.p2Gate == "count":
+            healthy = True
         if self.phase == "P1" and reviewed_sources >= p.p1ReviewedSources and healthy:
             target = "P2"
         elif self.phase == "P2" and window_sources >= p.rollingWindow and not healthy:
@@ -442,15 +419,25 @@ class JudgeQuota:
         config: OrchestratorConfig,
         *,
         now: Callable[[], datetime] = utc_now,
+        enforce_windows: bool = True,
+        daily_cap: int | None = None,
     ) -> None:
+        if daily_cap is not None and daily_cap < 1:
+            raise ValueError("daily_cap override must be positive")
         self.path = path
         self.config = config
         self.now = now
+        self.enforce_windows = enforce_windows
+        self.daily_cap = daily_cap
         self.zone = ZoneInfo(config.judges.timezone)
         if path.is_file():
             self.value = json.loads(path.read_text(encoding="utf-8"))
         else:
             self.value = {"version": 1, "judges": {}}
+        self._parked: dict[str, str] = {}
+
+    def _cap(self, window: RunWindow) -> int:
+        return self.daily_cap if self.daily_cap is not None else window.dailyCap
 
     @staticmethod
     def _minutes(value: str) -> int:
@@ -465,24 +452,41 @@ class JudgeQuota:
     def can_call(self, judge: Literal["codex", "claude"]) -> tuple[bool, str | None]:
         current = self.now().astimezone(self.zone)
         window: RunWindow = getattr(self.config.judges, judge)
-        if not self._window_open(window, current):
+        if judge in self._parked:
+            return False, self._parked[judge]
+        if self.enforce_windows and not self._window_open(window, current):
             return False, "outside_run_window"
         key = current.date().isoformat()
         row = self.value["judges"].get(judge, {})
+        if row.get("day") == key and self._exhausted(row, current):
+            return False, "EXHAUSTED_TODAY"
         used = int(row.get("calls", 0)) if row.get("day") == key else 0
-        if used >= window.dailyCap:
+        if used >= self._cap(window):
             return False, "daily_cap"
         return True, None
+
+    @staticmethod
+    def _exhausted(row: dict[str, Any], current: datetime) -> bool:
+        """Plan limits reset on the provider's clock; honour an announced reset time."""
+
+        if row.get("state") != "EXHAUSTED_TODAY":
+            return False
+        retry_after = row.get("retryAfter")
+        return retry_after is None or current < datetime.fromisoformat(str(retry_after))
 
     def available_slots(self, judge: Literal["codex", "claude"]) -> tuple[int, str | None]:
         current = self.now().astimezone(self.zone)
         window: RunWindow = getattr(self.config.judges, judge)
-        if not self._window_open(window, current):
+        if judge in self._parked:
+            return 0, self._parked[judge]
+        if self.enforce_windows and not self._window_open(window, current):
             return 0, "outside_run_window"
         key = current.date().isoformat()
         row = self.value["judges"].get(judge, {})
+        if row.get("day") == key and self._exhausted(row, current):
+            return 0, "EXHAUSTED_TODAY"
         used = int(row.get("calls", 0)) if row.get("day") == key else 0
-        remaining = max(0, window.dailyCap - used)
+        remaining = max(0, self._cap(window) - used)
         return remaining, None if remaining else "daily_cap"
 
     def record(self, judge: Literal["codex", "claude"], calls: int) -> None:
@@ -492,6 +496,48 @@ class JudgeQuota:
         used = int(row.get("calls", 0)) if row.get("day") == key else 0
         self.value["judges"][judge] = {"day": key, "calls": used + calls}
         _atomic_json(self.path, self.value)
+
+    def park(
+        self,
+        judge: Literal["codex", "claude"],
+        state: Literal["COOLDOWN", "EXHAUSTED_TODAY", "DISABLED"],
+        detail: str | None = None,
+    ) -> None:
+        """Park this process; persist exhaustion (and any announced reset time) across resume."""
+
+        self._parked[judge] = state
+        if state != "EXHAUSTED_TODAY":
+            return
+        current = self.now().astimezone(self.zone)
+        key = current.date().isoformat()
+        row = self.value["judges"].get(judge, {})
+        used = int(row.get("calls", 0)) if row.get("day") == key else 0
+        updated: dict[str, Any] = {"day": key, "calls": used, "state": "EXHAUSTED_TODAY"}
+        retry_after = parse_retry_after(detail, current)
+        if retry_after is not None:
+            updated["retryAfter"] = retry_after.isoformat()
+        self.value["judges"][judge] = updated
+        _atomic_json(self.path, self.value)
+
+
+_RETRY_AT = re.compile(r"(?:try again at|resets at)\s+(\d{1,2}):(\d{2})\s*([AaPp][Mm])?")
+
+
+def parse_retry_after(detail: str | None, now: datetime) -> datetime | None:
+    """Read "try again at 2:55 PM" / "resets at 14:55" (local clock) from a CLI limit message."""
+
+    match = _RETRY_AT.search(detail or "")
+    if match is None:
+        return None
+    hour, minute, meridiem = int(match.group(1)), int(match.group(2)), match.group(3)
+    if meridiem is not None:
+        if not 1 <= hour <= 12:
+            return None
+        hour = hour % 12 + (12 if meridiem.lower() == "pm" else 0)
+    if hour > 23 or minute > 59:
+        return None
+    candidate = now.replace(hour=hour, minute=minute, second=0, microsecond=0)
+    return candidate if candidate > now else candidate + timedelta(days=1)
 
 
 def select_audit(source_ids: Iterable[str], *, rate: float, seed: str) -> list[str]:
@@ -503,14 +549,11 @@ def select_audit(source_ids: Iterable[str], *, rate: float, seed: str) -> list[s
 
 
 __all__ = [
-    "AdjudicationResult",
     "JudgeQuota",
     "OrchestratorStore",
     "PhaseController",
     "SourceState",
     "TERMINAL_STATES",
-    "adjudicate",
-    "merge_fix_issues",
     "select_audit",
     "source_is_high_risk",
 ]

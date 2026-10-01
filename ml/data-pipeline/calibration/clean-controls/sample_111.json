@@ -1,0 +1,418 @@
+{
+  "schemaVersion": "1.2",
+  "id": "sample_111",
+  "domain": "banking",
+  "size": "medium",
+  "language": "en",
+  "style": "user stories",
+  "requirements": "Actors: Customer, Bank Teller, System Administrator.\n\nDomain Classes: Customer Account, Savings Account, Checking Account, Transaction, Audit Log.\n\nUser Story: As a Customer, I want to transfer funds between my accounts so that I can manage my liquidity.\nAcceptance Rules:\n1. A Customer may initiate a transfer from a source account to a destination account if both accounts belong to the same Customer ID.\n2. The system must validate that the source account has a sufficient balance to cover the transfer amount plus a fixed transaction fee.\n3. Upon successful validation, the source account balance must decrease and the destination account balance must increase.\n4. The transaction status must change from Pending to Completed.\n5. If the source account balance is insufficient, the system must reject the transfer, log a Failed Transaction in the Audit Log, and notify the Customer.\n\nUser Story: As a Bank Teller, I want to open a new Savings Account for a Customer to expand their holdings.\nAcceptance Rules:\n1. A Bank Teller must provide a unique Customer ID and an initial deposit amount to initiate account creation.\n2. The system must verify that the Customer ID exists in the database.\n3. A new Savings Account must be generated with a unique Account Number.\n4. The account state must be set to Active immediately upon successful creation.\n5. The system must record the Teller's credentials in the Audit Log for every new account creation.\n\nUser Story: As a System Administrator, I want to freeze a Customer Account to prevent unauthorized activity.\nAcceptance Rules:\n1. An Administrator can change an account status to Frozen.\n2. Once an account is Frozen, all outgoing Transaction requests must be automatically rejected.\n3. The account state must transition from Active to Frozen.\n4. Any attempt to perform a transaction on a Frozen account must trigger an entry in the Audit Log with a High Severity flag.",
+  "usecase": {
+    "schemaVersion": "1.2",
+    "system": {
+      "name": "Retail Banking System"
+    },
+    "actors": [
+      {
+        "id": "a1",
+        "name": "Customer",
+        "kind": "primary"
+      },
+      {
+        "id": "a2",
+        "name": "Bank Teller",
+        "kind": "primary"
+      },
+      {
+        "id": "a3",
+        "name": "System Administrator",
+        "kind": "primary"
+      }
+    ],
+    "useCases": [
+      {
+        "id": "uc1",
+        "name": "Transfer Funds",
+        "description": "Customer transfers funds between their own Accounts."
+      },
+      {
+        "id": "uc2",
+        "name": "Open Savings Account",
+        "description": "Bank Teller opens an active Savings Account."
+      },
+      {
+        "id": "uc3",
+        "name": "Freeze Account",
+        "description": "Administrator freezes an Account."
+      }
+    ],
+    "relations": [
+      {
+        "id": "r1",
+        "type": "association",
+        "from": "a1",
+        "to": "uc1"
+      },
+      {
+        "id": "r2",
+        "type": "association",
+        "from": "a2",
+        "to": "uc2"
+      },
+      {
+        "id": "r3",
+        "type": "association",
+        "from": "a3",
+        "to": "uc3"
+      }
+    ],
+    "constraints": [
+      {
+        "id": "k1",
+        "target": "uc1",
+        "category": "precondition",
+        "text": "Both Accounts belong to the same Customer and source covers amount plus fixed fee."
+      },
+      {
+        "id": "k2",
+        "target": "uc1",
+        "category": "postcondition",
+        "text": "Success updates both balances and changes Transaction Pending to Completed."
+      },
+      {
+        "id": "k3",
+        "target": "uc1",
+        "category": "postcondition",
+        "text": "Insufficient balance rejects transfer, logs Failed Transaction, and notifies Customer."
+      },
+      {
+        "id": "k4",
+        "target": "uc2",
+        "category": "precondition",
+        "text": "Unique Customer ID exists and initial deposit is supplied."
+      },
+      {
+        "id": "k5",
+        "target": "uc2",
+        "category": "postcondition",
+        "text": "Unique Account Number is created Active and Teller credentials are audited."
+      },
+      {
+        "id": "k6",
+        "target": "uc3",
+        "category": "authorization",
+        "text": "Only System Administrator changes Active to Frozen."
+      },
+      {
+        "id": "k7",
+        "target": "uc3",
+        "category": "postcondition",
+        "text": "Frozen Account rejects all outgoing Transactions and logs High Severity audit events."
+      }
+    ]
+  },
+  "class": {
+    "schemaVersion": "1.2",
+    "classes": [
+      {
+        "id": "c1",
+        "name": "Customer",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "customerId",
+            "type": "String",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "transfer",
+            "returnType": "Transaction",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "source",
+                "type": "CustomerAccount"
+              },
+              {
+                "name": "destination",
+                "type": "CustomerAccount"
+              },
+              {
+                "name": "amount",
+                "type": "decimal"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "c2",
+        "name": "CustomerAccount",
+        "kind": "class",
+        "isAbstract": true,
+        "attributes": [
+          {
+            "name": "accountNumber",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "balance",
+            "type": "decimal",
+            "visibility": "private"
+          },
+          {
+            "name": "status",
+            "type": "AccountStatus",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "freeze",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          }
+        ]
+      },
+      {
+        "id": "c3",
+        "name": "SavingsAccount",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [],
+        "methods": [
+          {
+            "name": "open",
+            "returnType": "void",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "initialDeposit",
+                "type": "decimal"
+              },
+              {
+                "name": "tellerCredentials",
+                "type": "String"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "c4",
+        "name": "CheckingAccount",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [],
+        "methods": []
+      },
+      {
+        "id": "c5",
+        "name": "Transaction",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "transactionId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "amount",
+            "type": "decimal",
+            "visibility": "private"
+          },
+          {
+            "name": "status",
+            "type": "TransactionStatus",
+            "visibility": "private"
+          },
+          {
+            "name": "fee",
+            "type": "decimal",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "complete",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          },
+          {
+            "name": "fail",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          }
+        ]
+      },
+      {
+        "id": "c6",
+        "name": "AuditLog",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "auditId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "severity",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "createdAt",
+            "type": "DateTime",
+            "visibility": "private"
+          },
+          {
+            "name": "actorCredentials",
+            "type": "String",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "record",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          }
+        ]
+      },
+      {
+        "id": "c7",
+        "name": "AccountStatus",
+        "kind": "enum",
+        "isAbstract": false,
+        "attributes": [],
+        "methods": [],
+        "literals": [
+          "ACTIVE",
+          "FROZEN"
+        ]
+      },
+      {
+        "id": "c8",
+        "name": "TransactionStatus",
+        "kind": "enum",
+        "isAbstract": false,
+        "attributes": [],
+        "methods": [],
+        "literals": [
+          "PENDING",
+          "COMPLETED",
+          "FAILED"
+        ]
+      }
+    ],
+    "relations": [
+      {
+        "id": "e1",
+        "type": "inheritance",
+        "from": "c3",
+        "to": "c2"
+      },
+      {
+        "id": "e2",
+        "type": "inheritance",
+        "from": "c4",
+        "to": "c2"
+      },
+      {
+        "id": "e3",
+        "type": "association",
+        "from": "c1",
+        "to": "c2",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "1..*",
+        "label": "accounts"
+      },
+      {
+        "id": "e4",
+        "type": "association",
+        "from": "c5",
+        "to": "c6",
+        "fromMultiplicity": "0..*",
+        "toMultiplicity": "0..*",
+        "label": "auditEvents"
+      },
+      {
+        "id": "e5",
+        "type": "dependency",
+        "from": "c2",
+        "to": "c7"
+      },
+      {
+        "id": "e6",
+        "type": "association",
+        "from": "c5",
+        "to": "c2",
+        "fromMultiplicity": "0..*",
+        "toMultiplicity": "1",
+        "label": "sourceAccount"
+      },
+      {
+        "id": "e7",
+        "type": "association",
+        "from": "c5",
+        "to": "c2",
+        "fromMultiplicity": "0..*",
+        "toMultiplicity": "1",
+        "label": "destinationAccount"
+      },
+      {
+        "id": "e8",
+        "type": "dependency",
+        "from": "c5",
+        "to": "c8"
+      }
+    ],
+    "constraints": [
+      {
+        "id": "k1",
+        "target": "c1",
+        "category": "uniqueness",
+        "text": "CustomerID is unique."
+      },
+      {
+        "id": "k2",
+        "target": "c2",
+        "category": "uniqueness",
+        "text": "Account Number is unique."
+      },
+      {
+        "id": "k3",
+        "target": "c5",
+        "category": "precondition",
+        "text": "Both Accounts belong to the same Customer, source is Active, and balance covers amount plus fee."
+      },
+      {
+        "id": "k4",
+        "target": "c5",
+        "category": "postcondition",
+        "text": "Success updates balances and completes; failure is audited and notifies Customer."
+      },
+      {
+        "id": "k5",
+        "target": "c3",
+        "category": "postcondition",
+        "text": "Opening a SavingsAccount records the Teller credentials in an AuditLog."
+      },
+      {
+        "id": "k6",
+        "target": "c2",
+        "category": "postcondition",
+        "text": "A transfer attempt from a Frozen source Account is rejected and creates a High Severity AuditLog entry."
+      }
+    ]
+  }
+}

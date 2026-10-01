@@ -43,11 +43,20 @@ class PhaseConfig(StrictConfig):
     auditErrorMax: float = Field(ge=0, le=1)
     rollingWindow: Literal[100]
     secondaryRandomRate: float = Field(gt=0, lt=1)
+    # "count": enter P2 once p1ReviewedSources are dual-reviewed and never revert (owner rule 2026-09-30: AI review
+    # cannot be perfect; disagreement, canary and audit figures are reported only). "metrics": the original health gate.
+    p2Gate: Literal["metrics", "count"] = "metrics"
 
 
 class AuditConfig(StrictConfig):
     rate: float = Field(gt=0, lt=1)
     seed: str = Field(min_length=1)
+
+
+class CalibrationGate(StrictConfig):
+    round1RecallMin: float = Field(ge=0, le=1)
+    finalRecallMin: float = Field(ge=0, le=1)
+    finalCleanAcceptMin: float = Field(ge=0, le=1)
 
 
 class CanaryConfig(StrictConfig):
@@ -56,6 +65,7 @@ class CanaryConfig(StrictConfig):
     cleanCount: int = Field(ge=1)
     mixRate: float = Field(gt=0, lt=1)
     seed: str = Field(min_length=1)
+    gate: CalibrationGate
 
     @model_validator(mode="after")
     def counts_match(self) -> "CanaryConfig":
@@ -77,7 +87,7 @@ class LanguageWeights(StrictConfig):
 
 class OrchestratorConfig(StrictConfig):
     version: Literal[1]
-    batchSize: int = Field(ge=10, le=20)
+    batchSize: int = Field(ge=1, le=20)
     runSeed: str = Field(min_length=1)
     privateRootEnv: str = Field(min_length=1)
     reservedTestDomains: list[str]

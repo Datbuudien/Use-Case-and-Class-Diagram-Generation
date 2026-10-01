@@ -5,7 +5,7 @@
   "size": "small",
   "language": "en",
   "style": "prose",
-  "requirements": "The city library needs a system to manage book lending. Members can search the catalog by title, author or ISBN, and borrow physical copies of books. Before a loan is created the system verifies that the chosen copy is available. A member may borrow a copy for 14 days and return it at the front desk. Each book title can have several physical copies, and every copy has its own barcode; a librarian may register a title before any copy exists. A loan becomes overdue as soon as the due date has passed without a return. When an overdue copy is returned, a late fee of 0.50 (in the library's currency) per overdue day is created and the member must pay it before the return is completed. Librarians maintain the catalog: they add new titles, register new copies and remove damaged copies; a copy can be removed only while it is not on loan. Librarians also process returns on behalf of members. The system tracks every loan with its borrow date, due date, return date and status (active, returned or overdue).",
+  "requirements": "The city library needs a system to manage book lending. The library keeps each member's name, email and the date they joined. Members can search the catalog by title, author or ISBN, and borrow physical copies of books. For each title the catalog records its ISBN, title, author and publication year. Before a loan is created the system verifies that the chosen copy is available. A member may borrow a copy for 14 days and return it at the front desk. Each book title can have several physical copies, and every copy has its own barcode; a librarian may register a title before any copy exists. A loan becomes overdue as soon as the due date has passed without a return. When an overdue copy is returned, a late fee of 0.50 (in the library's currency) per overdue day is created and the member must pay it before the return is completed; the system records when the fee was paid. Librarians maintain the catalog: they add new titles, register new copies and remove damaged copies; a copy can be removed only while it is not on loan, and the past loans of a removed copy stay in the loan history. Librarians also process returns on behalf of members. The system tracks every loan with its borrow date, due date, return date and status (active, returned or overdue).",
   "usecase": {
     "schemaVersion": "1.2",
     "system": {
@@ -227,6 +227,13 @@
         "isAbstract": false,
         "attributes": [
           {
+            "name": "LOAN_PERIOD_DAYS",
+            "type": "int",
+            "visibility": "public",
+            "isStatic": true,
+            "defaultValue": "14"
+          },
+          {
             "name": "id",
             "type": "UUID",
             "visibility": "private"
@@ -359,7 +366,7 @@
         "from": "c4",
         "to": "c3",
         "fromMultiplicity": "0..*",
-        "toMultiplicity": "1",
+        "toMultiplicity": "0..1",
         "label": "copy"
       },
       {
@@ -395,7 +402,7 @@
         "id": "k3",
         "target": "c4",
         "category": "precondition",
-        "text": "assessReturn() requires returnDate null; close() requires assessReturn() to have run and, if isOverdue(), the associated Fine to have isPaid = true."
+        "text": "assessReturn() requires returnDate null; close() requires returnDate null and, if isOverdue(), an associated Fine with isPaid = true."
       },
       {
         "id": "k4",
@@ -411,51 +418,51 @@
       },
       {
         "id": "k6",
-        "target": "c4",
-        "category": "invariant",
-        "text": "Return flow: assessReturn() -> (Fine.pay() if a Fine exists) -> close()."
-      },
-      {
-        "id": "k7",
         "target": "c3",
         "category": "derivation",
         "text": "isAvailable() = no Loan of this copy has returnDate null."
       },
       {
-        "id": "k8",
+        "id": "k7",
         "target": "c3",
         "category": "uniqueness",
         "text": "A BookCopy has at most one Loan whose returnDate is null."
       },
       {
-        "id": "k9",
+        "id": "k8",
         "target": "c2",
         "category": "precondition",
         "text": "removeCopy(copy) requires copy belongs to this Book and copy.isAvailable() = true."
       },
       {
-        "id": "k10",
+        "id": "k9",
         "target": "c2",
         "category": "postcondition",
-        "text": "removeCopy(copy) deletes the copy; its past Loans are kept as history."
+        "text": "removeCopy(copy) deletes the copy; its past Loans are kept as history without a copy link."
       },
       {
-        "id": "k11",
+        "id": "k10",
         "target": "c5",
         "category": "derivation",
         "text": "amount = DAILY_RATE * overdueDays() of the owning Loan, fixed when the Fine is created."
       },
       {
-        "id": "k12",
+        "id": "k11",
         "target": "c5",
         "category": "postcondition",
         "text": "pay() sets isPaid = true and paidAt = now."
       },
       {
-        "id": "k13",
+        "id": "k12",
         "target": "c5",
         "category": "invariant",
         "text": "isPaid = true iff paidAt is not null."
+      },
+      {
+        "id": "k13",
+        "target": "c4",
+        "category": "postcondition",
+        "text": "A new Loan has status ACTIVE and dueDate = borrowDate + LOAN_PERIOD_DAYS days."
       }
     ]
   }

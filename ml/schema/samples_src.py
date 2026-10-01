@@ -4,7 +4,7 @@ For a deliberate post-freeze update, bump ``DATASET_VERSION`` and run
 ``generate.py --write --force-frozen`` before reviewing and replacing the lock.
 """
 from uml_schema import SCHEMA_VERSION
-DATASET_VERSION = "samples-v1.5"
+DATASET_VERSION = "samples-v1.7"
 
 # ---------------- helpers ----------------
 def A(name, type_, vis="private", static=False, nullable=False, derived=False, default=None):
@@ -58,7 +58,7 @@ samples = []
 
 # ============ 001 Library ============
 samples.append(S("sample_001", "library management", "small", "prose",
-"The city library needs a system to manage book lending. Members can search the catalog by title, author or ISBN, and borrow physical copies of books. Before a loan is created the system verifies that the chosen copy is available. A member may borrow a copy for 14 days and return it at the front desk. Each book title can have several physical copies, and every copy has its own barcode; a librarian may register a title before any copy exists. A loan becomes overdue as soon as the due date has passed without a return. When an overdue copy is returned, a late fee of 0.50 (in the library's currency) per overdue day is created and the member must pay it before the return is completed. Librarians maintain the catalog: they add new titles, register new copies and remove damaged copies; a copy can be removed only while it is not on loan. Librarians also process returns on behalf of members. The system tracks every loan with its borrow date, due date, return date and status (active, returned or overdue).",
+"The city library needs a system to manage book lending. The library keeps each member's name, email and the date they joined. Members can search the catalog by title, author or ISBN, and borrow physical copies of books. For each title the catalog records its ISBN, title, author and publication year. Before a loan is created the system verifies that the chosen copy is available. A member may borrow a copy for 14 days and return it at the front desk. Each book title can have several physical copies, and every copy has its own barcode; a librarian may register a title before any copy exists. A loan becomes overdue as soon as the due date has passed without a return. When an overdue copy is returned, a late fee of 0.50 (in the library's currency) per overdue day is created and the member must pay it before the return is completed; the system records when the fee was paid. Librarians maintain the catalog: they add new titles, register new copies and remove damaged copies; a copy can be removed only while it is not on loan, and the past loans of a removed copy stay in the loan history. Librarians also process returns on behalf of members. The system tracks every loan with its borrow date, due date, return date and status (active, returned or overdue).",
 UCD("Library Management System",
  [act("a1","Member"), act("a2","Librarian")],
  [uc("uc1","Search Catalog","Find books by title, author or ISBN."),
@@ -78,28 +78,28 @@ CD([
   C("c2","Book",[A("isbn","String"),A("title","String"),A("author","String"),A("publishedYear","int")],
       [M("addCopy","BookCopy",params=[P("barcode","String")]),M("removeCopy",params=[P("copy","BookCopy")])]),
   C("c3","BookCopy",[A("barcode","String")],[M("isAvailable","boolean")]),
-  C("c4","Loan",[A("id","UUID"),A("borrowDate","Date"),A("dueDate","Date"),A("returnDate","Date",nullable=True),A("status","LoanStatus")],
+  C("c4","Loan",[A("LOAN_PERIOD_DAYS","int","public",static=True,default="14"),A("id","UUID"),A("borrowDate","Date"),A("dueDate","Date"),A("returnDate","Date",nullable=True),A("status","LoanStatus")],
       [M("isOverdue","boolean"),M("overdueDays","int"),M("assessReturn"),M("close")]),
   C("c5","Fine",[A("DAILY_RATE","decimal","public",static=True,default="0.50"),A("amount","decimal",derived=True),A("isPaid","boolean"),A("paidAt","DateTime",nullable=True)],[M("pay")]),
   E("c6","LoanStatus",["ACTIVE","RETURNED","OVERDUE"])],
  [R("composition","c2","c3","1","0..*","copies"),
   R("association","c1","c4","1","0..*","borrows"),
-  R("association","c4","c3","0..*","1","copy"),
+  R("association","c4","c3","0..*","0..1","copy"),
   R("composition","c4","c5","1","0..1","fine"),
   R("dependency","c4","c6")],
  [K("c4",DER,"isOverdue() = returnDate is null and today > dueDate. overdueDays() = max(0, (returnDate if not null else today) - dueDate) in days."),
   K("c4",INV,"status = ACTIVE iff returnDate is null and today <= dueDate; status = OVERDUE iff isOverdue(); status = RETURNED iff returnDate is not null."),
-  K("c4",PRE,"assessReturn() requires returnDate null; close() requires assessReturn() to have run and, if isOverdue(), the associated Fine to have isPaid = true."),
+  K("c4",PRE,"assessReturn() requires returnDate null; close() requires returnDate null and, if isOverdue(), an associated Fine with isPaid = true."),
   K("c4",POST,"assessReturn() creates a Fine with amount = DAILY_RATE * overdueDays() if isOverdue() and no Fine exists; it creates nothing otherwise."),
   K("c4",POST,"close() sets returnDate = today and status = RETURNED."),
-  K("c4",INV,"Return flow: assessReturn() -> (Fine.pay() if a Fine exists) -> close()."),
   K("c3",DER,"isAvailable() = no Loan of this copy has returnDate null."),
   K("c3",UNI,"A BookCopy has at most one Loan whose returnDate is null."),
   K("c2",PRE,"removeCopy(copy) requires copy belongs to this Book and copy.isAvailable() = true."),
-  K("c2",POST,"removeCopy(copy) deletes the copy; its past Loans are kept as history."),
+  K("c2",POST,"removeCopy(copy) deletes the copy; its past Loans are kept as history without a copy link."),
   K("c5",DER,"amount = DAILY_RATE * overdueDays() of the owning Loan, fixed when the Fine is created."),
   K("c5",POST,"pay() sets isPaid = true and paidAt = now."),
-  K("c5",INV,"isPaid = true iff paidAt is not null.")])))
+  K("c5",INV,"isPaid = true iff paidAt is not null."),
+  K("c4",POST,"A new Loan has status ACTIVE and dueDate = borrowDate + LOAN_PERIOD_DAYS days.")])))
 
 # ============ 002 Cinema ============
 samples.append(S("sample_002", "cinema ticket booking", "medium", "bullet list",
@@ -167,7 +167,7 @@ CD([
 
 # ============ 003 Food delivery ============
 samples.append(S("sample_003", "online food delivery", "medium", "user stories",
-"As a customer, I want to browse restaurants and their menus so that I can choose what to eat.\nAs a customer, I want to place an order with several menu items from a single restaurant, enter the delivery address for that order and pay online so that my food is prepared and delivered where I want. The payment is authorized on my card when I place the order, captured only when the restaurant accepts it, and voided if the order is cancelled or rejected.\nAs a customer, I want to apply a promotion code (a percentage discount) before paying so that I get a discount.\nAs a customer, I want to cancel my order as long as the restaurant has not accepted it yet.\nAs a customer, I want to track the status of my order (placed, accepted, rejected, preparing, delivering, delivered, cancelled) so that I know when it arrives.\nAs a customer, I want to rate a delivered order from one to five stars with an optional comment so that I can share feedback.\nAs a restaurant owner, I want to manage my restaurant's menu (add, edit, disable items) so that customers see current offerings.\nAs a restaurant owner, I want to accept or reject incoming orders, and mark an accepted order as preparing when the kitchen starts, so that I control my kitchen load.\nAs a delivery driver, I want to update the delivery status of an order assigned to me (picked up, delivered) so that the customer is informed.\nPayments are processed by an external payment gateway. Customers, restaurant owners and drivers are all users of the platform with a shared account model.",
+"As a customer, I want to browse restaurants and their menus so that I can choose what to eat.\nAs a customer, I want to place an order with several menu items from a single restaurant, enter the delivery address for that order and pay online so that my food is prepared and delivered where I want. The payment is authorized on my card when I place the order, captured only when the restaurant accepts it, and voided if the order is cancelled or rejected.\nAs a customer, I want to apply a promotion code (a percentage discount) before paying so that I get a discount; a code can be applied only until its expiry date.\nAs a customer, I want to cancel my order as long as the restaurant has not accepted it yet.\nAs a customer, I want to track the status of my order (placed, accepted, rejected, preparing, delivering, delivered, cancelled) so that I know when it arrives.\nAs a customer, I want to rate a delivered order from one to five stars with an optional comment so that I can share feedback.\nAs a restaurant owner, I want to manage my restaurant's menu (add, edit, disable items) so that customers see current offerings.\nAs a restaurant owner, I want to accept or reject incoming orders, and mark an accepted order as preparing when the kitchen starts, so that I control my kitchen load.\nAs a delivery driver, I want to update the delivery status of an order assigned to me (picked up, delivered), with the pickup and delivery times recorded, so that the customer is informed.\nPayments are processed by an external payment gateway, and each payment keeps the gateway's reference. Customers, restaurant owners and drivers are all users of the platform with a shared account model: each user signs in with an email and password and has a name and a phone number. A customer's account also keeps a default delivery address that pre-fills new orders, a driver's account keeps the vehicle plate and whether the driver is currently available, and a restaurant owner's account keeps the business license number. Each restaurant has an address and shows whether it is open.",
 UCD("Food Delivery Platform",
  [act("a1","Customer"), act("a2","Restaurant Owner"), act("a3","Delivery Driver"), act("a4","Payment Gateway","secondary")],
  [uc("uc1","Browse Restaurants","View restaurants and their menus."),
@@ -204,12 +204,12 @@ CD([
   C("c7","Order",[A("id","UUID"),A("createdAt","DateTime"),A("deliveryAddress","String"),A("status","OrderStatus"),A("totalAmount","decimal",derived=True)],
       [M("calculateTotal","decimal"),M("applyPromotion",params=[P("promotion","Promotion")]),M("accept"),M("reject"),M("startPreparing"),M("cancel"),M("rate",params=[P("stars","int"),P("comment","String",nullable=True)])]),
   C("c8","OrderItem",[A("quantity","int"),A("unitPrice","decimal")],[M("subtotal","decimal")]),
-  C("c9","Payment",[A("id","UUID"),A("amount","decimal"),A("status","PaymentStatus"),A("gatewayRef","String",nullable=True)],[M("capture"),M("void")]),
+  C("c9","Payment",[A("id","UUID"),A("amount","decimal"),A("status","PaymentStatus"),A("gatewayRef","String")],[M("capture"),M("void")]),
   C("c10","Delivery",[A("id","UUID"),A("pickedUpAt","DateTime",nullable=True),A("deliveredAt","DateTime",nullable=True)],[M("markPickedUp"),M("markDelivered")]),
   C("c11","Promotion",[A("code","String"),A("discountPercent","int"),A("expiresAt","Date")],[M("isValid","boolean")]),
   C("c12","Rating",[A("stars","int"),A("comment","String",nullable=True),A("createdAt","DateTime")]),
   E("c13","OrderStatus",["PLACED","ACCEPTED","REJECTED","PREPARING","DELIVERING","DELIVERED","CANCELLED"]),
-  E("c14","PaymentStatus",["AUTHORIZED","CAPTURED","VOIDED","FAILED"])],
+  E("c14","PaymentStatus",["AUTHORIZED","CAPTURED","VOIDED"])],
  [R("inheritance","c2","c1"), R("inheritance","c3","c1"), R("inheritance","c4","c1"),
   R("association","c3","c5","1","1..*","owns"),
   R("composition","c5","c6","1","0..*","menu"),
@@ -217,14 +217,16 @@ CD([
   R("association","c7","c5","0..*","1","restaurant"),
   R("composition","c7","c8","1","1..*","items"),
   R("association","c8","c6","0..*","1","item"),
-  R("association","c7","c9","1","1","payment"),
+  R("association","c7","c9","1","0..1","payment"),
   R("association","c7","c10","1","0..1","delivery"),
   R("association","c10","c4","0..*","1","driver"),
   R("association","c7","c11","0..*","0..1","promotion"),
   R("composition","c7","c12","1","0..1","rating"),
   R("dependency","c7","c13"), R("dependency","c9","c14")],
  [K("c7",INV,"Every OrderItem.item belongs to Order.restaurant."),
-  K("c7",DER,"totalAmount = sum of OrderItem.subtotal() * (1 - promotion.discountPercent / 100) if a promotion is attached, else sum of OrderItem.subtotal(); fixed when the Payment is authorized."),
+  K("c7",DER,"calculateTotal() = sum of OrderItem.subtotal() * (1 - promotion.discountPercent / 100) if a promotion is attached, else sum of OrderItem.subtotal(); totalAmount = calculateTotal(), fixed when the Payment is authorized."),
+  K("c8",DER,"subtotal() = quantity * unitPrice."),
+  K("c11",DER,"isValid() = today <= expiresAt."),
   K("c7",PRE,"applyPromotion() requires promotion.isValid() and no Payment yet; accept()/reject() require status PLACED; startPreparing() requires ACCEPTED; cancel() requires PLACED; rate() requires DELIVERED."),
   K("c7",POST,"accept() sets ACCEPTED and calls payment.capture(); reject() sets REJECTED and calls payment.void(); startPreparing() sets PREPARING; cancel() sets CANCELLED and calls payment.void()."),
   K("c9",INV,"amount = order.totalAmount at the time the Payment is created (status AUTHORIZED)."),
@@ -407,7 +409,7 @@ CD([
 
 # ============ 007 E-learning ============
 samples.append(S("sample_007", "e-learning platform", "large", "prose",
-"We are building an online learning platform. Visitors register an account; every registered user has exactly one role at a time (student, instructor or admin), and an admin can change a user's role, suspend a user or delete a user's account. A user's role is checked when they take an action; a user cannot change role while they still own courses as an instructor or hold an active enrollment as a student. Instructors create courses, organize them into modules, and upload lessons (video or text) into modules at any time after the course is created; an instructor publishes a course when it is ready, and only published courses appear in the catalog and can be enrolled in. A course also contains quizzes made of multiple-choice questions with at least two options each, one quiz of which may be marked as the final quiz, and assignments with a due date. Students browse the course catalog and enroll in a course; a student can enroll in a given course only once. If the course is paid, enrolling requires paying the course fee through a payment gateway, and a coupon code can be applied during payment. A new enrollment is active; a student may cancel an active enrollment at any time (no refund). Only students with an active enrollment can watch lessons, take quizzes (each attempt records the selected answers and is scored automatically) and submit assignment files. Instructors grade submissions with a score between 0 and the assignment's maximum score, plus feedback. A course is paid when its price is greater than zero; a valid coupon reduces the fee by its percentage. Lessons are either video or text. A suspended user cannot perform any action until unsuspended. When a student passes the final quiz of a course, the enrollment is marked completed and the system issues a certificate for that enrollment. Students and instructors post messages in the course discussion forum. Enrollments have a status: active, completed or cancelled.",
+"We are building an online learning platform. Visitors register an account with their full name, email and password; every registered user has exactly one role at a time (student, instructor or admin), and an admin can change a user's role, suspend a user or delete a user's account. A deleted account is kept with the time it was deleted. A user's role is checked when they take an action; a user cannot change role while they still own courses as an instructor or hold an active enrollment as a student. Instructors create courses with a title, description and price, organize them into ordered modules, and upload lessons (video or text, with a duration) into modules at any time after the course is created; an instructor publishes a course when it is ready, and only published courses appear in the catalog and can be enrolled in. A course also contains quizzes made of multiple-choice questions with at least two options each, one quiz of which may be marked as the final quiz; each quiz has a passing score. A course also has assignments with a due date. Students browse the course catalog and enroll in a course; a student can enroll in a given course only once. If the course is paid, enrolling requires paying the course fee through a payment gateway (each payment keeps the gateway's reference), and a coupon code can be applied during payment. A new enrollment is active; a student may cancel an active enrollment at any time (no refund). Only students with an active enrollment can watch lessons, take quizzes (each attempt records the selected answers and is scored automatically) and submit assignment files. Instructors grade submissions with a score between 0 and the assignment's maximum score, plus feedback. A course is paid when its price is greater than zero; a coupon is valid until its expiry date and reduces the fee by its percentage. Lessons are either video or text. A suspended user cannot perform any action until unsuspended. When a student passes the final quiz of a course, the enrollment is marked completed and the system issues a certificate with a verification code for that enrollment. Students and instructors post messages in the course discussion forum. Enrollments have a status: active, completed or cancelled.",
 UCD("E-Learning Platform",
  [act("a1","Visitor"), act("a2","Student"), act("a3","Instructor"), act("a4","Admin"), act("a5","Payment Gateway","secondary")],
  [uc("uc1","Register Account","Create a new user account."),
@@ -450,7 +452,7 @@ CD([
       [M("suspend"),M("unsuspend"),M("delete"),M("changeRole",params=[P("role","UserRole")])]),
   C("c2","Course",[A("id","UUID"),A("title","String"),A("description","String"),A("price","decimal"),A("isPublished","boolean")],[M("isPaid","boolean"),M("publish")]),
   C("c3","Module",[A("id","UUID"),A("title","String"),A("orderIndex","int")],[M("addLesson","Lesson",params=[P("title","String"),P("contentType","ContentType"),P("contentUrl","String")])]),
-  C("c4","Lesson",[A("id","UUID"),A("title","String"),A("contentType","ContentType"),A("contentUrl","String"),A("durationMinutes","int",nullable=True)]),
+  C("c4","Lesson",[A("id","UUID"),A("title","String"),A("contentType","ContentType"),A("contentUrl","String"),A("durationMinutes","int")]),
   C("c5","Quiz",[A("id","UUID"),A("title","String"),A("passingScore","int"),A("isFinal","boolean")]),
   C("c6","Question",[A("id","UUID"),A("text","String"),A("options","List<String>"),A("correctOptionIndex","int")]),
   C("c7","QuizAttempt",[A("id","UUID"),A("score","int",derived=True),A("submittedAt","DateTime")],[M("calculateScore"),M("isPassed","boolean")]),
@@ -491,8 +493,9 @@ CD([
   K("c1",POST,"suspend() sets isSuspended = true; unsuspend() sets isSuspended = false; changeRole(role) sets this.role = role; delete() sets deletedAt = now (soft delete)."),
   K("c1",AUTH,"A User with isSuspended = true or deletedAt not null cannot perform any action (create courses, enroll, attempt quizzes, submit, post, pay)."),
   K("c2",DER,"isPaid() = price > 0."),
-  K("c2",POST,"A new Course has isPublished = false; publish() sets isPublished = true (callable only by its instructor)."),
-  K("c2",INV,"Enrollments and catalog listing require isPublished = true."),
+  K("c2",POST,"A new Course has isPublished = false; publish() sets isPublished = true."),
+  K("c2",AUTH,"publish() may be invoked only by the course's instructor."),
+  K("c11",PRE,"When an Enrollment is created, course.isPublished must be true."),
   K("c2",PRE,"When a Course is created, instructor.role must be INSTRUCTOR (checked at creation)."),
   K("c11",PRE,"When an Enrollment is created, student.role must be STUDENT (checked at creation)."),
   K("c11",UNI,"(student, course) is unique."),
@@ -501,7 +504,8 @@ CD([
   K("c11",PRE,"cancel() requires status ACTIVE; complete() requires status ACTIVE."),
   K("c11",POST,"complete() sets status COMPLETED; it is called when a QuizAttempt on the course's final quiz is passed. cancel() sets status CANCELLED."),
   K("c12",DER,"amount = course.price * (1 - coupon.discountPercent / 100) if a coupon is attached, else course.price; fixed when the Payment is created."),
-  K("c12",PRE,"A coupon may be attached only if coupon.isValid() is true (expiresAt >= today)."),
+  K("c12",PRE,"A coupon may be attached only if coupon.isValid() is true."),
+  K("c13",DER,"isValid() = today <= expiresAt."),
   K("c10",PRE,"grade(score, feedback) requires 0 <= score <= assignment.maxScore."),
   K("c6",INV,"options.size >= 2 and 0 <= correctOptionIndex < options.size."),
   K("c8",INV,"0 <= selectedOptionIndex < question.options.size."),

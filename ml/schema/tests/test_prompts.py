@@ -60,7 +60,7 @@ def _snapshot_cases():
 
 
 def test_prompt_version_and_snapshots_are_byte_exact():
-    assert SNAPSHOTS["promptVersion"] == PROMPT_VERSION == "1.0.0"
+    assert SNAPSHOTS["promptVersion"] == PROMPT_VERSION == "1.2.0"
     for task, messages in _snapshot_cases().items():
         payload = _bytes(messages)
         assert len(payload) == SNAPSHOTS["tasks"][task]["bytes"]
@@ -163,6 +163,8 @@ def test_prompt_policy_is_read_from_the_marked_readme_section():
     assert "A method must represent behaviour stated in the requirements." in expected
     assert "Do not turn every actor into a class mechanically." in expected
     assert "Model business/domain concepts only." in expected
+    assert "timestamp set exactly once by the event that creates that record" in expected
+    assert "one category, one target and one coherent rule" in expected
 
 
 def test_prompt_spec_is_the_only_prompt_template_source():

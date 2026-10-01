@@ -2,14 +2,14 @@
   "formatVersion": 1,
   "status": "frozen",
   "schemaVersion": "1.2",
-  "datasetVersion": "samples-v1.5",
-  "frozenOn": "2026-09-16",
+  "datasetVersion": "samples-v1.7",
+  "frozenOn": "2026-09-30",
   "sampleCount": 11,
   "samples": [
     {
       "id": "sample_001",
       "path": "sample_001.json",
-      "sha256": "1546a29baba5b549b3af3e07e55a135f2a9f91fdf4580bd42374581e9d24ff17"
+      "sha256": "5f96395447d0f7bbc5dd67b269650046c11e6d289e4e311930192e6fce76c689"
     },
     {
       "id": "sample_002",
@@ -19,7 +19,7 @@
     {
       "id": "sample_003",
       "path": "sample_003.json",
-      "sha256": "ceb33a751491c9d3a4592771aeedddea4bf72d82a249a4f389a2bfd4b21b090c"
+      "sha256": "66a9923b8fd1649fd85861a3385d29bbee9a33eff4f6a87f701b654e50384bd0"
     },
     {
       "id": "sample_004",
@@ -39,7 +39,7 @@
     {
       "id": "sample_007",
       "path": "sample_007.json",
-      "sha256": "95386280808f20dd6bbc49a88eeb01262f436d407ceaf1a34305f2619c33ad55"
+      "sha256": "f3a6bb9c1001901c8ebbde101ee02533616fc1038dbd8bd12e3ef0e2406d1273"
     },
     {
       "id": "sample_008",
@@ -64,11 +64,11 @@
   ],
   "samplesJsonl": {
     "path": "samples.jsonl",
-    "sha256": "4be4309a9c4115bfe2133190e17d6bf1565ee1f6767103433607e2adf415760e"
+    "sha256": "61f7dadd13a713f3c54150e9769f978ddc37b1052ac36da81177d0a393bc283d"
   },
   "splitManifest": {
     "path": "split_manifest.json",
-    "sha256": "85eefbc6d5953438f051e4ad7ad3360284656b3bb2acc303c27eb913c072ea75"
+    "sha256": "bb2eacafddd8ec70cc0eb87755606a258350d6ebbcc8be709710f107c5c3ff12"
   },
-  "datasetFingerprint": "7e0279f7753642a638155b8e901febf3b7c5a237d6a85e5c09c14e82627445cc"
+  "datasetFingerprint": "6cc01df2975c5cd56109ba055f635a08a65c43192ad78c81435406032e6dbae1"
 }

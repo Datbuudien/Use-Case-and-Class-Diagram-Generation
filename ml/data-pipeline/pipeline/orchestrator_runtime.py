@@ -23,7 +23,7 @@ from .judge_adapters_v1 import (
 from .prompting import build_requirements_messages
 from .provider import FakeProvider, GoogleAIStudioProvider, _fake_class, _fake_requirements, _fake_usecase, live_credentials
 from .provenance import ProvenanceLedger
-from .review_contract import ReviewPacket, Verdict
+from .review_contract import Confirmation, ReviewPacket, Verdict
 from .router import ModelRegistry, ModelRouter
 from .storage import PipelineStore
 from .types import GenerationRequest, ModelRole, RoutingUnavailable
@@ -179,11 +179,8 @@ class V0JobExecutor:
                     min_words=int(job["requirements_words"][0]),
                     max_words=int(job["requirements_words"][1]),
                     scenario_variant=int(job.get("scenario_variant", 0)),
+                    language=str(job["language"]),
                 )
-                if job["language"] == "vi":
-                    messages[-1]["content"] = messages[-1]["content"].replace(
-                        "Create an English", "Create a Vietnamese"
-                    )
                 request = GenerationRequest(
                     job_id=str(job["job_id"]),
                     parent_id=None,
@@ -255,11 +252,10 @@ class AgentWorkerBackend:
     @staticmethod
     def _read_output(job_id: str, value: Any) -> dict[str, Any]:
         if isinstance(value, Path):
-            return {
-                "requirements": (value / f"{job_id}.requirements.txt").read_text(encoding="utf-8").strip(),
-                "usecase": json.loads((value / f"{job_id}.usecase.json").read_text(encoding="utf-8")),
-                "class": json.loads((value / f"{job_id}.class.json").read_text(encoding="utf-8")),
-            }
+            sample = json.loads((value / f"{job_id}.sample.json").read_text(encoding="utf-8"))
+            if not isinstance(sample, dict) or set(sample) != {"requirements", "usecase", "class"}:
+                raise ValueError(f"worker output has an invalid shape for {job_id}")
+            return {**sample, "requirements": str(sample["requirements"]).strip()}
         if not isinstance(value, dict) or set(value) != {"requirements", "usecase", "class"}:
             raise ValueError(f"worker output has an invalid shape for {job_id}")
         return value
@@ -344,9 +340,10 @@ class DeterministicJudgeBackend:
         del round_number
         verdict = Verdict.model_validate(
             {
-                "rubricVersion": "1.0.0",
+                "rubricVersion": "1.3.0",
                 "packetId": packet.packet_id,
                 "decision": "accept",
+                "rejectReason": "none",
                 "scores": {f"R{number}": 5 for number in range(1, 9)},
                 "issues": [],
                 "confidence": "high",
@@ -355,6 +352,23 @@ class DeterministicJudgeBackend:
         return JudgeResult(
             "verdict", "READY", packet.packet_id, packet.content_hash, verdict, 1, None,
             json.dumps(verdict.model_dump(), ensure_ascii=False),
+        )
+
+    def confirm(self, packet: ReviewPacket, *, round_number: int = 0) -> JudgeResult:
+        del round_number
+        confirmation = Confirmation.model_validate(
+            {
+                "confirmationVersion": "1.0.0",
+                "packetId": packet.packet_id,
+                "responses": [
+                    {"issueId": row["issueId"], "stance": "confirm", "evidence": [], "reason": "Deterministic fake."}
+                    for row in packet.value["disputedIssues"]
+                ],
+            }
+        )
+        return JudgeResult(
+            "verdict", "READY", packet.packet_id, packet.content_hash, None, 1, None,
+            json.dumps(confirmation.model_dump(), ensure_ascii=False), confirmation,
         )
 
 

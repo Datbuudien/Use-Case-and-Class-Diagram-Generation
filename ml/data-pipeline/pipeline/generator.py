@@ -52,9 +52,17 @@ class Seed:
 
     @property
     def job_id(self) -> str:
+        return self.job_id_for(PROMPT_VERSION)
+
+    def job_id_for(self, prompt_version: str) -> str:
+        """Job ids change with the diagram prompt version so outputs of different prompts never collide.
+
+        Historical evidence scripts pass the prompt version their data was generated with.
+        """
+
         payload = {
             "pipeline": PIPELINE_VERSION,
-            "prompt": PROMPT_VERSION,
+            "prompt": prompt_version,
             "requirementsPrompt": self.requirements_prompt_version,
             "index": self.index,
             "domain": self.domain.id,

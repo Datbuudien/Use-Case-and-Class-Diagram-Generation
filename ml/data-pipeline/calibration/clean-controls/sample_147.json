@@ -1,0 +1,495 @@
+{
+  "schemaVersion": "1.2",
+  "id": "sample_147",
+  "domain": "iot",
+  "size": "medium",
+  "language": "en",
+  "style": "user stories",
+  "requirements": "An Industrial IoT Monitoring System manages real-time telemetry from factory equipment to ensure operational safety and efficiency.\n\nActors:\nPlant Operator, Maintenance Engineer, System Administrator.\n\nDomain Classes:\nSensor, Device, Alert, Threshold, MaintenanceLog.\n\nUser Story 1: As a Plant Operator, I want to view real-time sensor data so that I can monitor machine health.\nAcceptance Rules:\n- The system must display the current reading of all Sensors associated with an active Device.\n- Sensor readings must include a timestamp and a unit of measurement.\n- If a Sensor fails to report data for more than 30 seconds, the Sensor state must change from 'Active' to 'Faulty'.\n\nUser Story 2: As a Maintenance Engineer, I want to receive alerts when readings exceed safety limits so that I can prevent equipment damage.\nAcceptance Rules:\n- An Alert is automatically generated when a Sensor reading exceeds a predefined Threshold.\n- The Alert must link to the specific Sensor and Device involved.\n- An Alert state must transition from 'Triggered' to 'Acknowledged' once a Maintenance Engineer assigns themselves to the task.\n- Each Alert must have a unique AlertID.\n\nUser Story 3: As a System Administrator, I want to configure device thresholds to prevent false alarms.\nAcceptance Rules:\n- Only users with 'Administrator' authorization can create or modify Threshold values.\n- A Threshold must be unique to a specific SensorID.\n- The system must validate that a new Threshold value is a positive numerical value.\n\nUser Story 4: As a Maintenance Engineer, I want to log repairs to track device history.\nAcceptance Rules:\n- A MaintenanceLog must be created for every completed repair.\n- The system must prevent the creation of a log if the Device status is not 'Under Repair'.\n- If a repair fails to save due to a database connection error, the system must display a 'Sync Failure' error and retain the log in local cache for retry.",
+  "usecase": {
+    "schemaVersion": "1.2",
+    "system": {
+      "name": "Industrial IoT Monitoring System"
+    },
+    "actors": [
+      {
+        "id": "a1",
+        "name": "Plant Operator",
+        "kind": "primary"
+      },
+      {
+        "id": "a2",
+        "name": "Maintenance Engineer",
+        "kind": "primary"
+      },
+      {
+        "id": "a3",
+        "name": "System Administrator",
+        "kind": "primary"
+      }
+    ],
+    "useCases": [
+      {
+        "id": "uc1",
+        "name": "Monitor Real Time Sensor Data",
+        "description": "Plant Operator views timestamped readings for active Devices."
+      },
+      {
+        "id": "uc2",
+        "name": "Handle Safety Alert",
+        "description": "Maintenance Engineer receives and acknowledges a threshold Alert."
+      },
+      {
+        "id": "uc3",
+        "name": "Configure Sensor Threshold",
+        "description": "Administrator creates or modifies a positive Threshold for one Sensor."
+      },
+      {
+        "id": "uc4",
+        "name": "Log Device Repair",
+        "description": "Maintenance Engineer records a completed repair or caches it after sync failure."
+      }
+    ],
+    "relations": [
+      {
+        "id": "r1",
+        "type": "association",
+        "from": "a1",
+        "to": "uc1"
+      },
+      {
+        "id": "r2",
+        "type": "association",
+        "from": "a2",
+        "to": "uc2"
+      },
+      {
+        "id": "r3",
+        "type": "association",
+        "from": "a3",
+        "to": "uc3"
+      },
+      {
+        "id": "r4",
+        "type": "association",
+        "from": "a2",
+        "to": "uc4"
+      }
+    ],
+    "constraints": [
+      {
+        "id": "k1",
+        "target": "uc1",
+        "category": "postcondition",
+        "text": "Sensor missing data for more than 30 seconds changes Active to Faulty."
+      },
+      {
+        "id": "k2",
+        "target": "uc2",
+        "category": "postcondition",
+        "text": "Threshold breach creates an Alert linked to its Sensor and Device; engineer assignment changes Triggered to Acknowledged."
+      },
+      {
+        "id": "k3",
+        "target": "uc3",
+        "category": "authorization",
+        "text": "Only Administrator creates or modifies Threshold."
+      },
+      {
+        "id": "k4",
+        "target": "uc3",
+        "category": "uniqueness",
+        "text": "Threshold is unique to a SensorID."
+      },
+      {
+        "id": "k5",
+        "target": "uc4",
+        "category": "invariant",
+        "text": "Every completed repair creates a MaintenanceLog."
+      },
+      {
+        "id": "k6",
+        "target": "uc4",
+        "category": "precondition",
+        "text": "Device status is UnderRepair."
+      },
+      {
+        "id": "k7",
+        "target": "uc4",
+        "category": "postcondition",
+        "text": "Database Sync Failure displays an error and retains the log in local cache for retry."
+      },
+      {
+        "id": "k8",
+        "target": "uc2",
+        "category": "uniqueness",
+        "text": "AlertID is unique."
+      },
+      {
+        "id": "k9",
+        "target": "uc3",
+        "category": "precondition",
+        "text": "A new Threshold value is positive."
+      }
+    ]
+  },
+  "class": {
+    "schemaVersion": "1.2",
+    "classes": [
+      {
+        "id": "c1",
+        "name": "Sensor",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "sensorId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "currentReading",
+            "type": "double",
+            "visibility": "private"
+          },
+          {
+            "name": "unitOfMeasurement",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "readingTimestamp",
+            "type": "DateTime",
+            "visibility": "private"
+          },
+          {
+            "name": "lastReportedAt",
+            "type": "DateTime",
+            "visibility": "private"
+          },
+          {
+            "name": "status",
+            "type": "SensorStatus",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "markFaultyIfStale",
+            "returnType": "void",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "now",
+                "type": "DateTime"
+              }
+            ]
+          },
+          {
+            "name": "evaluateThreshold",
+            "returnType": "Alert",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "threshold",
+                "type": "Threshold"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "c2",
+        "name": "Device",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "deviceId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "status",
+            "type": "DeviceStatus",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c3",
+        "name": "Alert",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "alertId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "state",
+            "type": "AlertStatus",
+            "visibility": "private"
+          },
+          {
+            "name": "assignedEngineerId",
+            "type": "String",
+            "visibility": "private",
+            "isNullable": true
+          }
+        ],
+        "methods": [
+          {
+            "name": "acknowledge",
+            "returnType": "void",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "engineerId",
+                "type": "String"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "c4",
+        "name": "Threshold",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "thresholdId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "limitValue",
+            "type": "double",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "updateLimit",
+            "returnType": "void",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "limitValue",
+                "type": "double"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "c5",
+        "name": "MaintenanceLog",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "logId",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "repairNotes",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "completedAt",
+            "type": "DateTime",
+            "visibility": "private"
+          },
+          {
+            "name": "cachedForRetry",
+            "type": "boolean",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "save",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          },
+          {
+            "name": "cacheForRetry",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          }
+        ]
+      },
+      {
+        "id": "c6",
+        "name": "SensorStatus",
+        "kind": "enum",
+        "isAbstract": false,
+        "attributes": [],
+        "methods": [],
+        "literals": [
+          "ACTIVE",
+          "FAULTY"
+        ]
+      },
+      {
+        "id": "c7",
+        "name": "AlertStatus",
+        "kind": "enum",
+        "isAbstract": false,
+        "attributes": [],
+        "methods": [],
+        "literals": [
+          "TRIGGERED",
+          "ACKNOWLEDGED"
+        ]
+      },
+      {
+        "id": "c8",
+        "name": "DeviceStatus",
+        "kind": "enum",
+        "isAbstract": false,
+        "attributes": [],
+        "methods": [],
+        "literals": [
+          "ACTIVE",
+          "UNDER_REPAIR"
+        ]
+      }
+    ],
+    "relations": [
+      {
+        "id": "e1",
+        "type": "association",
+        "from": "c2",
+        "to": "c1",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "1..*",
+        "label": "sensors"
+      },
+      {
+        "id": "e2",
+        "type": "association",
+        "from": "c1",
+        "to": "c3",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..*",
+        "label": "alerts"
+      },
+      {
+        "id": "e3",
+        "type": "association",
+        "from": "c2",
+        "to": "c3",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..*",
+        "label": "deviceAlerts"
+      },
+      {
+        "id": "e4",
+        "type": "association",
+        "from": "c1",
+        "to": "c4",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..1",
+        "label": "threshold"
+      },
+      {
+        "id": "e5",
+        "type": "composition",
+        "from": "c2",
+        "to": "c5",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..*",
+        "label": "maintenanceLogs"
+      },
+      {
+        "id": "e6",
+        "type": "dependency",
+        "from": "c1",
+        "to": "c6"
+      },
+      {
+        "id": "e7",
+        "type": "dependency",
+        "from": "c3",
+        "to": "c7"
+      },
+      {
+        "id": "e8",
+        "type": "dependency",
+        "from": "c2",
+        "to": "c8"
+      }
+    ],
+    "constraints": [
+      {
+        "id": "k1",
+        "target": "c1",
+        "category": "postcondition",
+        "text": "No report for more than 30 seconds changes Active to Faulty."
+      },
+      {
+        "id": "k2",
+        "target": "c3",
+        "category": "uniqueness",
+        "text": "AlertID is unique."
+      },
+      {
+        "id": "k3",
+        "target": "c3",
+        "category": "postcondition",
+        "text": "Maintenance Engineer assignment changes Triggered to Acknowledged."
+      },
+      {
+        "id": "k4",
+        "target": "c4",
+        "category": "authorization",
+        "text": "Only Administrator creates or modifies Threshold."
+      },
+      {
+        "id": "k5",
+        "target": "c4",
+        "category": "uniqueness",
+        "text": "Threshold is unique per SensorID."
+      },
+      {
+        "id": "k6",
+        "target": "c5",
+        "category": "precondition",
+        "text": "Creating a MaintenanceLog requires Device status UnderRepair."
+      },
+      {
+        "id": "k7",
+        "target": "c5",
+        "category": "postcondition",
+        "text": "Sync Failure displays error and sets cachedForRetry true."
+      },
+      {
+        "id": "k8",
+        "target": "c4",
+        "category": "precondition",
+        "text": "Creating or updating a Threshold requires a positive limitValue."
+      },
+      {
+        "id": "k9",
+        "target": "c5",
+        "category": "postcondition",
+        "text": "Every completed repair creates a MaintenanceLog."
+      },
+      {
+        "id": "k10",
+        "target": "c1",
+        "category": "postcondition",
+        "text": "When a Sensor reading exceeds its Threshold, evaluateThreshold() automatically creates an Alert linked to that Sensor and Device."
+      }
+    ]
+  }
+}

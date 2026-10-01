@@ -1,5 +1,5 @@
 version: 1
-batchSize: 10
+batchSize: 5
 runSeed: pipeline-v1
 privateRootEnv: UML_ORCHESTRATOR_PRIVATE_ROOT
 reservedTestDomains: [manufacturing, public_services]
@@ -13,6 +13,7 @@ phase:
   auditErrorMax: 0.05
   rollingWindow: 100
   secondaryRandomRate: 0.10
+  p2Gate: count
 audit:
   rate: 0.05
   seed: audit-v1
@@ -22,6 +23,10 @@ canaries:
   cleanCount: 10
   mixRate: 0.10
   seed: canary-v1
+  gate:
+    round1RecallMin: 0.80
+    finalRecallMin: 0.80
+    finalCleanAcceptMin: 0.80
 judges:
   timezone: Asia/Saigon
   codex:

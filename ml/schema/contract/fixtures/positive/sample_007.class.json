@@ -200,8 +200,7 @@
           {
             "name": "durationMinutes",
             "type": "int",
-            "visibility": "private",
-            "isNullable": true
+            "visibility": "private"
           }
         ],
         "methods": []
@@ -814,136 +813,148 @@
         "id": "k6",
         "target": "c2",
         "category": "postcondition",
-        "text": "A new Course has isPublished = false; publish() sets isPublished = true (callable only by its instructor)."
+        "text": "A new Course has isPublished = false; publish() sets isPublished = true."
       },
       {
         "id": "k7",
         "target": "c2",
-        "category": "invariant",
-        "text": "Enrollments and catalog listing require isPublished = true."
+        "category": "authorization",
+        "text": "publish() may be invoked only by the course's instructor."
       },
       {
         "id": "k8",
+        "target": "c11",
+        "category": "precondition",
+        "text": "When an Enrollment is created, course.isPublished must be true."
+      },
+      {
+        "id": "k9",
         "target": "c2",
         "category": "precondition",
         "text": "When a Course is created, instructor.role must be INSTRUCTOR (checked at creation)."
       },
       {
-        "id": "k9",
+        "id": "k10",
         "target": "c11",
         "category": "precondition",
         "text": "When an Enrollment is created, student.role must be STUDENT (checked at creation)."
       },
       {
-        "id": "k10",
+        "id": "k11",
         "target": "c11",
         "category": "uniqueness",
         "text": "(student, course) is unique."
       },
       {
-        "id": "k11",
+        "id": "k12",
         "target": "c11",
         "category": "invariant",
         "text": "payment is not null iff course.isPaid() is true."
       },
       {
-        "id": "k12",
+        "id": "k13",
         "target": "c11",
         "category": "postcondition",
         "text": "A new Enrollment has status ACTIVE."
       },
       {
-        "id": "k13",
+        "id": "k14",
         "target": "c11",
         "category": "precondition",
         "text": "cancel() requires status ACTIVE; complete() requires status ACTIVE."
       },
       {
-        "id": "k14",
+        "id": "k15",
         "target": "c11",
         "category": "postcondition",
         "text": "complete() sets status COMPLETED; it is called when a QuizAttempt on the course's final quiz is passed. cancel() sets status CANCELLED."
       },
       {
-        "id": "k15",
+        "id": "k16",
         "target": "c12",
         "category": "derivation",
         "text": "amount = course.price * (1 - coupon.discountPercent / 100) if a coupon is attached, else course.price; fixed when the Payment is created."
       },
       {
-        "id": "k16",
+        "id": "k17",
         "target": "c12",
         "category": "precondition",
-        "text": "A coupon may be attached only if coupon.isValid() is true (expiresAt >= today)."
+        "text": "A coupon may be attached only if coupon.isValid() is true."
       },
       {
-        "id": "k17",
+        "id": "k18",
+        "target": "c13",
+        "category": "derivation",
+        "text": "isValid() = today <= expiresAt."
+      },
+      {
+        "id": "k19",
         "target": "c10",
         "category": "precondition",
         "text": "grade(score, feedback) requires 0 <= score <= assignment.maxScore."
       },
       {
-        "id": "k18",
+        "id": "k20",
         "target": "c6",
         "category": "invariant",
         "text": "options.size >= 2 and 0 <= correctOptionIndex < options.size."
       },
       {
-        "id": "k19",
+        "id": "k21",
         "target": "c8",
         "category": "invariant",
         "text": "0 <= selectedOptionIndex < question.options.size."
       },
       {
-        "id": "k20",
+        "id": "k22",
         "target": "c7",
         "category": "precondition",
         "text": "Creating a QuizAttempt requires enrollment.status = ACTIVE and quiz belonging to enrollment.course."
       },
       {
-        "id": "k21",
+        "id": "k23",
         "target": "c7",
         "category": "invariant",
         "text": "One AttemptAnswer per Question of the quiz."
       },
       {
-        "id": "k22",
+        "id": "k24",
         "target": "c7",
         "category": "derivation",
         "text": "calculateScore() sets each answer.isCorrect = (selectedOptionIndex = question.correctOptionIndex) and score = count of correct answers; computed once at submission and never recomputed."
       },
       {
-        "id": "k23",
+        "id": "k25",
         "target": "c8",
         "category": "derivation",
         "text": "isCorrect = (selectedOptionIndex = question.correctOptionIndex); set by QuizAttempt.calculateScore() once at submission."
       },
       {
-        "id": "k24",
+        "id": "k26",
         "target": "c7",
         "category": "derivation",
         "text": "isPassed() = score >= quiz.passingScore."
       },
       {
-        "id": "k25",
+        "id": "k27",
         "target": "c10",
         "category": "precondition",
         "text": "Creating a Submission requires enrollment.status = ACTIVE and assignment belonging to enrollment.course."
       },
       {
-        "id": "k26",
+        "id": "k28",
         "target": "c14",
         "category": "precondition",
         "text": "A Certificate is created only after enrollment.complete(), which itself requires a passed QuizAttempt on the course's final quiz (isFinal = true)."
       },
       {
-        "id": "k27",
+        "id": "k29",
         "target": "c5",
         "category": "uniqueness",
         "text": "At most one Quiz per Course has isFinal = true."
       },
       {
-        "id": "k28",
+        "id": "k30",
         "target": "c15",
         "category": "precondition",
         "text": "When a ForumPost is created, author.role must be STUDENT or INSTRUCTOR (checked at creation)."

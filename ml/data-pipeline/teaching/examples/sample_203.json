@@ -1,0 +1,461 @@
+{
+  "schemaVersion": "1.2",
+  "id": "sample_203",
+  "domain": "ecommerce",
+  "size": "medium",
+  "language": "en",
+  "style": "prose",
+  "requirements": "The Online Marketplace platform connects customers and independent sellers. All platform participants are users who register with a unique identifier, username, email, and phone number. Customers maintain a delivery shipping address, while sellers manage their store name and bank account details. Sellers list products in the catalog with a title, sales price, and available inventory stock. Customers browse available products and place orders composed of multiple order items. Each order item specifies the purchased quantity and unit price, producing an item subtotal. When an order is placed, its total amount is derived from the item subtotals, and the customer completes payment through an integrated payment gateway. The payment record stores the transaction reference, amount, and payment status (pending, completed, or failed). An order transitions through lifecycle statuses: pending, paid, shipped, or cancelled. Customers can cancel an order only while its status is pending, transitioning it to cancelled. Once payment is confirmed and the order is paid, the seller ships the order and marks it as shipped. Customers can track their orders through every stage of delivery.",
+  "usecase": {
+    "schemaVersion": "1.2",
+    "system": {
+      "name": "Online Marketplace System"
+    },
+    "actors": [
+      {
+        "id": "a1",
+        "name": "Customer",
+        "kind": "primary"
+      },
+      {
+        "id": "a2",
+        "name": "Seller",
+        "kind": "primary"
+      },
+      {
+        "id": "a3",
+        "name": "Payment Gateway",
+        "kind": "secondary"
+      }
+    ],
+    "useCases": [
+      {
+        "id": "uc1",
+        "name": "Browse Products",
+        "description": "Search and view products listed on the marketplace."
+      },
+      {
+        "id": "uc2",
+        "name": "List Product",
+        "description": "Create and publish a new product listing."
+      },
+      {
+        "id": "uc3",
+        "name": "Place Order",
+        "description": "Submit a customer order for selected products."
+      },
+      {
+        "id": "uc4",
+        "name": "Process Payment",
+        "description": "Authorize and settle payment via payment gateway."
+      },
+      {
+        "id": "uc5",
+        "name": "Cancel Order",
+        "description": "Cancel an order before it has been shipped."
+      },
+      {
+        "id": "uc6",
+        "name": "Ship Order",
+        "description": "Mark an order as dispatched to customer."
+      },
+      {
+        "id": "uc7",
+        "name": "Track Shipment",
+        "description": "Check real-time order delivery progress."
+      }
+    ],
+    "relations": [
+      {
+        "id": "r1",
+        "type": "association",
+        "from": "a1",
+        "to": "uc1"
+      },
+      {
+        "id": "r2",
+        "type": "association",
+        "from": "a1",
+        "to": "uc3"
+      },
+      {
+        "id": "r3",
+        "type": "association",
+        "from": "a1",
+        "to": "uc5"
+      },
+      {
+        "id": "r4",
+        "type": "association",
+        "from": "a1",
+        "to": "uc7"
+      },
+      {
+        "id": "r5",
+        "type": "association",
+        "from": "a2",
+        "to": "uc2"
+      },
+      {
+        "id": "r6",
+        "type": "association",
+        "from": "a2",
+        "to": "uc6"
+      },
+      {
+        "id": "r7",
+        "type": "association",
+        "from": "a3",
+        "to": "uc4"
+      },
+      {
+        "id": "r8",
+        "type": "include",
+        "from": "uc3",
+        "to": "uc4"
+      }
+    ],
+    "constraints": [
+      {
+        "id": "k1",
+        "target": "uc5",
+        "category": "precondition",
+        "text": "Customer can only cancel an order if status is PENDING."
+      },
+      {
+        "id": "k2",
+        "target": "uc6",
+        "category": "precondition",
+        "text": "Seller can only ship an order if status is PAID."
+      }
+    ]
+  },
+  "class": {
+    "schemaVersion": "1.2",
+    "classes": [
+      {
+        "id": "c1",
+        "name": "User",
+        "kind": "class",
+        "isAbstract": true,
+        "attributes": [
+          {
+            "name": "id",
+            "type": "UUID",
+            "visibility": "protected"
+          },
+          {
+            "name": "username",
+            "type": "String",
+            "visibility": "protected"
+          },
+          {
+            "name": "email",
+            "type": "String",
+            "visibility": "protected"
+          },
+          {
+            "name": "phone",
+            "type": "String",
+            "visibility": "protected"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c2",
+        "name": "Customer",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "shippingAddress",
+            "type": "String",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c3",
+        "name": "Seller",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "storeName",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "bankAccount",
+            "type": "String",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c4",
+        "name": "Product",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "id",
+            "type": "UUID",
+            "visibility": "private"
+          },
+          {
+            "name": "title",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "price",
+            "type": "decimal",
+            "visibility": "private"
+          },
+          {
+            "name": "stock",
+            "type": "int",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c5",
+        "name": "Order",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "id",
+            "type": "UUID",
+            "visibility": "private"
+          },
+          {
+            "name": "placedAt",
+            "type": "DateTime",
+            "visibility": "private"
+          },
+          {
+            "name": "status",
+            "type": "OrderStatus",
+            "visibility": "private"
+          },
+          {
+            "name": "totalAmount",
+            "type": "decimal",
+            "visibility": "private",
+            "isDerived": true
+          }
+        ],
+        "methods": [
+          {
+            "name": "cancel",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          },
+          {
+            "name": "markShipped",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          }
+        ]
+      },
+      {
+        "id": "c6",
+        "name": "OrderItem",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "id",
+            "type": "UUID",
+            "visibility": "private"
+          },
+          {
+            "name": "quantity",
+            "type": "int",
+            "visibility": "private"
+          },
+          {
+            "name": "unitPrice",
+            "type": "decimal",
+            "visibility": "private"
+          },
+          {
+            "name": "itemSubtotal",
+            "type": "decimal",
+            "visibility": "private",
+            "isDerived": true
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c7",
+        "name": "Payment",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "id",
+            "type": "UUID",
+            "visibility": "private"
+          },
+          {
+            "name": "amount",
+            "type": "decimal",
+            "visibility": "private"
+          },
+          {
+            "name": "transactionRef",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "status",
+            "type": "PaymentStatus",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c8",
+        "name": "OrderStatus",
+        "kind": "enum",
+        "isAbstract": false,
+        "attributes": [],
+        "methods": [],
+        "literals": [
+          "PENDING",
+          "PAID",
+          "SHIPPED",
+          "CANCELLED"
+        ]
+      },
+      {
+        "id": "c9",
+        "name": "PaymentStatus",
+        "kind": "enum",
+        "isAbstract": false,
+        "attributes": [],
+        "methods": [],
+        "literals": [
+          "PENDING",
+          "COMPLETED",
+          "FAILED"
+        ]
+      }
+    ],
+    "relations": [
+      {
+        "id": "e1",
+        "type": "inheritance",
+        "from": "c2",
+        "to": "c1"
+      },
+      {
+        "id": "e2",
+        "type": "inheritance",
+        "from": "c3",
+        "to": "c1"
+      },
+      {
+        "id": "e3",
+        "type": "association",
+        "from": "c3",
+        "to": "c4",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..*",
+        "label": "sells"
+      },
+      {
+        "id": "e4",
+        "type": "association",
+        "from": "c2",
+        "to": "c5",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..*",
+        "label": "places"
+      },
+      {
+        "id": "e5",
+        "type": "composition",
+        "from": "c5",
+        "to": "c6",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "1..*",
+        "label": "items"
+      },
+      {
+        "id": "e6",
+        "type": "association",
+        "from": "c6",
+        "to": "c4",
+        "fromMultiplicity": "0..*",
+        "toMultiplicity": "1",
+        "label": "product"
+      },
+      {
+        "id": "e7",
+        "type": "composition",
+        "from": "c5",
+        "to": "c7",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..1",
+        "label": "payment"
+      },
+      {
+        "id": "e8",
+        "type": "dependency",
+        "from": "c5",
+        "to": "c8"
+      },
+      {
+        "id": "e9",
+        "type": "dependency",
+        "from": "c7",
+        "to": "c9"
+      }
+    ],
+    "constraints": [
+      {
+        "id": "k1",
+        "target": "c6",
+        "category": "derivation",
+        "text": "itemSubtotal is derived as quantity multiplied by unitPrice."
+      },
+      {
+        "id": "k2",
+        "target": "c5",
+        "category": "derivation",
+        "text": "totalAmount is derived as the sum of itemSubtotal for all items in the Order."
+      },
+      {
+        "id": "k3",
+        "target": "c5",
+        "category": "precondition",
+        "text": "cancel() requires status = OrderStatus.PENDING."
+      },
+      {
+        "id": "k4",
+        "target": "c5",
+        "category": "precondition",
+        "text": "markShipped() requires status = OrderStatus.PAID."
+      },
+      {
+        "id": "k5",
+        "target": "c5",
+        "category": "postcondition",
+        "text": "cancel() sets status to OrderStatus.CANCELLED."
+      }
+    ]
+  }
+}

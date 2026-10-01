@@ -90,7 +90,7 @@ def test_few_shot_selection_is_manifest_only_and_messages_are_schema_clean() -> 
     ClassDiagram.model_validate(json.loads(class_messages[2]["content"]))
     assert usecase_id == class_id == "sample_001"
     assert usecase_messages[2]["role"] == class_messages[2]["role"] == "assistant"
-    assert PROMPT_VERSION == "1.0.0"
+    assert PROMPT_VERSION == "1.2.0"
 
 
 def test_few_shot_repository_fails_closed_if_test_seed_is_selected(tmp_path: Path) -> None:

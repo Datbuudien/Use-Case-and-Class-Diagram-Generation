@@ -1,0 +1,500 @@
+{
+  "schemaVersion": "1.2",
+  "id": "sample_241",
+  "domain": "logistics",
+  "size": "medium",
+  "language": "vi",
+  "style": "user stories",
+  "requirements": "As a sender (Là một người gửi hàng), tôi muốn tạo đơn vận chuyển mới với địa chỉ gửi, địa chỉ nhận và danh sách kiện hàng để bưu phẩm được giao đến người nhận.\nAs a sender (Là một người gửi hàng), tôi muốn hệ thống tính phí cước vận chuyển tự động theo trọng lượng để biết chi phí cần thanh toán.\nAs a sender (Là một người gửi hàng), tôi muốn theo dõi tiến trình đơn hàng theo thời gian thực với các mốc kiểm tra địa điểm để biết vị trí bưu phẩm.\nAs a sender (Là một người gửi hàng), tôi muốn hủy đơn vận chuyển khi đơn chưa được lấy hàng để tránh phát sinh chi phí.\nAs a dispatcher (Là một điều phối viên), tôi muốn gán đơn hàng cho tài xế đang sẵn sàng để điều phối vận chuyển kịp thời.\nAs a driver (Là một tài xế), tôi muốn ghi nhận lấy hàng từ người gửi để chuyển trạng thái sang đang vận chuyển.\nAs a driver (Là một tài xế), tôi muốn ghi nhận giao hàng thành công để hoàn tất đơn vận chuyển.\n\nQuy tắc chấp nhận (Acceptance Rules):\n1. Khách hàng gửi hàng có mã định danh, họ tên, số điện thoại, email và địa chỉ liên lạc.\n2. Mỗi tài xế gồm mã định danh, họ tên, số điện thoại, biển số xe và cờ trạng thái sẵn sàng làm việc.\n3. Mỗi đơn vận chuyển có mã định danh, mã vận đơn, thời gian tạo và trạng thái (CREATED, ASSIGNED, IN_TRANSIT, DELIVERED hoặc CANCELLED).\n4. Mỗi kiện hàng thuộc đơn vận chuyển ghi nhận mã định danh, trọng lượng tính bằng kg và mô tả hàng hóa.\n5. Mỗi đơn vận chuyển gắn liền với lộ trình gồm địa chỉ gửi, địa chỉ nhận, khoảng cách và hóa đơn thanh toán tiền cước.\n6. Cước vận chuyển có phí cố định BASE_FEE là 15.00 và đơn giá mỗi kg PER_KG_RATE là 2.50.\n7. Người gửi chỉ được hủy đơn khi trạng thái là CREATED; thao tác hủy chuyển trạng thái thành CANCELLED.\n8. Khi tài xế lấy hàng, trạng thái chuyển thành IN_TRANSIT; khi giao xong, trạng thái chuyển thành DELIVERED. Các mốc kiểm tra lưu vị trí, thời gian và ghi chú.",
+  "usecase": {
+    "schemaVersion": "1.2",
+    "system": {
+      "name": "Logistics Delivery System"
+    },
+    "actors": [
+      {
+        "id": "a1",
+        "name": "Sender",
+        "kind": "primary"
+      },
+      {
+        "id": "a2",
+        "name": "Dispatcher",
+        "kind": "primary"
+      },
+      {
+        "id": "a3",
+        "name": "Driver",
+        "kind": "primary"
+      }
+    ],
+    "useCases": [
+      {
+        "id": "uc1",
+        "name": "Create Shipment",
+        "description": "Create a shipment with packages and delivery route."
+      },
+      {
+        "id": "uc2",
+        "name": "Calculate Shipping Fee",
+        "description": "Calculate freight charges based on package weight."
+      },
+      {
+        "id": "uc3",
+        "name": "Assign Driver",
+        "description": "Assign an available driver to an active shipment."
+      },
+      {
+        "id": "uc4",
+        "name": "Pick Up Package",
+        "description": "Collect the package from sender location."
+      },
+      {
+        "id": "uc5",
+        "name": "Deliver Package",
+        "description": "Deliver the package to recipient location."
+      },
+      {
+        "id": "uc6",
+        "name": "Track Shipment",
+        "description": "View real-time location checkpoint updates."
+      },
+      {
+        "id": "uc7",
+        "name": "Cancel Shipment",
+        "description": "Cancel shipment before pickup."
+      }
+    ],
+    "relations": [
+      {
+        "id": "r1",
+        "type": "association",
+        "from": "a1",
+        "to": "uc1"
+      },
+      {
+        "id": "r2",
+        "type": "association",
+        "from": "a1",
+        "to": "uc6"
+      },
+      {
+        "id": "r3",
+        "type": "association",
+        "from": "a1",
+        "to": "uc7"
+      },
+      {
+        "id": "r4",
+        "type": "association",
+        "from": "a2",
+        "to": "uc3"
+      },
+      {
+        "id": "r5",
+        "type": "association",
+        "from": "a3",
+        "to": "uc4"
+      },
+      {
+        "id": "r6",
+        "type": "association",
+        "from": "a3",
+        "to": "uc5"
+      },
+      {
+        "id": "r7",
+        "type": "include",
+        "from": "uc1",
+        "to": "uc2"
+      }
+    ],
+    "constraints": [
+      {
+        "id": "k1",
+        "target": "uc7",
+        "category": "precondition",
+        "text": "A shipment can only be cancelled while status is CREATED."
+      },
+      {
+        "id": "k2",
+        "target": "uc5",
+        "category": "postcondition",
+        "text": "Delivering a package updates shipment status to DELIVERED."
+      }
+    ]
+  },
+  "class": {
+    "schemaVersion": "1.2",
+    "classes": [
+      {
+        "id": "c1",
+        "name": "Customer",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "id",
+            "type": "UUID",
+            "visibility": "private"
+          },
+          {
+            "name": "name",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "phone",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "email",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "address",
+            "type": "String",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c2",
+        "name": "Driver",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "id",
+            "type": "UUID",
+            "visibility": "private"
+          },
+          {
+            "name": "name",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "phone",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "vehiclePlate",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "isAvailable",
+            "type": "boolean",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "assign",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          }
+        ]
+      },
+      {
+        "id": "c3",
+        "name": "Shipment",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "id",
+            "type": "UUID",
+            "visibility": "private"
+          },
+          {
+            "name": "trackingNumber",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "createdAt",
+            "type": "DateTime",
+            "visibility": "private"
+          },
+          {
+            "name": "status",
+            "type": "ShipmentStatus",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "cancel",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          },
+          {
+            "name": "markPickedUp",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          },
+          {
+            "name": "markDelivered",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          }
+        ]
+      },
+      {
+        "id": "c4",
+        "name": "Package",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "id",
+            "type": "UUID",
+            "visibility": "private"
+          },
+          {
+            "name": "weightKg",
+            "type": "double",
+            "visibility": "private"
+          },
+          {
+            "name": "description",
+            "type": "String",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c5",
+        "name": "ShippingRate",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "BASE_FEE",
+            "type": "decimal",
+            "visibility": "public",
+            "isStatic": true,
+            "defaultValue": "15.00"
+          },
+          {
+            "name": "PER_KG_RATE",
+            "type": "decimal",
+            "visibility": "public",
+            "isStatic": true,
+            "defaultValue": "2.50"
+          }
+        ],
+        "methods": [
+          {
+            "name": "calculateFee",
+            "returnType": "decimal",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "weight",
+                "type": "double"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "c6",
+        "name": "Invoice",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "id",
+            "type": "UUID",
+            "visibility": "private"
+          },
+          {
+            "name": "amount",
+            "type": "decimal",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c7",
+        "name": "DeliveryRoute",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "id",
+            "type": "UUID",
+            "visibility": "private"
+          },
+          {
+            "name": "originAddress",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "destinationAddress",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "distanceKm",
+            "type": "double",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c8",
+        "name": "ShipmentStatus",
+        "kind": "enum",
+        "isAbstract": false,
+        "attributes": [],
+        "methods": [],
+        "literals": [
+          "CREATED",
+          "ASSIGNED",
+          "IN_TRANSIT",
+          "DELIVERED",
+          "CANCELLED"
+        ]
+      },
+      {
+        "id": "c9",
+        "name": "TrackingCheckpoint",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "id",
+            "type": "UUID",
+            "visibility": "private"
+          },
+          {
+            "name": "location",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "timestamp",
+            "type": "DateTime",
+            "visibility": "private"
+          },
+          {
+            "name": "remarks",
+            "type": "String",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      }
+    ],
+    "relations": [
+      {
+        "id": "e1",
+        "type": "association",
+        "from": "c1",
+        "to": "c3",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..*",
+        "label": "shipments"
+      },
+      {
+        "id": "e2",
+        "type": "association",
+        "from": "c2",
+        "to": "c3",
+        "fromMultiplicity": "0..1",
+        "toMultiplicity": "0..*",
+        "label": "assignedShipments"
+      },
+      {
+        "id": "e3",
+        "type": "composition",
+        "from": "c3",
+        "to": "c4",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "1..*",
+        "label": "packages"
+      },
+      {
+        "id": "e4",
+        "type": "composition",
+        "from": "c3",
+        "to": "c7",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "1",
+        "label": "route"
+      },
+      {
+        "id": "e5",
+        "type": "composition",
+        "from": "c3",
+        "to": "c6",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "1",
+        "label": "invoice"
+      },
+      {
+        "id": "e6",
+        "type": "composition",
+        "from": "c3",
+        "to": "c9",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..*",
+        "label": "checkpoints"
+      },
+      {
+        "id": "e7",
+        "type": "dependency",
+        "from": "c3",
+        "to": "c8"
+      }
+    ],
+    "constraints": [
+      {
+        "id": "k1",
+        "target": "c3",
+        "category": "precondition",
+        "text": "cancel() requires status = CREATED."
+      },
+      {
+        "id": "k2",
+        "target": "c3",
+        "category": "postcondition",
+        "text": "cancel() sets status = CANCELLED."
+      },
+      {
+        "id": "k3",
+        "target": "c3",
+        "category": "postcondition",
+        "text": "markPickedUp() sets status = IN_TRANSIT."
+      },
+      {
+        "id": "k4",
+        "target": "c3",
+        "category": "postcondition",
+        "text": "markDelivered() sets status = DELIVERED."
+      },
+      {
+        "id": "k6",
+        "target": "c5",
+        "category": "derivation",
+        "text": "calculateFee(weight) = BASE_FEE + (weight * PER_KG_RATE)."
+      }
+    ]
+  }
+}

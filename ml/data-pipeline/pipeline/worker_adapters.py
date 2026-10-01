@@ -8,6 +8,7 @@ import os
 import re
 import shutil
 import subprocess
+import sys
 import time
 import uuid
 from dataclasses import dataclass
@@ -15,6 +16,7 @@ from pathlib import Path
 from typing import Any, Callable, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
+import uml_schema.models as uml_schema_models
 from uml_schema import lint_class, lint_usecase
 from uml_schema.models import ClassDiagram, UseCaseDiagram
 from uml_schema.prompts import build_class_messages, build_usecase_messages
@@ -35,12 +37,19 @@ TASK_ASSET = {
 }
 
 
-SELF_CHECK = '''"""Worker-side output check; run from the batch workspace."""
+# The agy terminal sandbox cannot read the editable uml_schema install inside the
+# repository, so each batch vendors byte-identical copies of models.py and lint.py.
+UML_SCHEMA_DIR = Path(uml_schema_models.__file__).resolve().parent
+VENDORED_SCHEMA_FILES = ("models.py", "lint.py")
+VENDORED_INIT = '"""Byte-identical copies of uml_schema models.py and lint.py for sandboxed self-checks."""\n'
+
+SELF_CHECK = '''"""Worker-side output check; run from the batch workspace. Writes outbox/done.json only when clean."""
 from __future__ import annotations
+import hashlib
 import json
 from pathlib import Path
-from uml_schema import lint_class, lint_usecase
-from uml_schema.models import ClassDiagram, UseCaseDiagram
+from uml_lint.lint import lint_class, lint_usecase
+from uml_lint.models import ClassDiagram, UseCaseDiagram
 
 root = Path(__file__).resolve().parent
 jobs = [json.loads(line) for line in (root / "inbox" / "jobs.jsonl").read_text(encoding="utf-8").splitlines() if line.strip()]
@@ -53,20 +62,31 @@ for job in jobs:
         if not path.is_file() or not path.read_text(encoding="utf-8").strip():
             errors.append(f"{path.name}: missing or blank")
         continue
-    for suffix, model, lint_fn in (("usecase", UseCaseDiagram, lint_usecase), ("class", ClassDiagram, lint_class)):
-        path = root / "outbox" / f"{job_id}.{suffix}.json"
-        try:
-            value = json.loads(path.read_text(encoding="utf-8"))
-            model.model_validate(value)
-            errors.extend(f"{path.name}: {error}" for error in lint_fn(value))
-        except Exception as error:
-            errors.append(f"{path.name}: {error}")
-    requirements = root / "outbox" / f"{job_id}.requirements.txt"
-    if not requirements.is_file() or not requirements.read_text(encoding="utf-8").strip():
-        errors.append(f"{requirements.name}: missing or blank")
+    path = root / "outbox" / f"{job_id}.sample.json"
+    try:
+        value = json.loads(path.read_text(encoding="utf-8"))
+        if not isinstance(value, dict) or set(value) != {"requirements", "usecase", "class"}:
+            raise ValueError("expected exactly the keys requirements, usecase, class")
+        if not isinstance(value["requirements"], str) or not value["requirements"].strip():
+            raise ValueError("requirements must be nonblank text")
+        for key, model, lint_fn in (("usecase", UseCaseDiagram, lint_usecase), ("class", ClassDiagram, lint_class)):
+            model.model_validate(value[key])
+            errors.extend(f"{path.name} {key}: {error}" for error in lint_fn(value[key]))
+    except Exception as error:
+        errors.append(f"{path.name}: {error}")
 if errors:
     raise SystemExit("\\n".join(errors))
-print(f"OK: {len(jobs)} jobs")
+if task == "edit-instruction":
+    names = [f"{job['job_id']}.instruction.txt" for job in jobs]
+else:
+    names = [f"{job['job_id']}.sample.json" for job in jobs]
+files = []
+for name in names:
+    data = (root / "outbox" / name).read_bytes()
+    files.append({"name": name, "bytes": len(data), "sha256": hashlib.sha256(data).hexdigest()})
+done = {"version": 1, "status": "complete", "completedJobs": [str(job["job_id"]) for job in jobs], "files": files}
+(root / "outbox" / "done.json").write_text(json.dumps(done, indent=2) + "\\n", encoding="utf-8")
+print(f"OK: {len(jobs)} jobs; wrote outbox/done.json")
 '''
 
 
@@ -138,6 +158,35 @@ def _inside(path: Path, root: Path) -> bool:
     return path.resolve().is_relative_to(root.resolve())
 
 
+def _expected_tooling() -> dict[str, bytes]:
+    tooling = {
+        "self_check.py": SELF_CHECK.encode("utf-8"),
+        "uml_lint/__init__.py": VENDORED_INIT.encode("utf-8"),
+    }
+    for name in VENDORED_SCHEMA_FILES:
+        tooling[f"uml_lint/{name}"] = (UML_SCHEMA_DIR / name).read_bytes()
+    return tooling
+
+
+def write_worker_tooling(workspace: Path) -> None:
+    """Write the self-check and its vendored schema files read-only into a batch workspace."""
+
+    for relative, content in _expected_tooling().items():
+        path = workspace / relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(content)
+        path.chmod(0o444)
+
+
+def assert_worker_tooling_intact(workspace: Path) -> None:
+    """The worker may run the self-check but must never change it or its schema copy."""
+
+    for relative, content in _expected_tooling().items():
+        path = workspace / relative
+        if not path.is_file() or path.read_bytes() != content:
+            raise ValueError(f"worker self-check tooling drifted: {relative}")
+
+
 def _assert_worker_blind(value: object) -> None:
     banned = {"verdict", "decision", "scores", "confidence", "judge", "reviewer", "judge_name", "reviewer_name"}
     if isinstance(value, dict):
@@ -166,6 +215,7 @@ class AntigravityFileWorker:
         max_output_bytes: int = 2 * 1024 * 1024,
         process_runner: Callable[..., subprocess.CompletedProcess[str]] = subprocess.run,
         printer: Callable[[str], None] = print,
+        teaching_examples: list[dict[str, Any]] | None = None,
     ) -> None:
         self.workspace_root = workspace_root.resolve()
         self.run_tree = run_tree.resolve()
@@ -186,6 +236,20 @@ class AntigravityFileWorker:
         self.printer = printer
         self.few_shots = FewShotRepository(SCHEMA_SAMPLES)
         self.copy_subdir = Path("worker")
+        self.teaching_examples = list(teaching_examples or [])
+
+    def _teaching_example(self, size: str, jobs: list[dict[str, Any]]) -> dict[str, Any] | None:
+        """An approved sample of this size from a domain no job in the batch uses; same language preferred."""
+
+        domains = {str(job["domain"]) for job in jobs}
+        languages = [str(job["language"]) for job in jobs if job["size"] == size]
+        language = max(sorted(set(languages)), key=languages.count) if languages else None
+        candidates = [
+            sample for sample in self.teaching_examples
+            if sample["size"] == size and sample["domain"] not in domains
+        ]
+        candidates.sort(key=lambda sample: (sample["language"] != language, str(sample["id"])))
+        return candidates[0] if candidates else None
 
     def _existing_batch(
         self,
@@ -222,8 +286,7 @@ class AntigravityFileWorker:
                 raise ValueError("existing worker batch supplemental input drifted")
         if (inbox / "task.md").read_text(encoding="utf-8") != self.assets.text(TASK_ASSET[task_kind]):
             raise ValueError("existing worker batch task asset drifted")
-        if (workspace / "self_check.py").read_text(encoding="utf-8") != SELF_CHECK:
-            raise ValueError("existing worker self-check drifted")
+        assert_worker_tooling_intact(workspace)
         line = f'Open "{inbox / "task.md"}" and complete this batch; write only under "{workspace / "outbox"}".'
         return WorkerBatch(batch_id, task_kind, workspace, jobs, expected, line, supplemental)
 
@@ -266,15 +329,7 @@ class AntigravityFileWorker:
         if task_kind == "edit-instruction":
             expected = tuple(f"{job['job_id']}.instruction.txt" for job in safe_jobs)
         else:
-            expected = tuple(
-                name
-                for job in safe_jobs
-                for name in (
-                    f"{job['job_id']}.requirements.txt",
-                    f"{job['job_id']}.usecase.json",
-                    f"{job['job_id']}.class.json",
-                )
-            )
+            expected = tuple(f"{job['job_id']}.sample.json" for job in safe_jobs)
         if workspace.exists():
             return self._existing_batch(
                 workspace, batch_id, task_kind, safe_jobs, expected, supplemental
@@ -304,7 +359,15 @@ class AntigravityFileWorker:
             (context / f"few-shot-{size}.json").write_text(
                 json.dumps(selected, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n"
             )
-        (workspace / "self_check.py").write_text(SELF_CHECK, encoding="utf-8", newline="\n")
+            if task_kind != "edit-instruction":
+                example = self._teaching_example(size, safe_jobs)
+                if example is not None:
+                    (context / f"example-{size}.json").write_text(
+                        json.dumps(example, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n"
+                    )
+        if task_kind != "edit-instruction":
+            (context / "lessons.md").write_text(self.assets.text("worker-lessons.md"), encoding="utf-8", newline="\n")
+        write_worker_tooling(workspace)
         line = f'Open "{inbox / "task.md"}" and complete this batch; write only under "{outbox}".'
         return WorkerBatch(batch_id, task_kind, workspace, safe_jobs, expected, line, supplemental)
 
@@ -332,14 +395,15 @@ class AntigravityFileWorker:
             raise ValueError(f"worker output size/type is invalid: {path.name}")
         if path.suffix == ".json":
             value = json.loads(path.read_text(encoding="utf-8"))
-            if path.name.endswith(".usecase.json"):
-                UseCaseDiagram.model_validate(value)
-                errors = lint_usecase(value)
-            elif path.name.endswith(".class.json"):
-                ClassDiagram.model_validate(value)
-                errors = lint_class(value)
-            else:
+            if not path.name.endswith(".sample.json"):
                 raise ValueError(f"unexpected worker JSON output: {path.name}")
+            if not isinstance(value, dict) or set(value) != {"requirements", "usecase", "class"}:
+                raise ValueError(f"worker sample must hold exactly requirements, usecase, class: {path.name}")
+            if not isinstance(value["requirements"], str) or not value["requirements"].strip():
+                raise ValueError(f"worker requirements are blank: {path.name}")
+            UseCaseDiagram.model_validate(value["usecase"])
+            ClassDiagram.model_validate(value["class"])
+            errors = lint_usecase(value["usecase"]) + lint_class(value["class"])
             if errors:
                 raise ValueError(f"worker output lint failed: {path.name}: {errors}")
         elif not path.read_text(encoding="utf-8").strip():
@@ -349,6 +413,7 @@ class AntigravityFileWorker:
         names = self._job_file_names(batch, job_id)
         if not names:
             raise ValueError(f"worker batch has no expected files for {job_id}")
+        assert_worker_tooling_intact(batch.workspace)
         outbox = batch.workspace / "outbox"
         for name in names:
             path = outbox / name
@@ -373,6 +438,7 @@ class AntigravityFileWorker:
         return destination
 
     def _validate_outbox(self, batch: WorkerBatch) -> dict[str, Any]:
+        assert_worker_tooling_intact(batch.workspace)
         outbox = batch.workspace / "outbox"
         done_path = outbox / "done.json"
         if not done_path.is_file():
@@ -545,6 +611,45 @@ def parse_agy_structured_output(raw: str) -> tuple[AgyCompletion, dict[str, int 
     return AgyCompletion.model_validate(structured), usage
 
 
+def agy_usage(raw: str) -> dict[str, int | float] | None:
+    """Token usage from an agy JSON result even when it carries no structured_output."""
+
+    try:
+        outer = json.loads(raw)
+    except ValueError:
+        return None
+    source = (outer.get("usage") or outer.get("usage_metadata")) if isinstance(outer, dict) else None
+    if not isinstance(source, dict):
+        return None
+    return {
+        str(key): value
+        for key, value in source.items()
+        if isinstance(value, (int, float)) and not isinstance(value, bool)
+    } or None
+
+
+def run_host_self_check(workspace: Path, *, timeout_seconds: float = 300) -> bool:
+    """Run the batch's hash-checked self_check.py on the host; True when it wrote done.json.
+
+    agy's headless terminal sandbox demands escalate_admin for any shell command (a denied tool ends its turn with no
+    structured output), so workers run no command at all and the pipeline runs the identical check afterwards.
+    """
+
+    assert_worker_tooling_intact(workspace)
+    done = workspace / "outbox" / "done.json"
+    done.unlink(missing_ok=True)  # only self_check.py may produce it; a worker-written copy is never trusted
+    completed = subprocess.run(
+        [sys.executable, "-E", "-s", "self_check.py"],
+        cwd=workspace,
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        timeout=timeout_seconds,
+        check=False,
+    )
+    return completed.returncode == 0 and done.is_file()
+
+
 def agy_subprocess_command(command: list[str]) -> list[str]:
     """Shield the Python orchestrator from agy's Windows console lifecycle."""
 
@@ -587,6 +692,23 @@ class AgyHeadlessWorker(AntigravityFileWorker):
         self.sandbox = sandbox
         self.max_attempts = max_attempts
         self.copy_subdir = Path("attempts") / "agy-headless"
+
+    def _completion_from_outbox(self, batch: WorkerBatch, self_checked: bool) -> AgyCompletion | None:
+        """Completion judged from the outbox: every job when the host self-check passed, else each clean job group."""
+
+        expected = [str(job["job_id"]) for job in batch.jobs]
+        if self_checked:
+            return AgyCompletion(contractVersion="1.0.0", batchId=batch.batch_id, status="complete", completedJobs=expected)
+        valid = []
+        for job_id in expected:
+            try:
+                self._validate_job_outputs(batch, job_id)
+            except ValueError:
+                continue  # missing or lint-failing group: the job is retried alone, then falls back
+            valid.append(job_id)
+        if not valid:
+            return None
+        return AgyCompletion(contractVersion="1.0.0", batchId=batch.batch_id, status="partial", completedJobs=valid)
 
     def _print_prompt(self, batch: WorkerBatch) -> str:
         return (
@@ -668,6 +790,7 @@ class AgyHeadlessWorker(AntigravityFileWorker):
                 state = map_worker_failure(exit_code, reason)
                 status = "quota_or_cli_error" if state != "COOLDOWN" else "cli_error"
             if reason is None:
+                self_checked = run_host_self_check(batch.workspace)
                 try:
                     completion, usage = parse_agy_structured_output(stdout)
                     expected_ids = [str(job["job_id"]) for job in batch.jobs]
@@ -677,8 +800,18 @@ class AgyHeadlessWorker(AntigravityFileWorker):
                     if completion.status == "complete" and completion.completedJobs != expected_ids:
                         raise ValueError("complete agy response must list every job in input order")
                 except Exception as error:
-                    status = "invalid_response"
-                    reason = str(error)
+                    # agy can end a turn without structured output; the written files decide instead.
+                    usage = agy_usage(stdout)
+                    completion = self._completion_from_outbox(batch, self_checked)
+                    if completion is None:
+                        status = "invalid_response"
+                        reason = str(error)
+                else:
+                    if completion.status == "complete" and not self_checked:
+                        completion = self._completion_from_outbox(batch, self_checked)
+                        if completion is None:
+                            status = "invalid_outbox"
+                            reason = "no job passed the host self-check"
             if reason is None and completion is not None:
                 if completion.status == "complete":
                     try:

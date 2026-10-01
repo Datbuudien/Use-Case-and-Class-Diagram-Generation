@@ -1,0 +1,339 @@
+{
+  "schemaVersion": "1.2",
+  "id": "sample_265",
+  "domain": "hr",
+  "size": "small",
+  "language": "en",
+  "style": "user stories",
+  "requirements": "As an employee, I want to submit a leave request specifying start date, end date, requested days and reason, so that I can take planned time off.\nAs an employee, I want to cancel my pending leave request, so that I can withdraw my application if plans change.\nAs an HR manager, I want to review submitted leave requests for my department and approve or reject each request with comments, so that staff absences are managed responsibly.\n\nAcceptance Rules:\n- Each employee belongs to a department and maintains an integer leave balance.\n- A leave request is created with status PENDING; requested days must be greater than zero, and the start date must precede or equal the end date.\n- An employee can submit a request only if the requested days do not exceed their current leave balance.\n- An employee can cancel a leave request only while its status remains PENDING; cancelling transitions the status to CANCELLED.\n- An HR manager can approve a leave request only when it is in PENDING status. Approving transitions the status to APPROVED, records the review comment, and deducts the requested days from the employee's leave balance.\n- An HR manager can reject a leave request only when it is in PENDING status and a non-empty review comment is provided, which transitions the status to REJECTED.",
+  "usecase": {
+    "schemaVersion": "1.2",
+    "system": {
+      "name": "HR Leave Management System"
+    },
+    "actors": [
+      {
+        "id": "a1",
+        "name": "Employee",
+        "kind": "primary"
+      },
+      {
+        "id": "a2",
+        "name": "HR Manager",
+        "kind": "primary"
+      }
+    ],
+    "useCases": [
+      {
+        "id": "uc1",
+        "name": "Submit Leave Request",
+        "description": "Request paid time off specifying leave dates and reason."
+      },
+      {
+        "id": "uc2",
+        "name": "Cancel Leave Request",
+        "description": "Withdraw a pending leave request before manager review."
+      },
+      {
+        "id": "uc3",
+        "name": "Approve Leave Request",
+        "description": "Grant approval for an employee leave request and deduct leave balance."
+      },
+      {
+        "id": "uc4",
+        "name": "Reject Leave Request",
+        "description": "Decline an employee leave request with a stated justification."
+      }
+    ],
+    "relations": [
+      {
+        "id": "r1",
+        "type": "association",
+        "from": "a1",
+        "to": "uc1"
+      },
+      {
+        "id": "r2",
+        "type": "association",
+        "from": "a1",
+        "to": "uc2"
+      },
+      {
+        "id": "r3",
+        "type": "association",
+        "from": "a2",
+        "to": "uc3"
+      },
+      {
+        "id": "r4",
+        "type": "association",
+        "from": "a2",
+        "to": "uc4"
+      }
+    ],
+    "constraints": [
+      {
+        "id": "k1",
+        "target": "uc1",
+        "category": "precondition",
+        "text": "Requested days must not exceed the employee's available leave balance."
+      },
+      {
+        "id": "k2",
+        "target": "uc2",
+        "category": "precondition",
+        "text": "Only leave requests in PENDING status can be cancelled."
+      }
+    ]
+  },
+  "class": {
+    "schemaVersion": "1.2",
+    "classes": [
+      {
+        "id": "c1",
+        "name": "Employee",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "id",
+            "type": "UUID",
+            "visibility": "private"
+          },
+          {
+            "name": "name",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "email",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "leaveBalance",
+            "type": "int",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "deductLeave",
+            "returnType": "void",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "days",
+                "type": "int"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "c2",
+        "name": "LeaveRequest",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "id",
+            "type": "UUID",
+            "visibility": "private"
+          },
+          {
+            "name": "startDate",
+            "type": "Date",
+            "visibility": "private"
+          },
+          {
+            "name": "endDate",
+            "type": "Date",
+            "visibility": "private"
+          },
+          {
+            "name": "requestedDays",
+            "type": "int",
+            "visibility": "private"
+          },
+          {
+            "name": "reason",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "status",
+            "type": "RequestStatus",
+            "visibility": "private"
+          },
+          {
+            "name": "reviewComment",
+            "type": "String",
+            "visibility": "private",
+            "isNullable": true
+          }
+        ],
+        "methods": [
+          {
+            "name": "approve",
+            "returnType": "void",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "comment",
+                "type": "String"
+              }
+            ]
+          },
+          {
+            "name": "reject",
+            "returnType": "void",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "comment",
+                "type": "String"
+              }
+            ]
+          },
+          {
+            "name": "cancel",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          }
+        ]
+      },
+      {
+        "id": "c3",
+        "name": "HRManager",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "id",
+            "type": "UUID",
+            "visibility": "private"
+          },
+          {
+            "name": "name",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "department",
+            "type": "String",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c4",
+        "name": "Department",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "id",
+            "type": "UUID",
+            "visibility": "private"
+          },
+          {
+            "name": "name",
+            "type": "String",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c5",
+        "name": "RequestStatus",
+        "kind": "enum",
+        "isAbstract": false,
+        "attributes": [],
+        "methods": [],
+        "literals": [
+          "PENDING",
+          "APPROVED",
+          "REJECTED",
+          "CANCELLED"
+        ]
+      }
+    ],
+    "relations": [
+      {
+        "id": "e1",
+        "type": "composition",
+        "from": "c4",
+        "to": "c1",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "1..*",
+        "label": "members"
+      },
+      {
+        "id": "e2",
+        "type": "association",
+        "from": "c1",
+        "to": "c2",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..*",
+        "label": "requests"
+      },
+      {
+        "id": "e3",
+        "type": "association",
+        "from": "c3",
+        "to": "c2",
+        "fromMultiplicity": "0..1",
+        "toMultiplicity": "0..*",
+        "label": "reviewedRequests"
+      },
+      {
+        "id": "e4",
+        "type": "dependency",
+        "from": "c2",
+        "to": "c5"
+      }
+    ],
+    "constraints": [
+      {
+        "id": "k1",
+        "target": "c2",
+        "category": "invariant",
+        "text": "requestedDays must be strictly greater than 0 and startDate must be before or equal to endDate."
+      },
+      {
+        "id": "k2",
+        "target": "c2",
+        "category": "precondition",
+        "text": "approve(comment) requires status = PENDING."
+      },
+      {
+        "id": "k3",
+        "target": "c2",
+        "category": "postcondition",
+        "text": "approve(comment) sets status = APPROVED and saves the review comment."
+      },
+      {
+        "id": "k4",
+        "target": "c2",
+        "category": "precondition",
+        "text": "reject(comment) requires status = PENDING and non-empty comment."
+      },
+      {
+        "id": "k5",
+        "target": "c2",
+        "category": "postcondition",
+        "text": "reject(comment) sets status = REJECTED and saves the review comment."
+      },
+      {
+        "id": "k6",
+        "target": "c1",
+        "category": "precondition",
+        "text": "deductLeave(days) requires days <= leaveBalance."
+      }
+    ]
+  }
+}

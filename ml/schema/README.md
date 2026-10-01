@@ -1,9 +1,9 @@
-# UML samples — schema v1.2 (dataset `samples-v1.5`)
+# UML samples — schema v1.2 (dataset `samples-v1.7`)
 
 11 English samples (requirements → Use Case JSON + Class JSON): the 10 revised after the v1.1 audit (2026-09-15)
 plus `sample_011`, a new **small** held-out sample so the test seed covers every size.
 
-Status: **frozen golden seed** since 2026-09-16. All findings from rounds 1–6 are addressed, the PlantUML gallery has passed manual visual review, and the semantic content is locked by fingerprint `7e0279f7753642a638155b8e901febf3b7c5a237d6a85e5c09c14e82627445cc`.
+Status: **frozen golden seed** since 2026-09-16; re-frozen as `samples-v1.7` on 2026-09-30 (round 8 below). The semantic content is locked by fingerprint `6cc01df2975c5cd56109ba055f635a08a65c43192ad78c81435406032e6dbae1`.
 
 ## Files
 
@@ -104,6 +104,7 @@ remains unchanged. The Web track must use the same helper in its generation appl
 - Model business/domain concepts only. Do not create UI screens, controllers, repositories, database tables, framework classes or implementation services unless the requirements explicitly make them domain concepts.
 - Do not turn every actor into a class mechanically. A human/domain-role actor becomes a class only when the requirements give it persistent domain data or behaviour; an external system/device remains only an actor unless it is also explicitly modelled as a domain object.
 - Add attributes, methods, use cases, relations and constraints only when supported by stated requirements. Do not invent speculative helpers, generic getters/setters or CRUD methods. A method must represent behaviour stated in the requirements.
+- Exception for conventional identity attributes: an entity the requirements already support may carry an identifier, a display name or title, a basic contact channel of a person or organisation, and a timestamp set exactly once by the event that creates that record (for example `createdAt`, `Submission.submittedAt` or `Certificate.issuedAt`) when they add no other business meaning and contradict no requirement. This exception does not cover timestamps of later lifecycle transitions on an existing record, such as `completedAt`, `cancelledAt` or `shippedAt`. Unsupported lifecycle or status fields, authorization, money, eligibility, security or credential data, persistence policy such as soft deletion, relations, methods, entities, use cases and business rules still need stated support.
 - Use English PascalCase classifier names, camelCase attribute/method/parameter names and concise verb-phrase use-case names. Static attributes are UPPER_SNAKE and have a string `defaultValue` stated in the requirements.
 - IDs restart inside each diagram and use the schema prefixes. Preserve existing IDs and all unrelated content during edit/repair; allocate a new non-conflicting ID only for a new element.
 - Omit optional booleans and null fields; only `isAbstract` is always present. Follow schema field order in output. Never emit layout coordinates.
@@ -111,7 +112,7 @@ remains unchanged. The Web track must use the same helper in its generation appl
 - Class inheritance goes child → parent; realization goes class → interface; aggregation/composition goes whole (`from`) → part (`to`) and carries both multiplicities plus a role `label`. Composition has whole-side multiplicity `1` or `0..1`. Dependency is reserved for class → enum when an attribute uses that enum.
 - Multiplicities use only `1`, `0..*`, `0..1` or `1..*`. Attribute/parameter/return types follow the documented type grammar.
 - A derived attribute has `isDerived: true` and a derivation constraint on its class naming the attribute and when it is computed or recomputed. A value computed only on read is represented by a method with a derivation constraint.
-- Constraint categories are only precondition, postcondition, invariant, derivation, uniqueness and authorization. Numeric constants and all other gold labels must be derivable from the requirements.
+- Constraint categories are only precondition, postcondition, invariant, derivation, uniqueness and authorization. Each constraint has one category, one target and one coherent rule; split clauses that need different categories or targets. Numeric constants and all other gold labels must be derivable from the requirements.
 - Deleting an element also removes or updates every dependent relation and constraint so the returned full diagram remains valid. Never change an unrelated element merely to reformat or renumber it.
 <!-- PROMPT_POLICY_END -->
 
@@ -179,6 +180,38 @@ A plain attribute must not be derivable from other data. Lint enforces (2)/(3) m
 - **011** Bike state machine closed: `BikeStatus` gains `IN_TRANSIT`; invariant is now "AVAILABLE/MAINTENANCE ⇔ docked at exactly one station, RENTED/IN_TRANSIT ⇔ docked nowhere". `undockBike()` (AVAILABLE → IN_TRANSIT) and `dockBike()` (IN_TRANSIT → AVAILABLE) are the restock pair; MAINTENANCE bikes are repaired in place and never undocked (stated in requirements). `Rider.rentBike()` and `Rental.end(station, damaged)` are single atomic transactions; `Bike.markDamaged()` replaced by `Rental.damageReported` + the `damaged` argument of `end()`. New secondary actor `Card Processor` → `Charge Rental Fee`; new use case `Return Bike to Service`.
 - **007** `publish()` / `isPublished` backed by requirements + `Publish Course` use case; enrollment and catalog require a published course.
 
+## Round 7 changes (dataset v1.6, 2026-09-30)
+
+Only the three few-shot samples changed; the eight `test_seed` samples are byte-identical. The modelling policy now
+allows conventional identity attributes only (identifier, display name/title, basic contact channel, record-creation
+timestamp), so every other attribute of a few-shot sample is stated in its requirements; defects that both
+calibration reviewers found are fixed in the IR.
+
+- **001** Requirements state the member data kept (name, email, joining date) as a fact rather than a new goal, each
+  title's publication year, when a late fee was paid, and that past loans of a removed copy stay in the history.
+  `Loan → BookCopy` becomes `0..1` so a kept loan can outlive its removed copy. The "return flow" invariant (a call
+  order, not a state condition) is removed; `close()` now requires a paid Fine by state instead of "assessReturn() has
+  run". The stated 14-day period is a static `Loan.LOAN_PERIOD_DAYS` with a class postcondition, like
+  `Fine.DAILY_RATE`.
+- **003** Requirements state sign-in with email/password plus name and phone. The default delivery address, the
+  business license, the vehicle plate and availability, and the restaurant address and open flag are stated as
+  account/restaurant data (no new user story, so no stated goal lacks a use case); so are the gateway reference,
+  pickup/delivery times and the promotion expiry date. `PaymentStatus` drops `FAILED`, which no requirement supports,
+  and `Payment.gatewayRef` is required (the Payment exists only once the gateway authorized it). `Order → Payment`
+  becomes `0..1` (a promotion is applied before the Payment exists). Derivations added for `calculateTotal()`,
+  `OrderItem.subtotal()` and `Promotion.isValid()`.
+- **007** Requirements state the password, soft deletion with its time, course description and price, module order,
+  lesson duration, quiz passing score, coupon expiry, certificate verification code and the payment's gateway
+  reference. The publish postcondition and the instructor-only authorization are split into two constraints.
+  `Lesson.durationMinutes` is required (stated), and `Coupon.isValid()` gets its derivation (as `Promotion.isValid()`).
+
+## Round 8 changes (dataset v1.7, 2026-09-30)
+
+Only few-shot **007** changed; every other sample, including all eight `test_seed` samples, is byte-identical to
+v1.6. Class constraint `k8` no longer mixes a catalog-query rule with an enrollment rule on `Course`: it is now a
+single creation precondition on `Enrollment` requiring `course.isPublished = true`. Catalog visibility remains in
+the Use Case Diagram. This aligns the frozen golden with the one-category/one-target constraint policy.
+
 ## Round 6 changes (dataset v1.5)
 
 - **005** Double-booking closed: `Reservation.overlaps(from, to)` on the half-open interval `[checkInDate, checkOutDate)`, `checkInDate < checkOutDate`, uniqueness "two non-CANCELLED reservations of the same room never overlap", `findAvailableRooms()` derivation and `from < to` (also stated in requirements).
@@ -188,17 +221,17 @@ A plain attribute must not be derivable from other data. Lint enforces (2)/(3) m
 - **001** `removeCopy()` guarded: only copies not on loan can be removed; past loans kept as history (stated in requirements).
 - Added `requirements.txt` so the CI gates can be run without guessing dependencies.
 
-## Freeze record (2026-09-16)
+## Freeze record (2026-09-16; re-frozen 2026-09-30 as `samples-v1.7`)
 
 - The complete 11-sample gallery passed manual visual review.
 - `freeze_manifest.json` locks every canonical sample plus `samples.jsonl` and `split_manifest.json` using normalized SHA-256 hashes.
-- Dataset fingerprint: `7e0279f7753642a638155b8e901febf3b7c5a237d6a85e5c09c14e82627445cc`.
+- Dataset fingerprint: `6cc01df2975c5cd56109ba055f635a08a65c43192ad78c81435406032e6dbae1` (`samples-v1.7`; v1.6 was `0fe786e044fce0ba5624084f2e1fbeebb4b4846a0df5c763f45dc2fa9df83523`).
 - Any change to requirements, Use Case/Class semantic content, a canonical sample, or the split requires a new dataset version and a newly reviewed freeze manifest. Formatting, tooling, documentation or regenerated visualization changes may keep the version only when `freeze_dataset.py --check` remains green.
 - To freeze a deliberately bumped release: run `python3 generate.py --write --force-frozen`, then `python3 freeze_dataset.py --write --frozen-on YYYY-MM-DD --force`; changed content is rejected unless `datasetVersion` was bumped. Review the resulting fingerprint before committing/tagging it.
 
 ## Post-freeze work
 
-The Vietnamese-input batch remains outside this English golden seed. PlantUML/SVG generation, render validation, semantic display and manual visual acceptance are complete for `samples-v1.5`.
+The Vietnamese-input batch remains outside this English golden seed. PlantUML/SVG generation, render validation, semantic display and manual visual acceptance were completed for `samples-v1.5`; the v1.7 gallery was regenerated and renders cleanly.
 
 ## Sizes
 

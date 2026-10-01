@@ -5,7 +5,7 @@
   "size": "medium",
   "language": "en",
   "style": "user stories",
-  "requirements": "As a customer, I want to browse restaurants and their menus so that I can choose what to eat.\nAs a customer, I want to place an order with several menu items from a single restaurant, enter the delivery address for that order and pay online so that my food is prepared and delivered where I want. The payment is authorized on my card when I place the order, captured only when the restaurant accepts it, and voided if the order is cancelled or rejected.\nAs a customer, I want to apply a promotion code (a percentage discount) before paying so that I get a discount.\nAs a customer, I want to cancel my order as long as the restaurant has not accepted it yet.\nAs a customer, I want to track the status of my order (placed, accepted, rejected, preparing, delivering, delivered, cancelled) so that I know when it arrives.\nAs a customer, I want to rate a delivered order from one to five stars with an optional comment so that I can share feedback.\nAs a restaurant owner, I want to manage my restaurant's menu (add, edit, disable items) so that customers see current offerings.\nAs a restaurant owner, I want to accept or reject incoming orders, and mark an accepted order as preparing when the kitchen starts, so that I control my kitchen load.\nAs a delivery driver, I want to update the delivery status of an order assigned to me (picked up, delivered) so that the customer is informed.\nPayments are processed by an external payment gateway. Customers, restaurant owners and drivers are all users of the platform with a shared account model.",
+  "requirements": "As a customer, I want to browse restaurants and their menus so that I can choose what to eat.\nAs a customer, I want to place an order with several menu items from a single restaurant, enter the delivery address for that order and pay online so that my food is prepared and delivered where I want. The payment is authorized on my card when I place the order, captured only when the restaurant accepts it, and voided if the order is cancelled or rejected.\nAs a customer, I want to apply a promotion code (a percentage discount) before paying so that I get a discount; a code can be applied only until its expiry date.\nAs a customer, I want to cancel my order as long as the restaurant has not accepted it yet.\nAs a customer, I want to track the status of my order (placed, accepted, rejected, preparing, delivering, delivered, cancelled) so that I know when it arrives.\nAs a customer, I want to rate a delivered order from one to five stars with an optional comment so that I can share feedback.\nAs a restaurant owner, I want to manage my restaurant's menu (add, edit, disable items) so that customers see current offerings.\nAs a restaurant owner, I want to accept or reject incoming orders, and mark an accepted order as preparing when the kitchen starts, so that I control my kitchen load.\nAs a delivery driver, I want to update the delivery status of an order assigned to me (picked up, delivered), with the pickup and delivery times recorded, so that the customer is informed.\nPayments are processed by an external payment gateway, and each payment keeps the gateway's reference. Customers, restaurant owners and drivers are all users of the platform with a shared account model: each user signs in with an email and password and has a name and a phone number. A customer's account also keeps a default delivery address that pre-fills new orders, a driver's account keeps the vehicle plate and whether the driver is currently available, and a restaurant owner's account keeps the business license number. Each restaurant has an address and shows whether it is open.",
   "usecase": {
     "schemaVersion": "1.2",
     "system": {
@@ -558,8 +558,7 @@
           {
             "name": "gatewayRef",
             "type": "String",
-            "visibility": "private",
-            "isNullable": true
+            "visibility": "private"
           }
         ],
         "methods": [
@@ -699,8 +698,7 @@
         "literals": [
           "AUTHORIZED",
           "CAPTURED",
-          "VOIDED",
-          "FAILED"
+          "VOIDED"
         ]
       }
     ],
@@ -783,7 +781,7 @@
         "from": "c7",
         "to": "c9",
         "fromMultiplicity": "1",
-        "toMultiplicity": "1",
+        "toMultiplicity": "0..1",
         "label": "payment"
       },
       {
@@ -846,52 +844,64 @@
         "id": "k2",
         "target": "c7",
         "category": "derivation",
-        "text": "totalAmount = sum of OrderItem.subtotal() * (1 - promotion.discountPercent / 100) if a promotion is attached, else sum of OrderItem.subtotal(); fixed when the Payment is authorized."
+        "text": "calculateTotal() = sum of OrderItem.subtotal() * (1 - promotion.discountPercent / 100) if a promotion is attached, else sum of OrderItem.subtotal(); totalAmount = calculateTotal(), fixed when the Payment is authorized."
       },
       {
         "id": "k3",
+        "target": "c8",
+        "category": "derivation",
+        "text": "subtotal() = quantity * unitPrice."
+      },
+      {
+        "id": "k4",
+        "target": "c11",
+        "category": "derivation",
+        "text": "isValid() = today <= expiresAt."
+      },
+      {
+        "id": "k5",
         "target": "c7",
         "category": "precondition",
         "text": "applyPromotion() requires promotion.isValid() and no Payment yet; accept()/reject() require status PLACED; startPreparing() requires ACCEPTED; cancel() requires PLACED; rate() requires DELIVERED."
       },
       {
-        "id": "k4",
+        "id": "k6",
         "target": "c7",
         "category": "postcondition",
         "text": "accept() sets ACCEPTED and calls payment.capture(); reject() sets REJECTED and calls payment.void(); startPreparing() sets PREPARING; cancel() sets CANCELLED and calls payment.void()."
       },
       {
-        "id": "k5",
+        "id": "k7",
         "target": "c9",
         "category": "invariant",
         "text": "amount = order.totalAmount at the time the Payment is created (status AUTHORIZED)."
       },
       {
-        "id": "k6",
+        "id": "k8",
         "target": "c9",
         "category": "precondition",
         "text": "capture() and void() require status AUTHORIZED."
       },
       {
-        "id": "k7",
+        "id": "k9",
         "target": "c9",
         "category": "postcondition",
         "text": "capture() sets status CAPTURED; void() sets status VOIDED."
       },
       {
-        "id": "k8",
+        "id": "k10",
         "target": "c10",
         "category": "precondition",
         "text": "markPickedUp() requires order status PREPARING; markDelivered() requires DELIVERING."
       },
       {
-        "id": "k9",
+        "id": "k11",
         "target": "c10",
         "category": "postcondition",
         "text": "markPickedUp() sets pickedUpAt and order status DELIVERING; markDelivered() sets deliveredAt and order status DELIVERED."
       },
       {
-        "id": "k10",
+        "id": "k12",
         "target": "c12",
         "category": "invariant",
         "text": "1 <= stars <= 5."

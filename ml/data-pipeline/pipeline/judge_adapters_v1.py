@@ -1,4 +1,4 @@
-"""Tool-isolated Codex/Claude rubric-v1 judge adapters and deterministic fake."""
+"""Tool-isolated Codex/Claude rubric-v1 judge adapters (review and confirm modes) and deterministic fake."""
 
 from __future__ import annotations
 
@@ -16,11 +16,61 @@ from typing import Callable, Literal
 
 from .agent_assets import AgentAssets, stable_json
 from .provenance import ProvenanceLedger, attempt_record
-from .review_contract import ReviewPacket, Verdict, parse_and_normalize_verdict
+from .review_contract import (
+    Confirmation,
+    ReviewPacket,
+    ReviewReferences,
+    Verdict,
+    parse_and_normalize_verdict,
+    parse_confirmation,
+    rubric_clause_ids,
+)
 
 
 JudgeState = Literal["READY", "COOLDOWN", "EXHAUSTED_TODAY", "DISABLED"]
+JudgeMode = Literal["review", "confirm"]
+SCHEMA_BY_MODE = {"review": "verdict.schema.json", "confirm": "confirmation.schema.json"}
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
+BLOCKING = {"major", "critical"}
+
+
+def minor_only_clauses(rubric_text: str) -> frozenset[str]:
+    """Clause IDs the rubric marks *(minor only)*; they can never block a sample."""
+
+    return frozenset(re.findall(r"^- `(R\d+\.\d+)` \*\(minor only\)\*", rubric_text, flags=re.MULTILINE))
+
+
+def downgrade_minor_only(raw: str, clauses: frozenset[str]) -> str:
+    """Rubric 1.3.0: a major/critical issue under a minor-only clause is recorded as minor.
+
+    A score below 4 that loses its only blocking issue this way is recorded as 4, and a reject reason left without
+    any critical issue becomes ``none``. Output that is not one JSON object is returned unchanged for the strict
+    parser to reject.
+    """
+
+    try:
+        value = json.loads(raw)
+    except ValueError:
+        return raw
+    issues = value.get("issues") if isinstance(value, dict) else None
+    if not isinstance(issues, list):
+        return raw
+    downgraded = False
+    for issue in issues:
+        if isinstance(issue, dict) and issue.get("clause") in clauses and issue.get("severity") in BLOCKING:
+            issue["severity"] = "minor"
+            downgraded = True
+    if not downgraded:
+        return raw
+    blocking = {issue.get("rubric") for issue in issues if isinstance(issue, dict) and issue.get("severity") in BLOCKING}
+    scores = value.get("scores")
+    if isinstance(scores, dict):
+        for code, score in scores.items():
+            if isinstance(score, int) and score < 4 and code not in blocking:
+                scores[code] = 4
+    if not any(isinstance(issue, dict) and issue.get("severity") == "critical" for issue in issues):
+        value["rejectReason"] = "none"
+    return json.dumps(value, ensure_ascii=False)
 
 
 @dataclass(frozen=True)
@@ -43,6 +93,7 @@ class JudgeResult:
     attempts: int
     detail: str | None
     raw_output: str | None
+    confirmation: Confirmation | None = None
 
     def bound_verdict(self) -> dict[str, object] | None:
         if self.verdict is None:
@@ -78,6 +129,22 @@ def map_failure_state(exit_code: int | None, stderr: str) -> JudgeState:
     text = stderr.lower()
     if "timeout" in text:
         return "COOLDOWN"
+    # Provider limit messages can also contain an HTTP 403 or generic
+    # "not supported" wording.  Treat the explicit quota signal as the
+    # authoritative state so the orchestrator parks, rather than disables,
+    # the judge queue.
+    if any(
+        token in text
+        for token in (
+            "usage limit",
+            "daily limit",
+            "daily quota",
+            "quota exhausted",
+            "exhausted_today",
+            "resets at",
+        )
+    ):
+        return "EXHAUSTED_TODAY"
     if exit_code is None or any(
         token in text
         for token in (
@@ -106,18 +173,6 @@ def map_failure_state(exit_code: int | None, stderr: str) -> JudgeState:
         )
     ):
         return "DISABLED"
-    if any(
-        token in text
-        for token in (
-            "usage limit",
-            "daily limit",
-            "daily quota",
-            "quota exhausted",
-            "exhausted_today",
-            "resets at",
-        )
-    ):
-        return "EXHAUSTED_TODAY"
     return "COOLDOWN"
 
 
@@ -148,8 +203,15 @@ class JudgeAdapter(ABC):
         self.process_runner = process_runner
 
     @abstractmethod
-    def command(self, *, cwd: Path, output_path: Path) -> list[str]:
+    def command(self, *, cwd: Path, output_path: Path, mode: JudgeMode = "review") -> list[str]:
         """Build a no-tools command for one isolated invocation."""
+
+    @property
+    def references(self) -> ReviewReferences:
+        return ReviewReferences(
+            clause_ids=rubric_clause_ids(self.assets.text("rubric-v1.md")),
+            convention_ids=self.assets.convention_ids,
+        )
 
     @abstractmethod
     def _extract_output(self, completed: subprocess.CompletedProcess[str], output_path: Path) -> str:
@@ -159,14 +221,14 @@ class JudgeAdapter(ABC):
         del completed
         return None
 
-    def _invoke_once(self, prompt: str) -> Invocation:
+    def _invoke_once(self, prompt: str, mode: JudgeMode = "review") -> Invocation:
         invocation_root = (self.workspace_root / f"{self.adapter_name}-{uuid.uuid4().hex}").resolve()
         cwd = invocation_root / "empty-cwd"
         cwd.mkdir(parents=True)
         output_path = invocation_root / "verdict.json"
         if any(cwd.iterdir()):
             raise RuntimeError("judge working directory is not empty")
-        command = self.command(cwd=cwd, output_path=output_path)
+        command = self.command(cwd=cwd, output_path=output_path, mode=mode)
         started = time.monotonic()
         try:
             completed = self.process_runner(
@@ -200,19 +262,18 @@ class JudgeAdapter(ABC):
         except subprocess.TimeoutExpired as error:
             return Invocation(None, str(error.stdout or ""), f"timeout: {error}", "", round((time.monotonic() - started) * 1000))
 
-    def _prompt(self, packet_json: str, *, override: str | None = None) -> str:
+    def _prompt(self, packet_json: str, *, override: str | None = None, mode: JudgeMode = "review") -> str:
         if override is not None:
             return override
-        return (
-            self.assets.text("judge-prompt.md").rstrip()
-            + "\n\n"
-            + self.assets.text("rubric-v1.md").rstrip()
-            + "\n\n"
-            + self.assets.text(self.focus_asset).strip()
-            + "\n\n<packet>\n"
-            + packet_json
-            + "\n</packet>\n"
-        )
+        parts = [
+            self.assets.text("judge-prompt.md" if mode == "review" else "confirm-prompt.md").rstrip(),
+            self.assets.text("rubric-v1.md").rstrip(),
+            "Accepted reference conventions (golden-conventions.json):\n"
+            + self.assets.text("golden-conventions.json").rstrip(),
+        ]
+        if mode == "review":
+            parts.append(self.assets.text(self.focus_asset).strip())
+        return "\n\n".join(parts) + "\n\n<packet>\n" + packet_json + "\n</packet>\n"
 
     def review(
         self,
@@ -221,15 +282,32 @@ class JudgeAdapter(ABC):
         round_number: int = 0,
         prompt_override: str | None = None,
     ) -> JudgeResult:
-        prompt = self._prompt(packet.json(), override=prompt_override)
+        return self._run(packet, round_number=round_number, mode="review", prompt_override=prompt_override)
+
+    def confirm(self, packet: ReviewPacket, *, round_number: int = 0) -> JudgeResult:
+        """Answer every disputed issue of a confirmation packet with confirm/refute plus evidence."""
+
+        return self._run(packet, round_number=round_number, mode="confirm", prompt_override=None)
+
+    def _run(
+        self,
+        packet: ReviewPacket,
+        *,
+        round_number: int,
+        mode: JudgeMode,
+        prompt_override: str | None,
+    ) -> JudgeResult:
+        prompt = self._prompt(packet.json(), override=prompt_override, mode=mode)
+        references = self.references
         last_error = None
         last_raw = None
         for number in (1, 2):
-            invocation = self._invoke_once(prompt)
+            invocation = self._invoke_once(prompt, mode)
             last_raw = invocation.raw_output
             state: JudgeState = "READY"
-            status = "invalid_verdict"
+            status = "invalid_verdict" if mode == "review" else "invalid_confirmation"
             verdict = None
+            confirmation = None
             if invocation.exit_code != 0:
                 failure_detail = invocation.stderr.strip() or invocation.stdout.strip()
                 state = map_failure_state(invocation.exit_code, failure_detail)
@@ -240,15 +318,31 @@ class JudgeAdapter(ABC):
                     failure_detail or f"exit code {invocation.exit_code}", last_raw,
                 )
             try:
-                verdict = parse_and_normalize_verdict(invocation.raw_output, packet_id=packet.packet_id)
-                status = "verdict"
+                if mode == "review":
+                    verdict = parse_and_normalize_verdict(
+                        downgrade_minor_only(
+                            invocation.raw_output, minor_only_clauses(self.assets.text("rubric-v1.md"))
+                        ),
+                        packet_id=packet.packet_id,
+                        packet=packet,
+                        references=references,
+                    )
+                    status = "verdict"
+                else:
+                    confirmation = parse_confirmation(invocation.raw_output, packet=packet, references=references)
+                    status = "confirmation"
             except Exception as error:
                 last_error = str(error)
-            self._record(packet, prompt, invocation, number, round_number, state, status, verdict)
-            if verdict is not None:
+            recorded = (
+                verdict.model_dump() if verdict is not None
+                else confirmation.model_dump() if confirmation is not None
+                else None
+            )
+            self._record(packet, prompt, invocation, number, round_number, state, status, recorded)
+            if verdict is not None or confirmation is not None:
                 return JudgeResult(
                     "verdict", "READY", packet.packet_id, packet.content_hash, verdict, number, None,
-                    invocation.raw_output,
+                    invocation.raw_output, confirmation,
                 )
         return JudgeResult(
             "judge_error", "READY", packet.packet_id, packet.content_hash, None, 2, last_error, last_raw
@@ -263,7 +357,7 @@ class JudgeAdapter(ABC):
         round_number: int,
         state: JudgeState,
         status: str,
-        verdict: Verdict | None,
+        verdict: dict[str, object] | None,
     ) -> None:
         self.ledger.append(
             attempt_record(
@@ -280,7 +374,7 @@ class JudgeAdapter(ABC):
                 prompt=prompt,
                 input_value=packet.value,
                 output_value=invocation.raw_output or invocation.stderr,
-                verdict=verdict.model_dump() if verdict is not None else None,
+                verdict=verdict,
                 assets=self.assets,
                 duration_ms=invocation.duration_ms,
                 exit_code=invocation.exit_code,
@@ -300,14 +394,14 @@ class CodexExecJudge(JudgeAdapter):
         self.binary = binary
         self.reasoning_effort = reasoning_effort
 
-    def command(self, *, cwd: Path, output_path: Path) -> list[str]:
+    def command(self, *, cwd: Path, output_path: Path, mode: JudgeMode = "review") -> list[str]:
         command = [
             self.binary,
             "exec",
             "--model",
             self.model,
             "--output-schema",
-            str(self.assets.root / "verdict.schema.json"),
+            str(self.assets.root / SCHEMA_BY_MODE[mode]),
             "-o",
             str(output_path),
             "--ephemeral",
@@ -352,13 +446,13 @@ class ClaudePrintJudge(JudgeAdapter):
         self.binary = binary
         self.reasoning_effort = reasoning_effort
 
-    def command(self, *, cwd: Path, output_path: Path) -> list[str]:
+    def command(self, *, cwd: Path, output_path: Path, mode: JudgeMode = "review") -> list[str]:
         del cwd, output_path
         # Claude CLI validates the constraint vocabulary but currently rejects
         # draft/id/title metadata accepted by Codex and standard validators.
         schema = {
             key: value
-            for key, value in self.assets.verdict_schema.items()
+            for key, value in self.assets.json_schema(SCHEMA_BY_MODE[mode]).items()
             if key not in {"$schema", "$id", "title"}
         }
         command = [
@@ -423,16 +517,16 @@ class FakeJudgeAdapter(JudgeAdapter):
         self.responses = list(responses)
         self.calls = 0
 
-    def command(self, *, cwd: Path, output_path: Path) -> list[str]:
-        del cwd, output_path
+    def command(self, *, cwd: Path, output_path: Path, mode: JudgeMode = "review") -> list[str]:
+        del cwd, output_path, mode
         return ["fake"]
 
     def _extract_output(self, completed: subprocess.CompletedProcess[str], output_path: Path) -> str:
         del output_path
         return completed.stdout
 
-    def _invoke_once(self, prompt: str) -> Invocation:
-        del prompt
+    def _invoke_once(self, prompt: str, mode: JudgeMode = "review") -> Invocation:
+        del prompt, mode
         self.calls += 1
         if not self.responses:
             return Invocation(1, "", "fake response queue exhausted", "", 0)
@@ -447,6 +541,7 @@ __all__ = [
     "ClaudePrintJudge",
     "CodexExecJudge",
     "FakeJudgeAdapter",
+    "JudgeMode",
     "JudgeResult",
     "JudgeState",
     "map_failure_state",

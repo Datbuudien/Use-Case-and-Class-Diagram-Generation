@@ -26,6 +26,9 @@ from pipeline.validation import parse_diagram, validate_sample  # noqa: E402
 
 import helpers as h  # noqa: E402
 
+# This evidence was generated with diagram prompt 1.0.0; keep its job ids stable across prompt bumps.
+V0_PROMPT_VERSION = "1.0.0"
+
 
 def a(name: str, type_: str, nullable: bool = False) -> dict[str, Any]:
     return h.attr(name, type_, nullable=nullable)
@@ -570,7 +573,7 @@ def main() -> None:
     for seed in seed_rows:
         number = 100 + seed.index
         sample_id = seed.sample_id
-        requirement = requirements[seed.job_id]
+        requirement = requirements[seed.job_id_for(V0_PROMPT_VERSION)]
         if number == 117:
             sample = build_117(requirement)
             source_sample = None
@@ -597,7 +600,7 @@ def main() -> None:
         for kind in ("usecase", "class"):
             provenance.append({
                 "sampleId": sample_id,
-                "jobId": seed.job_id,
+                "jobId": seed.job_id_for(V0_PROMPT_VERSION),
                 "diagram": kind,
                 "status": "accepted-reviewed",
                 "reviewer": "codex-semantic-review",

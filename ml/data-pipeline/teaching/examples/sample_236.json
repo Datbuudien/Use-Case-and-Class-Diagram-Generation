@@ -1,0 +1,318 @@
+{
+  "schemaVersion": "1.2",
+  "id": "sample_236",
+  "domain": "logistics",
+  "size": "small",
+  "language": "vi",
+  "style": "prose",
+  "requirements": "Hệ thống vận tải và giao nhận hàng hóa quản lý quá trình chuyển phát bưu kiện từ người gửi đến người nhận. Mỗi người gửi được định danh bởi mã người gửi, tên và số điện thoại liên lạc. Tài xế phụ trách vận chuyển có mã định danh, họ tên đầy đủ và số giấy phép lái xe. Người gửi tạo đơn hàng chuyển phát bưu kiện bao gồm mã vận đơn duy nhất, địa chỉ điểm đến và giá trị khai báo của bưu kiện. Bưu kiện có giá trị bảo hiểm tối đa được quy định bởi hằng số tĩnh MAX_INSURED_VALUE với giá trị mặc định là 5000.00. Giá trị khai báo của mỗi bưu kiện phải lớn hơn 0 và không được vượt quá ngưỡng bảo hiểm này. Khi được khởi tạo, bưu kiện có trạng thái ban đầu là REGISTERED. Trước khi bưu kiện được vận chuyển, hệ thống có thể lưu trữ một biên bản kiểm tra gồm ghi chú và kết quả đạt chuẩn kiểm tra. Tài xế nhận bưu kiện và thực hiện xuất kho điều phối thông qua thao tác dispatch, khi đó trạng thái bưu kiện chuyển từ REGISTERED sang IN_TRANSIT. Sau khi giao hàng thành công tại địa chỉ người nhận, tài xế xác nhận hoàn tất giao hàng thông qua thao tác deliver, chuyển trạng thái bưu kiện sang DELIVERED. Danh sách các trạng thái hợp lệ của bưu kiện bao gồm REGISTERED, IN_TRANSIT, DELIVERED và RETURNED.",
+  "usecase": {
+    "schemaVersion": "1.2",
+    "system": {
+      "name": "Parcel Delivery System"
+    },
+    "actors": [
+      {
+        "id": "a1",
+        "name": "Sender",
+        "kind": "primary"
+      },
+      {
+        "id": "a2",
+        "name": "Driver",
+        "kind": "primary"
+      }
+    ],
+    "useCases": [
+      {
+        "id": "uc1",
+        "name": "Create Delivery Order",
+        "description": "Register a package for shipping with declared value and destination."
+      },
+      {
+        "id": "uc2",
+        "name": "Check Declared Value",
+        "description": "Verify that declared package value does not exceed insurance threshold."
+      },
+      {
+        "id": "uc3",
+        "name": "Dispatch Package",
+        "description": "Assign driver and dispatch package for transit."
+      },
+      {
+        "id": "uc4",
+        "name": "Confirm Delivery",
+        "description": "Driver confirms successful handover to the recipient."
+      }
+    ],
+    "relations": [
+      {
+        "id": "r1",
+        "type": "association",
+        "from": "a1",
+        "to": "uc1"
+      },
+      {
+        "id": "r2",
+        "type": "association",
+        "from": "a2",
+        "to": "uc3"
+      },
+      {
+        "id": "r3",
+        "type": "association",
+        "from": "a2",
+        "to": "uc4"
+      },
+      {
+        "id": "r4",
+        "type": "include",
+        "from": "uc1",
+        "to": "uc2"
+      }
+    ],
+    "constraints": [
+      {
+        "id": "k1",
+        "target": "uc1",
+        "category": "precondition",
+        "text": "Declared value must not exceed MAX_INSURED_VALUE."
+      },
+      {
+        "id": "k2",
+        "target": "uc3",
+        "category": "precondition",
+        "text": "Package status must be REGISTERED."
+      },
+      {
+        "id": "k3",
+        "target": "uc4",
+        "category": "postcondition",
+        "text": "Package status transitions to DELIVERED."
+      }
+    ]
+  },
+  "class": {
+    "schemaVersion": "1.2",
+    "classes": [
+      {
+        "id": "c1",
+        "name": "Sender",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "id",
+            "type": "UUID",
+            "visibility": "private"
+          },
+          {
+            "name": "name",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "phoneNumber",
+            "type": "String",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c2",
+        "name": "Driver",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "id",
+            "type": "UUID",
+            "visibility": "private"
+          },
+          {
+            "name": "fullName",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "licenseNumber",
+            "type": "String",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c3",
+        "name": "Package",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "MAX_INSURED_VALUE",
+            "type": "decimal",
+            "visibility": "public",
+            "isStatic": true,
+            "defaultValue": "5000.00"
+          },
+          {
+            "name": "id",
+            "type": "UUID",
+            "visibility": "private"
+          },
+          {
+            "name": "trackingCode",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "declaredValue",
+            "type": "decimal",
+            "visibility": "private"
+          },
+          {
+            "name": "destination",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "status",
+            "type": "PackageStatus",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "dispatch",
+            "returnType": "void",
+            "visibility": "public",
+            "params": [
+              {
+                "name": "driver",
+                "type": "Driver"
+              }
+            ]
+          },
+          {
+            "name": "deliver",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          }
+        ]
+      },
+      {
+        "id": "c4",
+        "name": "Inspection",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "id",
+            "type": "UUID",
+            "visibility": "private"
+          },
+          {
+            "name": "notes",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "passed",
+            "type": "boolean",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c5",
+        "name": "PackageStatus",
+        "kind": "enum",
+        "isAbstract": false,
+        "attributes": [],
+        "methods": [],
+        "literals": [
+          "REGISTERED",
+          "IN_TRANSIT",
+          "DELIVERED",
+          "RETURNED"
+        ]
+      }
+    ],
+    "relations": [
+      {
+        "id": "e1",
+        "type": "association",
+        "from": "c1",
+        "to": "c3",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..*",
+        "label": "sends"
+      },
+      {
+        "id": "e2",
+        "type": "association",
+        "from": "c2",
+        "to": "c3",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..*",
+        "label": "transports"
+      },
+      {
+        "id": "e3",
+        "type": "composition",
+        "from": "c3",
+        "to": "c4",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..1",
+        "label": "inspection"
+      },
+      {
+        "id": "e4",
+        "type": "dependency",
+        "from": "c3",
+        "to": "c5"
+      }
+    ],
+    "constraints": [
+      {
+        "id": "k1",
+        "target": "c3",
+        "category": "invariant",
+        "text": "declaredValue must be greater than 0 and cannot exceed MAX_INSURED_VALUE."
+      },
+      {
+        "id": "k2",
+        "target": "c3",
+        "category": "uniqueness",
+        "text": "trackingCode must be unique across all packages."
+      },
+      {
+        "id": "k3",
+        "target": "c3",
+        "category": "precondition",
+        "text": "dispatch(driver) requires status = REGISTERED."
+      },
+      {
+        "id": "k4",
+        "target": "c3",
+        "category": "postcondition",
+        "text": "dispatch(driver) sets status = IN_TRANSIT."
+      },
+      {
+        "id": "k5",
+        "target": "c3",
+        "category": "precondition",
+        "text": "deliver() requires status = IN_TRANSIT."
+      },
+      {
+        "id": "k6",
+        "target": "c3",
+        "category": "postcondition",
+        "text": "deliver() sets status = DELIVERED."
+      }
+    ]
+  }
+}

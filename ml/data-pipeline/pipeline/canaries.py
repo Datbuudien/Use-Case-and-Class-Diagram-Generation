@@ -8,7 +8,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from uml_schema import plantuml
+from uml_schema import lint, plantuml
 
 from .agent_assets import stable_json
 from .provenance import digest
@@ -59,8 +59,23 @@ def _inject(sample: dict[str, Any], family: str) -> dict[str, Any] | None:
     elif family == "missing_stated_usecase":
         if len(usecase["useCases"]) < 2:
             return None
-        removed_id = str(usecase["useCases"][-1]["id"])
-        usecase["useCases"] = usecase["useCases"][:-1]
+        # Remove a stated user goal: a use case a primary actor pursues directly, outside any include/extend.
+        # System-consequence use cases (e.g. "Void Payment" linked only to a gateway) are not stated goals.
+        primary = {str(row["id"]) for row in usecase["actors"] if row.get("kind", "primary") == "primary"}
+        pursued = {
+            str(row["to"]) for row in usecase["relations"] if row["type"] == "association" and str(row["from"]) in primary
+        }
+        linked = {
+            str(end)
+            for row in usecase["relations"]
+            if row["type"] in {"include", "extend"}
+            for end in (row["from"], row["to"])
+        }
+        candidates = [row for row in usecase["useCases"] if str(row["id"]) in pursued - linked]
+        if not candidates:
+            return None
+        removed_id = str(candidates[-1]["id"])
+        usecase["useCases"] = [row for row in usecase["useCases"] if str(row["id"]) != removed_id]
         removed_relations = {
             str(row["id"])
             for row in usecase["relations"]
@@ -118,7 +133,7 @@ def _inject(sample: dict[str, Any], family: str) -> dict[str, Any] | None:
         if any(attribute["name"] == name for attribute in classifier["attributes"]):
             return None
         classifier["attributes"].append(
-            {"name": name, "type": "Integer", "visibility": "private", "isDerived": True}
+            {"name": name, "type": "int", "visibility": "private", "isDerived": True}
         )
         class_diagram["constraints"].append(
             {
@@ -146,28 +161,46 @@ def _inject(sample: dict[str, Any], family: str) -> dict[str, Any] | None:
         return None
 
 
-def _verified_legacy(legacy_dir: Path) -> list[dict[str, Any]]:
+def _sha256(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def _audited_clean_sources(legacy_dir: Path, clean_audit: Path) -> list[dict[str, Any]]:
+    """Legacy samples an audit kept as-is ("keep") or minimally corrected ("curated"), all hash-bound."""
+
+    audit = json.loads(clean_audit.read_text(encoding="utf-8"))
     manifest = json.loads((legacy_dir / "manifest.json").read_text(encoding="utf-8"))
-    reviewed = {
-        str(row["sampleId"]): row
-        for row in (
-            json.loads(line)
-            for line in (legacy_dir / "ai-review-decisions.jsonl").read_text(encoding="utf-8").splitlines()
-            if line.strip()
-        )
-        if row.get("type") == "sample" and row.get("decision") == "accept"
-    }
+    legacy_rows = {str(row["sampleId"]): row for row in manifest["samples"]}
     samples = []
-    for row in manifest["samples"]:
-        sample_id = str(row["sampleId"])
-        if sample_id not in reviewed:
+    for row in audit.get("controls", []):
+        sample_id = str(row.get("sampleId"))
+        decision = row.get("decision")
+        if decision not in {"keep", "curated"}:
             continue
-        path = legacy_dir / str(row["path"])
-        if hashlib.sha256(path.read_bytes()).hexdigest() != row["sha256"]:
+        if row.get("reviewKind") not in {"human", "ai-delegated"} or not row.get("reviewer"):
+            raise ValueError(f"clean-control audit row lacks review kind/reviewer: {sample_id}")
+        legacy_row = legacy_rows.get(sample_id)
+        if legacy_row is None or legacy_row["sha256"] != row.get("sha256"):
+            raise ValueError(f"clean-control audit hash drift: {sample_id}")
+        legacy_path = legacy_dir / str(legacy_row["path"])
+        if _sha256(legacy_path) != legacy_row["sha256"]:
             raise ValueError(f"legacy sample hash drift: {sample_id}")
+        if decision == "keep":
+            path = legacy_path
+        else:
+            if not row.get("changes"):
+                raise ValueError(f"curated clean control lists no changes: {sample_id}")
+            path = clean_audit.parent / str(row.get("curatedPath"))
+            if not path.resolve().is_relative_to(clean_audit.parent.resolve()) or not path.is_file():
+                raise ValueError(f"curated clean control path is invalid: {sample_id}")
+            if _sha256(path) != row.get("curatedSha256"):
+                raise ValueError(f"curated clean control hash drift: {sample_id}")
         sample = validate_sample(json.loads(path.read_text(encoding="utf-8")))
-        if reviewed[sample_id].get("sampleSha256") != row["sha256"]:
-            raise ValueError(f"legacy audit hash drift: {sample_id}")
+        if sample["id"] != sample_id:
+            raise ValueError(f"clean control id mismatch: {sample_id}")
+        errors = lint(sample)
+        if errors:
+            raise ValueError(f"clean control is not lint-clean: {sample_id}: {errors}")
         samples.append(sample)
     return samples
 
@@ -182,50 +215,32 @@ def build_canary_bank(
     defect_count: int = 30,
     clean_count: int = 10,
     seed: str = "canary-v1",
+    clean_audit: Path | None = None,
+    require_clean_count: bool = True,
 ) -> Path:
     private_root = private_root.resolve()
     for forbidden in (worker_workspace_root.resolve(), run_tree.resolve()):
         if private_root == forbidden or private_root.is_relative_to(forbidden) or forbidden.is_relative_to(private_root):
             raise ValueError("canary private root must be disjoint from run tree and worker workspace")
     private_root.mkdir(parents=True, exist_ok=True)
-    legacy = _verified_legacy(legacy_dir)
-    defects = []
-    used_pairs: set[tuple[str, str]] = set()
-    family_index = 0
-    attempts = 0
-    while len(defects) < defect_count and attempts < len(legacy) * len(FAMILIES) * 3:
-        family, rubric = FAMILIES[family_index % len(FAMILIES)]
-        source = legacy[(family_index // len(FAMILIES) + attempts) % len(legacy)]
-        pair = (str(source["id"]), family)
-        attempts += 1
-        family_index += 1
-        if pair in used_pairs:
-            continue
-        injected = _inject(source, family)
-        if injected is None:
-            continue
-        used_pairs.add(pair)
-        defects.append(
-            {
-                "bankId": "can-" + digest([seed, len(defects), source["id"], family])[:24],
-                "kind": "defect",
-                "family": family,
-                "expectedRubric": rubric,
-                "sourceId": source["id"],
-                "sample": injected,
-            }
-        )
-    if len(defects) != defect_count:
-        raise RuntimeError(f"could build only {len(defects)} of {defect_count} defect canaries")
     split = json.loads((samples_dir / "split_manifest.json").read_text(encoding="utf-8"))
+    # Calibration never uses test_seed: clean controls are the few-shot golden samples plus legacy samples an
+    # audit kept or minimally curated (hash-bound). Unaudited legacy samples are never used, not even as a
+    # defect base, so every defect canary carries exactly the one injected defect.
     clean_sources = [
         validate_sample(json.loads((samples_dir / f"{sample_id}.json").read_text(encoding="utf-8")))
         for sample_id in split["few_shot"]
     ]
-    clean_sources.extend(legacy)
+    audit_hash = "none"
+    if clean_audit is not None and clean_audit.is_file():
+        audit_hash = _sha256(clean_audit)[:12]
+        clean_sources.extend(_audited_clean_sources(legacy_dir, clean_audit))
+    held_out = set(split.get("test_seed", []))
     clean = []
     seen = set()
     for sample in clean_sources:
+        if sample["id"] in held_out:
+            raise ValueError(f"test_seed sample cannot be a calibration control: {sample['id']}")
         if sample["id"] in seen:
             continue
         seen.add(sample["id"])
@@ -241,13 +256,66 @@ def build_canary_bank(
         )
         if len(clean) == clean_count:
             break
-    if len(clean) != clean_count:
-        raise RuntimeError("not enough verified clean controls")
-    path = private_root / "canary-bank.json"
-    value = {"version": 1, "seed": seed, "entries": defects + clean}
-    if path.is_file() and json.loads(path.read_text(encoding="utf-8")) != value:
-        raise ValueError("existing canary bank differs")
-    _atomic_json(path, value)
+    if require_clean_count and len(clean) != clean_count:
+        raise RuntimeError(
+            f"only {len(clean)} of {clean_count} clean controls are few-shot or audited; "
+            "record the legacy clean-control audit before a full calibration run"
+        )
+    bases = [entry["sample"] for entry in clean]
+    # Build every viable (base, family) pair in the old round-robin order, then reserve one
+    # candidate per family before filling the remaining slots.  Stopping at defect_count while
+    # injecting can otherwise drop a sparse family (for example include/extend after a curated
+    # control removes an internal include relation) even though another clean base supports it.
+    candidates: list[tuple[str, str, dict[str, Any]]] = []
+    for offset in range(len(bases)):
+        for family_index, (family, rubric) in enumerate(FAMILIES):
+            source = bases[(family_index + offset) % len(bases)]
+            injected = _inject(source, family)
+            if injected is None:
+                continue
+            candidates.append((family, rubric, injected))
+
+    selected: list[tuple[str, str, dict[str, Any]]] = []
+    used: set[tuple[str, str]] = set()
+    for family, _ in FAMILIES:
+        match = next(
+            (candidate for candidate in candidates if candidate[0] == family),
+            None,
+        )
+        if match is None:
+            raise RuntimeError(f"could not build a canary for defect family {family}")
+        selected.append(match)
+        used.add((match[2]["id"], family))
+    for candidate in candidates:
+        key = (candidate[2]["id"], candidate[0])
+        if key in used:
+            continue
+        selected.append(candidate)
+        used.add(key)
+        if len(selected) == defect_count:
+            break
+
+    defects = []
+    for family, rubric, injected in selected[:defect_count]:
+        source_id = str(injected["id"])
+        # Injectors preserve the source sample ID; the opaque bank ID carries no source metadata.
+        defects.append(
+            {
+                "bankId": "can-" + digest([seed, len(defects), source_id, family])[:24],
+                "kind": "defect",
+                "family": family,
+                "expectedRubric": rubric,
+                "sourceId": source_id,
+                "sample": injected,
+            }
+        )
+    if len(defects) != defect_count:
+        raise RuntimeError(f"could build only {len(defects)} of {defect_count} defect canaries")
+    value = {"version": 3, "seed": seed, "cleanAudit": audit_hash, "entries": defects + clean}
+    # Content-addressed: a changed golden sample, audit or injector yields a new bank file, never an overwrite.
+    path = private_root / f"canary-bank-{digest(value)[:16]}.json"
+    if not path.is_file():
+        _atomic_json(path, value)
     return path
 
 

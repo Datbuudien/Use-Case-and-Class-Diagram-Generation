@@ -1,0 +1,84 @@
+{
+  "version": 1,
+  "purpose": "Approved pipeline-v1 samples shown to the worker as a level-of-detail example (one per size, from another domain than the batch). Never test_seed; never copied into splits from here.",
+  "selection": "accepted by two keys, no audit flags, at most one fix round, domain/language spread",
+  "examples": [
+    {
+      "file": "sample_218.json",
+      "sha256": "9067edf24494d4c805ea20037bc3772ba5d2de9005f3cf40f23c6c17e93bcb37",
+      "size": "small",
+      "domain": "healthcare",
+      "language": "en",
+      "run": "w43_p1_batch20b",
+      "sourceId": "source_ae653438a6dc2ce95fac",
+      "reviewFixRounds": 0,
+      "auditFlags": 0
+    },
+    {
+      "file": "sample_265.json",
+      "sha256": "bae54fc7f0b11525d29fb37e3b3ea9333f44bd9bac2fd451ca4ebe64a7be08c9",
+      "size": "small",
+      "domain": "hr",
+      "language": "en",
+      "run": "w43_p1_batch50",
+      "sourceId": "source_bab73f5657161097c527",
+      "reviewFixRounds": 0,
+      "auditFlags": 0
+    },
+    {
+      "file": "sample_236.json",
+      "sha256": "12f7dd3f07555ea3eeebd3167c8e1d2572d766dcf0927d80b2e6109bac33ea64",
+      "size": "small",
+      "domain": "logistics",
+      "language": "vi",
+      "run": "w43_p1_batch50",
+      "sourceId": "source_4d330fe6028066c0d947",
+      "reviewFixRounds": 0,
+      "auditFlags": 0
+    },
+    {
+      "file": "sample_203.json",
+      "sha256": "fedf4819938f7bdc99b3fe43350ead7edc76ff8fb5025153a918f61e611dcb52",
+      "size": "medium",
+      "domain": "ecommerce",
+      "language": "en",
+      "run": "w43_p1_batch20b",
+      "sourceId": "source_b83fa920563d9263356a",
+      "reviewFixRounds": 0,
+      "auditFlags": 0
+    },
+    {
+      "file": "sample_222.json",
+      "sha256": "950777aef0283fbb0b97bab38d605fd0f1e916682afb668cce385fec99089303",
+      "size": "medium",
+      "domain": "healthcare",
+      "language": "en",
+      "run": "w43_p1_batch50",
+      "sourceId": "source_50be9bdfdb6d90e9b17f",
+      "reviewFixRounds": 0,
+      "auditFlags": 0
+    },
+    {
+      "file": "sample_241.json",
+      "sha256": "471aebc9f9986124a425b7df2c31775b710369d377e501d18522ca07a4cd3d95",
+      "size": "medium",
+      "domain": "logistics",
+      "language": "vi",
+      "run": "w43_p1_batch50",
+      "sourceId": "source_0901e2dd232f840a0a99",
+      "reviewFixRounds": 1,
+      "auditFlags": 0
+    },
+    {
+      "file": "sample_242.json",
+      "sha256": "e14f3c0a182c087401b95abe871271c54dfe90307e86c7715069900f7fcfbb81",
+      "size": "large",
+      "domain": "logistics",
+      "language": "en",
+      "run": "w43_p1_batch50",
+      "sourceId": "source_0be6b662a89a6535df0e",
+      "reviewFixRounds": 1,
+      "auditFlags": 0
+    }
+  ]
+}

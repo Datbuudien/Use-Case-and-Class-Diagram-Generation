@@ -2,6 +2,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
+
 from pipeline.config import load_taxonomy
 from pipeline.generator import seeds
 from pipeline.prompting import build_requirements_messages
@@ -13,7 +15,8 @@ TAXONOMY = Path(__file__).resolve().parents[1] / "config" / "taxonomy.yaml"
 def test_original_first_cycle_prompt_is_unchanged() -> None:
     taxonomy = load_taxonomy(TAXONOMY)
     first = next(iter(seeds(taxonomy, 1)))
-    assert first.job_id == "job_1b19e87b3eb777b1cf6a"
+    assert first.job_id_for("1.0.0") == "job_1b19e87b3eb777b1cf6a"
+    assert first.job_id != first.job_id_for("1.0.0")  # a prompt bump starts new jobs
     assert first.requirements_prompt_version == "1.0.0"
     messages = build_requirements_messages(
         first.domain,
@@ -77,3 +80,19 @@ def test_scenario_variants_cover_all_900_supported_jobs() -> None:
         max_words=400,
         scenario_variant=last.scenario_variant,
     )
+
+
+def test_vietnamese_requirements_prompt_states_the_output_language() -> None:
+    taxonomy = load_taxonomy(TAXONOMY)
+    first = list(seeds(taxonomy, 1))[0]
+    english = build_requirements_messages(first.domain, first.size, first.style, min_words=120, max_words=400)
+    vietnamese = build_requirements_messages(
+        first.domain, first.size, first.style, min_words=120, max_words=400, language="vi"
+    )
+    assert "Create an English " in english[-1]["content"]
+    assert "Vietnamese" not in english[-1]["content"]
+    assert "Create an English " not in vietnamese[-1]["content"]
+    assert "Write the entire specification in Vietnamese" in vietnamese[-1]["content"]
+    assert vietnamese[0] == english[0]
+    with pytest.raises(ValueError, match="language must be en or vi"):
+        build_requirements_messages(first.domain, first.size, first.style, min_words=120, max_words=400, language="fr")

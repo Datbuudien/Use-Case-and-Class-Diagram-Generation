@@ -18,6 +18,9 @@ from pipeline.config import load_taxonomy  # noqa: E402
 from pipeline.generator import seeds  # noqa: E402
 from pipeline.validation import parse_diagram, validate_sample  # noqa: E402
 
+# This evidence was generated with diagram prompt 1.0.0; keep its job ids stable across prompt bumps.
+V0_PROMPT_VERSION = "1.0.0"
+
 
 REQUIRED_CLASSES = {
     "sample_100": {"Customer", "Product", "ShoppingCart", "Order", "OrderItem"},
@@ -170,7 +173,7 @@ def main() -> None:
         require(hashlib.sha256(path.read_bytes()).hexdigest() == entry["sha256"], f"{sample_id}: manifest file hash mismatch")
         sample = json.loads(path.read_text(encoding="utf-8"))
         seed = seed_by_id[sample_id]
-        requirement = requirements_by_job[seed.job_id]
+        requirement = requirements_by_job[seed.job_id_for(V0_PROMPT_VERSION)]
         require(sample["id"] == sample_id and sample["schemaVersion"] == "1.2", f"{sample_id}: identity/schema mismatch")
         require(sample["requirements"] == requirement, f"{sample_id}: immutable requirements changed")
         expected_domain = seed.domain.name if sample_id <= "sample_117" else seed.domain.id

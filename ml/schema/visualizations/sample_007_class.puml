@@ -51,7 +51,7 @@ class "Lesson\n<size:10><color:#64748b>[c4]</color></size>" as c4 {
   - title: String
   - contentType: ContentType
   - contentUrl: String
-  - durationMinutes: int?
+  - durationMinutes: int
 }
 class "Quiz\n<size:10><color:#64748b>[c5]</color></size>" as c5 {
   - id: UUID
@@ -174,55 +174,59 @@ quizzes, submit, post, pay).
 <b>[k5] derivation @ c2 (Course)</b>
 isPaid() = price > 0.
 <b>[k6] postcondition @ c2 (Course)</b>
-A new Course has isPublished = false; publish() sets isPublished = true (callable only by its instructor).
-<b>[k7] invariant @ c2 (Course)</b>
-Enrollments and catalog listing require isPublished = true.
-<b>[k8] precondition @ c2 (Course)</b>
+A new Course has isPublished = false; publish() sets isPublished = true.
+<b>[k7] authorization @ c2 (Course)</b>
+publish() may be invoked only by the course's instructor.
+<b>[k8] precondition @ c11 (Enrollment)</b>
+When an Enrollment is created, course.isPublished must be true.
+<b>[k9] precondition @ c2 (Course)</b>
 When a Course is created, instructor.role must be INSTRUCTOR (checked at creation).
-<b>[k9] precondition @ c11 (Enrollment)</b>
+<b>[k10] precondition @ c11 (Enrollment)</b>
 When an Enrollment is created, student.role must be STUDENT (checked at creation).
-<b>[k10] uniqueness @ c11 (Enrollment)</b>
+<b>[k11] uniqueness @ c11 (Enrollment)</b>
 (student, course) is unique.
-<b>[k11] invariant @ c11 (Enrollment)</b>
+<b>[k12] invariant @ c11 (Enrollment)</b>
 payment is not null iff course.isPaid() is true.
-<b>[k12] postcondition @ c11 (Enrollment)</b>
+<b>[k13] postcondition @ c11 (Enrollment)</b>
 A new Enrollment has status ACTIVE.
-<b>[k13] precondition @ c11 (Enrollment)</b>
+<b>[k14] precondition @ c11 (Enrollment)</b>
 cancel() requires status ACTIVE; complete() requires status ACTIVE.
-<b>[k14] postcondition @ c11 (Enrollment)</b>
+<b>[k15] postcondition @ c11 (Enrollment)</b>
 complete() sets status COMPLETED; it is called when a QuizAttempt on the course's final quiz is passed. cancel()
 sets status CANCELLED.
-<b>[k15] derivation @ c12 (Payment)</b>
+<b>[k16] derivation @ c12 (Payment)</b>
 amount = course.price * (1 - coupon.discountPercent / 100) if a coupon is attached, else course.price; fixed
 when the Payment is created.
-<b>[k16] precondition @ c12 (Payment)</b>
-A coupon may be attached only if coupon.isValid() is true (expiresAt ≥ today).
-<b>[k17] precondition @ c10 (Submission)</b>
+<b>[k17] precondition @ c12 (Payment)</b>
+A coupon may be attached only if coupon.isValid() is true.
+<b>[k18] derivation @ c13 (Coupon)</b>
+isValid() = today ≤ expiresAt.
+<b>[k19] precondition @ c10 (Submission)</b>
 grade(score, feedback) requires 0 ≤ score ≤ assignment.maxScore.
-<b>[k18] invariant @ c6 (Question)</b>
+<b>[k20] invariant @ c6 (Question)</b>
 options.size ≥ 2 and 0 ≤ correctOptionIndex < options.size.
-<b>[k19] invariant @ c8 (AttemptAnswer)</b>
+<b>[k21] invariant @ c8 (AttemptAnswer)</b>
 0 ≤ selectedOptionIndex < question.options.size.
-<b>[k20] precondition @ c7 (QuizAttempt)</b>
+<b>[k22] precondition @ c7 (QuizAttempt)</b>
 Creating a QuizAttempt requires enrollment.status = ACTIVE and quiz belonging to enrollment.course.
-<b>[k21] invariant @ c7 (QuizAttempt)</b>
+<b>[k23] invariant @ c7 (QuizAttempt)</b>
 One AttemptAnswer per Question of the quiz.
-<b>[k22] derivation @ c7 (QuizAttempt)</b>
+<b>[k24] derivation @ c7 (QuizAttempt)</b>
 calculateScore() sets each answer.isCorrect = (selectedOptionIndex = question.correctOptionIndex) and score =
 count of correct answers; computed once at submission and never recomputed.
-<b>[k23] derivation @ c8 (AttemptAnswer)</b>
+<b>[k25] derivation @ c8 (AttemptAnswer)</b>
 isCorrect = (selectedOptionIndex = question.correctOptionIndex); set by QuizAttempt.calculateScore() once at
 submission.
-<b>[k24] derivation @ c7 (QuizAttempt)</b>
+<b>[k26] derivation @ c7 (QuizAttempt)</b>
 isPassed() = score ≥ quiz.passingScore.
-<b>[k25] precondition @ c10 (Submission)</b>
+<b>[k27] precondition @ c10 (Submission)</b>
 Creating a Submission requires enrollment.status = ACTIVE and assignment belonging to enrollment.course.
-<b>[k26] precondition @ c14 (Certificate)</b>
+<b>[k28] precondition @ c14 (Certificate)</b>
 A Certificate is created only after enrollment.complete(), which itself requires a passed QuizAttempt on the
 course's final quiz (isFinal = true).
-<b>[k27] uniqueness @ c5 (Quiz)</b>
+<b>[k29] uniqueness @ c5 (Quiz)</b>
 At most one Quiz per Course has isFinal = true.
-<b>[k28] precondition @ c15 (ForumPost)</b>
+<b>[k30] precondition @ c15 (ForumPost)</b>
 When a ForumPost is created, author.role must be STUDENT or INSTRUCTOR (checked at creation).
 endlegend
 @enduml

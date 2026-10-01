@@ -3,13 +3,13 @@
 ## Pipeline v1 agent layer (AI-W4.1 / AI-W4.1a)
 
 The v1 agent boundary lives alongside the retained v0 worker fallback. Frozen assets are under `agents/`; `manifest.json`
-binds `agent-assets-v1.1`: rubric v1, the strict R1-R8 verdict schema, shared judge prompt/focus lines, worker tasks,
+binds `agent-assets-v1.5`: rubric v1, the strict R1-R8 verdict schema, shared judge prompt/focus lines, worker tasks,
 the agy completion schema, and three light-review prompts to one aggregate SHA-256. Every v1 worker/judge provenance row records that asset version and hash plus pipeline,
 agent, pinned model, CLI version, role, attempt/round, fallback reason, prompt/input/output/verdict hashes, duration, exit code,
 state, status, and available CLI usage metadata.
 
 `config/agents.yaml` pins the official `agy-headless` worker to `gemini-3.8-flash-high` / effort `high`, `gpt-5.6-sol`
-at reasoning effort `high` for `codex-exec`, and `claude-opus-5-5` at effort `medium` for `claude-p`.
+at reasoning effort `medium` for `codex-exec`, and `claude-opus-5-5` at effort `medium` for `claude-p`.
 Override binary discovery with `AGY_BIN`, `CODEX_BIN`,
 `CLAUDE_BIN`, or `ANTIGRAVITY_BIN`; override external scratch placement with `UML_AGENT_WORKSPACE_ROOT` or the doctor flag.
 Worker and judge working directories must be outside the repository. Codex runs ephemeral/read-only with shell, unified exec,
@@ -31,6 +31,36 @@ the secret. Use `--skip-judge-probes` to repeat only the worker smoke without sp
 preserves completed jobs, retries each unfinished job once, then invokes `api-v0` only for that job. Quota/login failure falls
 back all pending jobs directly. The disabled `antigravity-file` GUI inbox/outbox adapter remains a last-resort manual fallback.
 Workers never receive verdicts, scores, or judge identities. Fake worker/judge and fake CLI paths are test-only.
+
+## Pipeline v1 orchestrator (AI-W4.2)
+
+`orchestrate` creates an ignored, single-writer run tree under `runs/<id>/`. Each source is checkpointed through worker,
+gate, review and adjudication states; worker and semantic fix rounds are capped at two. Codex and Claude run concurrently
+with each other but sequentially within their own queues. Daily caps and run windows come from `config/orchestrator.yaml`;
+an unavailable judge parks only its queue and is never substituted. Agy failures retry the affected job once and then use
+the retained API-v0 worker fallback for that job only.
+
+P1 dual-reviews the first 300 sources. P2 routing uses the shared deterministic risk rule, source-id-hash primary judge,
+every repaired source and a seeded 10% secondary sample. About one hidden canary is mixed into every ten review packets.
+Canary keys are written only below a disjoint private root; canaries never enter accepted/rejected source outputs. Clean
+controls receive one confirmation review before a rejection counts. Phase transitions, review receipts and provenance are
+hash-bound and resume-safe.
+
+Run the offline fake flow, full model-change calibration, and the bounded real PoC as follows:
+
+```powershell
+python -B -m pipeline orchestrate --run fake_w42 --sources 10 --canaries 2 --fake
+python -B -m pipeline orchestrate --run canary_calibration --sources 0 --canaries 40 --workspace-root "$env:TEMP\uml-pipeline-agents" --private-root "$env:TEMP\uml-pipeline-private"
+python -B -m pipeline orchestrate --run poc_w42 --sources 10 --canaries 2 --workspace-root "$env:TEMP\uml-pipeline-agents" --private-root "$env:TEMP\uml-pipeline-private" --plantuml-jar "$env:TEMP\plantuml-1.2026.8.jar"
+python -B -m pipeline orchestrate --run poc_w42 --sources 10 --canaries 2 --workspace-root "$env:TEMP\uml-pipeline-agents" --private-root "$env:TEMP\uml-pipeline-private" --plantuml-jar "$env:TEMP\plantuml-1.2026.8.jar" --resume
+```
+
+Resume must repeat the same source/canary/config inputs. Exit code 2 with manifest status `parked` is a checkpoint, not an
+acceptance failure: wait for the configured judge window or quota reset, then issue the exact `--resume` command. Do not
+start a second run for the same seeds. Metrics in `manifest.json` include real review minutes/tokens when reported by the
+CLIs, gate-fail/fix/disagreement counts and the worker trigger mode.
+When the owner explicitly authorizes judges to run outside their configured windows, add `--ignore-judge-windows`; the
+override is recorded in the run manifest and daily caps remain enforced.
 
 ## Retained pipeline v0 worker fallback
 

@@ -2,12 +2,19 @@
 
 Read `inbox/jobs.jsonl`, `inbox/issues.jsonl`, `context/usecase-system.txt`, `context/class-system.txt`, and the matching `context/few-shot-<size>.json`. `issues.jsonl` contains only a merged problem/fix list; no verdict, score, or reviewer identity is available.
 
-For every job, write the full corrected artifacts under `outbox/`:
+First read `context/lessons.md` and follow its method for every job; it lists the defects reviewers reject most often. If `context/example-<size>.json` exists, read it as an approved example of the expected level of detail from another domain; never copy its scenario, names or wording.
 
-- `<job_id>.requirements.txt`
-- `<job_id>.usecase.json`
-- `<job_id>.class.json`
+For every job, write the full corrected sample as exactly one file under `outbox/`:
 
-Preserve unrelated ids and content. Write strict canonical IR JSON only in each JSON file. Do not write into the pipeline run tree. Run `python self_check.py`; fix every reported schema or lint error. Then create `outbox/done.json` last, listing every output file with its exact byte count and SHA-256.
+- `<job_id>.sample.json`: one JSON object with exactly three keys: `"requirements"` (the requirements text as a
+  string), `"usecase"` (the Use Case Diagram IR) and `"class"` (the Class Diagram IR).
 
-Your final CLI response must use the enforced worker-result schema. Return `status: complete` only after `done.json` exists and list every job id in input order. If execution cannot finish, return `partial` with only jobs whose complete file group passed self-check, or `failed` with an empty list. Do not place file content or prose in the response.
+Write each file once, completely, in a single write.
+
+Preserve unrelated ids and content. Write strict canonical IR JSON for both diagrams. Do not write into the pipeline run tree. Before finishing, re-read each file you wrote and make sure it follows schema v1.2 and the lint rules in the context files; the pipeline runs `self_check.py` itself after you finish. Never write or edit `done.json`.
+
+Your final CLI response must use the enforced worker-result schema. Return `status: complete` after every file is written and list every job id in input order. If execution cannot finish, return `partial` with only jobs whose file is written, or `failed` with an empty list. Do not place file content or prose in the response.
+
+## Tool rules (headless)
+
+Never run any shell command (no `python`, listing, `Get-ChildItem`, `dir`, `ls`, `cat`, `mkdir`, hashing or scripts) and never open URLs: a denied command ends your turn and loses the whole batch. Every input path is named above: read files with the file-view tool and write files with the file-write tool (writing `outbox/<name>` creates the folder). Never edit `self_check.py` or anything under `uml_lint/`.

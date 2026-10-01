@@ -1,0 +1,77 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://local.uml-data-pipeline/confirmation-v1.schema.json",
+  "title": "Synthetic UML disputed-issue confirmation v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "confirmationVersion",
+    "packetId",
+    "responses"
+  ],
+  "properties": {
+    "confirmationVersion": {
+      "type": "string",
+      "const": "1.0.0"
+    },
+    "packetId": {
+      "type": "string",
+      "pattern": "^cf-[0-9a-f]{16,64}$"
+    },
+    "responses": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "issueId",
+          "stance",
+          "evidence",
+          "reason"
+        ],
+        "properties": {
+          "issueId": {
+            "type": "string",
+            "pattern": "^d[0-9]+$"
+          },
+          "stance": {
+            "type": "string",
+            "enum": [
+              "confirm",
+              "refute"
+            ]
+          },
+          "evidence": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "kind",
+                "ref"
+              ],
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "requirement_quote",
+                    "rubric_clause",
+                    "golden_convention"
+                  ]
+                },
+                "ref": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              }
+            }
+          },
+          "reason": {
+            "type": "string",
+            "minLength": 1
+          }
+        }
+      }
+    }
+  }
+}

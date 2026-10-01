@@ -1,0 +1,914 @@
+{
+  "schemaVersion": "1.2",
+  "id": "sample_242",
+  "domain": "logistics",
+  "size": "large",
+  "language": "en",
+  "style": "prose",
+  "requirements": "We are developing a comprehensive freight logistics and delivery management platform. Shippers register with their company name, contact email, and phone number to book freight shipments. Each freight shipment records an identifier, tracking code, creation timestamp, and status (BOOKED, CONSOLIDATED, DISPATCHED, DELIVERED, or CANCELLED). A shipment consists of multiple cargo items, each defined by a description, weight in kilograms, and volume in cubic meters.\n\nWarehouses operate with a unique warehouse code, geographic location, and capacity in tons. Warehouse staff consolidate cargo items into secure shipping containers, each having a container number, maximum payload limit, and seal flag. Prior to movement, containers undergo safety checks producing inspection records with inspector name, pass result, and inspection timestamp; warehouse staff seal containers once passed. Dispatchers organize transportation into transport legs, assigning registered transport vehicles and licensed drivers to each leg. When ready, the dispatcher issues an official dispatch manifest containing a manifest number and issue timestamp. For international transit, customs officers review customs declarations specifying duty amounts and issue customs clearances. During transit, drivers and handlers log checkpoint events recording checkpoint names and timestamps. Upon arrival, the recipient signs a delivery receipt with recipient signature and delivery timestamp, updating the shipment status to DELIVERED. The finance department issues a freight invoice with invoice number and total charge, tracking payment completion. Shippers may file cargo claims detailing damage reasons and claim amounts for finance approval. A shipper can cancel a booking only while its status remains BOOKED.",
+  "usecase": {
+    "schemaVersion": "1.2",
+    "system": {
+      "name": "Freight Logistics Platform"
+    },
+    "actors": [
+      {
+        "id": "a1",
+        "name": "Shipper",
+        "kind": "primary"
+      },
+      {
+        "id": "a2",
+        "name": "WarehouseStaff",
+        "kind": "primary"
+      },
+      {
+        "id": "a3",
+        "name": "Dispatcher",
+        "kind": "primary"
+      },
+      {
+        "id": "a4",
+        "name": "Driver",
+        "kind": "primary"
+      },
+      {
+        "id": "a5",
+        "name": "CustomsOfficer",
+        "kind": "primary"
+      },
+      {
+        "id": "a6",
+        "name": "FinanceOfficer",
+        "kind": "primary"
+      },
+      {
+        "id": "a7",
+        "name": "Handler",
+        "kind": "primary"
+      },
+      {
+        "id": "a8",
+        "name": "Recipient",
+        "kind": "primary"
+      }
+    ],
+    "useCases": [
+      {
+        "id": "uc1",
+        "name": "Book Freight Shipment",
+        "description": "Create a freight booking with cargo details."
+      },
+      {
+        "id": "uc3",
+        "name": "Consolidate Cargo",
+        "description": "Group cargo items into freight containers."
+      },
+      {
+        "id": "uc4",
+        "name": "Inspect Container",
+        "description": "Perform safety inspection before container sealing."
+      },
+      {
+        "id": "uc5",
+        "name": "Assign Transport Vehicle",
+        "description": "Assign vehicle and driver to transport leg."
+      },
+      {
+        "id": "uc6",
+        "name": "Dispatch Shipment",
+        "description": "Issue dispatch manifest and release shipment."
+      },
+      {
+        "id": "uc7",
+        "name": "Perform Customs Clearance",
+        "description": "Clear cross-border freight with declaration."
+      },
+      {
+        "id": "uc8",
+        "name": "Record Checkpoint Event",
+        "description": "Log transit arrival at checkpoints."
+      },
+      {
+        "id": "uc9",
+        "name": "Confirm Freight Delivery",
+        "description": "Obtain recipient signature upon delivery."
+      },
+      {
+        "id": "uc10",
+        "name": "Issue Freight Invoice",
+        "description": "Issue billing invoice for completed freight."
+      },
+      {
+        "id": "uc11",
+        "name": "Process Claim",
+        "description": "Submit claim for damaged or lost cargo."
+      },
+      {
+        "id": "uc12",
+        "name": "Cancel Booking",
+        "description": "Cancel freight shipment before dispatch."
+      },
+      {
+        "id": "uc13",
+        "name": "Register Shipper",
+        "description": "Register shipper profile with contact details."
+      },
+      {
+        "id": "uc14",
+        "name": "Seal Container",
+        "description": "Seal container following inspection pass."
+      },
+      {
+        "id": "uc15",
+        "name": "Approve Cargo Claim",
+        "description": "Review and approve submitted cargo claims."
+      }
+    ],
+    "relations": [
+      {
+        "id": "r1",
+        "type": "association",
+        "from": "a1",
+        "to": "uc1"
+      },
+      {
+        "id": "r2",
+        "type": "association",
+        "from": "a1",
+        "to": "uc11"
+      },
+      {
+        "id": "r3",
+        "type": "association",
+        "from": "a1",
+        "to": "uc12"
+      },
+      {
+        "id": "r4",
+        "type": "association",
+        "from": "a2",
+        "to": "uc3"
+      },
+      {
+        "id": "r5",
+        "type": "association",
+        "from": "a2",
+        "to": "uc4"
+      },
+      {
+        "id": "r6",
+        "type": "association",
+        "from": "a3",
+        "to": "uc5"
+      },
+      {
+        "id": "r7",
+        "type": "association",
+        "from": "a3",
+        "to": "uc6"
+      },
+      {
+        "id": "r8",
+        "type": "association",
+        "from": "a4",
+        "to": "uc8"
+      },
+      {
+        "id": "r9",
+        "type": "association",
+        "from": "a4",
+        "to": "uc9"
+      },
+      {
+        "id": "r10",
+        "type": "association",
+        "from": "a5",
+        "to": "uc7"
+      },
+      {
+        "id": "r11",
+        "type": "association",
+        "from": "a6",
+        "to": "uc10"
+      },
+      {
+        "id": "r13",
+        "type": "extend",
+        "from": "uc7",
+        "to": "uc6",
+        "condition": "shipment crosses international borders"
+      },
+      {
+        "id": "r14",
+        "type": "association",
+        "from": "a7",
+        "to": "uc8"
+      },
+      {
+        "id": "r15",
+        "type": "association",
+        "from": "a8",
+        "to": "uc9"
+      },
+      {
+        "id": "r16",
+        "type": "association",
+        "from": "a1",
+        "to": "uc13"
+      },
+      {
+        "id": "r17",
+        "type": "association",
+        "from": "a2",
+        "to": "uc14"
+      },
+      {
+        "id": "r18",
+        "type": "association",
+        "from": "a6",
+        "to": "uc15"
+      }
+    ],
+    "constraints": [
+      {
+        "id": "k1",
+        "target": "uc12",
+        "category": "precondition",
+        "text": "A booking can only be cancelled while the shipment status is BOOKED."
+      },
+      {
+        "id": "k2",
+        "target": "uc9",
+        "category": "postcondition",
+        "text": "Confirming delivery sets shipment status to DELIVERED and records delivery receipt."
+      }
+    ]
+  },
+  "class": {
+    "schemaVersion": "1.2",
+    "classes": [
+      {
+        "id": "c1",
+        "name": "Shipper",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "id",
+            "type": "UUID",
+            "visibility": "private"
+          },
+          {
+            "name": "companyName",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "contactEmail",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "phone",
+            "type": "String",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c2",
+        "name": "Warehouse",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "id",
+            "type": "UUID",
+            "visibility": "private"
+          },
+          {
+            "name": "code",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "location",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "capacityTons",
+            "type": "double",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c3",
+        "name": "FreightShipment",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "id",
+            "type": "UUID",
+            "visibility": "private"
+          },
+          {
+            "name": "trackingCode",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "createdAt",
+            "type": "DateTime",
+            "visibility": "private"
+          },
+          {
+            "name": "status",
+            "type": "FreightStatus",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "cancel",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          },
+          {
+            "name": "dispatch",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          },
+          {
+            "name": "deliver",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          }
+        ]
+      },
+      {
+        "id": "c4",
+        "name": "CargoItem",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "id",
+            "type": "UUID",
+            "visibility": "private"
+          },
+          {
+            "name": "description",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "weightKg",
+            "type": "double",
+            "visibility": "private"
+          },
+          {
+            "name": "volumeCubicMeters",
+            "type": "double",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c5",
+        "name": "Container",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "id",
+            "type": "UUID",
+            "visibility": "private"
+          },
+          {
+            "name": "containerNumber",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "maxPayloadKg",
+            "type": "double",
+            "visibility": "private"
+          },
+          {
+            "name": "isSealed",
+            "type": "boolean",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "seal",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          }
+        ]
+      },
+      {
+        "id": "c6",
+        "name": "InspectionRecord",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "id",
+            "type": "UUID",
+            "visibility": "private"
+          },
+          {
+            "name": "inspectorName",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "passed",
+            "type": "boolean",
+            "visibility": "private"
+          },
+          {
+            "name": "inspectedAt",
+            "type": "DateTime",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c7",
+        "name": "Vehicle",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "id",
+            "type": "UUID",
+            "visibility": "private"
+          },
+          {
+            "name": "registrationPlate",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "model",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "capacityTons",
+            "type": "double",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c8",
+        "name": "Driver",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "id",
+            "type": "UUID",
+            "visibility": "private"
+          },
+          {
+            "name": "fullName",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "licenseNumber",
+            "type": "String",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c9",
+        "name": "TransportLeg",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "id",
+            "type": "UUID",
+            "visibility": "private"
+          },
+          {
+            "name": "origin",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "destination",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "distanceKm",
+            "type": "double",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c10",
+        "name": "DispatchManifest",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "id",
+            "type": "UUID",
+            "visibility": "private"
+          },
+          {
+            "name": "manifestNumber",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "issuedAt",
+            "type": "DateTime",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c11",
+        "name": "CustomsDeclaration",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "id",
+            "type": "UUID",
+            "visibility": "private"
+          },
+          {
+            "name": "declarationNumber",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "customsDuty",
+            "type": "decimal",
+            "visibility": "private"
+          },
+          {
+            "name": "isCleared",
+            "type": "boolean",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "clear",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          }
+        ]
+      },
+      {
+        "id": "c12",
+        "name": "CheckpointLog",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "id",
+            "type": "UUID",
+            "visibility": "private"
+          },
+          {
+            "name": "checkpointName",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "loggedAt",
+            "type": "DateTime",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c13",
+        "name": "DeliveryReceipt",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "id",
+            "type": "UUID",
+            "visibility": "private"
+          },
+          {
+            "name": "recipientSignature",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "deliveredAt",
+            "type": "DateTime",
+            "visibility": "private"
+          }
+        ],
+        "methods": []
+      },
+      {
+        "id": "c14",
+        "name": "FreightInvoice",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "id",
+            "type": "UUID",
+            "visibility": "private"
+          },
+          {
+            "name": "invoiceNumber",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "totalAmount",
+            "type": "decimal",
+            "visibility": "private"
+          },
+          {
+            "name": "isPaid",
+            "type": "boolean",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "markPaid",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          }
+        ]
+      },
+      {
+        "id": "c15",
+        "name": "CargoClaim",
+        "kind": "class",
+        "isAbstract": false,
+        "attributes": [
+          {
+            "name": "id",
+            "type": "UUID",
+            "visibility": "private"
+          },
+          {
+            "name": "claimReason",
+            "type": "String",
+            "visibility": "private"
+          },
+          {
+            "name": "claimedAmount",
+            "type": "decimal",
+            "visibility": "private"
+          },
+          {
+            "name": "isApproved",
+            "type": "boolean",
+            "visibility": "private"
+          }
+        ],
+        "methods": [
+          {
+            "name": "approve",
+            "returnType": "void",
+            "visibility": "public",
+            "params": []
+          }
+        ]
+      },
+      {
+        "id": "c16",
+        "name": "FreightStatus",
+        "kind": "enum",
+        "isAbstract": false,
+        "attributes": [],
+        "methods": [],
+        "literals": [
+          "BOOKED",
+          "CONSOLIDATED",
+          "DISPATCHED",
+          "DELIVERED",
+          "CANCELLED"
+        ]
+      }
+    ],
+    "relations": [
+      {
+        "id": "e1",
+        "type": "association",
+        "from": "c1",
+        "to": "c3",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..*",
+        "label": "shipments"
+      },
+      {
+        "id": "e2",
+        "type": "composition",
+        "from": "c3",
+        "to": "c4",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "1..*",
+        "label": "items"
+      },
+      {
+        "id": "e3",
+        "type": "aggregation",
+        "from": "c5",
+        "to": "c4",
+        "fromMultiplicity": "0..1",
+        "toMultiplicity": "0..*",
+        "label": "cargo"
+      },
+      {
+        "id": "e4",
+        "type": "composition",
+        "from": "c5",
+        "to": "c6",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..*",
+        "label": "inspections"
+      },
+      {
+        "id": "e5",
+        "type": "association",
+        "from": "c2",
+        "to": "c5",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..*",
+        "label": "storedContainers"
+      },
+      {
+        "id": "e6",
+        "type": "composition",
+        "from": "c3",
+        "to": "c9",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "1..*",
+        "label": "legs"
+      },
+      {
+        "id": "e7",
+        "type": "association",
+        "from": "c7",
+        "to": "c9",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..*",
+        "label": "assignedLegs"
+      },
+      {
+        "id": "e8",
+        "type": "association",
+        "from": "c8",
+        "to": "c9",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..*",
+        "label": "assignedLegs"
+      },
+      {
+        "id": "e9",
+        "type": "composition",
+        "from": "c3",
+        "to": "c10",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..1",
+        "label": "manifest"
+      },
+      {
+        "id": "e10",
+        "type": "composition",
+        "from": "c3",
+        "to": "c11",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..1",
+        "label": "customs"
+      },
+      {
+        "id": "e11",
+        "type": "composition",
+        "from": "c3",
+        "to": "c12",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..*",
+        "label": "checkpoints"
+      },
+      {
+        "id": "e12",
+        "type": "composition",
+        "from": "c3",
+        "to": "c13",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..1",
+        "label": "receipt"
+      },
+      {
+        "id": "e13",
+        "type": "composition",
+        "from": "c3",
+        "to": "c14",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "1",
+        "label": "invoice"
+      },
+      {
+        "id": "e14",
+        "type": "composition",
+        "from": "c3",
+        "to": "c15",
+        "fromMultiplicity": "1",
+        "toMultiplicity": "0..*",
+        "label": "claims"
+      },
+      {
+        "id": "e15",
+        "type": "dependency",
+        "from": "c3",
+        "to": "c16"
+      }
+    ],
+    "constraints": [
+      {
+        "id": "k1",
+        "target": "c3",
+        "category": "precondition",
+        "text": "cancel() requires status = BOOKED."
+      },
+      {
+        "id": "k2",
+        "target": "c3",
+        "category": "postcondition",
+        "text": "cancel() sets status = CANCELLED."
+      },
+      {
+        "id": "k3",
+        "target": "c3",
+        "category": "postcondition",
+        "text": "dispatch() sets status = DISPATCHED."
+      },
+      {
+        "id": "k4",
+        "target": "c3",
+        "category": "postcondition",
+        "text": "deliver() sets status = DELIVERED."
+      },
+      {
+        "id": "k5",
+        "target": "c5",
+        "category": "postcondition",
+        "text": "seal() sets isSealed = true."
+      },
+      {
+        "id": "k6",
+        "target": "c11",
+        "category": "postcondition",
+        "text": "clear() sets isCleared = true."
+      },
+      {
+        "id": "k7",
+        "target": "c14",
+        "category": "postcondition",
+        "text": "markPaid() sets isPaid = true."
+      },
+      {
+        "id": "k8",
+        "target": "c15",
+        "category": "postcondition",
+        "text": "approve() sets isApproved = true."
+      }
+    ]
+  }
+}

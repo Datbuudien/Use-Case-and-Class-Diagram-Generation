@@ -1,5 +1,10 @@
 # Lịch sử audit và biên bản đóng băng UML samples
 
+> **Cập nhật 2026-09-30 — `samples-v1.7`:** so với v1.6 chỉ mẫu few-shot 007 thay đổi; 8 mẫu `test_seed`
+> giữ nguyên từng byte. Requirements được bổ sung để mọi thuộc tính ngoài nhóm định danh đều có căn cứ (theo policy
+> mới), và constraint enrollment/catalog trộn target đã được tách (chi tiết ở README, Round 8).
+> Fingerprint mới: `6cc01df2975c5cd56109ba055f635a08a65c43192ad78c81435406032e6dbae1`.
+
 > **Trạng thái hiện tại — 2026-09-16:** bộ 11 mẫu English, schema `1.2`, dataset
 > `samples-v1.5` đã được chấp nhận làm **frozen golden seed**. Toàn bộ finding
 > Major/Minor được ghi trong audit ngày 2026-09-15 bên dưới đã được xử lý hoặc
