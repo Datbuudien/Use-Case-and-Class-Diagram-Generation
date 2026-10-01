@@ -4,8 +4,10 @@ from __future__ import annotations
 
 import hashlib
 import json
+import time
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict, dataclass, field
+from datetime import datetime, timezone
 from itertools import product
 from pathlib import Path
 from threading import Lock
@@ -40,6 +42,7 @@ from .two_key import (
     match_round,
 )
 from .storage import _atomic_json, _read_jsonl
+from .worker_adapters import WorkerQuotaExhausted
 from .validation import (
     OutputRejected,
     assert_no_golden_similarity,
@@ -339,6 +342,7 @@ class OrchestratorEngine:
         audit_kind: str = "ai-delegated",
         canary_selection: str = "all",
         judge_concurrency: int = 1,
+        worker_batches_per_step: int | None = None,
     ) -> None:
         if set(judges) != {"codex", "claude"}:
             raise ValueError("exactly codex and claude judge backends are required")
@@ -362,6 +366,10 @@ class OrchestratorEngine:
         if judge_concurrency < 1:
             raise ValueError("judge_concurrency must be positive")
         self.judge_concurrency = judge_concurrency
+        if worker_batches_per_step is not None and worker_batches_per_step < 1:
+            raise ValueError("worker_batches_per_step must be positive")
+        # New generation is chunked per step so reviews and fixes interleave with it (steady accepted output).
+        self.worker_batches_per_step = worker_batches_per_step
         self._result_lock = Lock()
 
     def plan(self, count: int, *, first_index: int = 0) -> int:
@@ -370,12 +378,48 @@ class OrchestratorEngine:
         planned = plan_source_seeds(self.taxonomy, self.config, count, first_index=first_index)
         return sum(self.store.plan(source_id, seed) for source_id, seed in planned)
 
+    def _worker_parked(self) -> bool:
+        parking = self.store.manifest().get("workerParking")
+        if not parking:
+            return False
+        retry_after = parking.get("retryAfter")
+        if retry_after is not None and datetime.fromisoformat(str(retry_after)) <= datetime.now(timezone.utc):
+            self.store.update_manifest(workerParking=None)
+            return False
+        return True
+
+    def requeue_worker_failures(self) -> int:
+        """Return sources rejected only because the worker produced nothing (e.g. quota) to generation."""
+
+        requeued = 0
+        for job in self.store.jobs({"REJECTED"}):
+            source_id = str(job["sourceId"])
+            record = self.store.root / "rejected" / f"{source_id}.json"
+            reason = str(json.loads(record.read_text(encoding="utf-8")).get("reason", "")) if record.is_file() else ""
+            if not reason.startswith("worker_failed"):
+                continue
+            self.store.transition(
+                source_id,
+                "WORKER",
+                event="requeue_worker_failure",
+                updates={"gateFixRounds": 0, "pendingFixKind": None, "pendingIssues": []},
+            )
+            record.unlink()
+            requeued += 1
+        return requeued
+
     def _process_worker_state(self, state: str, *, max_actions: int | None) -> int:
         jobs = self.store.jobs({state})
         completed = 0
+        if jobs and self._worker_parked():
+            return 0
+        batches = 0
         for offset in range(0, len(jobs), self.config.batchSize):
             if max_actions is not None and completed >= max_actions:
                 break
+            if state == "WORKER" and self.worker_batches_per_step is not None and batches >= self.worker_batches_per_step:
+                break
+            batches += 1
             selected = jobs[offset : offset + self.config.batchSize]
             task_kind = "generate" if state == "WORKER" else "fix"
             inputs = []
@@ -395,8 +439,11 @@ class OrchestratorEngine:
             batch_id = "batch_" + digest(
                 [self.store.run_id, task_kind, [(job["sourceId"], job["revision"]) for job in selected]]
             )[:24]
+            parked: WorkerQuotaExhausted | None = None
             try:
                 outputs = self.worker.run_batch(task_kind, batch_id, inputs, supplemental)
+            except WorkerQuotaExhausted as error:
+                parked, outputs = error, error.outputs
             except Exception as error:
                 for job in selected:
                     self.store.finish(job["sourceId"], "REJECTED", f"worker_failed:{type(error).__name__}:{error}")
@@ -404,6 +451,8 @@ class OrchestratorEngine:
                 continue
             for job in selected:
                 source_id = str(job["sourceId"])
+                if source_id not in outputs and parked is not None:
+                    continue  # stays queued until the worker quota resets
                 if source_id not in outputs:
                     self.store.finish(source_id, "REJECTED", "worker_failed:missing_output")
                     completed += 1
@@ -417,6 +466,15 @@ class OrchestratorEngine:
                     updates={"pendingFixKind": None, "pendingIssues": []},
                 )
                 completed += 1
+            if parked is not None:
+                self.store.update_manifest(
+                    workerParking={
+                        "state": "EXHAUSTED_TODAY",
+                        "retryAfter": parked.retry_after.isoformat() if parked.retry_after else None,
+                        "detail": parked.detail[:300],
+                    }
+                )
+                break
         return completed
 
     def _process_gate(self, *, max_actions: int | None) -> int:
@@ -560,7 +618,10 @@ class OrchestratorEngine:
                         parking[judge] = (
                             "judge_error" if result.status == "judge_error" else result.state
                         )
-                        self.store.update_manifest(judgeParking=parking)
+                        self.store.update_manifest(
+                            judgeParking=parking,
+                            judgeLastFailure={"judge": judge, "detail": str(result.detail or "")[:400]},
+                        )
                         if result.status == "judge_error":
                             self.quota.park(judge, "COOLDOWN")
                             break
@@ -724,7 +785,10 @@ class OrchestratorEngine:
                         continue
                     parking = dict(self.store.manifest().get(parking_key, {}))
                     parking[judge] = "judge_error" if result.status == "judge_error" else result.state
-                    self.store.update_manifest(**{parking_key: parking})
+                    self.store.update_manifest(
+                        **{parking_key: parking},
+                        judgeLastFailure={"judge": judge, "detail": str(result.detail or "")[:400]},
+                    )
                     if result.status == "judge_error":
                         self.quota.park(judge, "COOLDOWN")
                         break
@@ -1222,9 +1286,19 @@ class OrchestratorEngine:
         self.store.update_manifest(status=status)
         return progress
 
-    def run(self) -> dict[str, Any]:
-        while self.step() > 0:
-            pass
+    def run(self, *, wait_cooldowns: int = 0) -> dict[str, Any]:
+        """Step until no progress; optionally wait out up to ``wait_cooldowns`` consecutive short judge cooldowns."""
+
+        waits = 0
+        while True:
+            if self.step() > 0:
+                waits = 0
+                continue
+            wait = self.quota.cooldown_remaining()
+            if wait is None or wait > 300 or waits >= wait_cooldowns:
+                break
+            waits += 1
+            time.sleep(wait + 1)  # a short judge cooldown: wait it out instead of exiting parked
         return self.store.manifest()
 
 

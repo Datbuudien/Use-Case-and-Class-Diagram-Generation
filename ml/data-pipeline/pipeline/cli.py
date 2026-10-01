@@ -188,6 +188,7 @@ def _run_orchestrate(args: argparse.Namespace) -> int:
         audit_kind=args.audit_kind,
         canary_selection=args.canary_selection,
         judge_concurrency=args.judge_concurrency,
+        worker_batches_per_step=args.worker_batches_per_step,
     )
     with single_writer_lock(run_tree / ".run.lock"):
         if args.ignore_judge_windows:
@@ -200,6 +201,8 @@ def _run_orchestrate(args: argparse.Namespace) -> int:
             store.update_manifest(
                 judgeDailyCapOverride={"dailyCap": args.judge_daily_cap, "reason": "owner-authorized"}
             )
+        if args.requeue_worker_failures:
+            engine.requeue_worker_failures()
         engine.plan(args.sources, first_index=args.first_index)
         if args.include_legacy_v3:
             import_legacy_v3(store, PACKAGE_ROOT / "manual" / "reviewed-100-149-v3")
@@ -207,7 +210,7 @@ def _run_orchestrate(args: argparse.Namespace) -> int:
             engine.step(max_actions=args.max_actions)
             manifest = store.manifest()
         else:
-            manifest = engine.run()
+            manifest = engine.run(wait_cooldowns=0 if args.fake else 5)
     print(json.dumps(manifest, ensure_ascii=False, sort_keys=True))
     return 0 if manifest["status"] == "complete" else 2
 
@@ -540,6 +543,16 @@ def parser() -> argparse.ArgumentParser:
         "--ignore-judge-windows",
         action="store_true",
         help="owner-authorized operational override; still enforces daily judge caps",
+    )
+    orchestrate.add_argument(
+        "--requeue-worker-failures",
+        action="store_true",
+        help="return sources rejected only because the worker produced no output (e.g. quota) to generation",
+    )
+    orchestrate.add_argument(
+        "--worker-batches-per-step",
+        type=int,
+        help="generate at most this many new worker batches before reviewing and fixing (runtime policy)",
     )
     orchestrate.add_argument(
         "--judge-concurrency",

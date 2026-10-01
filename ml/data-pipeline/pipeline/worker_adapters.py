@@ -12,6 +12,7 @@ import sys
 import time
 import uuid
 from dataclasses import dataclass
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from typing import Any, Callable, Literal
 
@@ -577,6 +578,9 @@ def map_worker_failure(exit_code: int | None, detail: str, *, timed_out: bool = 
             "usage limit",
             "exhausted_today",
             "resets at",
+            "resets in",
+            "quota reached",
+            "upgrade your subscription",
         )
     ):
         return "EXHAUSTED_TODAY"
@@ -588,6 +592,29 @@ def map_worker_failure(exit_code: int | None, detail: str, *, timed_out: bool = 
     ):
         return "DISABLED"
     return "COOLDOWN"
+
+
+class WorkerQuotaExhausted(RuntimeError):
+    """The worker plan quota is spent: wait for the announced reset; never reject sources or fall back for it.
+
+    ``outputs`` holds jobs that finished before the quota ran out (filled by the worker backend).
+    """
+
+    def __init__(self, detail: str, retry_after: datetime | None, outputs: dict[str, Any] | None = None) -> None:
+        super().__init__(detail)
+        self.detail = detail
+        self.retry_after = retry_after
+        self.outputs = dict(outputs or {})
+
+
+def parse_worker_retry_after(detail: str, now: datetime) -> datetime | None:
+    """agy announces "Resets in 2h29m5s"; return the absolute reset time."""
+
+    match = re.search(r"resets in\s*(?:(\d+)h)?\s*(?:(\d+)m)?\s*(?:(\d+)s)?", detail, flags=re.IGNORECASE)
+    if match is None or not any(match.groups()):
+        return None
+    hours, minutes, seconds = (int(value or 0) for value in match.groups())
+    return now + timedelta(hours=hours, minutes=minutes, seconds=seconds)
 
 
 def parse_agy_structured_output(raw: str) -> tuple[AgyCompletion, dict[str, int | float] | None]:
@@ -692,6 +719,15 @@ class AgyHeadlessWorker(AntigravityFileWorker):
         self.sandbox = sandbox
         self.max_attempts = max_attempts
         self.copy_subdir = Path("attempts") / "agy-headless"
+
+    @staticmethod
+    def _raise_quota(attempt: "AgyAttemptResult", outcomes: dict[str, "WorkerJobResult"]) -> None:
+        detail = attempt.reason or attempt.status
+        raise WorkerQuotaExhausted(
+            detail,
+            parse_worker_retry_after(detail, datetime.now(timezone.utc)),
+            {job_id: outcome for job_id, outcome in outcomes.items()},
+        )
 
     def _completion_from_outbox(self, batch: WorkerBatch, self_checked: bool) -> AgyCompletion | None:
         """Completion judged from the outbox: every job when the host self-check passed, else each clean job group."""
@@ -909,8 +945,10 @@ class AgyHeadlessWorker(AntigravityFileWorker):
             for job_id, path in primary.completed_jobs.items()
         }
         failures: dict[str, str] = {}
+        if primary.state == "EXHAUSTED_TODAY":
+            self._raise_quota(primary, outcomes)
         remaining = [job for job in batch.jobs if str(job["job_id"]) not in outcomes]
-        direct_fallback = primary.state in {"DISABLED", "EXHAUSTED_TODAY"}
+        direct_fallback = primary.state == "DISABLED"
         for index, job in enumerate(batch.jobs):
             job_id = str(job["job_id"])
             if job_id in outcomes or job not in remaining:
@@ -928,6 +966,8 @@ class AgyHeadlessWorker(AntigravityFileWorker):
                     supplemental=retry_supplemental,
                 )
                 final_attempt = self.invoke_batch(retry_batch, attempt=2, round_number=round_number)
+                if final_attempt.state == "EXHAUSTED_TODAY" and job_id not in final_attempt.completed_jobs:
+                    self._raise_quota(final_attempt, outcomes)
                 if job_id in final_attempt.completed_jobs:
                     outcomes[job_id] = WorkerJobResult(
                         job_id, "agy-headless", final_attempt.completed_jobs[job_id], None
@@ -1052,5 +1092,7 @@ __all__ = [
     "agy_subprocess_command",
     "map_worker_failure",
     "parse_agy_structured_output",
+    "parse_worker_retry_after",
+    "WorkerQuotaExhausted",
     "write_fake_outbox",
 ]

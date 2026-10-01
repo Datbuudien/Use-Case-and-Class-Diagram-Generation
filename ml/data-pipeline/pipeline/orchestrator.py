@@ -435,6 +435,7 @@ class JudgeQuota:
         else:
             self.value = {"version": 1, "judges": {}}
         self._parked: dict[str, str] = {}
+        self._cooldown_until: dict[str, datetime] = {}
 
     def _cap(self, window: RunWindow) -> int:
         return self.daily_cap if self.daily_cap is not None else window.dailyCap
@@ -449,9 +450,26 @@ class JudgeQuota:
         start, end = self._minutes(window.windowStart), self._minutes(window.windowEnd)
         return start <= current <= end if start <= end else current >= start or current <= end
 
+    def _cooling(self, judge: str) -> bool:
+        until = self._cooldown_until.get(judge)
+        if until is None:
+            return False
+        if self.now() >= until:
+            self._cooldown_until.pop(judge)
+            return False
+        return True
+
+    def cooldown_remaining(self) -> float | None:
+        """Seconds until the earliest short cooldown ends (None when no judge is cooling down)."""
+
+        remaining = [(until - self.now()).total_seconds() for until in self._cooldown_until.values()]
+        return max(0.0, min(remaining)) if remaining else None
+
     def can_call(self, judge: Literal["codex", "claude"]) -> tuple[bool, str | None]:
         current = self.now().astimezone(self.zone)
         window: RunWindow = getattr(self.config.judges, judge)
+        if self._cooling(judge):
+            return False, "COOLDOWN"
         if judge in self._parked:
             return False, self._parked[judge]
         if self.enforce_windows and not self._window_open(window, current):
@@ -477,6 +495,8 @@ class JudgeQuota:
     def available_slots(self, judge: Literal["codex", "claude"]) -> tuple[int, str | None]:
         current = self.now().astimezone(self.zone)
         window: RunWindow = getattr(self.config.judges, judge)
+        if self._cooling(judge):
+            return 0, "COOLDOWN"
         if judge in self._parked:
             return 0, self._parked[judge]
         if self.enforce_windows and not self._window_open(window, current):
@@ -503,8 +523,14 @@ class JudgeQuota:
         state: Literal["COOLDOWN", "EXHAUSTED_TODAY", "DISABLED"],
         detail: str | None = None,
     ) -> None:
-        """Park this process; persist exhaustion (and any announced reset time) across resume."""
+        """Park this process; persist exhaustion (and any announced reset time) across resume.
 
+        COOLDOWN is transient (a failed call, an invalid verdict twice): the judge pauses for COOLDOWN_SECONDS only.
+        """
+
+        if state == "COOLDOWN":
+            self._cooldown_until[judge] = self.now() + timedelta(seconds=COOLDOWN_SECONDS)
+            return
         self._parked[judge] = state
         if state != "EXHAUSTED_TODAY":
             return
@@ -519,6 +545,8 @@ class JudgeQuota:
         self.value["judges"][judge] = updated
         _atomic_json(self.path, self.value)
 
+
+COOLDOWN_SECONDS = 120
 
 _RETRY_AT = re.compile(r"(?:try again at|resets at)\s+(\d{1,2}):(\d{2})\s*([AaPp][Mm])?")
 

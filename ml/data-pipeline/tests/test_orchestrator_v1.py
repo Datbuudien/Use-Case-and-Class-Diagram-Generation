@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import json
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -888,3 +888,62 @@ def test_parallel_review_lanes_give_the_same_outcome_as_one_lane(tmp_path: Path)
         assert codex.calls == claude.calls == reviewed > 3
         outcomes[lanes] = states
     assert outcomes[1] == outcomes[3]
+
+
+class QuotaWorker:
+    """Generates the first job of each batch, then reports the worker quota as spent."""
+
+    def __init__(self) -> None:
+        self.spent = False
+
+    def run_batch(self, task_kind, batch_id, jobs, supplemental):
+        from pipeline.worker_adapters import WorkerQuotaExhausted
+
+        if self.spent:
+            raise WorkerQuotaExhausted("Resets in 1h", None, {})
+        self.spent = True
+        finished = FakeWorker().run_batch(task_kind, batch_id, jobs[:1], supplemental)
+        raise WorkerQuotaExhausted("Resets in 1h", None, finished)
+
+
+def test_worker_quota_parks_sources_instead_of_rejecting_them(tmp_path: Path) -> None:
+    engine, store = _engine(tmp_path, resume=False, worker=QuotaWorker(), codex=FakeJudge(), claude=FakeJudge())
+    engine.plan(3)
+    engine.run()
+    states = [job["state"] for job in store.jobs()]
+    assert "REJECTED" not in states and states.count("WORKER") >= 2
+    assert store.manifest()["workerParking"]["state"] == "EXHAUSTED_TODAY"
+    assert store.manifest()["status"] == "parked"
+
+
+def test_requeue_returns_only_worker_failures(tmp_path: Path) -> None:
+    engine, store = _engine(tmp_path, resume=False, worker=FakeWorker(), codex=FakeJudge(), claude=FakeJudge())
+    engine.plan(2)
+    first, second = (str(job["sourceId"]) for job in store.jobs())
+    store.transition(first, "WORKER", event="source_scheduled")
+    store.transition(second, "WORKER", event="source_scheduled")
+    store.finish(first, "REJECTED", "worker_failed:missing_output")
+    store.finish(second, "REJECTED", "two critical issues with the same reason")
+    assert engine.requeue_worker_failures() == 1
+    assert store.job(first)["state"] == "WORKER" and store.job(second)["state"] == "REJECTED"
+    assert not (store.root / "rejected" / f"{first}.json").exists()
+
+
+def test_transient_judge_failure_pauses_two_minutes_not_the_whole_process(tmp_path: Path) -> None:
+    clock = [_now()]
+    quota = JudgeQuota(tmp_path / "quota.json", _config(), now=lambda: clock[0])
+    quota.park("codex", "COOLDOWN")
+    assert quota.can_call("codex") == (False, "COOLDOWN") and quota.cooldown_remaining() == 120
+    clock[0] = clock[0] + timedelta(seconds=121)
+    assert quota.can_call("codex") == (True, None) and quota.cooldown_remaining() is None
+
+
+def test_chunked_generation_reaches_the_same_outcome(tmp_path: Path) -> None:
+    outcomes = {}
+    for chunk in (None, 1):
+        engine, store = _engine(tmp_path / str(chunk), resume=False, worker=FakeWorker(), codex=FakeJudge(), claude=FakeJudge())
+        engine.worker_batches_per_step = chunk
+        engine.plan(12)
+        engine.run()
+        outcomes[chunk] = {job["sourceId"]: job["state"] for job in store.jobs()}
+    assert outcomes[None] == outcomes[1]

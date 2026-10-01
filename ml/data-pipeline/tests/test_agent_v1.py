@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+from datetime import datetime, timedelta, timezone
 import os
 import sys
 import subprocess
@@ -480,22 +481,15 @@ def test_api_failure_does_not_discard_a_finished_agy_job(tmp_path: Path) -> None
     assert "job_002" in result.failures
 
 
-@pytest.mark.parametrize(
-    ("stderr", "state"),
-    [
-        ("daily quota exhausted; resets at midnight", "EXHAUSTED_TODAY"),
-        ("authentication failed: please sign in", "DISABLED"),
-    ],
-)
-def test_agy_quota_and_auth_fall_back_all_pending_without_retry(tmp_path: Path, stderr: str, state: str) -> None:
+def test_agy_auth_failure_falls_back_all_pending_without_retry(tmp_path: Path) -> None:
     calls = []
 
     def runner(command, **kwargs):
         calls.append(command)
-        return subprocess.CompletedProcess(command, 1, "", stderr)
+        return subprocess.CompletedProcess(command, 1, "", "authentication failed: please sign in")
 
     worker, ledger = _agy_worker(tmp_path, runner)
-    batch = worker.prepare_batch("batch_quota", "generate", [_job("job_001"), _job("job_002")])
+    batch = worker.prepare_batch("batch_auth", "generate", [_job("job_001"), _job("job_002")])
     fallback_jobs = []
     api = ApiV0WorkerAdapter(
         lambda job: fallback_jobs.append(str(job["job_id"])) or {"fallback": job["job_id"]},
@@ -508,10 +502,37 @@ def test_agy_quota_and_auth_fall_back_all_pending_without_retry(tmp_path: Path, 
         fallback_model="gemini-api-v0",
         fallback_agent_version="api-v0-test",
     )
-    assert result.primary_state == state
+    assert result.primary_state == "DISABLED"
     assert fallback_jobs == ["job_001", "job_002"]
     assert all(value.adapter == "api-v0" for value in result.jobs.values())
     assert len(calls) == 1
+
+
+@pytest.mark.parametrize(
+    "stderr",
+    [
+        "daily quota exhausted; resets at midnight",
+        "error: Individual quota reached. Please upgrade your subscription to increase your limits. Resets in 2h29m5s",
+    ],
+)
+def test_agy_quota_parks_without_fallback(tmp_path: Path, stderr: str) -> None:
+    """Real agy message (2026-10-01): quota is a wait, never an API fallback or a rejected source."""
+
+    from pipeline.worker_adapters import WorkerQuotaExhausted
+
+    def runner(command, **kwargs):
+        return subprocess.CompletedProcess(command, 1, "", stderr)
+
+    worker, ledger = _agy_worker(tmp_path, runner)
+    batch = worker.prepare_batch("batch_quota", "generate", [_job("job_001"), _job("job_002")])
+    fallback_jobs = []
+    api = ApiV0WorkerAdapter(lambda job: fallback_jobs.append(job), assets=_assets(), ledger=ledger)
+    with pytest.raises(WorkerQuotaExhausted) as parked:
+        worker.run_with_fallback(batch, api_v0=api, fallback_model="gemini-api-v0", fallback_agent_version="t")
+    assert fallback_jobs == [] and parked.value.outputs == {}
+    if "Resets in" in stderr:
+        remaining = parked.value.retry_after - datetime.now(timezone.utc)
+        assert timedelta(hours=2, minutes=28) < remaining <= timedelta(hours=2, minutes=29, seconds=5)
 
 
 def test_agy_timeout_retries_each_job_once_then_falls_back(tmp_path: Path) -> None:
@@ -899,7 +920,7 @@ def test_agents_config_pins_both_judge_models() -> None:
     assert config.worker.maxAttempts == 2
     assert config.manualFallback.adapter == "antigravity-file"
     assert config.manualFallback.enabled is False
-    assert config.judges.codex.model == "gpt-5.6-sol"
+    assert config.judges.codex.model == "gpt-6.1-sol"
     assert config.judges.codex.reasoningEffort == "medium"
     assert config.judges.claude.model == "claude-opus-5-5"
     assert config.judges.claude.reasoningEffort == "medium"

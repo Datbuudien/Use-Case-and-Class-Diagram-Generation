@@ -28,7 +28,7 @@ from .router import ModelRegistry, ModelRouter
 from .storage import PipelineStore
 from .types import GenerationRequest, ModelRole, RoutingUnavailable
 from .validation import strict_json_object
-from .worker_adapters import AgyHeadlessWorker, ApiV0WorkerAdapter
+from .worker_adapters import AgyHeadlessWorker, ApiV0WorkerAdapter, WorkerQuotaExhausted
 
 
 def cli_version(binary: str) -> str:
@@ -274,13 +274,17 @@ class AgentWorkerBackend:
             supplemental=supplemental,
         )
         round_number = max((int(job.get("round", 0)) for job in jobs), default=0)
-        result = self.worker.run_with_fallback(
-            batch,
-            api_v0=self.api_v0,
-            fallback_model=self.fallback_model,
-            fallback_agent_version=self.fallback_agent_version,
-            round_number=round_number,
-        )
+        try:
+            result = self.worker.run_with_fallback(
+                batch,
+                api_v0=self.api_v0,
+                fallback_model=self.fallback_model,
+                fallback_agent_version=self.fallback_agent_version,
+                round_number=round_number,
+            )
+        except WorkerQuotaExhausted as parked:
+            finished = {job_id: self._read_output(job_id, outcome.output) for job_id, outcome in parked.outputs.items()}
+            raise WorkerQuotaExhausted(parked.detail, parked.retry_after, finished) from parked
         return {
             job_id: self._read_output(job_id, outcome.output)
             for job_id, outcome in result.jobs.items()
