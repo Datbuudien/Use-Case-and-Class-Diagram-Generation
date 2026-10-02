@@ -7,6 +7,10 @@ For every disputed issue, answer exactly once:
 - `refute` when it is not a defect, is only minor (including any clause marked *(minor only)*), is a choice the golden
   samples also make, or contradicts the requirements, the rubric or an accepted reference convention.
 
+To refute a **relation** defect (include / extend / generalization, relation kind or direction, multiplicity, or a
+relation that should not exist) you must quote the requirements sentence that supports the relation as it is drawn
+(`requirement_quote`). Without such a quote your answer counts as `confirm`.
+
 A refutation must cite at least one piece of evidence, and every citation is checked mechanically:
 
 - `requirement_quote`: an exact quotation of the requirements text (at least three words) that supports your answer;

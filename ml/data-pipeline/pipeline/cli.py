@@ -115,6 +115,7 @@ def _run_orchestrate(args: argparse.Namespace) -> int:
         run_id=args.run,
         resume=args.resume,
         config_hash=config_hash,
+        accept_config_change=args.accept_config_change,
     )
     ledger = ProvenanceLedger(run_tree / "ledger")
     taxonomy = load_taxonomy(config_dir / "taxonomy.yaml")
@@ -203,6 +204,8 @@ def _run_orchestrate(args: argparse.Namespace) -> int:
             )
         if args.requeue_worker_failures:
             engine.requeue_worker_failures()
+        if args.recheck_relation_flags:
+            engine.recheck_relation_flags()
         engine.plan(args.sources, first_index=args.first_index)
         if args.include_legacy_v3:
             import_legacy_v3(store, PACKAGE_ROOT / "manual" / "reviewed-100-149-v3")
@@ -543,6 +546,16 @@ def parser() -> argparse.ArgumentParser:
         "--ignore-judge-windows",
         action="store_true",
         help="owner-authorized operational override; still enforces daily judge caps",
+    )
+    orchestrate.add_argument(
+        "--accept-config-change",
+        metavar="REASON",
+        help="owner-authorized: resume although assets/config changed; the change is recorded in the manifest",
+    )
+    orchestrate.add_argument(
+        "--recheck-relation-flags",
+        action="store_true",
+        help="re-ask refuting judges about refuted relation issues of accepted sources (relation rule 2026-10-01)",
     )
     orchestrate.add_argument(
         "--requeue-worker-failures",

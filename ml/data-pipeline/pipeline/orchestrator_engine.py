@@ -34,6 +34,8 @@ from .orchestrator_config import OrchestratorConfig
 from .provenance import digest
 from .review_contract import ReviewPacket, Verdict, VerdictIssue, build_confirmation_packet, build_review_packet
 from .two_key import (
+    effective_stance,
+    is_relation_issue,
     change_closure,
     critical_outcome,
     decide_round,
@@ -387,6 +389,81 @@ class OrchestratorEngine:
             self.store.update_manifest(workerParking=None)
             return False
         return True
+
+    def recheck_relation_flags(self) -> dict[str, int]:
+        """Owner rule (2026-10-01) applied to earlier accepts.
+
+        For every ACCEPTED source whose relation issue was refuted by the other judge, ask that judge once more (the
+        current confirm prompt demands a requirement quote). Issues it can no longer refute reopen the source for one
+        targeted fix round; otherwise the accept stands. Each source is rechecked at most once.
+        """
+
+        stats = {"checked": 0, "kept": 0, "reopened": 0, "deferred": 0}
+        for job in self.store.jobs({"ACCEPTED"}):
+            if job.get("relationRecheck"):
+                continue
+            flags = [
+                flag
+                for flag in job.get("auditFlags") or []
+                if str(flag.get("reason", "")).startswith("refuted by ") and is_relation_issue(flag["issue"])
+            ]
+            if not flags:
+                continue
+            source_id = str(job["sourceId"])
+            packet = self._packet(job)
+            disputed: dict[str, list[VerdictIssue]] = {}
+            for flag in flags:
+                confirmer = str(flag["reason"]).removeprefix("refuted by ")
+                disputed.setdefault(confirmer, []).append(VerdictIssue.model_validate(flag["issue"]))
+            confirmed: list[VerdictIssue] = []
+            answered = True
+            for confirmer, issues in disputed.items():
+                if not self.quota.can_call(confirmer)[0]:  # type: ignore[arg-type]
+                    answered = False
+                    break
+                confirmation_packet, by_id = build_confirmation_packet(packet, issues)
+                result = self.judges[confirmer].confirm(confirmation_packet, round_number=0)
+                self.quota.record(confirmer, result.attempts)  # type: ignore[arg-type]
+                if result.status != "verdict" or result.confirmation is None:
+                    if result.state != "READY":
+                        self.quota.park(confirmer, result.state, result.detail)  # type: ignore[arg-type]
+                    answered = False
+                    break
+                for row in result.confirmation.responses:
+                    issue = by_id[row.issueId]
+                    stance = effective_stance(issue.model_dump(), row.stance, (item.kind for item in row.evidence))
+                    if stance == "confirm":
+                        confirmed.append(issue)
+            if not answered:
+                stats["deferred"] += 1
+                continue  # asked again on the next resume with this flag
+            stats["checked"] += 1
+            record = {"rule": "relation-quote-2026-10-01", "confirmed": len(confirmed), "asked": len(flags)}
+            if not confirmed:
+                self.store.patch_job(source_id, relationRecheck={**record, "result": "kept"})
+                stats["kept"] += 1
+                continue
+            accepted_file = self.store.root / "accepted" / f"{source_id}.json"
+            self.store.transition(
+                source_id,
+                "FIX",
+                event="relation_recheck_reopen",
+                updates={
+                    "reviewFixRounds": int(job["reviewFixRounds"]) + 1,
+                    "wasFixed": True,
+                    "pendingFixKind": "review",
+                    "pendingIssues": merge_fix_issues_from(confirmed),
+                    "frozenIssues": [issue.model_dump() for issue in confirmed],
+                    "reviewedRevision": int(job["artifactRevision"]),
+                    "confirmations": {},
+                    "reviewPlan": [],
+                    "relationRecheck": {**record, "result": "reopened"},
+                },
+            )
+            accepted_file.unlink(missing_ok=True)
+            stats["reopened"] += 1
+        self.store.update_manifest(relationRecheck=stats)
+        return stats
 
     def requeue_worker_failures(self) -> int:
         """Return sources rejected only because the worker produced nothing (e.g. quota) to generation."""
@@ -775,7 +852,12 @@ class OrchestratorEngine:
                     self.quota.record(judge, result.attempts)  # type: ignore[arg-type]
                     if result.status == "verdict" and result.confirmation is not None:
                         by_id = {f"d{index}": key for index, key in enumerate(keys, start=1)}
-                        stances = {by_id[row.issueId]: row.stance for row in result.confirmation.responses}
+                        stances = {
+                            by_id[row.issueId]: effective_stance(
+                                json.loads(by_id[row.issueId]), row.stance, (item.kind for item in row.evidence)
+                            )
+                            for row in result.confirmation.responses
+                        }
                         on_done(judge, stances)
                         parking = dict(self.store.manifest().get(parking_key, {}))
                         if judge in parking:

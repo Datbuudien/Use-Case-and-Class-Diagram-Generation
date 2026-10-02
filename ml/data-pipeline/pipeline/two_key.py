@@ -105,6 +105,28 @@ def match_round(verdicts: dict[str, Verdict]) -> RoundMatch:
     return RoundMatch(matched, {left_judge: left_unmatched, right_judge: right_unmatched})
 
 
+RELATION_CLAUSES = frozenset({"R3.2", "R4.1", "R4.2"})
+
+
+def is_relation_issue(issue: dict[str, Any]) -> bool:
+    """include/extend/generalization, relation kind or multiplicity, or an invented relation (R2.1 on e*/r* ids)."""
+
+    if issue.get("clause") in RELATION_CLAUSES:
+        return True
+    if issue.get("clause") != "R2.1":
+        return False
+    ids = [str(target).split(":", 1)[-1] for target in issue.get("targets") or []]
+    return any(value[:1] in {"e", "r"} and value[1:].isdigit() for value in ids)
+
+
+def effective_stance(issue: dict[str, Any], stance: str, evidence_kinds: Iterable[str]) -> str:
+    """Owner rule (2026-10-01): a relation defect is refuted only with a verbatim requirement quote."""
+
+    if stance == "refute" and is_relation_issue(issue) and "requirement_quote" not in set(evidence_kinds):
+        return "confirm"
+    return stance
+
+
 def issue_key(issue: VerdictIssue) -> str:
     return json.dumps(issue.model_dump(), sort_keys=True, ensure_ascii=False)
 

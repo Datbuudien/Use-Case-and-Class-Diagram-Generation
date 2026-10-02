@@ -254,3 +254,18 @@ def test_judges_use_the_confirmation_schema_and_prompt_in_confirm_mode(tmp_path:
     prompt = codex._prompt("{}", mode="confirm")
     assert "disputed issues" in prompt and "GC01" in prompt and "Focus (Codex)" not in prompt
     assert "Focus (Codex)" in codex._prompt("{}", mode="review")
+
+
+def test_relation_issue_detection_and_effective_stance() -> None:
+    from pipeline.two_key import effective_stance, is_relation_issue
+
+    multiplicity = {"clause": "R4.2", "targets": ["class:e3"]}
+    invented_link = {"clause": "R2.1", "targets": ["class:e7"]}
+    invented_class = {"clause": "R2.1", "targets": ["class:c4"]}
+    missing_goal = {"clause": "R1.1", "targets": ["usecase:a1"]}
+    assert is_relation_issue(multiplicity) and is_relation_issue(invented_link)
+    assert not is_relation_issue(invented_class) and not is_relation_issue(missing_goal)
+    assert effective_stance(multiplicity, "refute", ["rubric_clause"]) == "confirm"
+    assert effective_stance(multiplicity, "refute", ["requirement_quote"]) == "refute"
+    assert effective_stance(invented_class, "refute", ["rubric_clause"]) == "refute"
+    assert effective_stance(multiplicity, "confirm", []) == "confirm"

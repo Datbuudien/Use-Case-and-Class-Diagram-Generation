@@ -79,6 +79,7 @@ class OrchestratorStore:
         resume: bool,
         config_hash: str,
         now: Callable[[], datetime] = utc_now,
+        accept_config_change: str | None = None,
     ) -> None:
         if not RUN_ID.fullmatch(run_id):
             raise ValueError("run id must be a safe identifier")
@@ -97,8 +98,23 @@ class OrchestratorStore:
             (self.root / relative).mkdir(parents=True, exist_ok=True)
         if existed:
             manifest = self.manifest()
-            if manifest.get("runId") != run_id or manifest.get("configHash") != config_hash:
+            if manifest.get("runId") != run_id:
                 raise ValueError("resume run id/config hash mismatch")
+            if manifest.get("configHash") != config_hash:
+                if not accept_config_change:
+                    raise ValueError("resume run id/config hash mismatch")
+                # Owner-authorized mid-run change: earlier decisions keep their old config, recorded here.
+                history = list(manifest.get("configHistory") or [])
+                history.append(
+                    {
+                        "from": manifest.get("configHash"),
+                        "to": config_hash,
+                        "reason": accept_config_change,
+                        "at": self.now().isoformat(),
+                    }
+                )
+                manifest.update({"configHash": config_hash, "configHistory": history})
+                _atomic_json(self.manifest_path, manifest)
         else:
             _atomic_json(
                 self.manifest_path,

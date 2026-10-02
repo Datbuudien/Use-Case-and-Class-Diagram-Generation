@@ -112,9 +112,12 @@ class FakeWorker:
 
 
 class FakeJudge:
-    def __init__(self, decisions: list[str] | None = None, stances: list[str] | None = None) -> None:
+    def __init__(
+        self, decisions: list[str] | None = None, stances: list[str] | None = None, *, quote: bool = True
+    ) -> None:
         self.decisions = list(decisions or ["accept"])
         self.stances = list(stances or ["confirm"])
+        self.quote = quote  # refutations cite a requirement quote unless told otherwise
         self.calls = 0
         self.confirm_calls = 0
 
@@ -130,7 +133,10 @@ class FakeJudge:
                     {
                         "issueId": row["issueId"],
                         "stance": stance,
-                        "evidence": [{"kind": "rubric_clause", "ref": "R2.3"}] if stance == "refute" else [],
+                        "evidence": (
+                            ([{"kind": "requirement_quote", "ref": "stated in the requirements"}] if self.quote else [])
+                            + [{"kind": "rubric_clause", "ref": "R2.3"}]
+                        ) if stance == "refute" else [],
                         "reason": "Fake confirmation.",
                     }
                     for row in packet.value["disputedIssues"]
@@ -947,3 +953,43 @@ def test_chunked_generation_reaches_the_same_outcome(tmp_path: Path) -> None:
         engine.run()
         outcomes[chunk] = {job["sourceId"]: job["state"] for job in store.jobs()}
     assert outcomes[None] == outcomes[1]
+
+
+def test_relation_refutation_without_a_requirement_quote_counts_as_confirmation(tmp_path: Path) -> None:
+    """Owner rule 2026-10-01: the R4.2 multiplicity issue codex raises is refuted by claude with a clause only."""
+
+    codex, claude = FakeJudge(["fix", "accept"]), FakeJudge(["accept"], ["refute"], quote=False)
+    engine, store = _engine(tmp_path, resume=False, worker=FakeWorker(), codex=codex, claude=claude)
+    engine.plan(1)
+    engine.run()
+    job = store.jobs()[0]
+    assert job["reviewFixRounds"] >= 1 and job["wasFixed"]  # held by two keys: one targeted fix round
+
+
+def test_accepted_config_change_is_recorded_and_otherwise_refused(tmp_path: Path) -> None:
+    OrchestratorStore(tmp_path / "run", run_id="r1", resume=False, config_hash="a" * 64)
+    with pytest.raises(ValueError, match="config hash mismatch"):
+        OrchestratorStore(tmp_path / "run", run_id="r1", resume=True, config_hash="b" * 64)
+    store = OrchestratorStore(
+        tmp_path / "run", run_id="r1", resume=True, config_hash="b" * 64, accept_config_change="relation rule"
+    )
+    manifest = store.manifest()
+    assert manifest["configHash"] == "b" * 64
+    assert manifest["configHistory"][0]["from"] == "a" * 64 and manifest["configHistory"][0]["reason"] == "relation rule"
+
+
+def test_relation_recheck_reopens_an_earlier_accept_once(tmp_path: Path) -> None:
+    codex, claude = FakeJudge(["fix", "accept"]), FakeJudge(["accept"], ["refute"])  # refutes with a quote
+    engine, store = _engine(tmp_path, resume=False, worker=FakeWorker(), codex=codex, claude=claude)
+    engine.plan(1)
+    engine.run()
+    job = store.jobs()[0]
+    assert job["state"] == "ACCEPTED" and job["auditFlags"][0]["reason"] == "refuted by claude"
+    claude.quote = False  # under the new rule the same refutation carries no requirement quote
+    assert engine.recheck_relation_flags() == {"checked": 1, "kept": 0, "reopened": 1, "deferred": 0}
+    job = store.job(str(job["sourceId"]))
+    assert job["state"] == "FIX" and job["relationRecheck"]["result"] == "reopened"
+    assert not (store.root / "accepted" / f"{job['sourceId']}.json").exists()
+    engine.run()
+    assert store.job(str(job["sourceId"]))["state"] == "ACCEPTED"
+    assert engine.recheck_relation_flags()["checked"] == 0  # never rechecked twice

@@ -1,6 +1,6 @@
 {
-  "version": "agent-assets-v1.10",
-  "aggregateSha256": "95ffafca9133c39fcf6f92c5d1de810e2c73648a735af415593efe26439d3217",
+  "version": "agent-assets-v1.11",
+  "aggregateSha256": "5002fe03ba50063485090a493fd2162ecaaf716bfc354968c67cb7fabdce6dda",
   "files": {
     "rubric-v1.md": "758b027716d6bb2f3f50a2b246dfc04f477bbebd3ff2aabf67b2350850a27309",
     "verdict.schema.json": "1cdc4575e51bcc186a4cb1aa075f02c16c380c15326b075a0e42d9a20820e410",
@@ -15,7 +15,7 @@
     "light-semantic-repair.md": "c132e7487728cf45e1402b04a973ab6a5aff1a6d0c5c7c37887ae301e4c83b53",
     "light-paraphrase.md": "cea511fc6f4dc6557ea781af29b7fc40cc1cdb60c0fe471cd1b3081f4c107d88",
     "golden-conventions.json": "e1ae45f165d92cb05f5904d4195e801fff2d464570ffa5775a597e2ab80ce271",
-    "confirm-prompt.md": "689a455eb998b3222e20eb1af7aeed79a0e5e0186a61d7b03a47d2379801fff9",
+    "confirm-prompt.md": "a79094b430c9b473f7ba9e7146335bdec15244cbc39b870cf548a48a69f8d188",
     "confirmation.schema.json": "a1f7d9a18c4f3d67548c0ae7112fc0c36ce23b89de81eda4f848dad1e6313c05",
     "worker-lessons.md": "22e7b00d7e3cad9312b4493a2590c407ae6c4fff1a10b1fb93aae17b2bd176cf"
   }
