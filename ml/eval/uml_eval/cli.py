@@ -1,0 +1,117 @@
+"""uml_eval CLI: fetch GoldenUML, run baseline/fine-tuned predictions, score them.
+
+  py -m uml_eval goldenuml-fetch --cache %TEMP%\\uml-eval-cache
+  py -m uml_eval predict --suite test_seed --base-url http://localhost:11434/v1 --model qwen3:8b --shots 2 --out preds.jsonl
+  py -m uml_eval score --suite test_seed --pred preds.jsonl --out report.json
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+from pathlib import Path
+from typing import Any, Iterator
+
+from .baselines import SCHEMA_ROOT, openai_chat, predict_sample
+from .class_view import from_ir
+from .goldenuml import fetch, load_cases
+from .metrics import aggregate, score_class_view, score_ir
+
+
+def _split_samples(split: str) -> list[dict[str, Any]]:
+    manifest = json.loads((SCHEMA_ROOT / "samples" / "split_manifest.json").read_text(encoding="utf-8"))
+    return [
+        json.loads((SCHEMA_ROOT / "samples" / f"{sample_id}.json").read_text(encoding="utf-8"))
+        for sample_id in manifest[split]
+    ]
+
+
+def _suite(args: argparse.Namespace) -> Iterator[tuple[str, str, Any]]:
+    """(case id, requirements text, gold) for the chosen suite."""
+
+    if args.suite == "goldenuml":
+        for case in load_cases(fetch(Path(args.cache))):
+            yield case.name, case.description, case.gold
+    elif args.suite == "dir":
+        for path in sorted(Path(args.gold_dir).glob("*.json")):
+            sample = json.loads(path.read_text(encoding="utf-8"))
+            sample = sample.get("sample", sample)
+            yield str(sample["id"]), str(sample["requirements"]), sample
+    else:
+        for sample in _split_samples(args.suite):
+            yield str(sample["id"]), str(sample["requirements"]), sample
+
+
+def _read_jsonl(path: Path) -> dict[str, dict[str, Any]]:
+    if not path.is_file():
+        return {}
+    rows = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
+    return {row["id"]: row for row in rows}
+
+
+def cmd_predict(args: argparse.Namespace) -> int:
+    out = Path(args.out)
+    done = _read_jsonl(out)
+    chat = openai_chat(args.base_url, args.model, api_key=args.api_key)
+    with out.open("a", encoding="utf-8", newline="\n") as handle:
+        for case_id, requirements, _ in _suite(args):
+            if case_id in done:
+                continue  # resumable
+            result = predict_sample(requirements, chat, shots=args.shots)
+            row = {"id": case_id, "model": args.model, "shots": args.shots, **result}
+            handle.write(json.dumps(row, ensure_ascii=False) + "\n")
+            handle.flush()
+            print(f"{case_id}: {'ok' if result['prediction'] else 'invalid'} in {result['seconds']}s", flush=True)
+    return 0
+
+
+def cmd_score(args: argparse.Namespace) -> int:
+    predictions = _read_jsonl(Path(args.pred))
+    rows = []
+    for case_id, _, gold in _suite(args):
+        row = predictions.get(case_id)
+        prediction = row.get("prediction") if row else None
+        if args.suite == "goldenuml":
+            scored: dict[str, Any] = {"jsonValid": prediction is not None}
+            if prediction is not None and isinstance(prediction.get("class"), dict):
+                scored |= score_class_view(from_ir(prediction["class"]), gold)
+            else:
+                scored |= score_class_view(from_ir({"classes": [], "relations": []}), gold)
+        else:
+            scored = score_ir(prediction, gold)
+        scored["id"] = case_id
+        rows.append(scored)
+    report = {"suite": args.suite, "pred": str(args.pred), "summary": aggregate(rows), "cases": rows}
+    Path(args.out).write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    print(json.dumps(report["summary"], indent=2))
+    return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(prog="uml_eval", description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
+    sub = parser.add_subparsers(dest="command", required=True)
+    fetch_cmd = sub.add_parser("goldenuml-fetch", help="clone the pinned GoldenUML commit into a cache outside the repo")
+    fetch_cmd.add_argument("--cache", required=True)
+    for name in ("predict", "score"):
+        cmd = sub.add_parser(name)
+        cmd.add_argument("--suite", required=True, help="test_seed | few_shot | goldenuml | dir")
+        cmd.add_argument("--cache", help="GoldenUML cache directory (suite goldenuml)")
+        cmd.add_argument("--gold-dir", help="directory of IR sample JSON files (suite dir)")
+        if name == "predict":
+            cmd.add_argument("--base-url", required=True, help="OpenAI-compatible base URL, e.g. Ollama .../v1")
+            cmd.add_argument("--model", required=True)
+            cmd.add_argument("--api-key", default="none")
+            cmd.add_argument("--shots", type=int, choices=(0, 1, 2, 3), default=0)
+            cmd.add_argument("--out", required=True, help="predictions JSONL (appended; resumable)")
+        else:
+            cmd.add_argument("--pred", required=True)
+            cmd.add_argument("--out", required=True)
+    args = parser.parse_args(argv)
+    if args.command == "goldenuml-fetch":
+        print(fetch(Path(args.cache)))
+        return 0
+    return cmd_predict(args) if args.command == "predict" else cmd_score(args)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

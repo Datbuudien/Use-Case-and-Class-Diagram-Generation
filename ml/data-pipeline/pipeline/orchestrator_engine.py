@@ -96,14 +96,22 @@ def plan_source_seeds(
     count: int,
     *,
     first_index: int = 0,
+    test_domains: bool = False,
 ) -> list[tuple[str, dict[str, Any]]]:
-    """Seeds for plan indices [first_index, first_index + count); a later run continues where an earlier one stopped."""
+    """Seeds for plan indices [first_index, first_index + count); a later run continues where an earlier one stopped.
+
+    ``test_domains`` plans only the reserved test domains (the unseen-domain test slice, PLAN 8.6). Those seeds carry
+    ``split: "test"`` and sample ids from sample_700 so they never collide with train/val sources.
+    """
 
     if count < 1 or count > 650:
         raise ValueError("sources must be between 1 and 650")
     if first_index < 0 or first_index + count > 650:
         raise ValueError("first_index + sources must stay within the 650-source plan")
-    domains = [domain for domain in taxonomy.domains if domain.id not in set(config.reservedTestDomains)]
+    reserved = set(config.reservedTestDomains)
+    domains = [domain for domain in taxonomy.domains if (domain.id in reserved) == test_domains]
+    if not domains:
+        raise ValueError("no domains to plan")
     combinations = list(product(domains, taxonomy.sizes, taxonomy.styles))
     language_cycle = ("en", "vi", "en", "en", "vi")
     planned = []
@@ -113,7 +121,7 @@ def plan_source_seeds(
         seed = {
             "index": index,
             "seed": int(digest([config.runSeed, index])[:12], 16),
-            "sampleId": f"sample_{200 + index:03d}",
+            "sampleId": f"sample_{(700 if test_domains else 200) + index:03d}",
             "domain": domain.id,
             "domainName": domain.name,
             "size": size.id,
@@ -128,6 +136,10 @@ def plan_source_seeds(
             "maxUseCases": size.maxUseCases,
             "scenarioVariant": index // len(combinations),
         }
+        if test_domains:
+            if 700 + index > 999:
+                raise ValueError("test sample ids are limited to sample_700..sample_999")
+            seed["split"] = "test"
         source_id = "source_" + digest({"pipeline": "agent-v1", "seed": seed})[:20]
         planned.append((source_id, seed))
     return planned
@@ -345,6 +357,7 @@ class OrchestratorEngine:
         canary_selection: str = "all",
         judge_concurrency: int = 1,
         worker_batches_per_step: int | None = None,
+        only_judge: str | None = None,
     ) -> None:
         if set(judges) != {"codex", "claude"}:
             raise ValueError("exactly codex and claude judge backends are required")
@@ -372,12 +385,19 @@ class OrchestratorEngine:
             raise ValueError("worker_batches_per_step must be positive")
         # New generation is chunked per step so reviews and fixes interleave with it (steady accepted output).
         self.worker_batches_per_step = worker_batches_per_step
+        if only_judge not in {None, "codex", "claude"}:
+            raise ValueError("only_judge must be codex or claude")
+        if only_judge is not None and canary_limit:
+            raise ValueError("canaries need both judges; run them without --only-judge")
+        self.only_judge = only_judge
         self._result_lock = Lock()
 
-    def plan(self, count: int, *, first_index: int = 0) -> int:
+    def plan(self, count: int, *, first_index: int = 0, test_domains: bool = False) -> int:
         if count == 0:
             return 0
-        planned = plan_source_seeds(self.taxonomy, self.config, count, first_index=first_index)
+        planned = plan_source_seeds(
+            self.taxonomy, self.config, count, first_index=first_index, test_domains=test_domains
+        )
         return sum(self.store.plan(source_id, seed) for source_id, seed in planned)
 
     def _worker_parked(self) -> bool:
@@ -462,7 +482,11 @@ class OrchestratorEngine:
             )
             accepted_file.unlink(missing_ok=True)
             stats["reopened"] += 1
-        self.store.update_manifest(relationRecheck=stats)
+        previous = self.store.manifest().get("relationRecheck") or {}
+        self.store.update_manifest(
+            relationRecheck={key: int(previous.get(key, 0)) + value for key, value in stats.items() if key != "deferred"}
+            | {"deferred": stats["deferred"]}
+        )  # cumulative across resumes; per-source results live in each job's relationRecheck
         return stats
 
     def requeue_worker_failures(self) -> int:
@@ -757,6 +781,12 @@ class OrchestratorEngine:
                 continue
             match = match_round(verdicts)
             disputed = disputed_for_confirmation(match, fix_round=fix_round, frozen=frozen, closure=closure)
+            single_key: dict[str, dict[str, str]] = {}
+            if self.only_judge is not None and len(job["reviewPlan"]) == 1:
+                # one judge = one key: its majors are held as if confirmed; no confirmation call is made
+                absent = "claude" if self.only_judge == "codex" else "codex"
+                single_key = {absent: {issue_key(i): "confirm" for issues in match.unmatched.values() for i in issues}}
+                disputed = {}
             stored = dict(job.get("confirmations") or {})
             missing = {}
             for confirmer, issues in disputed.items():
@@ -786,7 +816,8 @@ class OrchestratorEngine:
                 fix_round=fix_round,
                 frozen=frozen,
                 closure=closure,
-                confirmations={judge: row["stances"] for judge, row in stored.items() if row.get("stances")},
+                confirmations=single_key
+                or {judge: row["stances"] for judge, row in stored.items() if row.get("stances")},
             )
             flags.extend(result.audit_flags)
             if result.decision in {"accept", "reject", "quarantine"}:

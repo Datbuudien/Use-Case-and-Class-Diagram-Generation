@@ -65,7 +65,7 @@ class AgentAssets:
         return frozenset(str(row["id"]) for row in value["conventions"])
 
 
-def calculate_manifest(root: Path, *, version: str = "agent-assets-v1.11") -> dict[str, Any]:
+def calculate_manifest(root: Path, *, version: str = "agent-assets-v1.12") -> dict[str, Any]:
     files = {}
     for name in ASSET_FILENAMES:
         path = root / name

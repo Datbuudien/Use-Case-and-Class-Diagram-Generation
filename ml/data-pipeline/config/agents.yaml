@@ -1,5 +1,5 @@
 version: 2
-assetsVersion: agent-assets-v1.11
+assetsVersion: agent-assets-v1.12
 workspaceRootEnv: UML_AGENT_WORKSPACE_ROOT
 worker:
   adapter: agy-headless

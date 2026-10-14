@@ -993,3 +993,33 @@ def test_relation_recheck_reopens_an_earlier_accept_once(tmp_path: Path) -> None
     engine.run()
     assert store.job(str(job["sourceId"]))["state"] == "ACCEPTED"
     assert engine.recheck_relation_flags()["checked"] == 0  # never rechecked twice
+
+
+def test_test_domain_plan_uses_only_reserved_domains_and_test_ids() -> None:
+    taxonomy = load_taxonomy(PACKAGE / "config" / "taxonomy.yaml")
+    planned = plan_source_seeds(taxonomy, _config(), 20, test_domains=True)
+    assert {seed["domain"] for _, seed in planned} == set(_config().reservedTestDomains)
+    assert all(seed["split"] == "test" and int(seed["sampleId"][7:]) >= 700 for _, seed in planned)
+    train_ids = {source_id for source_id, _ in plan_source_seeds(taxonomy, _config(), 20)}
+    assert not train_ids & {source_id for source_id, _ in planned}
+    assert all("split" not in seed for _, seed in plan_source_seeds(taxonomy, _config(), 3))
+
+
+@pytest.mark.parametrize(("claude", "state", "worker_calls"), [
+    (["accept"], "ACCEPTED", ["generate"]),
+    (["fix", "accept"], "ACCEPTED", ["generate", "fix"]),
+    (["reject"], "QUARANTINED", ["generate"]),
+])
+def test_single_judge_mode_never_calls_the_other_judge(tmp_path: Path, claude, state, worker_calls) -> None:
+    """Owner decision 2026-10-12: Codex unavailable; Claude judges alone, one key, criticals only quarantine."""
+
+    worker, codex, claude_judge = FakeWorker(), FakeJudge(["fix"]), FakeJudge(claude)
+    engine, store = _engine(tmp_path, resume=False, worker=worker, codex=codex, claude=claude_judge)
+    engine.only_judge = "claude"
+    engine.phase.only_judge = "claude"
+    engine.plan(1)
+    engine.run()
+    job = store.jobs()[0]
+    assert job["state"] == state and job["reviewPlan"] in ([], ["claude"])
+    assert [call[0] for call in worker.calls] == worker_calls
+    assert codex.calls == 0 and codex.confirm_calls == 0 and claude_judge.confirm_calls == 0

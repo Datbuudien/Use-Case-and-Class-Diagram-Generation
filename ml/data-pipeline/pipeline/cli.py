@@ -49,6 +49,49 @@ DEFAULT_CONFIG = PACKAGE_ROOT / "config"
 SCHEMA_ROOT = PROJECT_ROOT / "ml" / "schema"
 
 
+def _run_derived(args: argparse.Namespace) -> int:
+    """PLAN 8.5 derived records over an assembled dataset (additive; run trees untouched)."""
+
+    from .derive_plan import build_derived, _sources
+    from .derive_review import light_review, phrase_edit_instructions
+    from .orchestrator_runtime import cli_version as _cli_version
+    from .provenance import ProvenanceLedger as _Ledger
+    from .worker_adapters import AgyHeadlessWorker as _Agy
+
+    dataset = Path(args.dataset).resolve()
+    if args.command == "derive":
+        manifest = build_derived(dataset, SCHEMA_ROOT / "samples", seed=args.seed, edits_test=args.edits_test,
+                                 edits_trainval=args.edits_trainval, repairs_test=args.repairs_test,
+                                 repairs_trainval=args.repairs_trainval)
+        print(json.dumps(manifest, indent=2))
+        return 0
+    agents_config = load_agents_config(Path(args.agents_config).resolve())
+    assets = load_assets(PACKAGE_ROOT / "agents")
+    if args.command == "phrase-edits":
+        binary = resolve_binary(agents_config.worker.binary, agents_config.worker.binaryEnv)
+        if binary is None:
+            raise RuntimeError("agy CLI is unavailable")
+        run_tree = PACKAGE_ROOT / "runs" / f"derive-{dataset.name}"
+        worker = _Agy(
+            workspace_root=Path(args.workspace_root or (Path(tempfile.gettempdir()) / "uml-pipeline-derive")).resolve(),
+            run_tree=run_tree, assets=assets, ledger=_Ledger(run_tree / "ledger"), binary=binary,
+            model=agents_config.worker.model, effort=agents_config.worker.effort, agent_version=_cli_version(binary),
+            mode=agents_config.worker.mode, sandbox=agents_config.worker.sandbox,
+            max_attempts=agents_config.worker.maxAttempts, timeout_seconds=agents_config.worker.timeoutSeconds,
+            max_output_bytes=agents_config.worker.maxOutputBytes,
+        )
+        sources = {row["sourceId"]: row["sample"] for row in _sources(dataset, SCHEMA_ROOT / "samples")}
+        print(json.dumps(phrase_edit_instructions(dataset, worker, sources, max_batches=args.max_batches)))
+        return 0
+    judge = agents_config.judges.claude
+    binary = resolve_binary(judge.binary, judge.binaryEnv)
+    if binary is None:
+        raise RuntimeError("claude CLI is unavailable")
+    print(json.dumps(light_review(dataset, assets, which=args.which, binary=binary, model=judge.model,
+                                  max_batches=args.max_batches)))
+    return 0
+
+
 def _run_orchestrate(args: argparse.Namespace) -> int:
     if args.sources < 0:
         raise ValueError("sources must be non-negative")
@@ -101,6 +144,8 @@ def _run_orchestrate(args: argparse.Namespace) -> int:
             "assets": assets.aggregate_sha256,
             "sources": args.sources,
             "firstIndex": args.first_index,
+            "testDomains": args.test_domains,
+            "onlyJudge": args.only_judge,
             "legacy": args.include_legacy_v3,
             "canaries": args.canaries,
             "canarySelection": args.canary_selection,
@@ -167,7 +212,9 @@ def _run_orchestrate(args: argparse.Namespace) -> int:
             ledger=ledger,
             workspace_root=judge_workspace,
         )
-    phase = PhaseController(run_tree / "ledger" / "phase-transitions.jsonl", orchestrator_config)
+    phase = PhaseController(
+        run_tree / "ledger" / "phase-transitions.jsonl", orchestrator_config, only_judge=args.only_judge
+    )
     quota = JudgeQuota(
         run_tree / "ledger" / "judge-quota.json",
         orchestrator_config,
@@ -190,6 +237,7 @@ def _run_orchestrate(args: argparse.Namespace) -> int:
         canary_selection=args.canary_selection,
         judge_concurrency=args.judge_concurrency,
         worker_batches_per_step=args.worker_batches_per_step,
+        only_judge=args.only_judge,
     )
     with single_writer_lock(run_tree / ".run.lock"):
         if args.ignore_judge_windows:
@@ -206,7 +254,7 @@ def _run_orchestrate(args: argparse.Namespace) -> int:
             engine.requeue_worker_failures()
         if args.recheck_relation_flags:
             engine.recheck_relation_flags()
-        engine.plan(args.sources, first_index=args.first_index)
+        engine.plan(args.sources, first_index=args.first_index, test_domains=args.test_domains)
         if args.include_legacy_v3:
             import_legacy_v3(store, PACKAGE_ROOT / "manual" / "reviewed-100-149-v3")
         if args.max_actions is not None:
@@ -302,6 +350,54 @@ async def _run(args: argparse.Namespace) -> int:
             review_kind=args.review_kind,
         )
         print(json.dumps(manifest["counts"], ensure_ascii=False, sort_keys=True))
+        return 0
+    if args.command == "assemble":
+        from .assemble import assemble
+
+        manifest = assemble(
+            run_dirs=[PACKAGE_ROOT / "runs" / name for name in args.runs],
+            test_run_dirs=[PACKAGE_ROOT / "runs" / name for name in args.test_runs],
+            samples_dir=SCHEMA_ROOT / "samples",
+            out_dir=Path(args.out).resolve(),
+            seen_test_count=args.seen_test,
+            validation_fraction=args.validation_fraction,
+            seed=args.seed,
+            duplicate_threshold=args.duplicate_threshold,
+        )
+        print(json.dumps({k: (v["total"] if isinstance(v, dict) else v) for k, v in manifest["splits"].items()}))
+        return 0
+    if args.command in {"derive", "phrase-edits", "review-derived"}:
+        return _run_derived(args)
+    if args.command == "curate-test":
+        from .curate import curate_test
+
+        print(json.dumps(curate_test(Path(args.dataset).resolve(), Path(args.curation).resolve()), indent=2))
+        return 0
+    if args.command in {"sweep-multiplicity", "apply-sweep"}:
+        from .curate import curate_sources
+        from .multiplicity_sweep import propagate_to_derived, sweep_multiplicity, write_curation
+
+        dataset = Path(args.dataset).resolve()
+        if args.command == "sweep-multiplicity":
+            judge = load_agents_config(Path(args.agents_config).resolve()).judges.claude
+            binary = resolve_binary(judge.binary, judge.binaryEnv)
+            if binary is None:
+                raise RuntimeError("claude CLI is unavailable")
+            print(json.dumps(sweep_multiplicity(dataset, binary=binary, model=judge.model, max_batches=args.max_batches)))
+            return 0
+        curation = Path(args.curation).resolve()
+        written = write_curation(dataset, curation)
+        entry = curate_sources(dataset, curation)
+        print(json.dumps({**written, "propagated": propagate_to_derived(dataset, curation),
+                          "sourcesSha256": json.loads((dataset / "manifest.json").read_text(encoding="utf-8"))["sourcesSha256"],
+                          "corrected": len(entry["correctedSamples"])}))
+        return 0
+    if args.command == "release-v1":
+        from .release_v1 import build_release_v1
+
+        manifest = build_release_v1(Path(args.dataset).resolve(), Path(args.samples).resolve(),
+                                    Path(args.out).resolve(), version=args.version)
+        print(json.dumps({"datasetVersion": manifest["datasetVersion"], **manifest["totals"]}, sort_keys=True))
         return 0
     if args.command == "verify-release":
         manifest = verify_release(Path(args.dir).resolve())
@@ -521,6 +617,16 @@ def parser() -> argparse.ArgumentParser:
     orchestrate.add_argument("--run", required=True, help="safe run id under ml/data-pipeline/runs")
     orchestrate.add_argument("--sources", type=int, required=True, help="number of new sources to plan")
     orchestrate.add_argument(
+        "--only-judge",
+        choices=("codex", "claude"),
+        help="single-judge mode: only this judge reviews; its majors block without confirmation (one key)",
+    )
+    orchestrate.add_argument(
+        "--test-domains",
+        action="store_true",
+        help="plan only the reserved test domains (unseen-domain test slice; sample ids from sample_700)",
+    )
+    orchestrate.add_argument(
         "--first-index",
         type=int,
         default=0,
@@ -671,6 +777,46 @@ def parser() -> argparse.ArgumentParser:
     )
     verify = subparsers.add_parser("verify-release", help="verify a released dataset version's file hashes")
     verify.add_argument("--dir", required=True)
+    assemble_cmd = subparsers.add_parser("assemble", help="gather accepted pipeline-v1 sources into frozen splits")
+    assemble_cmd.add_argument("--runs", nargs="+", required=True, help="train-pool run names under runs/")
+    assemble_cmd.add_argument("--test-runs", nargs="*", default=[], help="unseen-domain test run names")
+    assemble_cmd.add_argument("--out", required=True)
+    assemble_cmd.add_argument("--seen-test", type=int, default=16, help="seen-domain test sources picked before splitting")
+    assemble_cmd.add_argument("--validation-fraction", type=float, default=0.1)
+    assemble_cmd.add_argument("--seed", required=True)
+    assemble_cmd.add_argument("--duplicate-threshold", type=float, default=0.9)
+    derive_cmd = subparsers.add_parser("derive", help="build edit/repair candidates from an assembled dataset")
+    derive_cmd.add_argument("--dataset", required=True)
+    derive_cmd.add_argument("--seed", required=True)
+    derive_cmd.add_argument("--edits-test", type=int, default=44)
+    derive_cmd.add_argument("--edits-trainval", type=int, default=406)
+    derive_cmd.add_argument("--repairs-test", type=int, default=25)
+    derive_cmd.add_argument("--repairs-trainval", type=int, default=200)
+    phrase_cmd = subparsers.add_parser("phrase-edits", help="agy writes edit instructions (resumable)")
+    phrase_cmd.add_argument("--dataset", required=True)
+    phrase_cmd.add_argument("--agents-config", default=str(DEFAULT_CONFIG / "agents.yaml"))
+    phrase_cmd.add_argument("--workspace-root")
+    phrase_cmd.add_argument("--max-batches", type=int)
+    review_cmd = subparsers.add_parser("review-derived", help="judge light review, 10 items per call (resumable)")
+    review_cmd.add_argument("--dataset", required=True)
+    review_cmd.add_argument("--which", choices=("edits", "repairs"), required=True)
+    review_cmd.add_argument("--agents-config", default=str(DEFAULT_CONFIG / "agents.yaml"))
+    review_cmd.add_argument("--max-batches", type=int)
+    curate_cmd = subparsers.add_parser("curate-test", help="apply owner-reviewed corrections to the test split")
+    curate_cmd.add_argument("--dataset", required=True)
+    curate_cmd.add_argument("--curation", required=True)
+    sweep_cmd = subparsers.add_parser("sweep-multiplicity", help="single-judge sweep for mandatory-but-later multiplicities")
+    sweep_cmd.add_argument("--dataset", required=True)
+    sweep_cmd.add_argument("--agents-config", default=str(DEFAULT_CONFIG / "agents.yaml"))
+    sweep_cmd.add_argument("--max-batches", type=int)
+    apply_cmd = subparsers.add_parser("apply-sweep", help="write the sweep curation, apply it and carry it to derived")
+    apply_cmd.add_argument("--dataset", required=True)
+    apply_cmd.add_argument("--curation", required=True)
+    release_v1 = subparsers.add_parser("release-v1", help="package generation + edit + repair SFT records")
+    release_v1.add_argument("--dataset", required=True)
+    release_v1.add_argument("--samples", default=str(Path(__file__).resolve().parents[2] / "schema" / "samples"))
+    release_v1.add_argument("--out", required=True)
+    release_v1.add_argument("--version", required=True)
     return result
 
 

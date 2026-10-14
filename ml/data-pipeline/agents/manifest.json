@@ -1,6 +1,6 @@
 {
-  "version": "agent-assets-v1.11",
-  "aggregateSha256": "5002fe03ba50063485090a493fd2162ecaaf716bfc354968c67cb7fabdce6dda",
+  "version": "agent-assets-v1.12",
+  "aggregateSha256": "c3740e6850dccbce79eb7496fe3b54b149b40ce7740b76016e1e47e9e9393d59",
   "files": {
     "rubric-v1.md": "758b027716d6bb2f3f50a2b246dfc04f477bbebd3ff2aabf67b2350850a27309",
     "verdict.schema.json": "1cdc4575e51bcc186a4cb1aa075f02c16c380c15326b075a0e42d9a20820e410",
@@ -9,7 +9,7 @@
     "focus-claude.txt": "bdabfb34250872481bc289a9495e75191182f65d92ff32ef274c02d8bb9a7e75",
     "worker-generate-batch.md": "3b44d593eaa25c205ae1aba01d232ecbd02afdf018a7a1303ab99ccbd447e735",
     "worker-fix-batch.md": "fa157fd9ef21b9dcd1fb33921d0fd3fbde0a5f1daa1416e6b05acca182e8c205",
-    "worker-edit-instruction-batch.md": "cfb47cfca53f351b0925f30a80ced55ab25fa5ce6592f5eaba807cd0f511f8f4",
+    "worker-edit-instruction-batch.md": "7c7be3bd67df82c5a8b080783ebc3713970396625e525f1bb6db8e98d44dd7e3",
     "worker-result.schema.json": "dbab46d859db53a543eabb8ff7442e8a2ce28d61a4e9d4210b8427204d4a6d47",
     "light-edit-instruction.md": "bfd97c433f21d268edf8e79dff33942913e87c5062e17561d7c6f74d02767bf7",
     "light-semantic-repair.md": "c132e7487728cf45e1402b04a973ab6a5aff1a6d0c5c7c37887ae301e4c83b53",

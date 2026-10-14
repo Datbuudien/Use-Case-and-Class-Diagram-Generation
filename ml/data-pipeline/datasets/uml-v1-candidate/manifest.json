@@ -1,0 +1,136 @@
+{
+  "version": 1,
+  "kind": "pipeline-v1 source candidate (pre-derivation)",
+  "seed": "uml-v1",
+  "runs": [
+    "w43_p1_batch20b",
+    "w43_p1_batch50",
+    "w44_teach_r1",
+    "w44_teach_r2",
+    "w45_mass"
+  ],
+  "testRuns": [
+    "w46_test_unseen"
+  ],
+  "sourcesSha256": "e1a50cbaf6166dfe5855004a54fb9db967c9fbd243c9db6a1dc79730c60274eb",
+  "thresholds": {
+    "goldenJaccardMax": 0.8,
+    "duplicateJaccard": 0.9,
+    "testLeakJaccard": 0.5,
+    "embeddingLeakCheck": "not run (needs API)"
+  },
+  "splits": {
+    "train": {
+      "total": 406,
+      "domain": {
+        "banking": 45,
+        "ecommerce": 47,
+        "education": 47,
+        "gaming": 37,
+        "healthcare": 46,
+        "hr": 36,
+        "iot": 35,
+        "logistics": 37,
+        "real_estate": 40,
+        "travel": 36
+      },
+      "size": {
+        "large": 123,
+        "medium": 140,
+        "small": 143
+      },
+      "language": {
+        "en": 253,
+        "vi": 153
+      },
+      "style": {
+        "bullet list": 130,
+        "prose": 140,
+        "user stories": 136
+      }
+    },
+    "validation": {
+      "total": 45,
+      "domain": {
+        "banking": 5,
+        "ecommerce": 5,
+        "education": 4,
+        "gaming": 5,
+        "healthcare": 4,
+        "hr": 5,
+        "iot": 5,
+        "logistics": 4,
+        "real_estate": 4,
+        "travel": 4
+      },
+      "size": {
+        "large": 15,
+        "medium": 15,
+        "small": 15
+      },
+      "language": {
+        "en": 20,
+        "vi": 25
+      },
+      "style": {
+        "bullet list": 19,
+        "prose": 13,
+        "user stories": 13
+      }
+    },
+    "test": {
+      "total": 36,
+      "domain": {
+        "banking": 2,
+        "ecommerce": 2,
+        "education": 1,
+        "gaming": 1,
+        "healthcare": 1,
+        "hr": 2,
+        "iot": 2,
+        "logistics": 2,
+        "manufacturing": 11,
+        "public_services": 9,
+        "real_estate": 1,
+        "travel": 2
+      },
+      "size": {
+        "large": 12,
+        "medium": 11,
+        "small": 13
+      },
+      "language": {
+        "en": 23,
+        "vi": 13
+      },
+      "style": {
+        "bullet list": 16,
+        "prose": 13,
+        "user stories": 7
+      }
+    },
+    "testSeenDomain": 16,
+    "testUnseenDomain": 20,
+    "testSeedGolden": 8
+  },
+  "dropped": [],
+  "testReview": {
+    "kind": "human",
+    "reviewedAt": "2026-10-09",
+    "testSources": 36,
+    "curationFile": "test-v1.json",
+    "curationSha256": "088ace52ed5aeda1e179a11c0b73cf08a5c9f7ba5468456491fd80ff2502a9cf",
+    "correctedSamples": [
+      "sample_405",
+      "sample_453",
+      "sample_575",
+      "sample_703",
+      "sample_706",
+      "sample_708",
+      "sample_709",
+      "sample_710",
+      "sample_711",
+      "sample_716"
+    ]
+  }
+}

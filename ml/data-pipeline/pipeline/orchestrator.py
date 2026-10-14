@@ -342,10 +342,18 @@ def _fraction(seed: str, value: str) -> float:
 
 
 class PhaseController:
-    def __init__(self, path: Path, config: OrchestratorConfig, *, now: Callable[[], datetime] = utc_now) -> None:
+    def __init__(
+        self,
+        path: Path,
+        config: OrchestratorConfig,
+        *,
+        now: Callable[[], datetime] = utc_now,
+        only_judge: Literal["codex", "claude"] | None = None,
+    ) -> None:
         self.path = path
         self.config = config
         self.now = now
+        self.only_judge = only_judge
         self.lock_path = path.with_suffix(".lock")
         self.phase: Literal["P1", "P2"] = "P1"
         rows = _read_jsonl(path)
@@ -366,6 +374,8 @@ class PhaseController:
         was_fixed: bool,
         force_dual: bool = False,
     ) -> tuple[list[str], str]:
+        if self.only_judge is not None:
+            return [self.only_judge], "single_judge"
         if self.phase == "P1" or force_dual or was_fixed:
             return ["codex", "claude"], "p1_or_fixed"
         primary = self.primary(source_id)
