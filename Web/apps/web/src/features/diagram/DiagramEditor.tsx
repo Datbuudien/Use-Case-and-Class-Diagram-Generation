@@ -10,6 +10,7 @@ import {
   useCollab,
   useDiagramList,
 } from '@/features/collab'
+import { AiPanel } from '@/features/ai'
 import { messages } from '@/messages/vi'
 import { Button } from '@/shared/ui/button'
 import { ConditionDialog } from './ConditionDialog'
@@ -36,6 +37,8 @@ export function DiagramEditor({ title, projectId, projectName }: DiagramEditorPr
   const chosenId = useEditorStore((state) => state.activeDiagramId)
   const setActiveDiagram = useEditorStore((state) => state.setActiveDiagram)
   const active = diagrams.find((diagram) => diagram.id === chosenId) ?? diagrams[0]
+  const aiPanelOpen = useEditorStore((state) => state.aiPanelOpen)
+  const setAiPanelOpen = useEditorStore((state) => state.setAiPanelOpen)
 
   const select = (diagramId: string) => {
     // A tab switch closes the current undo step so it never merges with edits made in another diagram.
@@ -72,7 +75,16 @@ export function DiagramEditor({ title, projectId, projectName }: DiagramEditorPr
             </div>
           </header>
           <ReconnectBanner state={collab} />
-          {active && <DiagramWorkspace key={active.id} doc={doc} diagramId={active.id} />}
+          <div className="flex min-h-0 flex-1">
+            {active ? <DiagramWorkspace key={active.id} doc={doc} diagramId={active.id} /> : <div className="flex-1" />}
+            <AiPanel
+              open={aiPanelOpen}
+              projectId={projectId}
+              activeDiagram={active}
+              onShowDiagram={select}
+              onClose={() => setAiPanelOpen(false)}
+            />
+          </div>
           <ConditionDialog />
           <ShortcutsDialog />
         </div>

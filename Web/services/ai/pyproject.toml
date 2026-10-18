@@ -1,0 +1,64 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "uml-ai-service"
+version = "0.1.0"
+description = "AI orchestration service: diagram generation and edit jobs with progress events"
+requires-python = ">=3.11,<3.12"
+# The IR contract package (uml_schema) is installed next to this one, never vendored: locally with
+# `pip install -e ../../ml/schema`, in the image from the `mlschema` build context.
+dependencies = [
+  "fastapi>=0.143,<0.144",
+  "uvicorn[standard]>=0.54,<0.55",
+  "pydantic>=2.14,<3",
+  "pydantic-settings>=2.16,<3",
+  "sqlalchemy[asyncio]>=2.1,<2.2",
+  "asyncpg>=0.32,<0.33",
+  "alembic>=1.20,<1.21",
+  "httpx>=0.28,<0.29",
+  "sse-starlette>=3.5,<3.6",
+  "pyjwt[crypto]>=2.15,<3",
+  "redis>=8.1,<9",
+  "aio-pika>=10.1,<11",
+]
+
+[project.optional-dependencies]
+dev = [
+  "pytest>=9.1,<10",
+  "pytest-asyncio>=1.4,<1.5",
+  "respx>=0.23,<0.24",
+  "aiosqlite>=0.22,<0.23",
+  "fakeredis>=2.40,<3",
+  "testcontainers[postgres]>=4.15,<4.16",
+  "ruff>=0.17,<0.18",
+]
+
+[tool.setuptools.packages.find]
+include = ["app*"]
+
+[tool.setuptools.package-data]
+app = ["migrations/*.py", "migrations/*.mako", "migrations/versions/*.py"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+asyncio_default_test_loop_scope = "function"
+addopts = "-p no:cacheprovider"
+markers = [
+  "postgres: needs a Docker daemon for a throwaway Postgres container",
+  "rabbitmq: needs a Docker daemon for a throwaway RabbitMQ container",
+]
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "ASYNC", "S", "RUF"]
+ignore = ["S101"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S105", "S106", "S310"]

@@ -38,15 +38,18 @@ spring:
               key-resolver: '#{@userKeyResolver}'
               redis-rate-limiter.replenishRate: ${RATE_PROJECT_PER_SECOND:20}
               redis-rate-limiter.burstCapacity: ${RATE_PROJECT_BURST:40}
-      # Declared before the service exists: a call answers 503, never a made-up reply.
+      # The AI service verifies the access token itself as well, so the Authorization header travels on unchanged.
       - id: ai
         uri: ${AI_URL:http://localhost:8000}
         predicates:
           - Path=/api/ai/**
         metadata:
-          # Generation streams progress as server-sent events; the response must not be cut off mid-stream.
+          # Generation streams progress as server-sent events (GET /api/ai/jobs/{id}/events) for as long as a job
+          # takes; the response must not be cut off mid-stream, whatever response timeout the other routes get.
           response-timeout: -1
         filters:
+          # A new job is refused here once the caller's daily token quota (counted by the AI service) is used up.
+          - AiQuota
           - StripPrefix=1
           - name: RequestRateLimiter
             args:

@@ -1,5 +1,5 @@
 // Create Web/.venv and install the IR contract package (uml_schema, editable, with its test extra) used to generate
-// the parity fixtures.
+// the parity fixtures, then the AI service (editable, with its dev extra) on top of the same package.
 import { spawnSync } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import path from 'node:path'
@@ -31,4 +31,5 @@ const python =
   process.platform === 'win32' ? path.join(venv, 'Scripts', 'python.exe') : path.join(venv, 'bin', 'python')
 run(python, ['-m', 'pip', 'install', '--quiet', '--upgrade', 'pip'])
 run(python, ['-m', 'pip', 'install', '--quiet', '--editable', `${sourceDir}[dev]`])
+run(python, ['-m', 'pip', 'install', '--quiet', '--editable', `${path.join(webRoot, 'services', 'ai')}[dev]`])
 console.log(`Python environment ready: ${python}`)

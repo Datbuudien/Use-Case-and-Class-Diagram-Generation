@@ -1,7 +1,6 @@
 import { useMemo } from 'react'
 import type * as Y from 'yjs'
 import { ErrorBoundary } from '@/app/ErrorBoundary'
-import { AiPanel } from '@/features/ai'
 import { useCollab, useDiagramSnapshot } from '@/features/collab'
 import { DiagramCanvas } from './canvas/DiagramCanvas'
 import { DiagramContext } from './canvas/diagram-context'
@@ -34,7 +33,6 @@ export function DiagramWorkspace({ doc, diagramId }: DiagramWorkspaceProps) {
           <div className="flex min-h-0 flex-1">
             <div className="flex w-52 shrink-0 flex-col border-r">
               <Palette />
-              <AiPanel />
             </div>
             <div className="flex min-h-0 min-w-0 flex-1 flex-col">
               <DiagramCanvas />

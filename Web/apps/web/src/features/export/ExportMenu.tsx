@@ -1,10 +1,12 @@
 import type { DiagramInfo } from '@uml/diagram-core'
 import { useReactFlow, useStoreApi } from '@xyflow/react'
-import { Download, FileJson, FolderDown, ImageDown, Image as ImageIcon } from 'lucide-react'
+import { Download, FileCode, FileJson, FolderDown, ImageDown, Image as ImageIcon } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
+import { exportPlantUml } from '@/features/ai'
 import { useCollab } from '@/features/collab'
 import { messages } from '@/messages/vi'
+import { errorMessage } from '@/shared/api/error-message'
 import { downloadBlob, downloadUrl } from '@/shared/lib/download'
 import { Button } from '@/shared/ui/button'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/shared/ui/dropdown-menu'
@@ -17,10 +19,12 @@ export type ExportMenuProps = {
   diagram: DiagramInfo | undefined
   /** Named on the project file and used for its file name; absent in the playground. */
   projectName?: string
+  /** PlantUML is rendered by the AI service from the project's live document, so it needs a project. */
+  projectId?: string
 }
 
 /** Downloads the open diagram as IR JSON, PNG or SVG, or the whole project as one JSON. All of it in the browser. */
-export function ExportMenu({ diagram, projectName }: ExportMenuProps) {
+export function ExportMenu({ diagram, projectName, projectId }: ExportMenuProps) {
   const { doc } = useCollab()
   const flowStore = useStoreApi()
   const { getNodes, getNodesBounds } = useReactFlow()
@@ -64,6 +68,20 @@ export function ExportMenu({ diagram, projectName }: ExportMenuProps) {
     }
   }
 
+  const exportPlantUmlFile = async () => {
+    if (!diagram || !projectId) return
+    setBusy(true)
+    try {
+      const fileName = fileNameFor(diagram.name, 'puml')
+      downloadBlob(new Blob([await exportPlantUml(projectId, diagram.id)], { type: 'text/plain' }), fileName)
+      toast.success(messages.export.done(fileName))
+    } catch (error) {
+      toast.error(errorMessage(error))
+    } finally {
+      setBusy(false)
+    }
+  }
+
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -84,6 +102,11 @@ export function ExportMenu({ diagram, projectName }: ExportMenuProps) {
         <DropdownMenuItem data-testid="export-svg" onSelect={() => void exportImage('svg')}>
           <ImageDown /> {messages.export.svg}
         </DropdownMenuItem>
+        {projectId && (
+          <DropdownMenuItem data-testid="export-plantuml" onSelect={() => void exportPlantUmlFile()}>
+            <FileCode /> {messages.export.plantuml}
+          </DropdownMenuItem>
+        )}
       </DropdownMenuContent>
     </DropdownMenu>
   )

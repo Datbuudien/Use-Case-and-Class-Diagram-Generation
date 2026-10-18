@@ -290,18 +290,27 @@ describe('DiagramEditor', () => {
     expect(screen.queryByTestId('back-to-projects')).toBeNull()
   })
 
-  it('shows what to do on an empty diagram, and the AI panel as a promise for later', async () => {
+  it('shows what to do on an empty diagram', async () => {
     renderEditor()
     await screen.findAllByRole('tab')
 
     const onboarding = screen.getByTestId('empty-diagram')
     for (const step of messages.diagram.onboardingSteps.usecase) expect(onboarding).toHaveTextContent(step)
 
-    const ai = screen.getByTestId('ai-panel')
-    expect(ai).toHaveTextContent(messages.ai.comingSoon)
-    expect(within(ai).getByRole('button', { name: messages.ai.generate })).toBeDisabled()
-
     await userEvent.click(screen.getByTestId('palette-actor'))
     expect(screen.queryByTestId('empty-diagram')).toBeNull()
+  })
+
+  it('opens and hides the AI panel from the toolbar; the playground has no AI', async () => {
+    renderEditor()
+    await screen.findAllByRole('tab')
+    expect(screen.getByTestId('ai-panel')).not.toBeVisible()
+
+    await userEvent.click(screen.getByTestId('ai-panel-toggle'))
+    const ai = screen.getByTestId('ai-panel')
+    expect(ai).toHaveTextContent(messages.ai.projectOnly)
+
+    await userEvent.click(within(ai).getByRole('button', { name: messages.ai.closePanel }))
+    expect(screen.getByTestId('ai-panel')).not.toBeVisible()
   })
 })

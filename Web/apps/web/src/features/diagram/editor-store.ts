@@ -27,6 +27,8 @@ type EditorState = {
   conditionRequest: ConditionRequest | null
   /** The keyboard map, which is opened from the toolbar and from the keyboard itself. */
   shortcutsOpen: boolean
+  /** The AI panel beside the canvas. */
+  aiPanelOpen: boolean
   setActiveDiagram: (diagramId: string | null) => void
   setTool: (tool: RelationTool) => void
   startEditing: (key: string) => void
@@ -34,6 +36,7 @@ type EditorState = {
   setSelection: (selection: Selection) => void
   requestCondition: (request: ConditionRequest | null) => void
   setShortcutsOpen: (open: boolean) => void
+  setAiPanelOpen: (open: boolean) => void
 }
 
 export const useEditorStore = create<EditorState>()((set) => ({
@@ -43,6 +46,7 @@ export const useEditorStore = create<EditorState>()((set) => ({
   selection: EMPTY_SELECTION,
   conditionRequest: null,
   shortcutsOpen: false,
+  aiPanelOpen: false,
   setActiveDiagram: (diagramId) =>
     set((state) =>
       state.activeDiagramId === diagramId
@@ -60,4 +64,5 @@ export const useEditorStore = create<EditorState>()((set) => ({
     ),
   requestCondition: (request) => set({ conditionRequest: request }),
   setShortcutsOpen: (shortcutsOpen) => set({ shortcutsOpen }),
+  setAiPanelOpen: (aiPanelOpen) => set({ aiPanelOpen }),
 }))

@@ -2,6 +2,7 @@
 // the next one, which is what useSyncExternalStore requires.
 import {
   findDiagram,
+  getAiBatches,
   getDiagrams,
   listDiagrams,
   readDiagramSnapshot,
@@ -10,6 +11,7 @@ import {
 } from '@uml/diagram-core'
 import { useMemo, useSyncExternalStore } from 'react'
 import type * as Y from 'yjs'
+import { readBatch, type AiBatch } from './ai-batches'
 
 type Store<T> = { subscribe: (onChange: () => void) => () => void; getSnapshot: () => T }
 
@@ -75,5 +77,19 @@ function undoStateStore(undo: Y.UndoManager): Store<UndoState> {
 
 export function useUndoState(undo: Y.UndoManager): UndoState {
   const store = useMemo(() => undoStateStore(undo), [undo])
+  return useSyncExternalStore(store.subscribe, store.getSnapshot)
+}
+
+/** Every AI batch the document still holds (the collaboration service drops old ones), newest first. */
+export function useAiBatches(doc: Y.Doc): AiBatch[] {
+  const store = useMemo(
+    () =>
+      observedStore(getAiBatches(doc), () =>
+        [...getAiBatches(doc).entries()]
+          .flatMap(([id, record]) => readBatch(id, record) ?? [])
+          .sort((a, b) => b.at - a.at),
+      ),
+    [doc],
+  )
   return useSyncExternalStore(store.subscribe, store.getSnapshot)
 }

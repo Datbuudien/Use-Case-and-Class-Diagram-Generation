@@ -10,6 +10,8 @@ export const ProblemDetailSchema = z.object({
   status: z.number().optional(),
   detail: z.string().optional(),
   errors: z.array(z.object({ field: z.string(), message: z.string() })).optional(),
+  /** quota-exceeded: when the daily AI token quota starts over. */
+  resetsAt: z.string().optional(),
 })
 
 export type ProblemDetail = z.infer<typeof ProblemDetailSchema>

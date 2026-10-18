@@ -1,4 +1,5 @@
 export { AiHighlightProvider } from './AiHighlightProvider'
+export { ChangeSchema, type AiBatch, type Change } from './ai-batches'
 export { HIGHLIGHT_MS, useAiHighlight } from './ai-highlight-context'
 export { CollabProvider, type CollabProviderProps, type CollabUser } from './CollabProvider'
 export { CollabContext, type CollabRole, type CollabState, type CollabStatus } from './collab-context'
@@ -19,5 +20,5 @@ export {
 } from './presence'
 export { useAwarenessPeers, usePeerSelection, usePresencePeople } from './use-awareness'
 export { useCollab } from './use-collab'
-export { useDiagramList, useDiagramSnapshot, useUndoState, type UndoState } from './use-doc-values'
+export { useAiBatches, useDiagramList, useDiagramSnapshot, useUndoState, type UndoState } from './use-doc-values'
 export { usePublishPresence } from './use-publish-presence'

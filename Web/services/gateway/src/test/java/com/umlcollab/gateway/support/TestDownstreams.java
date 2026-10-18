@@ -4,12 +4,13 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.net.ServerSocket;
 import java.util.List;
+import java.util.function.Supplier;
 import org.springframework.test.context.DynamicPropertyRegistry;
 
 /**
  * The services the gateway routes to during a test. Auth, project and statistics are answered by a recording server;
- * the AI service is deliberately left unreachable, which is exactly its state until a later milestone and lets the
- * tests check that an absent service is reported as such.
+ * the AI service is deliberately left unreachable, which lets the tests check that a service that is down is reported
+ * as such ({@code AiEventStreamApiIT} puts a streaming one in its place).
  */
 public final class TestDownstreams {
 
@@ -24,11 +25,20 @@ public final class TestDownstreams {
 	}
 
 	public static void registerUrls(DynamicPropertyRegistry registry) {
+		registerUrls(registry, () -> "http://127.0.0.1:" + UNREACHABLE_PORT);
+	}
+
+	/**
+	 * With a reachable AI service. A test class needing one cannot simply register AI_URL again next to
+	 * {@link GatewayTestBase}: Spring calls the subclass's property source method first and the base class's last,
+	 * so the base class's value would win.
+	 */
+	public static void registerUrls(DynamicPropertyRegistry registry, Supplier<Object> aiUrl) {
 		registry.add("JWKS_URL", () -> FakeAuthServer.instance().jwksUrl());
 		registry.add("AUTH_URL", AUTH::baseUrl);
 		registry.add("PROJECT_URL", PROJECT::baseUrl);
 		registry.add("STATS_URL", STATS::baseUrl);
-		registry.add("AI_URL", () -> "http://127.0.0.1:" + UNREACHABLE_PORT);
+		registry.add("AI_URL", aiUrl);
 		registry.add("COLLAB_WS_URL", () -> "ws://127.0.0.1:" + UNREACHABLE_PORT);
 	}
 

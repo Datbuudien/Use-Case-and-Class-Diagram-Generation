@@ -1,6 +1,6 @@
 import type { DiagramInfo } from '@uml/diagram-core'
 import { useReactFlow } from '@xyflow/react'
-import { Keyboard, LayoutGrid, Redo2, Undo2 } from 'lucide-react'
+import { Keyboard, LayoutGrid, Redo2, Sparkles, Undo2 } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { useCollab, useUndoState } from '@/features/collab'
@@ -30,6 +30,8 @@ export function DiagramToolbar({ activeDiagram, onImported, projectId, projectNa
   const canEdit = role !== 'viewer'
   const { getNodes } = useReactFlow<UmlFlowNode>()
   const openShortcuts = useEditorStore((state) => state.setShortcutsOpen)
+  const aiPanelOpen = useEditorStore((state) => state.aiPanelOpen)
+  const setAiPanelOpen = useEditorStore((state) => state.setAiPanelOpen)
   const [busy, setBusy] = useState(false)
 
   const handleAutoLayout = async () => {
@@ -81,7 +83,17 @@ export function DiagramToolbar({ activeDiagram, onImported, projectId, projectNa
         <Keyboard />
       </Button>
       {projectId && <SnapshotsDialog projectId={projectId} />}
-      <ExportMenu diagram={activeDiagram} projectName={projectName} />
+      <ExportMenu diagram={activeDiagram} projectName={projectName} projectId={projectId} />
+      <Button
+        variant={aiPanelOpen ? 'secondary' : 'outline'}
+        size="sm"
+        aria-pressed={aiPanelOpen}
+        title={messages.ai.openHint}
+        data-testid="ai-panel-toggle"
+        onClick={() => setAiPanelOpen(!aiPanelOpen)}
+      >
+        <Sparkles /> {messages.ai.open}
+      </Button>
     </div>
   )
 }

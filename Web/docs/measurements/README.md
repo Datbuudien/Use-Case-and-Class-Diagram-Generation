@@ -49,3 +49,39 @@ What these numbers do and do not say:
   moving produces more, smaller ones, and those travel through awareness rather than the document.
 - One collaboration server instance holds every document. Measuring two instances behind Redis needs the sticky
   routing that milestone has not built yet, so there is no row for it.
+
+## AI job latency
+
+How long a whole AI job takes for a user — generate both diagrams, or one edit — and each model call inside it, with
+the real model behind LiteLLM.
+
+```bash
+npm run stack:up                                     # the platform
+npm run model:url -- https://<tunnel>.trycloudflare.com                      # 8B fine-tuned (default model)
+npm run load:ai -- --label uml-qwen3-8b-v1.1 --config kaggle-t4
+npm run model:url -- https://<tunnel>.trycloudflare.com --model qwen3:4b    # 4B base, latency comparison only
+npm run load:ai -- --label qwen3-4b --config kaggle-t4
+```
+
+`e2e/load/ai-latency.ts` registers an account and, for each of the 11 sample requirement texts of
+`ml/schema/samples` (all different, so LiteLLM's cache never answers), generates both diagrams into a new project
+through the gateway, then asks for one edit of the use case diagram. The figures are not timed by the script: a queue
+bound to the `uml.events` exchange collects the `ai.job.*` events (job duration, from creation to the end of the
+apply) and the `usage.recorded` events (one per model call: latency, tokens, model that answered, fallback, cache hit)
+of that account. Cache hits are counted but left out of the latency figures.
+
+Each run writes:
+
+| File                                 | Contents                                                                                |
+| ------------------------------------ | --------------------------------------------------------------------------------------- |
+| `<day>-ai-latency-<label>-calls.csv` | one row per model call                                                                  |
+| `<day>-ai-latency-<label>-jobs.csv`  | one row per job                                                                         |
+| `<day>-ai-latency-summary.csv`       | one row per label and task: job p50/p95, call p50/p95, tokens/s, repair rate, fallbacks |
+
+The 4B model is the base `qwen3:4b`, not fine-tuned: the comparison is about speed on the same GPU, not about the
+quality of the diagrams (see `ml/eval/reports/ft-v1.md` for quality).
+
+### Status
+
+Not measured yet with the real models: the Kaggle tunnel has to be running. The script was checked end to end against
+the deterministic model of the e2e stack; those numbers are not kept here.

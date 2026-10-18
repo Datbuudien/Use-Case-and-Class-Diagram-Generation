@@ -9,6 +9,8 @@ on:
       - 'ml/schema/samples_src.py'
       - 'ml/schema/samples/**'
       - 'ml/schema/pyproject.toml'
+      - 'ml/schema/README.md'
+      - 'ml/prompts/**'
       - '.github/workflows/web-ci.yml'
   push:
     branches: [main]
@@ -19,6 +21,8 @@ on:
       - 'ml/schema/samples_src.py'
       - 'ml/schema/samples/**'
       - 'ml/schema/pyproject.toml'
+      - 'ml/schema/README.md'
+      - 'ml/prompts/**'
       - '.github/workflows/web-ci.yml'
 
 permissions:
@@ -53,6 +57,8 @@ jobs:
       - run: npm run typecheck
       - name: Supplementary lint fixtures are up to date
         run: npm run check:golden
+      - name: AI examples menu matches the dataset's few-shot samples
+        run: npm run check:few-shot -w apps/web
       - run: npm test
 
   java:
@@ -73,6 +79,25 @@ jobs:
           cache: maven
       # Unit tests and the Testcontainers integration tests (Docker is available on the runner).
       - run: ./mvnw -B verify
+
+  ai:
+    name: ai service · ruff · pytest
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: Web/services/ai
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.11'
+      # The IR and prompt contract package comes from ml/schema (with its prompt assets in ml/prompts), never vendored.
+      - run: python -m pip install --editable '../../../ml/schema' --editable '.[dev]'
+      # The service, plus the Python of the stack itself: the e2e mock model and the LiteLLM key bootstrap.
+      - run: ruff check --config pyproject.toml . ../../infra/mock-llm ../../infra/litellm
+      - run: ruff format --check --config pyproject.toml . ../../infra/mock-llm ../../infra/litellm
+      # Includes the Postgres and RabbitMQ tests against throwaway containers (Docker is available on the runner).
+      - run: python -m pytest -q -rs
 
   e2e:
     name: editor smoke (Playwright)
@@ -163,3 +188,6 @@ jobs:
           node-version: 22
       - run: npm run stack:config
       - run: npm run stack:e2e:config
+      # The AI image pulls the contract package from two extra build contexts; a broken path only shows on build.
+      - name: Build the AI service image
+        run: docker compose -f infra/docker-compose.yml --env-file infra/.env build ai

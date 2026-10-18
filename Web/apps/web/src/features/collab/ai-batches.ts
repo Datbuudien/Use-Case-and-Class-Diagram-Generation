@@ -6,13 +6,47 @@ import { z } from 'zod'
 
 const KeysSchema = z.array(z.string().min(1)).catch([])
 
+/**
+ * One entry of the change set the collaboration service computed on apply and stored with the batch: what changed,
+ * by operation, kind, IR ref and the element's own name. Runtime metadata, never written by a model.
+ */
+export const ChangeSchema = z.object({
+  op: z.enum(['added', 'updated', 'deleted']),
+  diagram: z.enum(['usecase', 'class']),
+  diagramId: z.string(),
+  kind: z.enum([
+    'system',
+    'actor',
+    'usecase',
+    'class',
+    'interface',
+    'enum',
+    'relation',
+    'constraint',
+    'attribute',
+    'method',
+    'literal',
+  ]),
+  ref: z.string(),
+  name: z.string(),
+  key: z.string().optional(),
+})
+export type Change = z.infer<typeof ChangeSchema>
+
+/** Entries that do not parse (a newer kind, a damaged record) are left out rather than failing the whole batch. */
+const readChangeSet = (value: unknown): Change[] =>
+  Array.isArray(value) ? value.flatMap((entry) => ChangeSchema.safeParse(entry).data ?? []) : []
+
 export type AiBatch = {
   id: string
   at: number
   jobId: string | null
+  /** Who ran the job. */
+  userId: string | null
   diagramId: string | null
   /** Node and edge keys of the elements the batch touched, in one list: keys are unique across diagrams. */
   keys: string[]
+  changeSet: Change[]
 }
 
 /** A batch older than this was written before the user opened the document; flashing it would be noise. */
@@ -31,8 +65,10 @@ export function readBatch(id: string, record: unknown): AiBatch | null {
     id,
     at,
     jobId: readString(map, 'jobId') ?? null,
+    userId: readString(map, 'userId') ?? null,
     diagramId: readString(map, 'diagramId') ?? null,
     keys,
+    changeSet: readChangeSet(map.get('changeSet')),
   }
 }
 

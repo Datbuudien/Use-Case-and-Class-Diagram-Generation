@@ -10,12 +10,15 @@
     "test:realtime": "playwright test -c playwright.realtime.config.ts",
     "test:flow": "playwright test -c playwright.stack.config.ts",
     "load:collab": "tsx load/collab-latency.ts",
-    "typecheck": "tsc --noEmit -p tsconfig.json"
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "load:ai": "tsx load/ai-latency.ts"
   },
   "devDependencies": {
     "@hocuspocus/provider": "^4.7.0",
     "@playwright/test": "^1.63.0",
+    "@types/amqplib": "^0.10.8",
     "@uml/diagram-core": "*",
+    "amqplib": "^2.2.0",
     "yjs": "^13.6.32"
   }
 }

@@ -1,34 +1,50 @@
 // Prepares the local secrets of the stack:
 //   - infra/.env from infra/.env.example, with every `change-me` placeholder replaced by a random secret;
 //   - infra/secrets/jwt-{private,public}.pem, the RS256 key pair the auth service signs every token with.
-// Existing files are never modified. Both live outside git.
+// An existing infra/.env keeps every value it has; settings added to the example since it was created are appended
+// (with fresh secrets), so a stack set up before a new setting still starts. Both files live outside git.
 import { generateKeyPairSync, randomBytes } from 'node:crypto'
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const infraDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const relative = (file) => path.relative(process.cwd(), file)
 
+const secret = () => randomBytes(24).toString('hex')
+
+/** The setting a line assigns, or null for comments and blank lines. */
+const keyOf = (line) => (line.startsWith('#') || !line.includes('=') ? null : line.slice(0, line.indexOf('=')).trim())
+
+/** A line of the example with its placeholder replaced by a random secret. */
+function withSecret(line) {
+  const key = keyOf(line)
+  if (key === null) return line
+  const value = line.slice(line.indexOf('=') + 1)
+  if (value === 'change-me') return `${key}=${secret()}`
+  if (value === 'sk-change-me') return `${key}=sk-${secret()}`
+  return line
+}
+
 function ensureEnvFile() {
   const example = path.join(infraDir, '.env.example')
   const target = path.join(infraDir, '.env')
-  if (existsSync(target)) return
+  const exampleLines = readFileSync(example, 'utf8').split('\n')
 
-  const secret = () => randomBytes(24).toString('hex')
-  const content = readFileSync(example, 'utf8')
-    .split('\n')
-    .map((line) => {
-      if (line.startsWith('#') || !line.includes('=')) return line
-      const [key, value] = [line.slice(0, line.indexOf('=')), line.slice(line.indexOf('=') + 1)]
-      if (value === 'change-me') return `${key}=${secret()}`
-      if (value === 'sk-change-me') return `${key}=sk-${secret()}`
-      return line
-    })
-    .join('\n')
+  if (!existsSync(target)) {
+    writeFileSync(target, exampleLines.map(withSecret).join('\n'))
+    console.log(`Created ${relative(target)} with random local secrets.`)
+    return
+  }
 
-  writeFileSync(target, content)
-  console.log(`Created ${relative(target)} with random local secrets.`)
+  const current = readFileSync(target, 'utf8')
+  const present = new Set(current.split(/\r?\n/).map(keyOf).filter(Boolean))
+  const missing = exampleLines.filter((line) => keyOf(line) !== null && !present.has(keyOf(line)))
+  if (missing.length === 0) return
+  const separator = current.endsWith('\n') ? '' : '\n'
+  appendFileSync(target, `${separator}\n# Added from .env.example\n${missing.map(withSecret).join('\n')}\n`)
+  // Names only: the values may be secrets.
+  console.log(`Added ${missing.map(keyOf).join(', ')} to ${relative(target)}.`)
 }
 
 /** Same files as infra/scripts/gen-jwt-keys.sh, without needing openssl on the machine. */

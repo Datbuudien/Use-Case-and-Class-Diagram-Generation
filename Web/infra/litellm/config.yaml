@@ -1,30 +1,50 @@
-# LiteLLM proxy (AI gateway). Services call http://litellm:4000/v1/chat/completions with a model alias,
-# never a provider directly, so fallback, caching and token/cost logging live in one place.
+# LiteLLM proxy (AI gateway). Services call http://litellm:4000/v1/chat/completions with a model alias, never a
+# provider directly, so fallback, caching and token/cost logging live in one place.
+#
+# Each deployment carries a stable `model_info.id`: LiteLLM returns it as the x-litellm-model-id header, which is how
+# the AI service records who actually answered (the body's `model` is the alias when the primary answers and the
+# provider's model name after a fallback — KI-058).
 model_list:
   - model_name: uml-default
     litellm_params:
-      # Set UML_LITELLM_MODEL to the fine-tuned Ollama tag once it is published, e.g. ollama_chat/<tag>.
+      # The fine-tuned model on Ollama (`npm run ollama:create`, or a Kaggle tunnel with `npm run model:url`); the
+      # base qwen3:8b until then. End-to-end runs point this at the deterministic mock (docker-compose.e2e.yml).
       model: os.environ/UML_LITELLM_MODEL
       api_base: os.environ/OLLAMA_BASE_URL
+      # Ollama on a laptop GPU needs minutes for a class diagram; the AI service waits AI_MODEL_TIMEOUT_S (300 s),
+      # which leaves this plus the fallback's 60 s.
       timeout: 180
+    model_info:
+      id: uml-ollama
   - model_name: uml-fallback
     litellm_params:
       model: gemini/gemini-2.5-flash
       api_key: os.environ/GEMINI_API_KEY
       timeout: 60
+    model_info:
+      id: uml-gemini-flash
 
 router_settings:
-  num_retries: 1
+  # A call that timed out after 180 s is not tried again on the same model: it goes to the fallback.
+  num_retries: 0
   fallbacks:
     - uml-default: ['uml-fallback']
 
 litellm_settings:
   drop_params: true
+  # Prompts and answers stay out of every log and callback; spend logs keep tokens, cost, model and timing.
+  turn_off_message_logging: true
+  # One JSON line per log record on stdout.
+  json_logs: true
   cache: true
   cache_params:
     type: redis # host/port come from REDIS_HOST / REDIS_PORT
+    namespace: litellm.cache
     ttl: 86400
 
 general_settings:
   master_key: os.environ/LITELLM_MASTER_KEY
-  # No database yet: virtual keys and spend logs are enabled together with the AI service.
+  # Virtual keys (one per calling service, created by infra/litellm/create-keys.py) and request logging (spend logs)
+  # live in the `litellm` schema of the shared Postgres.
+  database_url: os.environ/DATABASE_URL
+  store_prompts_in_spend_logs: false

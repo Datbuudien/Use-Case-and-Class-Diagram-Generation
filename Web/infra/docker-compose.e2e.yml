@@ -1,6 +1,7 @@
 # The stack as the end-to-end suite meets it: everything in docker-compose.yml, plus the web app itself served the
 # way it is deployed — a production build behind nginx, which also proxies /api and /ws to the gateway. No Vite dev
-# server is involved, so the suite exercises the bundle that would actually ship.
+# server is involved, so the suite exercises the bundle that would actually ship. The model is replaced by
+# `mock-llm`, which answers deterministically from ml/schema/samples/sample_011.json.
 #
 #   npm run stack:e2e          # base + this file, only the services the suite needs
 #   npm run test:flow          # the full-flow suite against it
@@ -45,3 +46,37 @@ services:
   project:
     environment:
       CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:5173},http://localhost:${E2E_WEB_PORT:-5180}
+
+  # The model of the end-to-end stack: a deterministic stand-in for Ollama answering from sample_011 (see
+  # infra/mock-llm/server.py). LiteLLM still sits in between, so the suite exercises the real alias, cache and logs.
+  mock-llm:
+    image: python:3.11.15-slim-bookworm
+    command: ['python', '/app/server.py']
+    environment:
+      SAMPLE_PATH: /samples/sample_011.json
+      PORT: '11434'
+    volumes:
+      - ./mock-llm:/app:ro
+      # Read where the samples live, never copied.
+      - ../../ml/schema/samples:/samples:ro
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'python',
+          '-c',
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:11434/api/tags', timeout=3)",
+        ]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  litellm:
+    environment:
+      OLLAMA_BASE_URL: http://mock-llm:11434
+      UML_LITELLM_MODEL: ollama_chat/uml-mock:latest
+      # No fallback in end-to-end runs: a failure must show as a failure, not as an answer from Gemini.
+      GEMINI_API_KEY: ''
+    depends_on:
+      mock-llm:
+        condition: service_healthy

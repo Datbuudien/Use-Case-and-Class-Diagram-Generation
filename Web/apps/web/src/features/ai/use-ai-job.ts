@@ -1,0 +1,190 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { toast } from 'sonner'
+import { messages } from '@/messages/vi'
+import { errorMessage } from '@/shared/api/error-message'
+import { ApiError } from '@/shared/api/problem'
+import { formatTime } from '@/shared/lib/format-date'
+import {
+  cancelJob,
+  createJob,
+  getJob,
+  type Change,
+  type EditRequest,
+  type GenerateRequest,
+  type Job,
+  type JobError,
+} from './api'
+import { streamJobEvents, type Stage } from './job-events'
+
+export type AiRunStatus = 'idle' | 'starting' | 'running' | 'succeeded' | 'failed' | 'cancelled'
+
+export type AiRun = {
+  status: AiRunStatus
+  jobId: string | null
+  stage: Stage | null
+  /** Repair round in progress, while the stage is `repairing`. */
+  attempt: number | null
+  /** What went wrong, in a sentence for the user (refused request or failed job). */
+  problem: string | null
+  error: JobError | null
+  snapshotId: string | null
+  changeSet: Change[]
+  /**
+   * The server has said the job is over (or it was never created). Until then nothing may be undone on the
+   * strength of this run — above all, tabs made for it must stay: the job may still write into them.
+   */
+  final: boolean
+}
+
+const IDLE: AiRun = {
+  status: 'idle',
+  jobId: null,
+  stage: null,
+  attempt: null,
+  problem: null,
+  error: null,
+  snapshotId: null,
+  changeSet: [],
+  final: false,
+}
+
+const jobProblem = (error: JobError): string =>
+  (messages.ai.errors as Record<string, string | undefined>)[error.code] ?? messages.errors.unknown
+
+/** The quota starts over at midnight in Vietnam (UTC+7, no daylight saving), as the services count it. */
+export function nextQuotaReset(now = Date.now()): string {
+  const offsetMs = 7 * 3600 * 1000
+  const local = new Date(now + offsetMs)
+  const midnight = Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), local.getUTCDate() + 1) - offsetMs
+  return new Date(midnight).toISOString()
+}
+
+function requestProblem(error: unknown): string {
+  if (error instanceof ApiError && error.code === 'quota-exceeded') {
+    // The gateway refuses before the AI service and says when only in Retry-After; the reset time is known anyway.
+    const resetsAt = error.problem?.resetsAt ?? nextQuotaReset()
+    return `${messages.ai.errors['quota-exceeded']} ${messages.ai.quotaResets(formatTime(resetsAt))}`
+  }
+  return errorMessage(error)
+}
+
+/** A run as the job's stored state says, for when the progress stream could not tell. */
+function fromJob(current: AiRun, job: Job): AiRun {
+  switch (job.status) {
+    case 'succeeded':
+      return {
+        ...current,
+        status: 'succeeded',
+        stage: 'done',
+        snapshotId: job.snapshotId,
+        changeSet: job.changeSet ?? [],
+        problem: null,
+        final: true,
+      }
+    case 'failed': {
+      const error = job.error ?? { code: 'internal', message: '' }
+      return { ...current, status: 'failed', stage: 'failed', error, problem: jobProblem(error), final: true }
+    }
+    case 'cancelled':
+      return { ...current, status: 'cancelled', stage: 'cancelled', problem: null, final: true }
+    default:
+      return { ...current, problem: messages.ai.progressLost, final: false }
+  }
+}
+
+export type AiJobControls = {
+  run: AiRun
+  /** Resolves with the state the run reached: `final` says whether the server has confirmed it. */
+  start: (request: GenerateRequest | EditRequest) => Promise<AiRun>
+  cancel: () => Promise<void>
+  reset: () => void
+}
+
+/**
+ * One AI job at a time from this panel: create it, follow its progress over SSE, keep the outcome. What the job
+ * changed is the collaboration service's change set, carried by the `done` event.
+ */
+export function useAiJob(): AiJobControls {
+  const [run, setRun] = useState<AiRun>(IDLE)
+  const abort = useRef<AbortController | null>(null)
+  const jobId = useRef<string | null>(null)
+
+  useEffect(() => () => abort.current?.abort(), [])
+
+  const start = useCallback(async (request: GenerateRequest | EditRequest): Promise<AiRun> => {
+    abort.current?.abort()
+    const controller = new AbortController()
+    abort.current = controller
+    setRun({ ...IDLE, status: 'starting' })
+    let id: string
+    try {
+      id = await createJob(request)
+    } catch (error) {
+      // Refused: no job exists, so nothing will ever be written.
+      const failed: AiRun = { ...IDLE, status: 'failed', problem: requestProblem(error), final: true }
+      setRun(failed)
+      return failed
+    }
+    jobId.current = id
+    let current: AiRun = { ...IDLE, status: 'running', jobId: id, stage: 'queued' }
+    setRun(current)
+    const update = (next: AiRun) => {
+      current = next
+      if (!controller.signal.aborted) setRun(next)
+    }
+    try {
+      await streamJobEvents(id, {
+        signal: controller.signal,
+        onEvent: (event) => {
+          if (event.stage === 'done') {
+            update({
+              ...current,
+              status: 'succeeded',
+              stage: 'done',
+              snapshotId: event.snapshotId ?? null,
+              changeSet: event.changeSet ?? [],
+              final: true,
+            })
+          } else if (event.stage === 'failed') {
+            const error = event.error ?? { code: 'internal', message: '' }
+            update({ ...current, status: 'failed', stage: 'failed', error, problem: jobProblem(error), final: true })
+          } else if (event.stage === 'cancelled') {
+            update({ ...current, status: 'cancelled', stage: 'cancelled', final: true })
+          } else {
+            update({
+              ...current,
+              stage: event.stage,
+              attempt: event.stage === 'repairing' ? (event.attempt ?? 1) : null,
+            })
+          }
+        },
+      })
+    } catch {
+      // The stream gave up; the job itself may well be running on. Ask for its state instead of guessing.
+      try {
+        update(fromJob(current, await getJob(id)))
+      } catch {
+        update({ ...current, problem: messages.ai.progressLost, final: false })
+      }
+    }
+    return current
+  }, [])
+
+  const cancel = useCallback(async () => {
+    if (!jobId.current) return
+    try {
+      await cancelJob(jobId.current)
+    } catch (error) {
+      // Too late (applying) or already over: say so; the stream will bring the real end.
+      toast.error(errorMessage(error))
+    }
+  }, [])
+
+  const reset = useCallback(() => {
+    abort.current?.abort()
+    jobId.current = null
+    setRun(IDLE)
+  }, [])
+
+  return { run, start, cancel, reset }
+}

@@ -10,7 +10,9 @@
     "preview": "vite preview",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.node.json",
-    "test": "vitest run"
+    "test": "vitest run",
+    "gen:few-shot": "node scripts/gen-few-shot.mjs",
+    "check:few-shot": "node scripts/gen-few-shot.mjs --check"
   },
   "dependencies": {
     "@hocuspocus/provider": "^4.7.0",

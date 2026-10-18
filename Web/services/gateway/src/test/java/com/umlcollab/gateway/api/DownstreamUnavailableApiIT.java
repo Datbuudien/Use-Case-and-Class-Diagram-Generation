@@ -7,8 +7,8 @@ import com.umlcollab.gateway.support.HttpTestClient.Response;
 import org.junit.jupiter.api.Test;
 
 /**
- * The AI service arrives in a later milestone. Its route exists already, and a call to it says plainly that the
- * feature is unavailable — the gateway never answers on behalf of a service that is not there.
+ * A service that is down (here the AI service, left unreachable in these tests) is reported plainly as unavailable —
+ * the gateway never answers on behalf of a service that is not there.
  */
 class DownstreamUnavailableApiIT extends GatewayTestBase {
 
