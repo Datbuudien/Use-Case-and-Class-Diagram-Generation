@@ -27,6 +27,8 @@
     "gen:golden": "npm run gen:golden -w packages/diagram-core",
     "check:golden": "npm run check:golden -w packages/diagram-core",
     "stack:env": "node infra/scripts/ensure-env.mjs",
+    "ollama:create": "node infra/scripts/ollama-create.mjs",
+    "model:url": "node infra/scripts/set-model-url.mjs",
     "stack:up": "node infra/scripts/ensure-env.mjs && docker compose -f infra/docker-compose.yml --env-file infra/.env up -d --wait",
     "stack:down": "docker compose -f infra/docker-compose.yml --env-file infra/.env down",
     "stack:ps": "docker compose -f infra/docker-compose.yml --env-file infra/.env ps",

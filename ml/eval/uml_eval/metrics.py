@@ -114,10 +114,16 @@ def score_class_view(
 
 
 def _relations(diagram: dict[str, Any], names: dict[str, str]) -> set[tuple[str, str, str]]:
-    return {
-        (names.get(r["from"], "?"), names.get(r["to"], "?"), r["type"])
-        for r in diagram.get("relations", [])
-    }
+    """(from, to, type) by name. A plain association has no direction, so its ends are put in a fixed order:
+    `A -> B` and `B -> A` are the same association (multiplicities are not compared here)."""
+
+    rows = set()
+    for r in diagram.get("relations", []):
+        ends = (names.get(r["from"], "?"), names.get(r["to"], "?"))
+        if r.get("type") == "association":
+            ends = tuple(sorted(ends))
+        rows.add((ends[0], ends[1], r["type"]))
+    return rows
 
 
 def _relation_prf(pred: set[tuple[str, str, str]], gold: set[tuple[str, str, str]], typed: bool) -> PRF:

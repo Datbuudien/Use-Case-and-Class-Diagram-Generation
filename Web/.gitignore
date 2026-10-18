@@ -13,6 +13,10 @@ __pycache__/
 !.env.example
 infra/secrets/
 
+# model weights (GGUF from the fine-tuning notebook)
+infra/ollama/models/
+*.gguf
+
 # test artifacts
 playwright-report/
 test-results/

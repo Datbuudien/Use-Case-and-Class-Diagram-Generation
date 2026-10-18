@@ -1,0 +1,16 @@
+# Fine-tuned UML model (Qwen3-8B QLoRA on dataset uml-v1.1.0, quantized q4_k_m).
+# `npm run ollama:create` reads FROM and PARAMETER from this file and registers the model through the Ollama
+# HTTP API; with the Ollama CLI the equivalent is `ollama create uml-qwen3-8b:v1.1 -f infra/ollama/Modelfile`.
+#
+# Chat format: Ollama (0.40+) renders with the Qwen3 Jinja chat template stored in the GGUF and ignores a TEMPLATE
+# here. That template matches training (apply_chat_template(..., enable_thinking=False)) ONLY when every request sends
+# `think: false`; otherwise the empty <think></think> block is missing and the model emits junk and does not stop.
+FROM ./models/uml-qwen3-8b-v1.1-q4_k_m.gguf
+
+# Deterministic JSON output; no repetition penalty (it corrupts repeated JSON keys).
+PARAMETER temperature 0
+PARAMETER repeat_penalty 1
+PARAMETER num_ctx 12288
+PARAMETER num_predict 6144
+PARAMETER stop "<|im_end|>"
+PARAMETER stop "<|im_start|>"

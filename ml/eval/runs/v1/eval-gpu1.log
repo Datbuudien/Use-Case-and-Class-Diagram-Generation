@@ -1,0 +1,99 @@
+🦥 Unsloth: Will patch your computer to enable 2x faster free finetuning.
+🦥 Unsloth Zoo will now patch everything to make training faster!
+==((====))==  Unsloth 2026.10.6: Fast Qwen3 patching. Transformers: 5.16.1.
+   \\   /|    Tesla T4. Num GPUs = 1. Max memory: 14.562 GB. Platform: Linux.
+O^O/ \_/ \    Torch: 2.11.0+cu128. CUDA: 7.5. CUDA Toolkit: 12.8. Triton: 3.6.0
+\        /    Bfloat16 = FALSE. FA [Xformers = 0.0.35. FA2 = False]
+ "-____-"     Free license: http://github.com/unslothai/unsloth
+Unsloth: Fast downloading is enabled - ignore downloading bars which are red colored!
+/usr/local/lib/python3.13/dist-packages/huggingface_hub/constants.py:299: FutureWarning: The `HF_HUB_ENABLE_HF_TRANSFER` environment variable is deprecated as 'hf_transfer' is not used anymore. Please use `HF_XET_HIGH_PERFORMANCE` instead to enable high performance transfer with Xet. Visit https://huggingface.co/docs/huggingface_hub/package_reference/environment_variables#hfxethighperformance for more details.
+  warnings.warn(
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+/usr/local/lib/python3.13/dist-packages/huggingface_hub/constants.py:299: FutureWarning: The `HF_HUB_ENABLE_HF_TRANSFER` environment variable is deprecated as 'hf_transfer' is not used anymore. Please use `HF_XET_HIGH_PERFORMANCE` instead to enable high performance transfer with Xet. Visit https://huggingface.co/docs/huggingface_hub/package_reference/environment_variables#hfxethighperformance for more details.
+  warnings.warn(
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Loading weights:   0%|          | 0/399 [00:00<?, ?it/s]Loading weights:   0%|          | 1/399 [00:02<19:34,  2.95s/it]Loading weights:   9%|▊         | 34/399 [00:03<00:23, 15.50it/s]Loading weights:  15%|█▌        | 60/399 [00:03<00:11, 30.51it/s]Loading weights:  23%|██▎       | 93/399 [00:03<00:05, 54.20it/s]Loading weights:  30%|██▉       | 118/399 [00:03<00:03, 73.72it/s]Loading weights:  36%|███▌      | 143/399 [00:03<00:02, 93.08it/s]Loading weights:  42%|████▏     | 166/399 [00:03<00:02, 112.71it/s]Loading weights:  47%|████▋     | 189/399 [00:03<00:01, 130.02it/s]Loading weights:  53%|█████▎    | 213/399 [00:03<00:01, 151.50it/s]Loading weights:  59%|█████▉    | 237/399 [00:03<00:00, 168.04it/s]Loading weights:  65%|██████▌   | 260/399 [00:04<00:00, 181.97it/s]Loading weights:  71%|███████▏  | 285/399 [00:04<00:00, 198.36it/s]Loading weights:  77%|███████▋  | 309/399 [00:04<00:00, 205.40it/s]Loading weights:  88%|████████▊ | 350/399 [00:04<00:00, 254.90it/s]Loading weights:  95%|█████████▍| 378/399 [00:04<00:00, 142.11it/s]Loading weights: 100%|██████████| 399/399 [00:04<00:00, 82.27it/s] 
+[base-0shot] 151 records to generate (0 already done)
+Both `max_new_tokens` (=6144) and `max_length`(=40960) seem to have been set. `max_new_tokens` will take precedence. Please refer to the documentation for more information. (https://huggingface.co/docs/transformers/main/en/main_classes/text_generation)
+[base-0shot] 4/151 batch=4 275s elapsed=0.12h
+Both `max_new_tokens` (=6144) and `max_length`(=40960) seem to have been set. `max_new_tokens` will take precedence. Please refer to the documentation for more information. (https://huggingface.co/docs/transformers/main/en/main_classes/text_generation)
+[base-0shot] 8/151 batch=4 196s elapsed=0.17h
+Both `max_new_tokens` (=6144) and `max_length`(=40960) seem to have been set. `max_new_tokens` will take precedence. Please refer to the documentation for more information. (https://huggingface.co/docs/transformers/main/en/main_classes/text_generation)
+[base-0shot] 12/151 batch=4 406s elapsed=0.29h
+Both `max_new_tokens` (=6144) and `max_length`(=40960) seem to have been set. `max_new_tokens` will take precedence. Please refer to the documentation for more information. (https://huggingface.co/docs/transformers/main/en/main_classes/text_generation)
+[base-0shot] 16/151 batch=4 293s elapsed=0.37h
+Both `max_new_tokens` (=6144) and `max_length`(=40960) seem to have been set. `max_new_tokens` will take precedence. Please refer to the documentation for more information. (https://huggingface.co/docs/transformers/main/en/main_classes/text_generation)
+[base-0shot] 20/151 batch=4 388s elapsed=0.48h
+Both `max_new_tokens` (=6144) and `max_length`(=40960) seem to have been set. `max_new_tokens` will take precedence. Please refer to the documentation for more information. (https://huggingface.co/docs/transformers/main/en/main_classes/text_generation)
+[base-0shot] 24/151 batch=4 481s elapsed=0.61h
+Both `max_new_tokens` (=6144) and `max_length`(=40960) seem to have been set. `max_new_tokens` will take precedence. Please refer to the documentation for more information. (https://huggingface.co/docs/transformers/main/en/main_classes/text_generation)
+[base-0shot] 28/151 batch=4 553s elapsed=0.76h
+Both `max_new_tokens` (=6144) and `max_length`(=40960) seem to have been set. `max_new_tokens` will take precedence. Please refer to the documentation for more information. (https://huggingface.co/docs/transformers/main/en/main_classes/text_generation)
+[base-0shot] 32/151 batch=4 524s elapsed=0.91h
+Both `max_new_tokens` (=6144) and `max_length`(=40960) seem to have been set. `max_new_tokens` will take precedence. Please refer to the documentation for more information. (https://huggingface.co/docs/transformers/main/en/main_classes/text_generation)
+[base-0shot] 36/151 batch=4 830s elapsed=1.14h
+Both `max_new_tokens` (=6144) and `max_length`(=40960) seem to have been set. `max_new_tokens` will take precedence. Please refer to the documentation for more information. (https://huggingface.co/docs/transformers/main/en/main_classes/text_generation)
+[base-0shot] 40/151 batch=4 689s elapsed=1.33h
+Both `max_new_tokens` (=6144) and `max_length`(=40960) seem to have been set. `max_new_tokens` will take precedence. Please refer to the documentation for more information. (https://huggingface.co/docs/transformers/main/en/main_classes/text_generation)
+[base-0shot] 44/151 batch=4 526s elapsed=1.48h
+Both `max_new_tokens` (=6144) and `max_length`(=40960) seem to have been set. `max_new_tokens` will take precedence. Please refer to the documentation for more information. (https://huggingface.co/docs/transformers/main/en/main_classes/text_generation)
+[base-0shot] 48/151 batch=4 507s elapsed=1.62h
+Both `max_new_tokens` (=6144) and `max_length`(=40960) seem to have been set. `max_new_tokens` will take precedence. Please refer to the documentation for more information. (https://huggingface.co/docs/transformers/main/en/main_classes/text_generation)
+[base-0shot] 52/151 batch=4 180s elapsed=1.67h
+Both `max_new_tokens` (=6144) and `max_length`(=40960) seem to have been set. `max_new_tokens` will take precedence. Please refer to the documentation for more information. (https://huggingface.co/docs/transformers/main/en/main_classes/text_generation)
+[base-0shot] 56/151 batch=4 194s elapsed=1.72h
+Both `max_new_tokens` (=6144) and `max_length`(=40960) seem to have been set. `max_new_tokens` will take precedence. Please refer to the documentation for more information. (https://huggingface.co/docs/transformers/main/en/main_classes/text_generation)
+[base-0shot] 60/151 batch=4 245s elapsed=1.79h
+Both `max_new_tokens` (=6144) and `max_length`(=40960) seem to have been set. `max_new_tokens` will take precedence. Please refer to the documentation for more information. (https://huggingface.co/docs/transformers/main/en/main_classes/text_generation)
+[base-0shot] 64/151 batch=4 417s elapsed=1.91h
+Both `max_new_tokens` (=6144) and `max_length`(=40960) seem to have been set. `max_new_tokens` will take precedence. Please refer to the documentation for more information. (https://huggingface.co/docs/transformers/main/en/main_classes/text_generation)
+[base-0shot] 68/151 batch=4 328s elapsed=2.00h
+Both `max_new_tokens` (=6144) and `max_length`(=40960) seem to have been set. `max_new_tokens` will take precedence. Please refer to the documentation for more information. (https://huggingface.co/docs/transformers/main/en/main_classes/text_generation)
+[base-0shot] 72/151 batch=4 295s elapsed=2.08h
+Both `max_new_tokens` (=6144) and `max_length`(=40960) seem to have been set. `max_new_tokens` will take precedence. Please refer to the documentation for more information. (https://huggingface.co/docs/transformers/main/en/main_classes/text_generation)
+[base-0shot] 76/151 batch=4 465s elapsed=2.21h
+Both `max_new_tokens` (=6144) and `max_length`(=40960) seem to have been set. `max_new_tokens` will take precedence. Please refer to the documentation for more information. (https://huggingface.co/docs/transformers/main/en/main_classes/text_generation)
+[base-0shot] 80/151 batch=4 764s elapsed=2.42h
+Both `max_new_tokens` (=6144) and `max_length`(=40960) seem to have been set. `max_new_tokens` will take precedence. Please refer to the documentation for more information. (https://huggingface.co/docs/transformers/main/en/main_classes/text_generation)
+[base-0shot] 84/151 batch=4 779s elapsed=2.64h
+Both `max_new_tokens` (=6144) and `max_length`(=40960) seem to have been set. `max_new_tokens` will take precedence. Please refer to the documentation for more information. (https://huggingface.co/docs/transformers/main/en/main_classes/text_generation)
+[base-0shot] 88/151 batch=4 413s elapsed=2.75h
+Both `max_new_tokens` (=6144) and `max_length`(=40960) seem to have been set. `max_new_tokens` will take precedence. Please refer to the documentation for more information. (https://huggingface.co/docs/transformers/main/en/main_classes/text_generation)
+[base-0shot] 92/151 batch=4 600s elapsed=2.92h
+Both `max_new_tokens` (=6144) and `max_length`(=40960) seem to have been set. `max_new_tokens` will take precedence. Please refer to the documentation for more information. (https://huggingface.co/docs/transformers/main/en/main_classes/text_generation)
+[base-0shot] 96/151 batch=4 686s elapsed=3.11h
+Both `max_new_tokens` (=6144) and `max_length`(=40960) seem to have been set. `max_new_tokens` will take precedence. Please refer to the documentation for more information. (https://huggingface.co/docs/transformers/main/en/main_classes/text_generation)
+[base-0shot] 100/151 batch=4 502s elapsed=3.25h
+Both `max_new_tokens` (=6144) and `max_length`(=40960) seem to have been set. `max_new_tokens` will take precedence. Please refer to the documentation for more information. (https://huggingface.co/docs/transformers/main/en/main_classes/text_generation)
+[base-0shot] 104/151 batch=4 374s elapsed=3.35h
+Both `max_new_tokens` (=6144) and `max_length`(=40960) seem to have been set. `max_new_tokens` will take precedence. Please refer to the documentation for more information. (https://huggingface.co/docs/transformers/main/en/main_classes/text_generation)
+[base-0shot] 108/151 batch=4 521s elapsed=3.50h
+Both `max_new_tokens` (=6144) and `max_length`(=40960) seem to have been set. `max_new_tokens` will take precedence. Please refer to the documentation for more information. (https://huggingface.co/docs/transformers/main/en/main_classes/text_generation)
+[base-0shot] 112/151 batch=4 1147s elapsed=3.82h
+Both `max_new_tokens` (=6144) and `max_length`(=40960) seem to have been set. `max_new_tokens` will take precedence. Please refer to the documentation for more information. (https://huggingface.co/docs/transformers/main/en/main_classes/text_generation)
+[base-0shot] 116/151 batch=4 727s elapsed=4.02h
+Both `max_new_tokens` (=6144) and `max_length`(=40960) seem to have been set. `max_new_tokens` will take precedence. Please refer to the documentation for more information. (https://huggingface.co/docs/transformers/main/en/main_classes/text_generation)
+[base-0shot] 120/151 batch=4 931s elapsed=4.28h
+Both `max_new_tokens` (=6144) and `max_length`(=40960) seem to have been set. `max_new_tokens` will take precedence. Please refer to the documentation for more information. (https://huggingface.co/docs/transformers/main/en/main_classes/text_generation)
+[base-0shot] 123/151 batch=3 675s elapsed=4.46h
+Both `max_new_tokens` (=6144) and `max_length`(=40960) seem to have been set. `max_new_tokens` will take precedence. Please refer to the documentation for more information. (https://huggingface.co/docs/transformers/main/en/main_classes/text_generation)
+[base-0shot] 126/151 batch=3 877s elapsed=4.71h
+Both `max_new_tokens` (=6144) and `max_length`(=40960) seem to have been set. `max_new_tokens` will take precedence. Please refer to the documentation for more information. (https://huggingface.co/docs/transformers/main/en/main_classes/text_generation)
+[base-0shot] 129/151 batch=3 759s elapsed=4.92h
+Both `max_new_tokens` (=6144) and `max_length`(=40960) seem to have been set. `max_new_tokens` will take precedence. Please refer to the documentation for more information. (https://huggingface.co/docs/transformers/main/en/main_classes/text_generation)
+[base-0shot] 132/151 batch=3 700s elapsed=5.11h
+Both `max_new_tokens` (=6144) and `max_length`(=40960) seem to have been set. `max_new_tokens` will take precedence. Please refer to the documentation for more information. (https://huggingface.co/docs/transformers/main/en/main_classes/text_generation)
+[base-0shot] 135/151 batch=3 1503s elapsed=5.53h
+Both `max_new_tokens` (=6144) and `max_length`(=40960) seem to have been set. `max_new_tokens` will take precedence. Please refer to the documentation for more information. (https://huggingface.co/docs/transformers/main/en/main_classes/text_generation)
+[base-0shot] 138/151 batch=3 505s elapsed=5.67h
+Both `max_new_tokens` (=6144) and `max_length`(=40960) seem to have been set. `max_new_tokens` will take precedence. Please refer to the documentation for more information. (https://huggingface.co/docs/transformers/main/en/main_classes/text_generation)
+[base-0shot] 141/151 batch=3 705s elapsed=5.87h
+Both `max_new_tokens` (=6144) and `max_length`(=40960) seem to have been set. `max_new_tokens` will take precedence. Please refer to the documentation for more information. (https://huggingface.co/docs/transformers/main/en/main_classes/text_generation)
+[base-0shot] 144/151 batch=3 834s elapsed=6.10h
+Both `max_new_tokens` (=6144) and `max_length`(=40960) seem to have been set. `max_new_tokens` will take precedence. Please refer to the documentation for more information. (https://huggingface.co/docs/transformers/main/en/main_classes/text_generation)
+[base-0shot] 147/151 batch=3 884s elapsed=6.34h
+Both `max_new_tokens` (=6144) and `max_length`(=40960) seem to have been set. `max_new_tokens` will take precedence. Please refer to the documentation for more information. (https://huggingface.co/docs/transformers/main/en/main_classes/text_generation)
+[base-0shot] 150/151 batch=3 1039s elapsed=6.63h
+Both `max_new_tokens` (=6144) and `max_length`(=40960) seem to have been set. `max_new_tokens` will take precedence. Please refer to the documentation for more information. (https://huggingface.co/docs/transformers/main/en/main_classes/text_generation)
+[base-0shot] 151/151 batch=1 253s elapsed=6.70h
+worker done

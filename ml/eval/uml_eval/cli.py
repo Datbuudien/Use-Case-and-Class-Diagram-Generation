@@ -3,6 +3,7 @@
   py -m uml_eval goldenuml-fetch --cache %TEMP%\\uml-eval-cache
   py -m uml_eval predict --suite test_seed --base-url http://localhost:11434/v1 --model qwen3:8b --shots 2 --out preds.jsonl
   py -m uml_eval score --suite test_seed --pred preds.jsonl --out report.json
+  py -m uml_eval score-release --release <datasets/uml-v1.1.0> --pred preds.jsonl --out report.json
 """
 
 from __future__ import annotations
@@ -87,6 +88,23 @@ def cmd_score(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_score_release(args: argparse.Namespace) -> int:
+    from .release import score_release
+
+    report = score_release(Path(args.release), Path(args.pred))
+    Path(args.out).write_text(json.dumps(report, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+    overall = report["overall"]
+    print(f"{report['model']}: {overall['records']} records, missing {report['missing']}")
+    for name, group in [("overall", overall)] + list(report["groups"].items()):
+        if name.startswith(("task=", "overall", "language=", "slice=")):
+            extra = {k: round(group[k]["f1"], 3) for k in ("changes", "classes", "useCases", "attributes",
+                                                           "classRelationsTyped", "useCaseRelationsTyped")
+                     if k in group}
+            print(f"  {name:28} n={group['records']:3} strict={group['jsonStrict']:.2f} schema={group['schemaValid']:.2f} "
+                  f"lint={group['lintClean']:.2f} exact={group['exact']:.2f} {extra}")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="uml_eval", description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
     sub = parser.add_subparsers(dest="command", required=True)
@@ -106,7 +124,20 @@ def main(argv: list[str] | None = None) -> int:
         else:
             cmd.add_argument("--pred", required=True)
             cmd.add_argument("--out", required=True)
+    release_cmd = sub.add_parser("score-release", help="score predictions on a released test split (all four tasks)")
+    release_cmd.add_argument("--release", required=True, help="release directory, e.g. ml/data-pipeline/datasets/uml-v1.1.0")
+    release_cmd.add_argument("--pred", required=True, help='JSONL rows {"line": n, "output": text, ...}')
+    release_cmd.add_argument("--out", required=True)
+    compare_cmd = sub.add_parser("compare", help="markdown tables from several score-release reports")
+    compare_cmd.add_argument("reports", nargs="+", help="name=path/to/report.json")
     args = parser.parse_args(argv)
+    if args.command == "compare":
+        from .compare import compare
+
+        print(compare({item.split("=", 1)[0]: Path(item.split("=", 1)[1]) for item in args.reports}))
+        return 0
+    if args.command == "score-release":
+        return cmd_score_release(args)
     if args.command == "goldenuml-fetch":
         print(fetch(Path(args.cache)))
         return 0

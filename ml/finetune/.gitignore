@@ -1,0 +1,7 @@
+# Kaggle output downloads: model weights stay out of git (GitHub refuses files > 100 MB).
+lora-*/
+*.safetensors
+*.gguf
+unsloth_compiled_cache/
+huggingface_tokenizers_cache/
+__huggingface_repos__.json

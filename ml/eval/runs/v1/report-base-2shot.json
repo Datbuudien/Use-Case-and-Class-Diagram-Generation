@@ -1,0 +1,8468 @@
+{
+ "release": "uml-v1.1.0",
+ "predictions": "runs\\v1\\preds-base-2shot.jsonl",
+ "model": "base-2shot",
+ "missing": 0,
+ "secondsPerRecord": 122.69675496688737,
+ "overall": {
+  "records": 151,
+  "answered": 1.0,
+  "jsonStrict": 0.5960264900662252,
+  "jsonLenient": 0.8609271523178808,
+  "forbiddenOutput": 0.26490066225165565,
+  "schemaValid": 0.8145695364238411,
+  "lintClean": 0.5761589403973509,
+  "exact": 0.15894039735099338,
+  "actors": {
+   "tp": 105,
+   "predicted": 122,
+   "gold": 132,
+   "precision": 0.860655737704918,
+   "recall": 0.7954545454545454,
+   "f1": 0.8267716535433071
+  },
+  "attributes": {
+   "tp": 492,
+   "predicted": 767,
+   "gold": 1261,
+   "precision": 0.6414602346805737,
+   "recall": 0.3901665344964314,
+   "f1": 0.485207100591716
+  },
+  "attributesTyped": {
+   "tp": 432,
+   "predicted": 767,
+   "gold": 1261,
+   "precision": 0.5632333767926988,
+   "recall": 0.34258524980174465,
+   "f1": 0.4260355029585799
+  },
+  "changes": {
+   "tp": 135,
+   "predicted": 271,
+   "gold": 183,
+   "precision": 0.4981549815498155,
+   "recall": 0.7377049180327869,
+   "f1": 0.5947136563876653
+  },
+  "classRelationsTyped": {
+   "tp": 63,
+   "predicted": 243,
+   "gold": 441,
+   "precision": 0.25925925925925924,
+   "recall": 0.14285714285714285,
+   "f1": 0.18421052631578946
+  },
+  "classRelationsUntyped": {
+   "tp": 124,
+   "predicted": 243,
+   "gold": 441,
+   "precision": 0.5102880658436214,
+   "recall": 0.2811791383219955,
+   "f1": 0.3625730994152047
+  },
+  "classes": {
+   "tp": 182,
+   "predicted": 230,
+   "gold": 364,
+   "precision": 0.7913043478260869,
+   "recall": 0.5,
+   "f1": 0.6127946127946129
+  },
+  "enums": {
+   "tp": 60,
+   "predicted": 70,
+   "gold": 98,
+   "precision": 0.8571428571428571,
+   "recall": 0.6122448979591837,
+   "f1": 0.7142857142857143
+  },
+  "facts": {
+   "tp": 2510,
+   "predicted": 2595,
+   "gold": 2609,
+   "precision": 0.9672447013487476,
+   "recall": 0.9620544269835186,
+   "f1": 0.9646425826287471
+  },
+  "methods": {
+   "tp": 19,
+   "predicted": 26,
+   "gold": 244,
+   "precision": 0.7307692307692307,
+   "recall": 0.0778688524590164,
+   "f1": 0.14074074074074075
+  },
+  "useCaseRelationsTyped": {
+   "tp": 186,
+   "predicted": 380,
+   "gold": 399,
+   "precision": 0.48947368421052634,
+   "recall": 0.46616541353383456,
+   "f1": 0.47753530166880614
+  },
+  "useCaseRelationsUntyped": {
+   "tp": 186,
+   "predicted": 380,
+   "gold": 399,
+   "precision": 0.48947368421052634,
+   "recall": 0.46616541353383456,
+   "f1": 0.47753530166880614
+  },
+  "useCases": {
+   "tp": 212,
+   "predicted": 387,
+   "gold": 369,
+   "precision": 0.5478036175710594,
+   "recall": 0.5745257452574526,
+   "f1": 0.5608465608465608
+  },
+  "untouchedKept": 0.9826101811455749
+ },
+ "groups": {
+  "edit:class:create": {
+   "records": 5,
+   "answered": 1.0,
+   "jsonStrict": 0.4,
+   "jsonLenient": 0.4,
+   "forbiddenOutput": 0.0,
+   "schemaValid": 0.2,
+   "lintClean": 0.2,
+   "exact": 0.2,
+   "changes": {
+    "tp": 1,
+    "predicted": 10,
+    "gold": 13,
+    "precision": 0.1,
+    "recall": 0.07692307692307693,
+    "f1": 0.08695652173913043
+   },
+   "facts": {
+    "tp": 281,
+    "predicted": 286,
+    "gold": 297,
+    "precision": 0.9825174825174825,
+    "recall": 0.9461279461279462,
+    "f1": 0.9639794168096055
+   },
+   "untouchedKept": 0.9903614457831325
+  },
+  "edit:class:delete": {
+   "records": 5,
+   "answered": 1.0,
+   "jsonStrict": 0.6,
+   "jsonLenient": 1.0,
+   "forbiddenOutput": 0.4,
+   "schemaValid": 1.0,
+   "lintClean": 0.8,
+   "exact": 0.8,
+   "changes": {
+    "tp": 14,
+    "predicted": 15,
+    "gold": 14,
+    "precision": 0.9333333333333333,
+    "recall": 1.0,
+    "f1": 0.9655172413793104
+   },
+   "facts": {
+    "tp": 311,
+    "predicted": 312,
+    "gold": 311,
+    "precision": 0.9967948717948718,
+    "recall": 1.0,
+    "f1": 0.9983948635634029
+   },
+   "untouchedKept": 1.0
+  },
+  "edit:class:mixed": {
+   "records": 2,
+   "answered": 1.0,
+   "jsonStrict": 0.5,
+   "jsonLenient": 0.5,
+   "forbiddenOutput": 0.0,
+   "schemaValid": 0.5,
+   "lintClean": 0.5,
+   "exact": 0.5,
+   "changes": {
+    "tp": 3,
+    "predicted": 3,
+    "gold": 5,
+    "precision": 1.0,
+    "recall": 0.6,
+    "f1": 0.7499999999999999
+   },
+   "facts": {
+    "tp": 169,
+    "predicted": 170,
+    "gold": 170,
+    "precision": 0.9941176470588236,
+    "recall": 0.9941176470588236,
+    "f1": 0.9941176470588236
+   },
+   "untouchedKept": 1.0
+  },
+  "edit:class:update": {
+   "records": 5,
+   "answered": 1.0,
+   "jsonStrict": 0.4,
+   "jsonLenient": 1.0,
+   "forbiddenOutput": 0.6,
+   "schemaValid": 0.6,
+   "lintClean": 0.6,
+   "exact": 0.6,
+   "changes": {
+    "tp": 34,
+    "predicted": 39,
+    "gold": 34,
+    "precision": 0.8717948717948718,
+    "recall": 1.0,
+    "f1": 0.9315068493150686
+   },
+   "facts": {
+    "tp": 274,
+    "predicted": 277,
+    "gold": 276,
+    "precision": 0.9891696750902527,
+    "recall": 0.9927536231884058,
+    "f1": 0.9909584086799277
+   },
+   "untouchedKept": 0.9917065390749601
+  },
+  "edit:usecase:create": {
+   "records": 6,
+   "answered": 1.0,
+   "jsonStrict": 0.8333333333333334,
+   "jsonLenient": 1.0,
+   "forbiddenOutput": 0.16666666666666666,
+   "schemaValid": 1.0,
+   "lintClean": 0.8333333333333334,
+   "exact": 0.16666666666666666,
+   "changes": {
+    "tp": 9,
+    "predicted": 17,
+    "gold": 9,
+    "precision": 0.5294117647058824,
+    "recall": 1.0,
+    "f1": 0.6923076923076924
+   },
+   "facts": {
+    "tp": 184,
+    "predicted": 188,
+    "gold": 188,
+    "precision": 0.9787234042553191,
+    "recall": 0.9787234042553191,
+    "f1": 0.9787234042553191
+   },
+   "untouchedKept": 0.9712301587301587
+  },
+  "edit:usecase:delete": {
+   "records": 6,
+   "answered": 1.0,
+   "jsonStrict": 0.6666666666666666,
+   "jsonLenient": 1.0,
+   "forbiddenOutput": 0.3333333333333333,
+   "schemaValid": 1.0,
+   "lintClean": 0.8333333333333334,
+   "exact": 0.5,
+   "changes": {
+    "tp": 10,
+    "predicted": 13,
+    "gold": 10,
+    "precision": 0.7692307692307693,
+    "recall": 1.0,
+    "f1": 0.8695652173913044
+   },
+   "facts": {
+    "tp": 139,
+    "predicted": 142,
+    "gold": 139,
+    "precision": 0.9788732394366197,
+    "recall": 1.0,
+    "f1": 0.9893238434163701
+   },
+   "untouchedKept": 1.0
+  },
+  "edit:usecase:mixed": {
+   "records": 6,
+   "answered": 1.0,
+   "jsonStrict": 0.6666666666666666,
+   "jsonLenient": 1.0,
+   "forbiddenOutput": 0.3333333333333333,
+   "schemaValid": 0.8333333333333334,
+   "lintClean": 0.6666666666666666,
+   "exact": 0.3333333333333333,
+   "changes": {
+    "tp": 21,
+    "predicted": 27,
+    "gold": 25,
+    "precision": 0.7777777777777778,
+    "recall": 0.84,
+    "f1": 0.8076923076923077
+   },
+   "facts": {
+    "tp": 144,
+    "predicted": 150,
+    "gold": 148,
+    "precision": 0.96,
+    "recall": 0.972972972972973,
+    "f1": 0.9664429530201343
+   },
+   "untouchedKept": 0.9827586206896552
+  },
+  "edit:usecase:update": {
+   "records": 6,
+   "answered": 1.0,
+   "jsonStrict": 1.0,
+   "jsonLenient": 1.0,
+   "forbiddenOutput": 0.0,
+   "schemaValid": 1.0,
+   "lintClean": 1.0,
+   "exact": 1.0,
+   "changes": {
+    "tp": 14,
+    "predicted": 14,
+    "gold": 14,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "facts": {
+    "tp": 129,
+    "predicted": 129,
+    "gold": 129,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "untouchedKept": 1.0
+  },
+  "language=en": {
+   "records": 108,
+   "answered": 1.0,
+   "jsonStrict": 0.6574074074074074,
+   "jsonLenient": 0.8425925925925926,
+   "forbiddenOutput": 0.18518518518518517,
+   "schemaValid": 0.7962962962962963,
+   "lintClean": 0.5462962962962963,
+   "exact": 0.1574074074074074,
+   "actors": {
+    "tp": 81,
+    "predicted": 86,
+    "gold": 95,
+    "precision": 0.9418604651162791,
+    "recall": 0.8526315789473684,
+    "f1": 0.8950276243093923
+   },
+   "attributes": {
+    "tp": 356,
+    "predicted": 521,
+    "gold": 944,
+    "precision": 0.6833013435700576,
+    "recall": 0.3771186440677966,
+    "f1": 0.48600682593856653
+   },
+   "attributesTyped": {
+    "tp": 311,
+    "predicted": 521,
+    "gold": 944,
+    "precision": 0.5969289827255279,
+    "recall": 0.3294491525423729,
+    "f1": 0.42457337883959045
+   },
+   "changes": {
+    "tp": 84,
+    "predicted": 205,
+    "gold": 119,
+    "precision": 0.4097560975609756,
+    "recall": 0.7058823529411765,
+    "f1": 0.5185185185185185
+   },
+   "classRelationsTyped": {
+    "tp": 46,
+    "predicted": 173,
+    "gold": 335,
+    "precision": 0.2658959537572254,
+    "recall": 0.1373134328358209,
+    "f1": 0.18110236220472442
+   },
+   "classRelationsUntyped": {
+    "tp": 90,
+    "predicted": 173,
+    "gold": 335,
+    "precision": 0.5202312138728323,
+    "recall": 0.26865671641791045,
+    "f1": 0.3543307086614173
+   },
+   "classes": {
+    "tp": 128,
+    "predicted": 162,
+    "gold": 270,
+    "precision": 0.7901234567901234,
+    "recall": 0.4740740740740741,
+    "f1": 0.5925925925925926
+   },
+   "enums": {
+    "tp": 45,
+    "predicted": 53,
+    "gold": 76,
+    "precision": 0.8490566037735849,
+    "recall": 0.5921052631578947,
+    "f1": 0.6976744186046512
+   },
+   "facts": {
+    "tp": 1839,
+    "predicted": 1912,
+    "gold": 1922,
+    "precision": 0.9618200836820083,
+    "recall": 0.9568158168574402,
+    "f1": 0.9593114241001565
+   },
+   "methods": {
+    "tp": 10,
+    "predicted": 15,
+    "gold": 193,
+    "precision": 0.6666666666666666,
+    "recall": 0.05181347150259067,
+    "f1": 0.09615384615384615
+   },
+   "useCaseRelationsTyped": {
+    "tp": 157,
+    "predicted": 283,
+    "gold": 302,
+    "precision": 0.5547703180212014,
+    "recall": 0.5198675496688742,
+    "f1": 0.5367521367521367
+   },
+   "useCaseRelationsUntyped": {
+    "tp": 157,
+    "predicted": 283,
+    "gold": 302,
+    "precision": 0.5547703180212014,
+    "recall": 0.5198675496688742,
+    "f1": 0.5367521367521367
+   },
+   "useCases": {
+    "tp": 178,
+    "predicted": 290,
+    "gold": 274,
+    "precision": 0.6137931034482759,
+    "recall": 0.6496350364963503,
+    "f1": 0.6312056737588652
+   },
+   "untouchedKept": 0.9791449300285336
+  },
+  "language=vi": {
+   "records": 43,
+   "answered": 1.0,
+   "jsonStrict": 0.4418604651162791,
+   "jsonLenient": 0.9069767441860465,
+   "forbiddenOutput": 0.46511627906976744,
+   "schemaValid": 0.8604651162790697,
+   "lintClean": 0.6511627906976745,
+   "exact": 0.16279069767441862,
+   "actors": {
+    "tp": 24,
+    "predicted": 36,
+    "gold": 37,
+    "precision": 0.6666666666666666,
+    "recall": 0.6486486486486487,
+    "f1": 0.6575342465753425
+   },
+   "attributes": {
+    "tp": 136,
+    "predicted": 246,
+    "gold": 317,
+    "precision": 0.5528455284552846,
+    "recall": 0.42902208201892744,
+    "f1": 0.48312611012433393
+   },
+   "attributesTyped": {
+    "tp": 121,
+    "predicted": 246,
+    "gold": 317,
+    "precision": 0.491869918699187,
+    "recall": 0.38170347003154576,
+    "f1": 0.42984014209591476
+   },
+   "changes": {
+    "tp": 51,
+    "predicted": 66,
+    "gold": 64,
+    "precision": 0.7727272727272727,
+    "recall": 0.796875,
+    "f1": 0.7846153846153846
+   },
+   "classRelationsTyped": {
+    "tp": 17,
+    "predicted": 70,
+    "gold": 106,
+    "precision": 0.24285714285714285,
+    "recall": 0.16037735849056603,
+    "f1": 0.19318181818181818
+   },
+   "classRelationsUntyped": {
+    "tp": 34,
+    "predicted": 70,
+    "gold": 106,
+    "precision": 0.4857142857142857,
+    "recall": 0.32075471698113206,
+    "f1": 0.38636363636363635
+   },
+   "classes": {
+    "tp": 54,
+    "predicted": 68,
+    "gold": 94,
+    "precision": 0.7941176470588235,
+    "recall": 0.574468085106383,
+    "f1": 0.6666666666666666
+   },
+   "enums": {
+    "tp": 15,
+    "predicted": 17,
+    "gold": 22,
+    "precision": 0.8823529411764706,
+    "recall": 0.6818181818181818,
+    "f1": 0.7692307692307693
+   },
+   "facts": {
+    "tp": 671,
+    "predicted": 683,
+    "gold": 687,
+    "precision": 0.9824304538799414,
+    "recall": 0.9767103347889374,
+    "f1": 0.9795620437956205
+   },
+   "methods": {
+    "tp": 9,
+    "predicted": 11,
+    "gold": 51,
+    "precision": 0.8181818181818182,
+    "recall": 0.17647058823529413,
+    "f1": 0.2903225806451613
+   },
+   "useCaseRelationsTyped": {
+    "tp": 29,
+    "predicted": 97,
+    "gold": 97,
+    "precision": 0.29896907216494845,
+    "recall": 0.29896907216494845,
+    "f1": 0.29896907216494845
+   },
+   "useCaseRelationsUntyped": {
+    "tp": 29,
+    "predicted": 97,
+    "gold": 97,
+    "precision": 0.29896907216494845,
+    "recall": 0.29896907216494845,
+    "f1": 0.29896907216494845
+   },
+   "useCases": {
+    "tp": 34,
+    "predicted": 97,
+    "gold": 95,
+    "precision": 0.35051546391752575,
+    "recall": 0.35789473684210527,
+    "f1": 0.3541666666666667
+   },
+   "untouchedKept": 0.9919867429916865
+  },
+  "repair:semantic": {
+   "records": 9,
+   "answered": 1.0,
+   "jsonStrict": 0.6666666666666666,
+   "jsonLenient": 0.8888888888888888,
+   "forbiddenOutput": 0.2222222222222222,
+   "schemaValid": 0.7777777777777778,
+   "lintClean": 0.7777777777777778,
+   "exact": 0.0,
+   "changes": {
+    "tp": 1,
+    "predicted": 51,
+    "gold": 21,
+    "precision": 0.0196078431372549,
+    "recall": 0.047619047619047616,
+    "f1": 0.027777777777777776
+   },
+   "facts": {
+    "tp": 359,
+    "predicted": 388,
+    "gold": 400,
+    "precision": 0.9252577319587629,
+    "recall": 0.8975,
+    "f1": 0.9111675126903553
+   },
+   "untouchedKept": 0.9671760045274477
+  },
+  "repair:structural": {
+   "records": 13,
+   "answered": 1.0,
+   "jsonStrict": 0.6923076923076923,
+   "jsonLenient": 0.8461538461538461,
+   "forbiddenOutput": 0.15384615384615385,
+   "schemaValid": 0.7692307692307693,
+   "lintClean": 0.7692307692307693,
+   "exact": 0.23076923076923078,
+   "changes": {
+    "tp": 28,
+    "predicted": 82,
+    "gold": 38,
+    "precision": 0.34146341463414637,
+    "recall": 0.7368421052631579,
+    "f1": 0.46666666666666673
+   },
+   "facts": {
+    "tp": 520,
+    "predicted": 553,
+    "gold": 551,
+    "precision": 0.9403254972875226,
+    "recall": 0.9437386569872959,
+    "f1": 0.9420289855072463
+   },
+   "untouchedKept": 0.9665834438934493
+  },
+  "slice=None": {
+   "records": 63,
+   "answered": 1.0,
+   "jsonStrict": 0.6666666666666666,
+   "jsonLenient": 0.8888888888888888,
+   "forbiddenOutput": 0.2222222222222222,
+   "schemaValid": 0.7936507936507936,
+   "lintClean": 0.7301587301587301,
+   "exact": 0.38095238095238093,
+   "changes": {
+    "tp": 135,
+    "predicted": 271,
+    "gold": 183,
+    "precision": 0.4981549815498155,
+    "recall": 0.7377049180327869,
+    "f1": 0.5947136563876653
+   },
+   "facts": {
+    "tp": 2510,
+    "predicted": 2595,
+    "gold": 2609,
+    "precision": 0.9672447013487476,
+    "recall": 0.9620544269835186,
+    "f1": 0.9646425826287471
+   },
+   "untouchedKept": 0.9826101811455749
+  },
+  "slice=seen-domain": {
+   "records": 32,
+   "answered": 1.0,
+   "jsonStrict": 0.53125,
+   "jsonLenient": 0.8125,
+   "forbiddenOutput": 0.28125,
+   "schemaValid": 0.8125,
+   "lintClean": 0.4375,
+   "exact": 0.0,
+   "actors": {
+    "tp": 39,
+    "predicted": 45,
+    "gold": 47,
+    "precision": 0.8666666666666667,
+    "recall": 0.8297872340425532,
+    "f1": 0.8478260869565217
+   },
+   "attributes": {
+    "tp": 190,
+    "predicted": 269,
+    "gold": 456,
+    "precision": 0.7063197026022305,
+    "recall": 0.4166666666666667,
+    "f1": 0.5241379310344827
+   },
+   "attributesTyped": {
+    "tp": 164,
+    "predicted": 269,
+    "gold": 456,
+    "precision": 0.6096654275092936,
+    "recall": 0.35964912280701755,
+    "f1": 0.45241379310344826
+   },
+   "classRelationsTyped": {
+    "tp": 17,
+    "predicted": 76,
+    "gold": 163,
+    "precision": 0.2236842105263158,
+    "recall": 0.10429447852760736,
+    "f1": 0.1422594142259414
+   },
+   "classRelationsUntyped": {
+    "tp": 41,
+    "predicted": 76,
+    "gold": 163,
+    "precision": 0.5394736842105263,
+    "recall": 0.25153374233128833,
+    "f1": 0.34309623430962344
+   },
+   "classes": {
+    "tp": 60,
+    "predicted": 72,
+    "gold": 133,
+    "precision": 0.8333333333333334,
+    "recall": 0.45112781954887216,
+    "f1": 0.5853658536585366
+   },
+   "enums": {
+    "tp": 25,
+    "predicted": 30,
+    "gold": 43,
+    "precision": 0.8333333333333334,
+    "recall": 0.5813953488372093,
+    "f1": 0.684931506849315
+   },
+   "methods": {
+    "tp": 5,
+    "predicted": 6,
+    "gold": 90,
+    "precision": 0.8333333333333334,
+    "recall": 0.05555555555555555,
+    "f1": 0.10416666666666666
+   },
+   "useCaseRelationsTyped": {
+    "tp": 79,
+    "predicted": 156,
+    "gold": 144,
+    "precision": 0.5064102564102564,
+    "recall": 0.5486111111111112,
+    "f1": 0.5266666666666667
+   },
+   "useCaseRelationsUntyped": {
+    "tp": 79,
+    "predicted": 156,
+    "gold": 144,
+    "precision": 0.5064102564102564,
+    "recall": 0.5486111111111112,
+    "f1": 0.5266666666666667
+   },
+   "useCases": {
+    "tp": 82,
+    "predicted": 156,
+    "gold": 141,
+    "precision": 0.5256410256410257,
+    "recall": 0.5815602836879432,
+    "f1": 0.5521885521885521
+   }
+  },
+  "slice=test-seed-golden": {
+   "records": 16,
+   "answered": 1.0,
+   "jsonStrict": 0.75,
+   "jsonLenient": 0.8125,
+   "forbiddenOutput": 0.0625,
+   "schemaValid": 0.75,
+   "lintClean": 0.3125,
+   "exact": 0.0,
+   "actors": {
+    "tp": 19,
+    "predicted": 20,
+    "gold": 28,
+    "precision": 0.95,
+    "recall": 0.6785714285714286,
+    "f1": 0.7916666666666667
+   },
+   "attributes": {
+    "tp": 47,
+    "predicted": 130,
+    "gold": 236,
+    "precision": 0.36153846153846153,
+    "recall": 0.19915254237288135,
+    "f1": 0.2568306010928962
+   },
+   "attributesTyped": {
+    "tp": 38,
+    "predicted": 130,
+    "gold": 236,
+    "precision": 0.2923076923076923,
+    "recall": 0.16101694915254236,
+    "f1": 0.20765027322404372
+   },
+   "classRelationsTyped": {
+    "tp": 11,
+    "predicted": 63,
+    "gold": 95,
+    "precision": 0.1746031746031746,
+    "recall": 0.11578947368421053,
+    "f1": 0.13924050632911394
+   },
+   "classRelationsUntyped": {
+    "tp": 23,
+    "predicted": 63,
+    "gold": 95,
+    "precision": 0.36507936507936506,
+    "recall": 0.24210526315789474,
+    "f1": 0.2911392405063291
+   },
+   "classes": {
+    "tp": 33,
+    "predicted": 57,
+    "gold": 74,
+    "precision": 0.5789473684210527,
+    "recall": 0.44594594594594594,
+    "f1": 0.5038167938931297
+   },
+   "enums": {
+    "tp": 10,
+    "predicted": 13,
+    "gold": 18,
+    "precision": 0.7692307692307693,
+    "recall": 0.5555555555555556,
+    "f1": 0.6451612903225806
+   },
+   "methods": {
+    "tp": 0,
+    "predicted": 0,
+    "gold": 89,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "useCaseRelationsTyped": {
+    "tp": 33,
+    "predicted": 72,
+    "gold": 103,
+    "precision": 0.4583333333333333,
+    "recall": 0.32038834951456313,
+    "f1": 0.37714285714285717
+   },
+   "useCaseRelationsUntyped": {
+    "tp": 33,
+    "predicted": 72,
+    "gold": 103,
+    "precision": 0.4583333333333333,
+    "recall": 0.32038834951456313,
+    "f1": 0.37714285714285717
+   },
+   "useCases": {
+    "tp": 43,
+    "predicted": 78,
+    "gold": 76,
+    "precision": 0.5512820512820513,
+    "recall": 0.5657894736842105,
+    "f1": 0.5584415584415585
+   }
+  },
+  "slice=unseen-domain": {
+   "records": 40,
+   "answered": 1.0,
+   "jsonStrict": 0.475,
+   "jsonLenient": 0.875,
+   "forbiddenOutput": 0.4,
+   "schemaValid": 0.875,
+   "lintClean": 0.55,
+   "exact": 0.0,
+   "actors": {
+    "tp": 47,
+    "predicted": 57,
+    "gold": 57,
+    "precision": 0.8245614035087719,
+    "recall": 0.8245614035087719,
+    "f1": 0.8245614035087719
+   },
+   "attributes": {
+    "tp": 255,
+    "predicted": 368,
+    "gold": 569,
+    "precision": 0.6929347826086957,
+    "recall": 0.44815465729349735,
+    "f1": 0.5442902881536821
+   },
+   "attributesTyped": {
+    "tp": 230,
+    "predicted": 368,
+    "gold": 569,
+    "precision": 0.625,
+    "recall": 0.40421792618629176,
+    "f1": 0.4909284951974387
+   },
+   "classRelationsTyped": {
+    "tp": 35,
+    "predicted": 104,
+    "gold": 183,
+    "precision": 0.33653846153846156,
+    "recall": 0.1912568306010929,
+    "f1": 0.24390243902439027
+   },
+   "classRelationsUntyped": {
+    "tp": 60,
+    "predicted": 104,
+    "gold": 183,
+    "precision": 0.5769230769230769,
+    "recall": 0.32786885245901637,
+    "f1": 0.4181184668989547
+   },
+   "classes": {
+    "tp": 89,
+    "predicted": 101,
+    "gold": 157,
+    "precision": 0.8811881188118812,
+    "recall": 0.5668789808917197,
+    "f1": 0.689922480620155
+   },
+   "enums": {
+    "tp": 25,
+    "predicted": 27,
+    "gold": 37,
+    "precision": 0.9259259259259259,
+    "recall": 0.6756756756756757,
+    "f1": 0.7812500000000001
+   },
+   "methods": {
+    "tp": 14,
+    "predicted": 20,
+    "gold": 65,
+    "precision": 0.7,
+    "recall": 0.2153846153846154,
+    "f1": 0.32941176470588235
+   },
+   "useCaseRelationsTyped": {
+    "tp": 74,
+    "predicted": 152,
+    "gold": 152,
+    "precision": 0.4868421052631579,
+    "recall": 0.4868421052631579,
+    "f1": 0.4868421052631579
+   },
+   "useCaseRelationsUntyped": {
+    "tp": 74,
+    "predicted": 152,
+    "gold": 152,
+    "precision": 0.4868421052631579,
+    "recall": 0.4868421052631579,
+    "f1": 0.4868421052631579
+   },
+   "useCases": {
+    "tp": 87,
+    "predicted": 153,
+    "gold": 152,
+    "precision": 0.5686274509803921,
+    "recall": 0.5723684210526315,
+    "f1": 0.5704918032786884
+   }
+  },
+  "task=class": {
+   "records": 44,
+   "answered": 1.0,
+   "jsonStrict": 0.36363636363636365,
+   "jsonLenient": 0.6818181818181818,
+   "forbiddenOutput": 0.3181818181818182,
+   "schemaValid": 0.6590909090909091,
+   "lintClean": 0.09090909090909091,
+   "exact": 0.0,
+   "attributes": {
+    "tp": 492,
+    "predicted": 767,
+    "gold": 1261,
+    "precision": 0.6414602346805737,
+    "recall": 0.3901665344964314,
+    "f1": 0.485207100591716
+   },
+   "attributesTyped": {
+    "tp": 432,
+    "predicted": 767,
+    "gold": 1261,
+    "precision": 0.5632333767926988,
+    "recall": 0.34258524980174465,
+    "f1": 0.4260355029585799
+   },
+   "classRelationsTyped": {
+    "tp": 63,
+    "predicted": 243,
+    "gold": 441,
+    "precision": 0.25925925925925924,
+    "recall": 0.14285714285714285,
+    "f1": 0.18421052631578946
+   },
+   "classRelationsUntyped": {
+    "tp": 124,
+    "predicted": 243,
+    "gold": 441,
+    "precision": 0.5102880658436214,
+    "recall": 0.2811791383219955,
+    "f1": 0.3625730994152047
+   },
+   "classes": {
+    "tp": 182,
+    "predicted": 230,
+    "gold": 364,
+    "precision": 0.7913043478260869,
+    "recall": 0.5,
+    "f1": 0.6127946127946129
+   },
+   "enums": {
+    "tp": 60,
+    "predicted": 70,
+    "gold": 98,
+    "precision": 0.8571428571428571,
+    "recall": 0.6122448979591837,
+    "f1": 0.7142857142857143
+   },
+   "methods": {
+    "tp": 19,
+    "predicted": 26,
+    "gold": 244,
+    "precision": 0.7307692307692307,
+    "recall": 0.0778688524590164,
+    "f1": 0.14074074074074075
+   }
+  },
+  "task=edit": {
+   "records": 41,
+   "answered": 1.0,
+   "jsonStrict": 0.6585365853658537,
+   "jsonLenient": 0.9024390243902439,
+   "forbiddenOutput": 0.24390243902439024,
+   "schemaValid": 0.8048780487804879,
+   "lintClean": 0.7073170731707317,
+   "exact": 0.5121951219512195,
+   "changes": {
+    "tp": 106,
+    "predicted": 138,
+    "gold": 124,
+    "precision": 0.7681159420289855,
+    "recall": 0.8548387096774194,
+    "f1": 0.8091603053435115
+   },
+   "facts": {
+    "tp": 1631,
+    "predicted": 1654,
+    "gold": 1658,
+    "precision": 0.9860943168077388,
+    "recall": 0.9837153196622437,
+    "f1": 0.984903381642512
+   },
+   "untouchedKept": 0.9910798195319352
+  },
+  "task=repair": {
+   "records": 22,
+   "answered": 1.0,
+   "jsonStrict": 0.6818181818181818,
+   "jsonLenient": 0.8636363636363636,
+   "forbiddenOutput": 0.18181818181818182,
+   "schemaValid": 0.7727272727272727,
+   "lintClean": 0.7727272727272727,
+   "exact": 0.13636363636363635,
+   "changes": {
+    "tp": 29,
+    "predicted": 133,
+    "gold": 59,
+    "precision": 0.21804511278195488,
+    "recall": 0.4915254237288136,
+    "f1": 0.3020833333333333
+   },
+   "facts": {
+    "tp": 879,
+    "predicted": 941,
+    "gold": 951,
+    "precision": 0.9341126461211477,
+    "recall": 0.9242902208201893,
+    "f1": 0.9291754756871036
+   },
+   "untouchedKept": 0.9668258550619033
+  },
+  "task=usecase": {
+   "records": 44,
+   "answered": 1.0,
+   "jsonStrict": 0.7272727272727273,
+   "jsonLenient": 1.0,
+   "forbiddenOutput": 0.2727272727272727,
+   "schemaValid": 1.0,
+   "lintClean": 0.8409090909090909,
+   "exact": 0.0,
+   "actors": {
+    "tp": 105,
+    "predicted": 122,
+    "gold": 132,
+    "precision": 0.860655737704918,
+    "recall": 0.7954545454545454,
+    "f1": 0.8267716535433071
+   },
+   "useCaseRelationsTyped": {
+    "tp": 186,
+    "predicted": 380,
+    "gold": 399,
+    "precision": 0.48947368421052634,
+    "recall": 0.46616541353383456,
+    "f1": 0.47753530166880614
+   },
+   "useCaseRelationsUntyped": {
+    "tp": 186,
+    "predicted": 380,
+    "gold": 399,
+    "precision": 0.48947368421052634,
+    "recall": 0.46616541353383456,
+    "f1": 0.47753530166880614
+   },
+   "useCases": {
+    "tp": 212,
+    "predicted": 387,
+    "gold": 369,
+    "precision": 0.5478036175710594,
+    "recall": 0.5745257452574526,
+    "f1": 0.5608465608465608
+   }
+  }
+ },
+ "records": [
+  {
+   "line": 1,
+   "task": "usecase",
+   "diagram": "usecase",
+   "language": "en",
+   "testSlice": "test-seed-golden",
+   "op": null,
+   "mode": null,
+   "answered": true,
+   "jsonStrict": true,
+   "jsonLenient": true,
+   "forbiddenOutput": false,
+   "schemaValid": true,
+   "lintClean": true,
+   "exact": false,
+   "actors": {
+    "tp": 3,
+    "predicted": 3,
+    "gold": 4,
+    "precision": 1.0,
+    "recall": 0.75,
+    "f1": 0.8571428571428571
+   },
+   "useCases": {
+    "tp": 8,
+    "predicted": 10,
+    "gold": 10,
+    "precision": 0.8,
+    "recall": 0.8,
+    "f1": 0.8000000000000002
+   },
+   "useCaseRelationsTyped": {
+    "tp": 4,
+    "predicted": 10,
+    "gold": 13,
+    "precision": 0.4,
+    "recall": 0.3076923076923077,
+    "f1": 0.34782608695652173
+   },
+   "useCaseRelationsUntyped": {
+    "tp": 4,
+    "predicted": 10,
+    "gold": 13,
+    "precision": 0.4,
+    "recall": 0.3076923076923077,
+    "f1": 0.34782608695652173
+   }
+  },
+  {
+   "line": 2,
+   "task": "class",
+   "diagram": "class",
+   "language": "en",
+   "testSlice": "test-seed-golden",
+   "op": null,
+   "mode": null,
+   "answered": true,
+   "jsonStrict": true,
+   "jsonLenient": true,
+   "forbiddenOutput": false,
+   "schemaValid": true,
+   "lintClean": false,
+   "exact": false,
+   "classes": {
+    "tp": 11,
+    "predicted": 12,
+    "gold": 11,
+    "precision": 0.9166666666666666,
+    "recall": 1.0,
+    "f1": 0.9565217391304348
+   },
+   "enums": {
+    "tp": 2,
+    "predicted": 2,
+    "gold": 2,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "attributes": {
+    "tp": 9,
+    "predicted": 18,
+    "gold": 38,
+    "precision": 0.5,
+    "recall": 0.23684210526315788,
+    "f1": 0.32142857142857145
+   },
+   "attributesTyped": {
+    "tp": 6,
+    "predicted": 18,
+    "gold": 38,
+    "precision": 0.3333333333333333,
+    "recall": 0.15789473684210525,
+    "f1": 0.21428571428571427
+   },
+   "methods": {
+    "tp": 0,
+    "predicted": 0,
+    "gold": 7,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "classRelationsTyped": {
+    "tp": 5,
+    "predicted": 10,
+    "gold": 13,
+    "precision": 0.5,
+    "recall": 0.38461538461538464,
+    "f1": 0.4347826086956522
+   },
+   "classRelationsUntyped": {
+    "tp": 8,
+    "predicted": 10,
+    "gold": 13,
+    "precision": 0.8,
+    "recall": 0.6153846153846154,
+    "f1": 0.6956521739130435
+   }
+  },
+  {
+   "line": 3,
+   "task": "usecase",
+   "diagram": "usecase",
+   "language": "en",
+   "testSlice": "test-seed-golden",
+   "op": null,
+   "mode": null,
+   "answered": true,
+   "jsonStrict": true,
+   "jsonLenient": true,
+   "forbiddenOutput": false,
+   "schemaValid": true,
+   "lintClean": true,
+   "exact": false,
+   "actors": {
+    "tp": 2,
+    "predicted": 2,
+    "gold": 2,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "useCases": {
+    "tp": 2,
+    "predicted": 5,
+    "gold": 5,
+    "precision": 0.4,
+    "recall": 0.4,
+    "f1": 0.4000000000000001
+   },
+   "useCaseRelationsTyped": {
+    "tp": 2,
+    "predicted": 5,
+    "gold": 6,
+    "precision": 0.4,
+    "recall": 0.3333333333333333,
+    "f1": 0.3636363636363636
+   },
+   "useCaseRelationsUntyped": {
+    "tp": 2,
+    "predicted": 5,
+    "gold": 6,
+    "precision": 0.4,
+    "recall": 0.3333333333333333,
+    "f1": 0.3636363636363636
+   }
+  },
+  {
+   "line": 4,
+   "task": "class",
+   "diagram": "class",
+   "language": "en",
+   "testSlice": "test-seed-golden",
+   "op": null,
+   "mode": null,
+   "answered": true,
+   "jsonStrict": false,
+   "jsonLenient": false,
+   "forbiddenOutput": false,
+   "schemaValid": false,
+   "lintClean": false,
+   "exact": false,
+   "classes": {
+    "tp": 0,
+    "predicted": 0,
+    "gold": 8,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "enums": {
+    "tp": 0,
+    "predicted": 0,
+    "gold": 1,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "attributes": {
+    "tp": 0,
+    "predicted": 0,
+    "gold": 18,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "attributesTyped": {
+    "tp": 0,
+    "predicted": 0,
+    "gold": 18,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "methods": {
+    "tp": 0,
+    "predicted": 0,
+    "gold": 9,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "classRelationsTyped": {
+    "tp": 0,
+    "predicted": 0,
+    "gold": 10,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "classRelationsUntyped": {
+    "tp": 0,
+    "predicted": 0,
+    "gold": 10,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   }
+  },
+  {
+   "line": 5,
+   "task": "usecase",
+   "diagram": "usecase",
+   "language": "en",
+   "testSlice": "test-seed-golden",
+   "op": null,
+   "mode": null,
+   "answered": true,
+   "jsonStrict": true,
+   "jsonLenient": true,
+   "forbiddenOutput": false,
+   "schemaValid": true,
+   "lintClean": true,
+   "exact": false,
+   "actors": {
+    "tp": 3,
+    "predicted": 3,
+    "gold": 4,
+    "precision": 1.0,
+    "recall": 0.75,
+    "f1": 0.8571428571428571
+   },
+   "useCases": {
+    "tp": 6,
+    "predicted": 10,
+    "gold": 11,
+    "precision": 0.6,
+    "recall": 0.5454545454545454,
+    "f1": 0.5714285714285713
+   },
+   "useCaseRelationsTyped": {
+    "tp": 7,
+    "predicted": 16,
+    "gold": 16,
+    "precision": 0.4375,
+    "recall": 0.4375,
+    "f1": 0.4375
+   },
+   "useCaseRelationsUntyped": {
+    "tp": 7,
+    "predicted": 16,
+    "gold": 16,
+    "precision": 0.4375,
+    "recall": 0.4375,
+    "f1": 0.4375
+   }
+  },
+  {
+   "line": 6,
+   "task": "class",
+   "diagram": "class",
+   "language": "en",
+   "testSlice": "test-seed-golden",
+   "op": null,
+   "mode": null,
+   "answered": true,
+   "jsonStrict": false,
+   "jsonLenient": false,
+   "forbiddenOutput": false,
+   "schemaValid": false,
+   "lintClean": false,
+   "exact": false,
+   "classes": {
+    "tp": 0,
+    "predicted": 0,
+    "gold": 10,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "enums": {
+    "tp": 0,
+    "predicted": 0,
+    "gold": 3,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "attributes": {
+    "tp": 0,
+    "predicted": 0,
+    "gold": 35,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "attributesTyped": {
+    "tp": 0,
+    "predicted": 0,
+    "gold": 35,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "methods": {
+    "tp": 0,
+    "predicted": 0,
+    "gold": 13,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "classRelationsTyped": {
+    "tp": 0,
+    "predicted": 0,
+    "gold": 13,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "classRelationsUntyped": {
+    "tp": 0,
+    "predicted": 0,
+    "gold": 13,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   }
+  },
+  {
+   "line": 7,
+   "task": "usecase",
+   "diagram": "usecase",
+   "language": "en",
+   "testSlice": "test-seed-golden",
+   "op": null,
+   "mode": null,
+   "answered": true,
+   "jsonStrict": true,
+   "jsonLenient": true,
+   "forbiddenOutput": false,
+   "schemaValid": true,
+   "lintClean": true,
+   "exact": false,
+   "actors": {
+    "tp": 1,
+    "predicted": 1,
+    "gold": 3,
+    "precision": 1.0,
+    "recall": 0.3333333333333333,
+    "f1": 0.5
+   },
+   "useCases": {
+    "tp": 3,
+    "predicted": 5,
+    "gold": 8,
+    "precision": 0.6,
+    "recall": 0.375,
+    "f1": 0.4615384615384615
+   },
+   "useCaseRelationsTyped": {
+    "tp": 3,
+    "predicted": 5,
+    "gold": 11,
+    "precision": 0.6,
+    "recall": 0.2727272727272727,
+    "f1": 0.37499999999999994
+   },
+   "useCaseRelationsUntyped": {
+    "tp": 3,
+    "predicted": 5,
+    "gold": 11,
+    "precision": 0.6,
+    "recall": 0.2727272727272727,
+    "f1": 0.37499999999999994
+   }
+  },
+  {
+   "line": 8,
+   "task": "class",
+   "diagram": "class",
+   "language": "en",
+   "testSlice": "test-seed-golden",
+   "op": null,
+   "mode": null,
+   "answered": true,
+   "jsonStrict": true,
+   "jsonLenient": true,
+   "forbiddenOutput": false,
+   "schemaValid": false,
+   "lintClean": false,
+   "exact": false,
+   "classes": {
+    "tp": 3,
+    "predicted": 9,
+    "gold": 9,
+    "precision": 0.3333333333333333,
+    "recall": 0.3333333333333333,
+    "f1": 0.3333333333333333
+   },
+   "enums": {
+    "tp": 1,
+    "predicted": 1,
+    "gold": 3,
+    "precision": 1.0,
+    "recall": 0.3333333333333333,
+    "f1": 0.5
+   },
+   "attributes": {
+    "tp": 5,
+    "predicted": 29,
+    "gold": 23,
+    "precision": 0.1724137931034483,
+    "recall": 0.21739130434782608,
+    "f1": 0.19230769230769232
+   },
+   "attributesTyped": {
+    "tp": 4,
+    "predicted": 29,
+    "gold": 23,
+    "precision": 0.13793103448275862,
+    "recall": 0.17391304347826086,
+    "f1": 0.15384615384615385
+   },
+   "methods": {
+    "tp": 0,
+    "predicted": 0,
+    "gold": 16,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "classRelationsTyped": {
+    "tp": 0,
+    "predicted": 10,
+    "gold": 12,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "classRelationsUntyped": {
+    "tp": 0,
+    "predicted": 10,
+    "gold": 12,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   }
+  },
+  {
+   "line": 9,
+   "task": "usecase",
+   "diagram": "usecase",
+   "language": "en",
+   "testSlice": "test-seed-golden",
+   "op": null,
+   "mode": null,
+   "answered": true,
+   "jsonStrict": true,
+   "jsonLenient": true,
+   "forbiddenOutput": false,
+   "schemaValid": true,
+   "lintClean": false,
+   "exact": false,
+   "actors": {
+    "tp": 3,
+    "predicted": 3,
+    "gold": 4,
+    "precision": 1.0,
+    "recall": 0.75,
+    "f1": 0.8571428571428571
+   },
+   "useCases": {
+    "tp": 7,
+    "predicted": 12,
+    "gold": 10,
+    "precision": 0.5833333333333334,
+    "recall": 0.7,
+    "f1": 0.6363636363636365
+   },
+   "useCaseRelationsTyped": {
+    "tp": 6,
+    "predicted": 10,
+    "gold": 14,
+    "precision": 0.6,
+    "recall": 0.42857142857142855,
+    "f1": 0.5
+   },
+   "useCaseRelationsUntyped": {
+    "tp": 6,
+    "predicted": 10,
+    "gold": 14,
+    "precision": 0.6,
+    "recall": 0.42857142857142855,
+    "f1": 0.5
+   }
+  },
+  {
+   "line": 10,
+   "task": "class",
+   "diagram": "class",
+   "language": "en",
+   "testSlice": "test-seed-golden",
+   "op": null,
+   "mode": null,
+   "answered": true,
+   "jsonStrict": false,
+   "jsonLenient": false,
+   "forbiddenOutput": false,
+   "schemaValid": false,
+   "lintClean": false,
+   "exact": false,
+   "classes": {
+    "tp": 0,
+    "predicted": 0,
+    "gold": 11,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "enums": {
+    "tp": 0,
+    "predicted": 0,
+    "gold": 1,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "attributes": {
+    "tp": 0,
+    "predicted": 0,
+    "gold": 35,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "attributesTyped": {
+    "tp": 0,
+    "predicted": 0,
+    "gold": 35,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "methods": {
+    "tp": 0,
+    "predicted": 0,
+    "gold": 9,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "classRelationsTyped": {
+    "tp": 0,
+    "predicted": 0,
+    "gold": 13,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "classRelationsUntyped": {
+    "tp": 0,
+    "predicted": 0,
+    "gold": 13,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   }
+  },
+  {
+   "line": 11,
+   "task": "usecase",
+   "diagram": "usecase",
+   "language": "en",
+   "testSlice": "test-seed-golden",
+   "op": null,
+   "mode": null,
+   "answered": true,
+   "jsonStrict": true,
+   "jsonLenient": true,
+   "forbiddenOutput": false,
+   "schemaValid": true,
+   "lintClean": false,
+   "exact": false,
+   "actors": {
+    "tp": 2,
+    "predicted": 3,
+    "gold": 5,
+    "precision": 0.6666666666666666,
+    "recall": 0.4,
+    "f1": 0.5
+   },
+   "useCases": {
+    "tp": 8,
+    "predicted": 19,
+    "gold": 17,
+    "precision": 0.42105263157894735,
+    "recall": 0.47058823529411764,
+    "f1": 0.4444444444444444
+   },
+   "useCaseRelationsTyped": {
+    "tp": 3,
+    "predicted": 12,
+    "gold": 25,
+    "precision": 0.25,
+    "recall": 0.12,
+    "f1": 0.16216216216216217
+   },
+   "useCaseRelationsUntyped": {
+    "tp": 3,
+    "predicted": 12,
+    "gold": 25,
+    "precision": 0.25,
+    "recall": 0.12,
+    "f1": 0.16216216216216217
+   }
+  },
+  {
+   "line": 12,
+   "task": "class",
+   "diagram": "class",
+   "language": "en",
+   "testSlice": "test-seed-golden",
+   "op": null,
+   "mode": null,
+   "answered": true,
+   "jsonStrict": true,
+   "jsonLenient": true,
+   "forbiddenOutput": false,
+   "schemaValid": true,
+   "lintClean": false,
+   "exact": false,
+   "classes": {
+    "tp": 11,
+    "predicted": 24,
+    "gold": 13,
+    "precision": 0.4583333333333333,
+    "recall": 0.8461538461538461,
+    "f1": 0.5945945945945945
+   },
+   "enums": {
+    "tp": 4,
+    "predicted": 6,
+    "gold": 5,
+    "precision": 0.6666666666666666,
+    "recall": 0.8,
+    "f1": 0.7272727272727272
+   },
+   "attributes": {
+    "tp": 18,
+    "predicted": 41,
+    "gold": 43,
+    "precision": 0.43902439024390244,
+    "recall": 0.4186046511627907,
+    "f1": 0.4285714285714286
+   },
+   "attributesTyped": {
+    "tp": 15,
+    "predicted": 41,
+    "gold": 43,
+    "precision": 0.36585365853658536,
+    "recall": 0.3488372093023256,
+    "f1": 0.35714285714285715
+   },
+   "methods": {
+    "tp": 0,
+    "predicted": 0,
+    "gold": 16,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "classRelationsTyped": {
+    "tp": 1,
+    "predicted": 28,
+    "gold": 20,
+    "precision": 0.03571428571428571,
+    "recall": 0.05,
+    "f1": 0.041666666666666664
+   },
+   "classRelationsUntyped": {
+    "tp": 7,
+    "predicted": 28,
+    "gold": 20,
+    "precision": 0.25,
+    "recall": 0.35,
+    "f1": 0.2916666666666667
+   }
+  },
+  {
+   "line": 13,
+   "task": "usecase",
+   "diagram": "usecase",
+   "language": "en",
+   "testSlice": "test-seed-golden",
+   "op": null,
+   "mode": null,
+   "answered": true,
+   "jsonStrict": true,
+   "jsonLenient": true,
+   "forbiddenOutput": false,
+   "schemaValid": true,
+   "lintClean": true,
+   "exact": false,
+   "actors": {
+    "tp": 3,
+    "predicted": 3,
+    "gold": 3,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "useCases": {
+    "tp": 7,
+    "predicted": 8,
+    "gold": 8,
+    "precision": 0.875,
+    "recall": 0.875,
+    "f1": 0.875
+   },
+   "useCaseRelationsTyped": {
+    "tp": 6,
+    "predicted": 8,
+    "gold": 10,
+    "precision": 0.75,
+    "recall": 0.6,
+    "f1": 0.6666666666666665
+   },
+   "useCaseRelationsUntyped": {
+    "tp": 6,
+    "predicted": 8,
+    "gold": 10,
+    "precision": 0.75,
+    "recall": 0.6,
+    "f1": 0.6666666666666665
+   }
+  },
+  {
+   "line": 14,
+   "task": "class",
+   "diagram": "class",
+   "language": "en",
+   "testSlice": "test-seed-golden",
+   "op": null,
+   "mode": null,
+   "answered": true,
+   "jsonStrict": true,
+   "jsonLenient": true,
+   "forbiddenOutput": false,
+   "schemaValid": true,
+   "lintClean": false,
+   "exact": false,
+   "classes": {
+    "tp": 4,
+    "predicted": 6,
+    "gold": 7,
+    "precision": 0.6666666666666666,
+    "recall": 0.5714285714285714,
+    "f1": 0.6153846153846153
+   },
+   "enums": {
+    "tp": 1,
+    "predicted": 2,
+    "gold": 1,
+    "precision": 0.5,
+    "recall": 1.0,
+    "f1": 0.6666666666666666
+   },
+   "attributes": {
+    "tp": 6,
+    "predicted": 21,
+    "gold": 25,
+    "precision": 0.2857142857142857,
+    "recall": 0.24,
+    "f1": 0.2608695652173913
+   },
+   "attributesTyped": {
+    "tp": 4,
+    "predicted": 21,
+    "gold": 25,
+    "precision": 0.19047619047619047,
+    "recall": 0.16,
+    "f1": 0.17391304347826086
+   },
+   "methods": {
+    "tp": 0,
+    "predicted": 0,
+    "gold": 11,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "classRelationsTyped": {
+    "tp": 2,
+    "predicted": 7,
+    "gold": 7,
+    "precision": 0.2857142857142857,
+    "recall": 0.2857142857142857,
+    "f1": 0.2857142857142857
+   },
+   "classRelationsUntyped": {
+    "tp": 3,
+    "predicted": 7,
+    "gold": 7,
+    "precision": 0.42857142857142855,
+    "recall": 0.42857142857142855,
+    "f1": 0.42857142857142855
+   }
+  },
+  {
+   "line": 15,
+   "task": "usecase",
+   "diagram": "usecase",
+   "language": "en",
+   "testSlice": "test-seed-golden",
+   "op": null,
+   "mode": null,
+   "answered": true,
+   "jsonStrict": false,
+   "jsonLenient": true,
+   "forbiddenOutput": true,
+   "schemaValid": true,
+   "lintClean": false,
+   "exact": false,
+   "actors": {
+    "tp": 2,
+    "predicted": 2,
+    "gold": 3,
+    "precision": 1.0,
+    "recall": 0.6666666666666666,
+    "f1": 0.8
+   },
+   "useCases": {
+    "tp": 2,
+    "predicted": 9,
+    "gold": 7,
+    "precision": 0.2222222222222222,
+    "recall": 0.2857142857142857,
+    "f1": 0.25
+   },
+   "useCaseRelationsTyped": {
+    "tp": 2,
+    "predicted": 6,
+    "gold": 8,
+    "precision": 0.3333333333333333,
+    "recall": 0.25,
+    "f1": 0.28571428571428575
+   },
+   "useCaseRelationsUntyped": {
+    "tp": 2,
+    "predicted": 6,
+    "gold": 8,
+    "precision": 0.3333333333333333,
+    "recall": 0.25,
+    "f1": 0.28571428571428575
+   }
+  },
+  {
+   "line": 16,
+   "task": "class",
+   "diagram": "class",
+   "language": "en",
+   "testSlice": "test-seed-golden",
+   "op": null,
+   "mode": null,
+   "answered": true,
+   "jsonStrict": true,
+   "jsonLenient": true,
+   "forbiddenOutput": false,
+   "schemaValid": true,
+   "lintClean": false,
+   "exact": false,
+   "classes": {
+    "tp": 4,
+    "predicted": 6,
+    "gold": 5,
+    "precision": 0.6666666666666666,
+    "recall": 0.8,
+    "f1": 0.7272727272727272
+   },
+   "enums": {
+    "tp": 2,
+    "predicted": 2,
+    "gold": 2,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "attributes": {
+    "tp": 9,
+    "predicted": 21,
+    "gold": 19,
+    "precision": 0.42857142857142855,
+    "recall": 0.47368421052631576,
+    "f1": 0.45
+   },
+   "attributesTyped": {
+    "tp": 9,
+    "predicted": 21,
+    "gold": 19,
+    "precision": 0.42857142857142855,
+    "recall": 0.47368421052631576,
+    "f1": 0.45
+   },
+   "methods": {
+    "tp": 0,
+    "predicted": 0,
+    "gold": 8,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "classRelationsTyped": {
+    "tp": 3,
+    "predicted": 8,
+    "gold": 7,
+    "precision": 0.375,
+    "recall": 0.42857142857142855,
+    "f1": 0.39999999999999997
+   },
+   "classRelationsUntyped": {
+    "tp": 5,
+    "predicted": 8,
+    "gold": 7,
+    "precision": 0.625,
+    "recall": 0.7142857142857143,
+    "f1": 0.6666666666666666
+   }
+  },
+  {
+   "line": 17,
+   "task": "usecase",
+   "diagram": "usecase",
+   "language": "en",
+   "testSlice": "unseen-domain",
+   "op": null,
+   "mode": null,
+   "answered": true,
+   "jsonStrict": true,
+   "jsonLenient": true,
+   "forbiddenOutput": false,
+   "schemaValid": true,
+   "lintClean": true,
+   "exact": false,
+   "actors": {
+    "tp": 2,
+    "predicted": 2,
+    "gold": 2,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "useCases": {
+    "tp": 3,
+    "predicted": 4,
+    "gold": 4,
+    "precision": 0.75,
+    "recall": 0.75,
+    "f1": 0.75
+   },
+   "useCaseRelationsTyped": {
+    "tp": 3,
+    "predicted": 4,
+    "gold": 4,
+    "precision": 0.75,
+    "recall": 0.75,
+    "f1": 0.75
+   },
+   "useCaseRelationsUntyped": {
+    "tp": 3,
+    "predicted": 4,
+    "gold": 4,
+    "precision": 0.75,
+    "recall": 0.75,
+    "f1": 0.75
+   }
+  },
+  {
+   "line": 18,
+   "task": "class",
+   "diagram": "class",
+   "language": "en",
+   "testSlice": "unseen-domain",
+   "op": null,
+   "mode": null,
+   "answered": true,
+   "jsonStrict": true,
+   "jsonLenient": true,
+   "forbiddenOutput": false,
+   "schemaValid": true,
+   "lintClean": false,
+   "exact": false,
+   "classes": {
+    "tp": 4,
+    "predicted": 4,
+    "gold": 4,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "enums": {
+    "tp": 1,
+    "predicted": 1,
+    "gold": 1,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "attributes": {
+    "tp": 14,
+    "predicted": 14,
+    "gold": 14,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "attributesTyped": {
+    "tp": 14,
+    "predicted": 14,
+    "gold": 14,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "methods": {
+    "tp": 3,
+    "predicted": 3,
+    "gold": 3,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "classRelationsTyped": {
+    "tp": 2,
+    "predicted": 6,
+    "gold": 4,
+    "precision": 0.3333333333333333,
+    "recall": 0.5,
+    "f1": 0.4
+   },
+   "classRelationsUntyped": {
+    "tp": 3,
+    "predicted": 6,
+    "gold": 4,
+    "precision": 0.5,
+    "recall": 0.75,
+    "f1": 0.6
+   }
+  },
+  {
+   "line": 19,
+   "task": "usecase",
+   "diagram": "usecase",
+   "language": "en",
+   "testSlice": "seen-domain",
+   "op": null,
+   "mode": null,
+   "answered": true,
+   "jsonStrict": true,
+   "jsonLenient": true,
+   "forbiddenOutput": false,
+   "schemaValid": true,
+   "lintClean": true,
+   "exact": false,
+   "actors": {
+    "tp": 2,
+    "predicted": 2,
+    "gold": 2,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "useCases": {
+    "tp": 4,
+    "predicted": 5,
+    "gold": 4,
+    "precision": 0.8,
+    "recall": 1.0,
+    "f1": 0.888888888888889
+   },
+   "useCaseRelationsTyped": {
+    "tp": 4,
+    "predicted": 5,
+    "gold": 4,
+    "precision": 0.8,
+    "recall": 1.0,
+    "f1": 0.888888888888889
+   },
+   "useCaseRelationsUntyped": {
+    "tp": 4,
+    "predicted": 5,
+    "gold": 4,
+    "precision": 0.8,
+    "recall": 1.0,
+    "f1": 0.888888888888889
+   }
+  },
+  {
+   "line": 20,
+   "task": "class",
+   "diagram": "class",
+   "language": "en",
+   "testSlice": "seen-domain",
+   "op": null,
+   "mode": null,
+   "answered": true,
+   "jsonStrict": false,
+   "jsonLenient": true,
+   "forbiddenOutput": true,
+   "schemaValid": true,
+   "lintClean": false,
+   "exact": false,
+   "classes": {
+    "tp": 4,
+    "predicted": 4,
+    "gold": 4,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "enums": {
+    "tp": 1,
+    "predicted": 1,
+    "gold": 1,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "attributes": {
+    "tp": 14,
+    "predicted": 16,
+    "gold": 16,
+    "precision": 0.875,
+    "recall": 0.875,
+    "f1": 0.875
+   },
+   "attributesTyped": {
+    "tp": 14,
+    "predicted": 16,
+    "gold": 16,
+    "precision": 0.875,
+    "recall": 0.875,
+    "f1": 0.875
+   },
+   "methods": {
+    "tp": 0,
+    "predicted": 0,
+    "gold": 3,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "classRelationsTyped": {
+    "tp": 2,
+    "predicted": 3,
+    "gold": 4,
+    "precision": 0.6666666666666666,
+    "recall": 0.5,
+    "f1": 0.5714285714285715
+   },
+   "classRelationsUntyped": {
+    "tp": 3,
+    "predicted": 3,
+    "gold": 4,
+    "precision": 1.0,
+    "recall": 0.75,
+    "f1": 0.8571428571428571
+   }
+  },
+  {
+   "line": 21,
+   "task": "usecase",
+   "diagram": "usecase",
+   "language": "vi",
+   "testSlice": "seen-domain",
+   "op": null,
+   "mode": null,
+   "answered": true,
+   "jsonStrict": false,
+   "jsonLenient": true,
+   "forbiddenOutput": true,
+   "schemaValid": true,
+   "lintClean": true,
+   "exact": false,
+   "actors": {
+    "tp": 1,
+    "predicted": 3,
+    "gold": 3,
+    "precision": 0.3333333333333333,
+    "recall": 0.3333333333333333,
+    "f1": 0.3333333333333333
+   },
+   "useCases": {
+    "tp": 2,
+    "predicted": 7,
+    "gold": 7,
+    "precision": 0.2857142857142857,
+    "recall": 0.2857142857142857,
+    "f1": 0.2857142857142857
+   },
+   "useCaseRelationsTyped": {
+    "tp": 2,
+    "predicted": 8,
+    "gold": 8,
+    "precision": 0.25,
+    "recall": 0.25,
+    "f1": 0.25
+   },
+   "useCaseRelationsUntyped": {
+    "tp": 2,
+    "predicted": 8,
+    "gold": 8,
+    "precision": 0.25,
+    "recall": 0.25,
+    "f1": 0.25
+   }
+  },
+  {
+   "line": 22,
+   "task": "class",
+   "diagram": "class",
+   "language": "vi",
+   "testSlice": "seen-domain",
+   "op": null,
+   "mode": null,
+   "answered": true,
+   "jsonStrict": false,
+   "jsonLenient": true,
+   "forbiddenOutput": true,
+   "schemaValid": true,
+   "lintClean": false,
+   "exact": false,
+   "classes": {
+    "tp": 4,
+    "predicted": 7,
+    "gold": 7,
+    "precision": 0.5714285714285714,
+    "recall": 0.5714285714285714,
+    "f1": 0.5714285714285714
+   },
+   "enums": {
+    "tp": 2,
+    "predicted": 2,
+    "gold": 2,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "attributes": {
+    "tp": 10,
+    "predicted": 29,
+    "gold": 30,
+    "precision": 0.3448275862068966,
+    "recall": 0.3333333333333333,
+    "f1": 0.33898305084745767
+   },
+   "attributesTyped": {
+    "tp": 10,
+    "predicted": 29,
+    "gold": 30,
+    "precision": 0.3448275862068966,
+    "recall": 0.3333333333333333,
+    "f1": 0.33898305084745767
+   },
+   "methods": {
+    "tp": 1,
+    "predicted": 2,
+    "gold": 3,
+    "precision": 0.5,
+    "recall": 0.3333333333333333,
+    "f1": 0.4
+   },
+   "classRelationsTyped": {
+    "tp": 2,
+    "predicted": 6,
+    "gold": 8,
+    "precision": 0.3333333333333333,
+    "recall": 0.25,
+    "f1": 0.28571428571428575
+   },
+   "classRelationsUntyped": {
+    "tp": 3,
+    "predicted": 6,
+    "gold": 8,
+    "precision": 0.5,
+    "recall": 0.375,
+    "f1": 0.42857142857142855
+   }
+  },
+  {
+   "line": 23,
+   "task": "usecase",
+   "diagram": "usecase",
+   "language": "en",
+   "testSlice": "seen-domain",
+   "op": null,
+   "mode": null,
+   "answered": true,
+   "jsonStrict": true,
+   "jsonLenient": true,
+   "forbiddenOutput": false,
+   "schemaValid": true,
+   "lintClean": true,
+   "exact": false,
+   "actors": {
+    "tp": 2,
+    "predicted": 2,
+    "gold": 2,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "useCases": {
+    "tp": 10,
+    "predicted": 15,
+    "gold": 14,
+    "precision": 0.6666666666666666,
+    "recall": 0.7142857142857143,
+    "f1": 0.689655172413793
+   },
+   "useCaseRelationsTyped": {
+    "tp": 10,
+    "predicted": 15,
+    "gold": 14,
+    "precision": 0.6666666666666666,
+    "recall": 0.7142857142857143,
+    "f1": 0.689655172413793
+   },
+   "useCaseRelationsUntyped": {
+    "tp": 10,
+    "predicted": 15,
+    "gold": 14,
+    "precision": 0.6666666666666666,
+    "recall": 0.7142857142857143,
+    "f1": 0.689655172413793
+   }
+  },
+  {
+   "line": 24,
+   "task": "class",
+   "diagram": "class",
+   "language": "en",
+   "testSlice": "seen-domain",
+   "op": null,
+   "mode": null,
+   "answered": true,
+   "jsonStrict": true,
+   "jsonLenient": true,
+   "forbiddenOutput": false,
+   "schemaValid": true,
+   "lintClean": false,
+   "exact": false,
+   "classes": {
+    "tp": 8,
+    "predicted": 9,
+    "gold": 13,
+    "precision": 0.8888888888888888,
+    "recall": 0.6153846153846154,
+    "f1": 0.7272727272727274
+   },
+   "enums": {
+    "tp": 3,
+    "predicted": 3,
+    "gold": 3,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "attributes": {
+    "tp": 26,
+    "predicted": 31,
+    "gold": 39,
+    "precision": 0.8387096774193549,
+    "recall": 0.6666666666666666,
+    "f1": 0.7428571428571428
+   },
+   "attributesTyped": {
+    "tp": 22,
+    "predicted": 31,
+    "gold": 39,
+    "precision": 0.7096774193548387,
+    "recall": 0.5641025641025641,
+    "f1": 0.6285714285714286
+   },
+   "methods": {
+    "tp": 0,
+    "predicted": 0,
+    "gold": 6,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "classRelationsTyped": {
+    "tp": 1,
+    "predicted": 9,
+    "gold": 15,
+    "precision": 0.1111111111111111,
+    "recall": 0.06666666666666667,
+    "f1": 0.08333333333333334
+   },
+   "classRelationsUntyped": {
+    "tp": 6,
+    "predicted": 9,
+    "gold": 15,
+    "precision": 0.6666666666666666,
+    "recall": 0.4,
+    "f1": 0.5
+   }
+  },
+  {
+   "line": 25,
+   "task": "usecase",
+   "diagram": "usecase",
+   "language": "vi",
+   "testSlice": "unseen-domain",
+   "op": null,
+   "mode": null,
+   "answered": true,
+   "jsonStrict": true,
+   "jsonLenient": true,
+   "forbiddenOutput": false,
+   "schemaValid": true,
+   "lintClean": true,
+   "exact": false,
+   "actors": {
+    "tp": 1,
+    "predicted": 2,
+    "gold": 2,
+    "precision": 0.5,
+    "recall": 0.5,
+    "f1": 0.5
+   },
+   "useCases": {
+    "tp": 3,
+    "predicted": 7,
+    "gold": 7,
+    "precision": 0.42857142857142855,
+    "recall": 0.42857142857142855,
+    "f1": 0.42857142857142855
+   },
+   "useCaseRelationsTyped": {
+    "tp": 2,
+    "predicted": 7,
+    "gold": 7,
+    "precision": 0.2857142857142857,
+    "recall": 0.2857142857142857,
+    "f1": 0.2857142857142857
+   },
+   "useCaseRelationsUntyped": {
+    "tp": 2,
+    "predicted": 7,
+    "gold": 7,
+    "precision": 0.2857142857142857,
+    "recall": 0.2857142857142857,
+    "f1": 0.2857142857142857
+   }
+  },
+  {
+   "line": 26,
+   "task": "class",
+   "diagram": "class",
+   "language": "vi",
+   "testSlice": "unseen-domain",
+   "op": null,
+   "mode": null,
+   "answered": true,
+   "jsonStrict": false,
+   "jsonLenient": true,
+   "forbiddenOutput": true,
+   "schemaValid": true,
+   "lintClean": true,
+   "exact": false,
+   "classes": {
+    "tp": 5,
+    "predicted": 7,
+    "gold": 8,
+    "precision": 0.7142857142857143,
+    "recall": 0.625,
+    "f1": 0.6666666666666666
+   },
+   "enums": {
+    "tp": 1,
+    "predicted": 1,
+    "gold": 1,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "attributes": {
+    "tp": 14,
+    "predicted": 30,
+    "gold": 27,
+    "precision": 0.4666666666666667,
+    "recall": 0.5185185185185185,
+    "f1": 0.4912280701754386
+   },
+   "attributesTyped": {
+    "tp": 10,
+    "predicted": 30,
+    "gold": 27,
+    "precision": 0.3333333333333333,
+    "recall": 0.37037037037037035,
+    "f1": 0.3508771929824561
+   },
+   "methods": {
+    "tp": 0,
+    "predicted": 0,
+    "gold": 3,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "classRelationsTyped": {
+    "tp": 0,
+    "predicted": 8,
+    "gold": 9,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "classRelationsUntyped": {
+    "tp": 0,
+    "predicted": 8,
+    "gold": 9,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   }
+  },
+  {
+   "line": 27,
+   "task": "usecase",
+   "diagram": "usecase",
+   "language": "en",
+   "testSlice": "unseen-domain",
+   "op": null,
+   "mode": null,
+   "answered": true,
+   "jsonStrict": false,
+   "jsonLenient": true,
+   "forbiddenOutput": true,
+   "schemaValid": true,
+   "lintClean": true,
+   "exact": false,
+   "actors": {
+    "tp": 2,
+    "predicted": 2,
+    "gold": 2,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "useCases": {
+    "tp": 7,
+    "predicted": 9,
+    "gold": 8,
+    "precision": 0.7777777777777778,
+    "recall": 0.875,
+    "f1": 0.823529411764706
+   },
+   "useCaseRelationsTyped": {
+    "tp": 7,
+    "predicted": 9,
+    "gold": 8,
+    "precision": 0.7777777777777778,
+    "recall": 0.875,
+    "f1": 0.823529411764706
+   },
+   "useCaseRelationsUntyped": {
+    "tp": 7,
+    "predicted": 9,
+    "gold": 8,
+    "precision": 0.7777777777777778,
+    "recall": 0.875,
+    "f1": 0.823529411764706
+   }
+  },
+  {
+   "line": 28,
+   "task": "class",
+   "diagram": "class",
+   "language": "en",
+   "testSlice": "unseen-domain",
+   "op": null,
+   "mode": null,
+   "answered": true,
+   "jsonStrict": false,
+   "jsonLenient": true,
+   "forbiddenOutput": true,
+   "schemaValid": true,
+   "lintClean": false,
+   "exact": false,
+   "classes": {
+    "tp": 4,
+    "predicted": 8,
+    "gold": 8,
+    "precision": 0.5,
+    "recall": 0.5,
+    "f1": 0.5
+   },
+   "enums": {
+    "tp": 1,
+    "predicted": 1,
+    "gold": 1,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "attributes": {
+    "tp": 12,
+    "predicted": 28,
+    "gold": 29,
+    "precision": 0.42857142857142855,
+    "recall": 0.41379310344827586,
+    "f1": 0.42105263157894735
+   },
+   "attributesTyped": {
+    "tp": 9,
+    "predicted": 28,
+    "gold": 29,
+    "precision": 0.32142857142857145,
+    "recall": 0.3103448275862069,
+    "f1": 0.31578947368421056
+   },
+   "methods": {
+    "tp": 0,
+    "predicted": 3,
+    "gold": 3,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "classRelationsTyped": {
+    "tp": 0,
+    "predicted": 7,
+    "gold": 8,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "classRelationsUntyped": {
+    "tp": 0,
+    "predicted": 7,
+    "gold": 8,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   }
+  },
+  {
+   "line": 29,
+   "task": "usecase",
+   "diagram": "usecase",
+   "language": "vi",
+   "testSlice": "seen-domain",
+   "op": null,
+   "mode": null,
+   "answered": true,
+   "jsonStrict": true,
+   "jsonLenient": true,
+   "forbiddenOutput": false,
+   "schemaValid": true,
+   "lintClean": true,
+   "exact": false,
+   "actors": {
+    "tp": 1,
+    "predicted": 2,
+    "gold": 3,
+    "precision": 0.5,
+    "recall": 0.3333333333333333,
+    "f1": 0.4
+   },
+   "useCases": {
+    "tp": 3,
+    "predicted": 10,
+    "gold": 8,
+    "precision": 0.3,
+    "recall": 0.375,
+    "f1": 0.33333333333333326
+   },
+   "useCaseRelationsTyped": {
+    "tp": 2,
+    "predicted": 10,
+    "gold": 9,
+    "precision": 0.2,
+    "recall": 0.2222222222222222,
+    "f1": 0.2105263157894737
+   },
+   "useCaseRelationsUntyped": {
+    "tp": 2,
+    "predicted": 10,
+    "gold": 9,
+    "precision": 0.2,
+    "recall": 0.2222222222222222,
+    "f1": 0.2105263157894737
+   }
+  },
+  {
+   "line": 30,
+   "task": "class",
+   "diagram": "class",
+   "language": "vi",
+   "testSlice": "seen-domain",
+   "op": null,
+   "mode": null,
+   "answered": true,
+   "jsonStrict": false,
+   "jsonLenient": true,
+   "forbiddenOutput": true,
+   "schemaValid": true,
+   "lintClean": false,
+   "exact": false,
+   "classes": {
+    "tp": 7,
+    "predicted": 8,
+    "gold": 8,
+    "precision": 0.875,
+    "recall": 0.875,
+    "f1": 0.875
+   },
+   "enums": {
+    "tp": 2,
+    "predicted": 2,
+    "gold": 2,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "attributes": {
+    "tp": 17,
+    "predicted": 31,
+    "gold": 25,
+    "precision": 0.5483870967741935,
+    "recall": 0.68,
+    "f1": 0.6071428571428571
+   },
+   "attributesTyped": {
+    "tp": 12,
+    "predicted": 31,
+    "gold": 25,
+    "precision": 0.3870967741935484,
+    "recall": 0.48,
+    "f1": 0.42857142857142855
+   },
+   "methods": {
+    "tp": 0,
+    "predicted": 0,
+    "gold": 6,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "classRelationsTyped": {
+    "tp": 2,
+    "predicted": 9,
+    "gold": 8,
+    "precision": 0.2222222222222222,
+    "recall": 0.25,
+    "f1": 0.23529411764705882
+   },
+   "classRelationsUntyped": {
+    "tp": 5,
+    "predicted": 9,
+    "gold": 8,
+    "precision": 0.5555555555555556,
+    "recall": 0.625,
+    "f1": 0.5882352941176471
+   }
+  },
+  {
+   "line": 31,
+   "task": "usecase",
+   "diagram": "usecase",
+   "language": "vi",
+   "testSlice": "seen-domain",
+   "op": null,
+   "mode": null,
+   "answered": true,
+   "jsonStrict": false,
+   "jsonLenient": true,
+   "forbiddenOutput": true,
+   "schemaValid": true,
+   "lintClean": true,
+   "exact": false,
+   "actors": {
+    "tp": 2,
+    "predicted": 3,
+    "gold": 3,
+    "precision": 0.6666666666666666,
+    "recall": 0.6666666666666666,
+    "f1": 0.6666666666666666
+   },
+   "useCases": {
+    "tp": 5,
+    "predicted": 9,
+    "gold": 7,
+    "precision": 0.5555555555555556,
+    "recall": 0.7142857142857143,
+    "f1": 0.6250000000000001
+   },
+   "useCaseRelationsTyped": {
+    "tp": 4,
+    "predicted": 9,
+    "gold": 7,
+    "precision": 0.4444444444444444,
+    "recall": 0.5714285714285714,
+    "f1": 0.5
+   },
+   "useCaseRelationsUntyped": {
+    "tp": 4,
+    "predicted": 9,
+    "gold": 7,
+    "precision": 0.4444444444444444,
+    "recall": 0.5714285714285714,
+    "f1": 0.5
+   }
+  },
+  {
+   "line": 32,
+   "task": "class",
+   "diagram": "class",
+   "language": "vi",
+   "testSlice": "seen-domain",
+   "op": null,
+   "mode": null,
+   "answered": true,
+   "jsonStrict": true,
+   "jsonLenient": true,
+   "forbiddenOutput": false,
+   "schemaValid": true,
+   "lintClean": false,
+   "exact": false,
+   "classes": {
+    "tp": 6,
+    "predicted": 9,
+    "gold": 6,
+    "precision": 0.6666666666666666,
+    "recall": 1.0,
+    "f1": 0.8
+   },
+   "enums": {
+    "tp": 3,
+    "predicted": 4,
+    "gold": 3,
+    "precision": 0.75,
+    "recall": 1.0,
+    "f1": 0.8571428571428571
+   },
+   "attributes": {
+    "tp": 19,
+    "predicted": 29,
+    "gold": 20,
+    "precision": 0.6551724137931034,
+    "recall": 0.95,
+    "f1": 0.7755102040816326
+   },
+   "attributesTyped": {
+    "tp": 17,
+    "predicted": 29,
+    "gold": 20,
+    "precision": 0.5862068965517241,
+    "recall": 0.85,
+    "f1": 0.6938775510204082
+   },
+   "methods": {
+    "tp": 2,
+    "predicted": 2,
+    "gold": 3,
+    "precision": 1.0,
+    "recall": 0.6666666666666666,
+    "f1": 0.8
+   },
+   "classRelationsTyped": {
+    "tp": 0,
+    "predicted": 11,
+    "gold": 8,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "classRelationsUntyped": {
+    "tp": 3,
+    "predicted": 11,
+    "gold": 8,
+    "precision": 0.2727272727272727,
+    "recall": 0.375,
+    "f1": 0.3157894736842105
+   }
+  },
+  {
+   "line": 33,
+   "task": "usecase",
+   "diagram": "usecase",
+   "language": "en",
+   "testSlice": "seen-domain",
+   "op": null,
+   "mode": null,
+   "answered": true,
+   "jsonStrict": true,
+   "jsonLenient": true,
+   "forbiddenOutput": false,
+   "schemaValid": true,
+   "lintClean": true,
+   "exact": false,
+   "actors": {
+    "tp": 2,
+    "predicted": 2,
+    "gold": 2,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "useCases": {
+    "tp": 4,
+    "predicted": 5,
+    "gold": 4,
+    "precision": 0.8,
+    "recall": 1.0,
+    "f1": 0.888888888888889
+   },
+   "useCaseRelationsTyped": {
+    "tp": 4,
+    "predicted": 6,
+    "gold": 4,
+    "precision": 0.6666666666666666,
+    "recall": 1.0,
+    "f1": 0.8
+   },
+   "useCaseRelationsUntyped": {
+    "tp": 4,
+    "predicted": 6,
+    "gold": 4,
+    "precision": 0.6666666666666666,
+    "recall": 1.0,
+    "f1": 0.8
+   }
+  },
+  {
+   "line": 34,
+   "task": "class",
+   "diagram": "class",
+   "language": "en",
+   "testSlice": "seen-domain",
+   "op": null,
+   "mode": null,
+   "answered": true,
+   "jsonStrict": false,
+   "jsonLenient": true,
+   "forbiddenOutput": true,
+   "schemaValid": true,
+   "lintClean": true,
+   "exact": false,
+   "classes": {
+    "tp": 4,
+    "predicted": 4,
+    "gold": 4,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "enums": {
+    "tp": 0,
+    "predicted": 1,
+    "gold": 1,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "attributes": {
+    "tp": 13,
+    "predicted": 15,
+    "gold": 15,
+    "precision": 0.8666666666666667,
+    "recall": 0.8666666666666667,
+    "f1": 0.8666666666666667
+   },
+   "attributesTyped": {
+    "tp": 11,
+    "predicted": 15,
+    "gold": 15,
+    "precision": 0.7333333333333333,
+    "recall": 0.7333333333333333,
+    "f1": 0.7333333333333333
+   },
+   "methods": {
+    "tp": 1,
+    "predicted": 1,
+    "gold": 3,
+    "precision": 1.0,
+    "recall": 0.3333333333333333,
+    "f1": 0.5
+   },
+   "classRelationsTyped": {
+    "tp": 1,
+    "predicted": 4,
+    "gold": 3,
+    "precision": 0.25,
+    "recall": 0.3333333333333333,
+    "f1": 0.28571428571428575
+   },
+   "classRelationsUntyped": {
+    "tp": 2,
+    "predicted": 4,
+    "gold": 3,
+    "precision": 0.5,
+    "recall": 0.6666666666666666,
+    "f1": 0.5714285714285715
+   }
+  },
+  {
+   "line": 35,
+   "task": "usecase",
+   "diagram": "usecase",
+   "language": "en",
+   "testSlice": "seen-domain",
+   "op": null,
+   "mode": null,
+   "answered": true,
+   "jsonStrict": true,
+   "jsonLenient": true,
+   "forbiddenOutput": false,
+   "schemaValid": true,
+   "lintClean": false,
+   "exact": false,
+   "actors": {
+    "tp": 3,
+    "predicted": 3,
+    "gold": 3,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "useCases": {
+    "tp": 4,
+    "predicted": 9,
+    "gold": 5,
+    "precision": 0.4444444444444444,
+    "recall": 0.8,
+    "f1": 0.5714285714285714
+   },
+   "useCaseRelationsTyped": {
+    "tp": 4,
+    "predicted": 8,
+    "gold": 5,
+    "precision": 0.5,
+    "recall": 0.8,
+    "f1": 0.6153846153846154
+   },
+   "useCaseRelationsUntyped": {
+    "tp": 4,
+    "predicted": 8,
+    "gold": 5,
+    "precision": 0.5,
+    "recall": 0.8,
+    "f1": 0.6153846153846154
+   }
+  },
+  {
+   "line": 36,
+   "task": "class",
+   "diagram": "class",
+   "language": "en",
+   "testSlice": "seen-domain",
+   "op": null,
+   "mode": null,
+   "answered": true,
+   "jsonStrict": false,
+   "jsonLenient": false,
+   "forbiddenOutput": false,
+   "schemaValid": false,
+   "lintClean": false,
+   "exact": false,
+   "classes": {
+    "tp": 0,
+    "predicted": 0,
+    "gold": 3,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "enums": {
+    "tp": 0,
+    "predicted": 0,
+    "gold": 2,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "attributes": {
+    "tp": 0,
+    "predicted": 0,
+    "gold": 9,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "attributesTyped": {
+    "tp": 0,
+    "predicted": 0,
+    "gold": 9,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "methods": {
+    "tp": 0,
+    "predicted": 0,
+    "gold": 4,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "classRelationsTyped": {
+    "tp": 0,
+    "predicted": 0,
+    "gold": 4,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "classRelationsUntyped": {
+    "tp": 0,
+    "predicted": 0,
+    "gold": 4,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   }
+  },
+  {
+   "line": 37,
+   "task": "usecase",
+   "diagram": "usecase",
+   "language": "vi",
+   "testSlice": "unseen-domain",
+   "op": null,
+   "mode": null,
+   "answered": true,
+   "jsonStrict": true,
+   "jsonLenient": true,
+   "forbiddenOutput": false,
+   "schemaValid": true,
+   "lintClean": true,
+   "exact": false,
+   "actors": {
+    "tp": 0,
+    "predicted": 6,
+    "gold": 6,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "useCases": {
+    "tp": 0,
+    "predicted": 10,
+    "gold": 12,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "useCaseRelationsTyped": {
+    "tp": 0,
+    "predicted": 10,
+    "gold": 12,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "useCaseRelationsUntyped": {
+    "tp": 0,
+    "predicted": 10,
+    "gold": 12,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   }
+  },
+  {
+   "line": 38,
+   "task": "class",
+   "diagram": "class",
+   "language": "vi",
+   "testSlice": "unseen-domain",
+   "op": null,
+   "mode": null,
+   "answered": true,
+   "jsonStrict": true,
+   "jsonLenient": true,
+   "forbiddenOutput": false,
+   "schemaValid": true,
+   "lintClean": false,
+   "exact": false,
+   "classes": {
+    "tp": 10,
+    "predicted": 11,
+    "gold": 13,
+    "precision": 0.9090909090909091,
+    "recall": 0.7692307692307693,
+    "f1": 0.8333333333333333
+   },
+   "enums": {
+    "tp": 2,
+    "predicted": 3,
+    "gold": 3,
+    "precision": 0.6666666666666666,
+    "recall": 0.6666666666666666,
+    "f1": 0.6666666666666666
+   },
+   "attributes": {
+    "tp": 23,
+    "predicted": 41,
+    "gold": 45,
+    "precision": 0.5609756097560976,
+    "recall": 0.5111111111111111,
+    "f1": 0.5348837209302325
+   },
+   "attributesTyped": {
+    "tp": 20,
+    "predicted": 41,
+    "gold": 45,
+    "precision": 0.4878048780487805,
+    "recall": 0.4444444444444444,
+    "f1": 0.46511627906976744
+   },
+   "methods": {
+    "tp": 3,
+    "predicted": 3,
+    "gold": 6,
+    "precision": 1.0,
+    "recall": 0.5,
+    "f1": 0.6666666666666666
+   },
+   "classRelationsTyped": {
+    "tp": 2,
+    "predicted": 10,
+    "gold": 16,
+    "precision": 0.2,
+    "recall": 0.125,
+    "f1": 0.15384615384615385
+   },
+   "classRelationsUntyped": {
+    "tp": 7,
+    "predicted": 10,
+    "gold": 16,
+    "precision": 0.7,
+    "recall": 0.4375,
+    "f1": 0.5384615384615384
+   }
+  },
+  {
+   "line": 39,
+   "task": "usecase",
+   "diagram": "usecase",
+   "language": "en",
+   "testSlice": "seen-domain",
+   "op": null,
+   "mode": null,
+   "answered": true,
+   "jsonStrict": true,
+   "jsonLenient": true,
+   "forbiddenOutput": false,
+   "schemaValid": true,
+   "lintClean": false,
+   "exact": false,
+   "actors": {
+    "tp": 3,
+    "predicted": 4,
+    "gold": 3,
+    "precision": 0.75,
+    "recall": 1.0,
+    "f1": 0.8571428571428571
+   },
+   "useCases": {
+    "tp": 5,
+    "predicted": 13,
+    "gold": 13,
+    "precision": 0.38461538461538464,
+    "recall": 0.38461538461538464,
+    "f1": 0.38461538461538464
+   },
+   "useCaseRelationsTyped": {
+    "tp": 5,
+    "predicted": 13,
+    "gold": 13,
+    "precision": 0.38461538461538464,
+    "recall": 0.38461538461538464,
+    "f1": 0.38461538461538464
+   },
+   "useCaseRelationsUntyped": {
+    "tp": 5,
+    "predicted": 13,
+    "gold": 13,
+    "precision": 0.38461538461538464,
+    "recall": 0.38461538461538464,
+    "f1": 0.38461538461538464
+   }
+  },
+  {
+   "line": 40,
+   "task": "class",
+   "diagram": "class",
+   "language": "en",
+   "testSlice": "seen-domain",
+   "op": null,
+   "mode": null,
+   "answered": true,
+   "jsonStrict": false,
+   "jsonLenient": false,
+   "forbiddenOutput": false,
+   "schemaValid": false,
+   "lintClean": false,
+   "exact": false,
+   "classes": {
+    "tp": 0,
+    "predicted": 0,
+    "gold": 14,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "enums": {
+    "tp": 0,
+    "predicted": 0,
+    "gold": 4,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "attributes": {
+    "tp": 0,
+    "predicted": 0,
+    "gold": 47,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "attributesTyped": {
+    "tp": 0,
+    "predicted": 0,
+    "gold": 47,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "methods": {
+    "tp": 0,
+    "predicted": 0,
+    "gold": 6,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "classRelationsTyped": {
+    "tp": 0,
+    "predicted": 0,
+    "gold": 17,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "classRelationsUntyped": {
+    "tp": 0,
+    "predicted": 0,
+    "gold": 17,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   }
+  },
+  {
+   "line": 41,
+   "task": "usecase",
+   "diagram": "usecase",
+   "language": "en",
+   "testSlice": "unseen-domain",
+   "op": null,
+   "mode": null,
+   "answered": true,
+   "jsonStrict": false,
+   "jsonLenient": true,
+   "forbiddenOutput": true,
+   "schemaValid": true,
+   "lintClean": true,
+   "exact": false,
+   "actors": {
+    "tp": 5,
+    "predicted": 5,
+    "gold": 5,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "useCases": {
+    "tp": 10,
+    "predicted": 12,
+    "gold": 12,
+    "precision": 0.8333333333333334,
+    "recall": 0.8333333333333334,
+    "f1": 0.8333333333333334
+   },
+   "useCaseRelationsTyped": {
+    "tp": 10,
+    "predicted": 12,
+    "gold": 12,
+    "precision": 0.8333333333333334,
+    "recall": 0.8333333333333334,
+    "f1": 0.8333333333333334
+   },
+   "useCaseRelationsUntyped": {
+    "tp": 10,
+    "predicted": 12,
+    "gold": 12,
+    "precision": 0.8333333333333334,
+    "recall": 0.8333333333333334,
+    "f1": 0.8333333333333334
+   }
+  },
+  {
+   "line": 42,
+   "task": "class",
+   "diagram": "class",
+   "language": "en",
+   "testSlice": "unseen-domain",
+   "op": null,
+   "mode": null,
+   "answered": true,
+   "jsonStrict": false,
+   "jsonLenient": false,
+   "forbiddenOutput": false,
+   "schemaValid": false,
+   "lintClean": false,
+   "exact": false,
+   "classes": {
+    "tp": 0,
+    "predicted": 0,
+    "gold": 15,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "enums": {
+    "tp": 0,
+    "predicted": 0,
+    "gold": 1,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "attributes": {
+    "tp": 0,
+    "predicted": 0,
+    "gold": 48,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "attributesTyped": {
+    "tp": 0,
+    "predicted": 0,
+    "gold": 48,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "methods": {
+    "tp": 0,
+    "predicted": 0,
+    "gold": 4,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "classRelationsTyped": {
+    "tp": 0,
+    "predicted": 0,
+    "gold": 15,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "classRelationsUntyped": {
+    "tp": 0,
+    "predicted": 0,
+    "gold": 15,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   }
+  },
+  {
+   "line": 43,
+   "task": "usecase",
+   "diagram": "usecase",
+   "language": "en",
+   "testSlice": "seen-domain",
+   "op": null,
+   "mode": null,
+   "answered": true,
+   "jsonStrict": true,
+   "jsonLenient": true,
+   "forbiddenOutput": false,
+   "schemaValid": true,
+   "lintClean": true,
+   "exact": false,
+   "actors": {
+    "tp": 2,
+    "predicted": 2,
+    "gold": 4,
+    "precision": 1.0,
+    "recall": 0.5,
+    "f1": 0.6666666666666666
+   },
+   "useCases": {
+    "tp": 2,
+    "predicted": 11,
+    "gold": 12,
+    "precision": 0.18181818181818182,
+    "recall": 0.16666666666666666,
+    "f1": 0.17391304347826086
+   },
+   "useCaseRelationsTyped": {
+    "tp": 2,
+    "predicted": 11,
+    "gold": 12,
+    "precision": 0.18181818181818182,
+    "recall": 0.16666666666666666,
+    "f1": 0.17391304347826086
+   },
+   "useCaseRelationsUntyped": {
+    "tp": 2,
+    "predicted": 11,
+    "gold": 12,
+    "precision": 0.18181818181818182,
+    "recall": 0.16666666666666666,
+    "f1": 0.17391304347826086
+   }
+  },
+  {
+   "line": 44,
+   "task": "class",
+   "diagram": "class",
+   "language": "en",
+   "testSlice": "seen-domain",
+   "op": null,
+   "mode": null,
+   "answered": true,
+   "jsonStrict": false,
+   "jsonLenient": false,
+   "forbiddenOutput": false,
+   "schemaValid": false,
+   "lintClean": false,
+   "exact": false,
+   "classes": {
+    "tp": 0,
+    "predicted": 0,
+    "gold": 13,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "enums": {
+    "tp": 0,
+    "predicted": 0,
+    "gold": 4,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "attributes": {
+    "tp": 0,
+    "predicted": 0,
+    "gold": 48,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "attributesTyped": {
+    "tp": 0,
+    "predicted": 0,
+    "gold": 48,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "methods": {
+    "tp": 0,
+    "predicted": 0,
+    "gold": 12,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "classRelationsTyped": {
+    "tp": 0,
+    "predicted": 0,
+    "gold": 17,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "classRelationsUntyped": {
+    "tp": 0,
+    "predicted": 0,
+    "gold": 17,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   }
+  },
+  {
+   "line": 45,
+   "task": "usecase",
+   "diagram": "usecase",
+   "language": "en",
+   "testSlice": "unseen-domain",
+   "op": null,
+   "mode": null,
+   "answered": true,
+   "jsonStrict": true,
+   "jsonLenient": true,
+   "forbiddenOutput": false,
+   "schemaValid": true,
+   "lintClean": true,
+   "exact": false,
+   "actors": {
+    "tp": 2,
+    "predicted": 2,
+    "gold": 2,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "useCases": {
+    "tp": 6,
+    "predicted": 10,
+    "gold": 9,
+    "precision": 0.6,
+    "recall": 0.6666666666666666,
+    "f1": 0.631578947368421
+   },
+   "useCaseRelationsTyped": {
+    "tp": 5,
+    "predicted": 10,
+    "gold": 9,
+    "precision": 0.5,
+    "recall": 0.5555555555555556,
+    "f1": 0.5263157894736842
+   },
+   "useCaseRelationsUntyped": {
+    "tp": 5,
+    "predicted": 10,
+    "gold": 9,
+    "precision": 0.5,
+    "recall": 0.5555555555555556,
+    "f1": 0.5263157894736842
+   }
+  },
+  {
+   "line": 46,
+   "task": "class",
+   "diagram": "class",
+   "language": "en",
+   "testSlice": "unseen-domain",
+   "op": null,
+   "mode": null,
+   "answered": true,
+   "jsonStrict": true,
+   "jsonLenient": true,
+   "forbiddenOutput": false,
+   "schemaValid": true,
+   "lintClean": false,
+   "exact": false,
+   "classes": {
+    "tp": 5,
+    "predicted": 5,
+    "gold": 7,
+    "precision": 1.0,
+    "recall": 0.7142857142857143,
+    "f1": 0.8333333333333333
+   },
+   "enums": {
+    "tp": 2,
+    "predicted": 2,
+    "gold": 2,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "attributes": {
+    "tp": 13,
+    "predicted": 22,
+    "gold": 22,
+    "precision": 0.5909090909090909,
+    "recall": 0.5909090909090909,
+    "f1": 0.5909090909090909
+   },
+   "attributesTyped": {
+    "tp": 8,
+    "predicted": 22,
+    "gold": 22,
+    "precision": 0.36363636363636365,
+    "recall": 0.36363636363636365,
+    "f1": 0.36363636363636365
+   },
+   "methods": {
+    "tp": 1,
+    "predicted": 2,
+    "gold": 4,
+    "precision": 0.5,
+    "recall": 0.25,
+    "f1": 0.3333333333333333
+   },
+   "classRelationsTyped": {
+    "tp": 2,
+    "predicted": 5,
+    "gold": 9,
+    "precision": 0.4,
+    "recall": 0.2222222222222222,
+    "f1": 0.2857142857142857
+   },
+   "classRelationsUntyped": {
+    "tp": 4,
+    "predicted": 5,
+    "gold": 9,
+    "precision": 0.8,
+    "recall": 0.4444444444444444,
+    "f1": 0.5714285714285714
+   }
+  },
+  {
+   "line": 47,
+   "task": "usecase",
+   "diagram": "usecase",
+   "language": "en",
+   "testSlice": "seen-domain",
+   "op": null,
+   "mode": null,
+   "answered": true,
+   "jsonStrict": true,
+   "jsonLenient": true,
+   "forbiddenOutput": false,
+   "schemaValid": true,
+   "lintClean": true,
+   "exact": false,
+   "actors": {
+    "tp": 3,
+    "predicted": 4,
+    "gold": 4,
+    "precision": 0.75,
+    "recall": 0.75,
+    "f1": 0.75
+   },
+   "useCases": {
+    "tp": 8,
+    "predicted": 15,
+    "gold": 13,
+    "precision": 0.5333333333333333,
+    "recall": 0.6153846153846154,
+    "f1": 0.5714285714285715
+   },
+   "useCaseRelationsTyped": {
+    "tp": 7,
+    "predicted": 15,
+    "gold": 14,
+    "precision": 0.4666666666666667,
+    "recall": 0.5,
+    "f1": 0.4827586206896552
+   },
+   "useCaseRelationsUntyped": {
+    "tp": 7,
+    "predicted": 15,
+    "gold": 14,
+    "precision": 0.4666666666666667,
+    "recall": 0.5,
+    "f1": 0.4827586206896552
+   }
+  },
+  {
+   "line": 48,
+   "task": "class",
+   "diagram": "class",
+   "language": "en",
+   "testSlice": "seen-domain",
+   "op": null,
+   "mode": null,
+   "answered": true,
+   "jsonStrict": true,
+   "jsonLenient": true,
+   "forbiddenOutput": false,
+   "schemaValid": true,
+   "lintClean": false,
+   "exact": false,
+   "classes": {
+    "tp": 10,
+    "predicted": 13,
+    "gold": 13,
+    "precision": 0.7692307692307693,
+    "recall": 0.7692307692307693,
+    "f1": 0.7692307692307693
+   },
+   "enums": {
+    "tp": 5,
+    "predicted": 7,
+    "gold": 5,
+    "precision": 0.7142857142857143,
+    "recall": 1.0,
+    "f1": 0.8333333333333333
+   },
+   "attributes": {
+    "tp": 29,
+    "predicted": 40,
+    "gold": 40,
+    "precision": 0.725,
+    "recall": 0.725,
+    "f1": 0.7250000000000001
+   },
+   "attributesTyped": {
+    "tp": 26,
+    "predicted": 40,
+    "gold": 40,
+    "precision": 0.65,
+    "recall": 0.65,
+    "f1": 0.65
+   },
+   "methods": {
+    "tp": 0,
+    "predicted": 0,
+    "gold": 10,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "classRelationsTyped": {
+    "tp": 3,
+    "predicted": 13,
+    "gold": 19,
+    "precision": 0.23076923076923078,
+    "recall": 0.15789473684210525,
+    "f1": 0.18749999999999997
+   },
+   "classRelationsUntyped": {
+    "tp": 7,
+    "predicted": 13,
+    "gold": 19,
+    "precision": 0.5384615384615384,
+    "recall": 0.3684210526315789,
+    "f1": 0.4375
+   }
+  },
+  {
+   "line": 49,
+   "task": "usecase",
+   "diagram": "usecase",
+   "language": "en",
+   "testSlice": "seen-domain",
+   "op": null,
+   "mode": null,
+   "answered": true,
+   "jsonStrict": true,
+   "jsonLenient": true,
+   "forbiddenOutput": false,
+   "schemaValid": true,
+   "lintClean": true,
+   "exact": false,
+   "actors": {
+    "tp": 2,
+    "predicted": 2,
+    "gold": 2,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "useCases": {
+    "tp": 4,
+    "predicted": 4,
+    "gold": 4,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "useCaseRelationsTyped": {
+    "tp": 4,
+    "predicted": 4,
+    "gold": 4,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "useCaseRelationsUntyped": {
+    "tp": 4,
+    "predicted": 4,
+    "gold": 4,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   }
+  },
+  {
+   "line": 50,
+   "task": "class",
+   "diagram": "class",
+   "language": "en",
+   "testSlice": "seen-domain",
+   "op": null,
+   "mode": null,
+   "answered": true,
+   "jsonStrict": false,
+   "jsonLenient": true,
+   "forbiddenOutput": true,
+   "schemaValid": true,
+   "lintClean": false,
+   "exact": false,
+   "classes": {
+    "tp": 3,
+    "predicted": 3,
+    "gold": 3,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "enums": {
+    "tp": 2,
+    "predicted": 2,
+    "gold": 2,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "attributes": {
+    "tp": 9,
+    "predicted": 13,
+    "gold": 13,
+    "precision": 0.6923076923076923,
+    "recall": 0.6923076923076923,
+    "f1": 0.6923076923076923
+   },
+   "attributesTyped": {
+    "tp": 7,
+    "predicted": 13,
+    "gold": 13,
+    "precision": 0.5384615384615384,
+    "recall": 0.5384615384615384,
+    "f1": 0.5384615384615384
+   },
+   "methods": {
+    "tp": 0,
+    "predicted": 0,
+    "gold": 3,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "classRelationsTyped": {
+    "tp": 1,
+    "predicted": 2,
+    "gold": 4,
+    "precision": 0.5,
+    "recall": 0.25,
+    "f1": 0.3333333333333333
+   },
+   "classRelationsUntyped": {
+    "tp": 2,
+    "predicted": 2,
+    "gold": 4,
+    "precision": 1.0,
+    "recall": 0.5,
+    "f1": 0.6666666666666666
+   }
+  },
+  {
+   "line": 51,
+   "task": "usecase",
+   "diagram": "usecase",
+   "language": "en",
+   "testSlice": "seen-domain",
+   "op": null,
+   "mode": null,
+   "answered": true,
+   "jsonStrict": true,
+   "jsonLenient": true,
+   "forbiddenOutput": false,
+   "schemaValid": true,
+   "lintClean": true,
+   "exact": false,
+   "actors": {
+    "tp": 4,
+    "predicted": 4,
+    "gold": 4,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "useCases": {
+    "tp": 10,
+    "predicted": 17,
+    "gold": 15,
+    "precision": 0.5882352941176471,
+    "recall": 0.6666666666666666,
+    "f1": 0.625
+   },
+   "useCaseRelationsTyped": {
+    "tp": 10,
+    "predicted": 17,
+    "gold": 15,
+    "precision": 0.5882352941176471,
+    "recall": 0.6666666666666666,
+    "f1": 0.625
+   },
+   "useCaseRelationsUntyped": {
+    "tp": 10,
+    "predicted": 17,
+    "gold": 15,
+    "precision": 0.5882352941176471,
+    "recall": 0.6666666666666666,
+    "f1": 0.625
+   }
+  },
+  {
+   "line": 52,
+   "task": "class",
+   "diagram": "class",
+   "language": "en",
+   "testSlice": "seen-domain",
+   "op": null,
+   "mode": null,
+   "answered": true,
+   "jsonStrict": true,
+   "jsonLenient": true,
+   "forbiddenOutput": false,
+   "schemaValid": true,
+   "lintClean": false,
+   "exact": false,
+   "classes": {
+    "tp": 10,
+    "predicted": 11,
+    "gold": 13,
+    "precision": 0.9090909090909091,
+    "recall": 0.7692307692307693,
+    "f1": 0.8333333333333333
+   },
+   "enums": {
+    "tp": 5,
+    "predicted": 6,
+    "gold": 6,
+    "precision": 0.8333333333333334,
+    "recall": 0.8333333333333334,
+    "f1": 0.8333333333333334
+   },
+   "attributes": {
+    "tp": 37,
+    "predicted": 47,
+    "gold": 48,
+    "precision": 0.7872340425531915,
+    "recall": 0.7708333333333334,
+    "f1": 0.7789473684210526
+   },
+   "attributesTyped": {
+    "tp": 30,
+    "predicted": 47,
+    "gold": 48,
+    "precision": 0.6382978723404256,
+    "recall": 0.625,
+    "f1": 0.631578947368421
+   },
+   "methods": {
+    "tp": 0,
+    "predicted": 0,
+    "gold": 9,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "classRelationsTyped": {
+    "tp": 2,
+    "predicted": 14,
+    "gold": 18,
+    "precision": 0.14285714285714285,
+    "recall": 0.1111111111111111,
+    "f1": 0.125
+   },
+   "classRelationsUntyped": {
+    "tp": 6,
+    "predicted": 14,
+    "gold": 18,
+    "precision": 0.42857142857142855,
+    "recall": 0.3333333333333333,
+    "f1": 0.375
+   }
+  },
+  {
+   "line": 53,
+   "task": "usecase",
+   "diagram": "usecase",
+   "language": "vi",
+   "testSlice": "seen-domain",
+   "op": null,
+   "mode": null,
+   "answered": true,
+   "jsonStrict": false,
+   "jsonLenient": true,
+   "forbiddenOutput": true,
+   "schemaValid": true,
+   "lintClean": true,
+   "exact": false,
+   "actors": {
+    "tp": 3,
+    "predicted": 3,
+    "gold": 3,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "useCases": {
+    "tp": 4,
+    "predicted": 7,
+    "gold": 10,
+    "precision": 0.5714285714285714,
+    "recall": 0.4,
+    "f1": 0.47058823529411764
+   },
+   "useCaseRelationsTyped": {
+    "tp": 4,
+    "predicted": 7,
+    "gold": 10,
+    "precision": 0.5714285714285714,
+    "recall": 0.4,
+    "f1": 0.47058823529411764
+   },
+   "useCaseRelationsUntyped": {
+    "tp": 4,
+    "predicted": 7,
+    "gold": 10,
+    "precision": 0.5714285714285714,
+    "recall": 0.4,
+    "f1": 0.47058823529411764
+   }
+  },
+  {
+   "line": 54,
+   "task": "class",
+   "diagram": "class",
+   "language": "vi",
+   "testSlice": "seen-domain",
+   "op": null,
+   "mode": null,
+   "answered": true,
+   "jsonStrict": false,
+   "jsonLenient": false,
+   "forbiddenOutput": false,
+   "schemaValid": false,
+   "lintClean": false,
+   "exact": false,
+   "classes": {
+    "tp": 0,
+    "predicted": 0,
+    "gold": 7,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "enums": {
+    "tp": 0,
+    "predicted": 0,
+    "gold": 2,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "attributes": {
+    "tp": 0,
+    "predicted": 0,
+    "gold": 23,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "attributesTyped": {
+    "tp": 0,
+    "predicted": 0,
+    "gold": 23,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "methods": {
+    "tp": 0,
+    "predicted": 0,
+    "gold": 10,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "classRelationsTyped": {
+    "tp": 0,
+    "predicted": 0,
+    "gold": 9,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "classRelationsUntyped": {
+    "tp": 0,
+    "predicted": 0,
+    "gold": 9,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   }
+  },
+  {
+   "line": 55,
+   "task": "usecase",
+   "diagram": "usecase",
+   "language": "en",
+   "testSlice": "unseen-domain",
+   "op": null,
+   "mode": null,
+   "answered": true,
+   "jsonStrict": true,
+   "jsonLenient": true,
+   "forbiddenOutput": false,
+   "schemaValid": true,
+   "lintClean": true,
+   "exact": false,
+   "actors": {
+    "tp": 2,
+    "predicted": 2,
+    "gold": 2,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "useCases": {
+    "tp": 4,
+    "predicted": 4,
+    "gold": 4,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "useCaseRelationsTyped": {
+    "tp": 4,
+    "predicted": 4,
+    "gold": 4,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "useCaseRelationsUntyped": {
+    "tp": 4,
+    "predicted": 4,
+    "gold": 4,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   }
+  },
+  {
+   "line": 56,
+   "task": "class",
+   "diagram": "class",
+   "language": "en",
+   "testSlice": "unseen-domain",
+   "op": null,
+   "mode": null,
+   "answered": true,
+   "jsonStrict": false,
+   "jsonLenient": true,
+   "forbiddenOutput": true,
+   "schemaValid": true,
+   "lintClean": false,
+   "exact": false,
+   "classes": {
+    "tp": 3,
+    "predicted": 4,
+    "gold": 4,
+    "precision": 0.75,
+    "recall": 0.75,
+    "f1": 0.75
+   },
+   "enums": {
+    "tp": 1,
+    "predicted": 1,
+    "gold": 1,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "attributes": {
+    "tp": 9,
+    "predicted": 14,
+    "gold": 15,
+    "precision": 0.6428571428571429,
+    "recall": 0.6,
+    "f1": 0.6206896551724138
+   },
+   "attributesTyped": {
+    "tp": 9,
+    "predicted": 14,
+    "gold": 15,
+    "precision": 0.6428571428571429,
+    "recall": 0.6,
+    "f1": 0.6206896551724138
+   },
+   "methods": {
+    "tp": 0,
+    "predicted": 0,
+    "gold": 2,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "classRelationsTyped": {
+    "tp": 2,
+    "predicted": 4,
+    "gold": 4,
+    "precision": 0.5,
+    "recall": 0.5,
+    "f1": 0.5
+   },
+   "classRelationsUntyped": {
+    "tp": 3,
+    "predicted": 4,
+    "gold": 4,
+    "precision": 0.75,
+    "recall": 0.75,
+    "f1": 0.75
+   }
+  },
+  {
+   "line": 57,
+   "task": "usecase",
+   "diagram": "usecase",
+   "language": "en",
+   "testSlice": "seen-domain",
+   "op": null,
+   "mode": null,
+   "answered": true,
+   "jsonStrict": true,
+   "jsonLenient": true,
+   "forbiddenOutput": false,
+   "schemaValid": true,
+   "lintClean": true,
+   "exact": false,
+   "actors": {
+    "tp": 4,
+    "predicted": 4,
+    "gold": 4,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "useCases": {
+    "tp": 10,
+    "predicted": 16,
+    "gold": 12,
+    "precision": 0.625,
+    "recall": 0.8333333333333334,
+    "f1": 0.7142857142857143
+   },
+   "useCaseRelationsTyped": {
+    "tp": 10,
+    "predicted": 16,
+    "gold": 12,
+    "precision": 0.625,
+    "recall": 0.8333333333333334,
+    "f1": 0.7142857142857143
+   },
+   "useCaseRelationsUntyped": {
+    "tp": 10,
+    "predicted": 16,
+    "gold": 12,
+    "precision": 0.625,
+    "recall": 0.8333333333333334,
+    "f1": 0.7142857142857143
+   }
+  },
+  {
+   "line": 58,
+   "task": "class",
+   "diagram": "class",
+   "language": "en",
+   "testSlice": "seen-domain",
+   "op": null,
+   "mode": null,
+   "answered": true,
+   "jsonStrict": false,
+   "jsonLenient": false,
+   "forbiddenOutput": false,
+   "schemaValid": false,
+   "lintClean": false,
+   "exact": false,
+   "classes": {
+    "tp": 0,
+    "predicted": 0,
+    "gold": 14,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "enums": {
+    "tp": 0,
+    "predicted": 0,
+    "gold": 2,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "attributes": {
+    "tp": 0,
+    "predicted": 0,
+    "gold": 53,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "attributesTyped": {
+    "tp": 0,
+    "predicted": 0,
+    "gold": 53,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "methods": {
+    "tp": 0,
+    "predicted": 0,
+    "gold": 5,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "classRelationsTyped": {
+    "tp": 0,
+    "predicted": 0,
+    "gold": 15,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "classRelationsUntyped": {
+    "tp": 0,
+    "predicted": 0,
+    "gold": 15,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   }
+  },
+  {
+   "line": 59,
+   "task": "usecase",
+   "diagram": "usecase",
+   "language": "en",
+   "testSlice": "unseen-domain",
+   "op": null,
+   "mode": null,
+   "answered": true,
+   "jsonStrict": true,
+   "jsonLenient": true,
+   "forbiddenOutput": false,
+   "schemaValid": true,
+   "lintClean": true,
+   "exact": false,
+   "actors": {
+    "tp": 3,
+    "predicted": 3,
+    "gold": 3,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "useCases": {
+    "tp": 5,
+    "predicted": 7,
+    "gold": 7,
+    "precision": 0.7142857142857143,
+    "recall": 0.7142857142857143,
+    "f1": 0.7142857142857143
+   },
+   "useCaseRelationsTyped": {
+    "tp": 5,
+    "predicted": 7,
+    "gold": 7,
+    "precision": 0.7142857142857143,
+    "recall": 0.7142857142857143,
+    "f1": 0.7142857142857143
+   },
+   "useCaseRelationsUntyped": {
+    "tp": 5,
+    "predicted": 7,
+    "gold": 7,
+    "precision": 0.7142857142857143,
+    "recall": 0.7142857142857143,
+    "f1": 0.7142857142857143
+   }
+  },
+  {
+   "line": 60,
+   "task": "class",
+   "diagram": "class",
+   "language": "en",
+   "testSlice": "unseen-domain",
+   "op": null,
+   "mode": null,
+   "answered": true,
+   "jsonStrict": true,
+   "jsonLenient": true,
+   "forbiddenOutput": false,
+   "schemaValid": true,
+   "lintClean": false,
+   "exact": false,
+   "classes": {
+    "tp": 8,
+    "predicted": 8,
+    "gold": 8,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "enums": {
+    "tp": 2,
+    "predicted": 2,
+    "gold": 2,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "attributes": {
+    "tp": 18,
+    "predicted": 18,
+    "gold": 21,
+    "precision": 1.0,
+    "recall": 0.8571428571428571,
+    "f1": 0.923076923076923
+   },
+   "attributesTyped": {
+    "tp": 17,
+    "predicted": 18,
+    "gold": 21,
+    "precision": 0.9444444444444444,
+    "recall": 0.8095238095238095,
+    "f1": 0.8717948717948718
+   },
+   "methods": {
+    "tp": 0,
+    "predicted": 0,
+    "gold": 4,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "classRelationsTyped": {
+    "tp": 2,
+    "predicted": 7,
+    "gold": 11,
+    "precision": 0.2857142857142857,
+    "recall": 0.18181818181818182,
+    "f1": 0.2222222222222222
+   },
+   "classRelationsUntyped": {
+    "tp": 7,
+    "predicted": 7,
+    "gold": 11,
+    "precision": 1.0,
+    "recall": 0.6363636363636364,
+    "f1": 0.7777777777777778
+   }
+  },
+  {
+   "line": 61,
+   "task": "usecase",
+   "diagram": "usecase",
+   "language": "en",
+   "testSlice": "unseen-domain",
+   "op": null,
+   "mode": null,
+   "answered": true,
+   "jsonStrict": true,
+   "jsonLenient": true,
+   "forbiddenOutput": false,
+   "schemaValid": true,
+   "lintClean": true,
+   "exact": false,
+   "actors": {
+    "tp": 2,
+    "predicted": 2,
+    "gold": 2,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "useCases": {
+    "tp": 3,
+    "predicted": 4,
+    "gold": 4,
+    "precision": 0.75,
+    "recall": 0.75,
+    "f1": 0.75
+   },
+   "useCaseRelationsTyped": {
+    "tp": 3,
+    "predicted": 4,
+    "gold": 4,
+    "precision": 0.75,
+    "recall": 0.75,
+    "f1": 0.75
+   },
+   "useCaseRelationsUntyped": {
+    "tp": 3,
+    "predicted": 4,
+    "gold": 4,
+    "precision": 0.75,
+    "recall": 0.75,
+    "f1": 0.75
+   }
+  },
+  {
+   "line": 62,
+   "task": "class",
+   "diagram": "class",
+   "language": "en",
+   "testSlice": "unseen-domain",
+   "op": null,
+   "mode": null,
+   "answered": true,
+   "jsonStrict": false,
+   "jsonLenient": true,
+   "forbiddenOutput": true,
+   "schemaValid": true,
+   "lintClean": true,
+   "exact": false,
+   "classes": {
+    "tp": 4,
+    "predicted": 4,
+    "gold": 4,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "enums": {
+    "tp": 1,
+    "predicted": 1,
+    "gold": 1,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "attributes": {
+    "tp": 12,
+    "predicted": 14,
+    "gold": 14,
+    "precision": 0.8571428571428571,
+    "recall": 0.8571428571428571,
+    "f1": 0.8571428571428571
+   },
+   "attributesTyped": {
+    "tp": 11,
+    "predicted": 14,
+    "gold": 14,
+    "precision": 0.7857142857142857,
+    "recall": 0.7857142857142857,
+    "f1": 0.7857142857142857
+   },
+   "methods": {
+    "tp": 1,
+    "predicted": 2,
+    "gold": 2,
+    "precision": 0.5,
+    "recall": 0.5,
+    "f1": 0.5
+   },
+   "classRelationsTyped": {
+    "tp": 4,
+    "predicted": 5,
+    "gold": 4,
+    "precision": 0.8,
+    "recall": 1.0,
+    "f1": 0.888888888888889
+   },
+   "classRelationsUntyped": {
+    "tp": 4,
+    "predicted": 5,
+    "gold": 4,
+    "precision": 0.8,
+    "recall": 1.0,
+    "f1": 0.888888888888889
+   }
+  },
+  {
+   "line": 63,
+   "task": "usecase",
+   "diagram": "usecase",
+   "language": "vi",
+   "testSlice": "unseen-domain",
+   "op": null,
+   "mode": null,
+   "answered": true,
+   "jsonStrict": false,
+   "jsonLenient": true,
+   "forbiddenOutput": true,
+   "schemaValid": true,
+   "lintClean": true,
+   "exact": false,
+   "actors": {
+    "tp": 2,
+    "predicted": 2,
+    "gold": 2,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "useCases": {
+    "tp": 0,
+    "predicted": 4,
+    "gold": 4,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "useCaseRelationsTyped": {
+    "tp": 0,
+    "predicted": 4,
+    "gold": 4,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "useCaseRelationsUntyped": {
+    "tp": 0,
+    "predicted": 4,
+    "gold": 4,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   }
+  },
+  {
+   "line": 64,
+   "task": "class",
+   "diagram": "class",
+   "language": "vi",
+   "testSlice": "unseen-domain",
+   "op": null,
+   "mode": null,
+   "answered": true,
+   "jsonStrict": false,
+   "jsonLenient": true,
+   "forbiddenOutput": true,
+   "schemaValid": true,
+   "lintClean": false,
+   "exact": false,
+   "classes": {
+    "tp": 3,
+    "predicted": 4,
+    "gold": 4,
+    "precision": 0.75,
+    "recall": 0.75,
+    "f1": 0.75
+   },
+   "enums": {
+    "tp": 1,
+    "predicted": 1,
+    "gold": 1,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "attributes": {
+    "tp": 7,
+    "predicted": 14,
+    "gold": 15,
+    "precision": 0.5,
+    "recall": 0.4666666666666667,
+    "f1": 0.4827586206896552
+   },
+   "attributesTyped": {
+    "tp": 7,
+    "predicted": 14,
+    "gold": 15,
+    "precision": 0.5,
+    "recall": 0.4666666666666667,
+    "f1": 0.4827586206896552
+   },
+   "methods": {
+    "tp": 0,
+    "predicted": 0,
+    "gold": 2,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "classRelationsTyped": {
+    "tp": 2,
+    "predicted": 3,
+    "gold": 4,
+    "precision": 0.6666666666666666,
+    "recall": 0.5,
+    "f1": 0.5714285714285715
+   },
+   "classRelationsUntyped": {
+    "tp": 2,
+    "predicted": 3,
+    "gold": 4,
+    "precision": 0.6666666666666666,
+    "recall": 0.5,
+    "f1": 0.5714285714285715
+   }
+  },
+  {
+   "line": 65,
+   "task": "usecase",
+   "diagram": "usecase",
+   "language": "en",
+   "testSlice": "seen-domain",
+   "op": null,
+   "mode": null,
+   "answered": true,
+   "jsonStrict": true,
+   "jsonLenient": true,
+   "forbiddenOutput": false,
+   "schemaValid": true,
+   "lintClean": true,
+   "exact": false,
+   "actors": {
+    "tp": 2,
+    "predicted": 2,
+    "gold": 2,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "useCases": {
+    "tp": 3,
+    "predicted": 4,
+    "gold": 5,
+    "precision": 0.75,
+    "recall": 0.6,
+    "f1": 0.6666666666666665
+   },
+   "useCaseRelationsTyped": {
+    "tp": 3,
+    "predicted": 4,
+    "gold": 5,
+    "precision": 0.75,
+    "recall": 0.6,
+    "f1": 0.6666666666666665
+   },
+   "useCaseRelationsUntyped": {
+    "tp": 3,
+    "predicted": 4,
+    "gold": 5,
+    "precision": 0.75,
+    "recall": 0.6,
+    "f1": 0.6666666666666665
+   }
+  },
+  {
+   "line": 66,
+   "task": "class",
+   "diagram": "class",
+   "language": "en",
+   "testSlice": "seen-domain",
+   "op": null,
+   "mode": null,
+   "answered": true,
+   "jsonStrict": true,
+   "jsonLenient": true,
+   "forbiddenOutput": false,
+   "schemaValid": true,
+   "lintClean": false,
+   "exact": false,
+   "classes": {
+    "tp": 4,
+    "predicted": 4,
+    "gold": 4,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "enums": {
+    "tp": 2,
+    "predicted": 2,
+    "gold": 2,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "attributes": {
+    "tp": 16,
+    "predicted": 18,
+    "gold": 16,
+    "precision": 0.8888888888888888,
+    "recall": 1.0,
+    "f1": 0.9411764705882353
+   },
+   "attributesTyped": {
+    "tp": 15,
+    "predicted": 18,
+    "gold": 16,
+    "precision": 0.8333333333333334,
+    "recall": 0.9375,
+    "f1": 0.8823529411764706
+   },
+   "methods": {
+    "tp": 1,
+    "predicted": 1,
+    "gold": 3,
+    "precision": 1.0,
+    "recall": 0.3333333333333333,
+    "f1": 0.5
+   },
+   "classRelationsTyped": {
+    "tp": 3,
+    "predicted": 5,
+    "gold": 5,
+    "precision": 0.6,
+    "recall": 0.6,
+    "f1": 0.6
+   },
+   "classRelationsUntyped": {
+    "tp": 4,
+    "predicted": 5,
+    "gold": 5,
+    "precision": 0.8,
+    "recall": 0.8,
+    "f1": 0.8000000000000002
+   }
+  },
+  {
+   "line": 67,
+   "task": "usecase",
+   "diagram": "usecase",
+   "language": "vi",
+   "testSlice": "unseen-domain",
+   "op": null,
+   "mode": null,
+   "answered": true,
+   "jsonStrict": false,
+   "jsonLenient": true,
+   "forbiddenOutput": true,
+   "schemaValid": true,
+   "lintClean": true,
+   "exact": false,
+   "actors": {
+    "tp": 2,
+    "predicted": 2,
+    "gold": 2,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "useCases": {
+    "tp": 3,
+    "predicted": 5,
+    "gold": 5,
+    "precision": 0.6,
+    "recall": 0.6,
+    "f1": 0.6
+   },
+   "useCaseRelationsTyped": {
+    "tp": 2,
+    "predicted": 5,
+    "gold": 5,
+    "precision": 0.4,
+    "recall": 0.4,
+    "f1": 0.4000000000000001
+   },
+   "useCaseRelationsUntyped": {
+    "tp": 2,
+    "predicted": 5,
+    "gold": 5,
+    "precision": 0.4,
+    "recall": 0.4,
+    "f1": 0.4000000000000001
+   }
+  },
+  {
+   "line": 68,
+   "task": "class",
+   "diagram": "class",
+   "language": "vi",
+   "testSlice": "unseen-domain",
+   "op": null,
+   "mode": null,
+   "answered": true,
+   "jsonStrict": false,
+   "jsonLenient": true,
+   "forbiddenOutput": true,
+   "schemaValid": true,
+   "lintClean": false,
+   "exact": false,
+   "classes": {
+    "tp": 4,
+    "predicted": 5,
+    "gold": 4,
+    "precision": 0.8,
+    "recall": 1.0,
+    "f1": 0.888888888888889
+   },
+   "enums": {
+    "tp": 1,
+    "predicted": 1,
+    "gold": 1,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "attributes": {
+    "tp": 11,
+    "predicted": 17,
+    "gold": 14,
+    "precision": 0.6470588235294118,
+    "recall": 0.7857142857142857,
+    "f1": 0.7096774193548386
+   },
+   "attributesTyped": {
+    "tp": 11,
+    "predicted": 17,
+    "gold": 14,
+    "precision": 0.6470588235294118,
+    "recall": 0.7857142857142857,
+    "f1": 0.7096774193548386
+   },
+   "methods": {
+    "tp": 0,
+    "predicted": 0,
+    "gold": 2,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "classRelationsTyped": {
+    "tp": 2,
+    "predicted": 6,
+    "gold": 4,
+    "precision": 0.3333333333333333,
+    "recall": 0.5,
+    "f1": 0.4
+   },
+   "classRelationsUntyped": {
+    "tp": 3,
+    "predicted": 6,
+    "gold": 4,
+    "precision": 0.5,
+    "recall": 0.75,
+    "f1": 0.6
+   }
+  },
+  {
+   "line": 69,
+   "task": "usecase",
+   "diagram": "usecase",
+   "language": "vi",
+   "testSlice": "seen-domain",
+   "op": null,
+   "mode": null,
+   "answered": true,
+   "jsonStrict": false,
+   "jsonLenient": true,
+   "forbiddenOutput": true,
+   "schemaValid": true,
+   "lintClean": false,
+   "exact": false,
+   "actors": {
+    "tp": 3,
+    "predicted": 3,
+    "gold": 3,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "useCases": {
+    "tp": 4,
+    "predicted": 9,
+    "gold": 8,
+    "precision": 0.4444444444444444,
+    "recall": 0.5,
+    "f1": 0.47058823529411764
+   },
+   "useCaseRelationsTyped": {
+    "tp": 4,
+    "predicted": 8,
+    "gold": 8,
+    "precision": 0.5,
+    "recall": 0.5,
+    "f1": 0.5
+   },
+   "useCaseRelationsUntyped": {
+    "tp": 4,
+    "predicted": 8,
+    "gold": 8,
+    "precision": 0.5,
+    "recall": 0.5,
+    "f1": 0.5
+   }
+  },
+  {
+   "line": 70,
+   "task": "class",
+   "diagram": "class",
+   "language": "vi",
+   "testSlice": "seen-domain",
+   "op": null,
+   "mode": null,
+   "answered": true,
+   "jsonStrict": false,
+   "jsonLenient": false,
+   "forbiddenOutput": false,
+   "schemaValid": false,
+   "lintClean": false,
+   "exact": false,
+   "classes": {
+    "tp": 0,
+    "predicted": 0,
+    "gold": 7,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "enums": {
+    "tp": 0,
+    "predicted": 0,
+    "gold": 2,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "attributes": {
+    "tp": 0,
+    "predicted": 0,
+    "gold": 14,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "attributesTyped": {
+    "tp": 0,
+    "predicted": 0,
+    "gold": 14,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "methods": {
+    "tp": 0,
+    "predicted": 0,
+    "gold": 4,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "classRelationsTyped": {
+    "tp": 0,
+    "predicted": 0,
+    "gold": 9,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "classRelationsUntyped": {
+    "tp": 0,
+    "predicted": 0,
+    "gold": 9,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   }
+  },
+  {
+   "line": 71,
+   "task": "usecase",
+   "diagram": "usecase",
+   "language": "vi",
+   "testSlice": "unseen-domain",
+   "op": null,
+   "mode": null,
+   "answered": true,
+   "jsonStrict": true,
+   "jsonLenient": true,
+   "forbiddenOutput": false,
+   "schemaValid": true,
+   "lintClean": true,
+   "exact": false,
+   "actors": {
+    "tp": 3,
+    "predicted": 3,
+    "gold": 3,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "useCases": {
+    "tp": 4,
+    "predicted": 13,
+    "gold": 12,
+    "precision": 0.3076923076923077,
+    "recall": 0.3333333333333333,
+    "f1": 0.32
+   },
+   "useCaseRelationsTyped": {
+    "tp": 3,
+    "predicted": 13,
+    "gold": 12,
+    "precision": 0.23076923076923078,
+    "recall": 0.25,
+    "f1": 0.24000000000000002
+   },
+   "useCaseRelationsUntyped": {
+    "tp": 3,
+    "predicted": 13,
+    "gold": 12,
+    "precision": 0.23076923076923078,
+    "recall": 0.25,
+    "f1": 0.24000000000000002
+   }
+  },
+  {
+   "line": 72,
+   "task": "class",
+   "diagram": "class",
+   "language": "vi",
+   "testSlice": "unseen-domain",
+   "op": null,
+   "mode": null,
+   "answered": true,
+   "jsonStrict": false,
+   "jsonLenient": false,
+   "forbiddenOutput": false,
+   "schemaValid": false,
+   "lintClean": false,
+   "exact": false,
+   "classes": {
+    "tp": 0,
+    "predicted": 0,
+    "gold": 14,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "enums": {
+    "tp": 0,
+    "predicted": 0,
+    "gold": 2,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "attributes": {
+    "tp": 0,
+    "predicted": 0,
+    "gold": 48,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "attributesTyped": {
+    "tp": 0,
+    "predicted": 0,
+    "gold": 48,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "methods": {
+    "tp": 0,
+    "predicted": 0,
+    "gold": 4,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "classRelationsTyped": {
+    "tp": 0,
+    "predicted": 0,
+    "gold": 15,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "classRelationsUntyped": {
+    "tp": 0,
+    "predicted": 0,
+    "gold": 15,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   }
+  },
+  {
+   "line": 73,
+   "task": "usecase",
+   "diagram": "usecase",
+   "language": "en",
+   "testSlice": "unseen-domain",
+   "op": null,
+   "mode": null,
+   "answered": true,
+   "jsonStrict": false,
+   "jsonLenient": true,
+   "forbiddenOutput": true,
+   "schemaValid": true,
+   "lintClean": false,
+   "exact": false,
+   "actors": {
+    "tp": 2,
+    "predicted": 2,
+    "gold": 2,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "useCases": {
+    "tp": 6,
+    "predicted": 6,
+    "gold": 7,
+    "precision": 1.0,
+    "recall": 0.8571428571428571,
+    "f1": 0.923076923076923
+   },
+   "useCaseRelationsTyped": {
+    "tp": 5,
+    "predicted": 5,
+    "gold": 7,
+    "precision": 1.0,
+    "recall": 0.7142857142857143,
+    "f1": 0.8333333333333333
+   },
+   "useCaseRelationsUntyped": {
+    "tp": 5,
+    "predicted": 5,
+    "gold": 7,
+    "precision": 1.0,
+    "recall": 0.7142857142857143,
+    "f1": 0.8333333333333333
+   }
+  },
+  {
+   "line": 74,
+   "task": "class",
+   "diagram": "class",
+   "language": "en",
+   "testSlice": "unseen-domain",
+   "op": null,
+   "mode": null,
+   "answered": true,
+   "jsonStrict": false,
+   "jsonLenient": false,
+   "forbiddenOutput": false,
+   "schemaValid": false,
+   "lintClean": false,
+   "exact": false,
+   "classes": {
+    "tp": 0,
+    "predicted": 0,
+    "gold": 8,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "enums": {
+    "tp": 0,
+    "predicted": 0,
+    "gold": 1,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "attributes": {
+    "tp": 0,
+    "predicted": 0,
+    "gold": 24,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "attributesTyped": {
+    "tp": 0,
+    "predicted": 0,
+    "gold": 24,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "methods": {
+    "tp": 0,
+    "predicted": 0,
+    "gold": 3,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "classRelationsTyped": {
+    "tp": 0,
+    "predicted": 0,
+    "gold": 8,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "classRelationsUntyped": {
+    "tp": 0,
+    "predicted": 0,
+    "gold": 8,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   }
+  },
+  {
+   "line": 75,
+   "task": "usecase",
+   "diagram": "usecase",
+   "language": "vi",
+   "testSlice": "unseen-domain",
+   "op": null,
+   "mode": null,
+   "answered": true,
+   "jsonStrict": true,
+   "jsonLenient": true,
+   "forbiddenOutput": false,
+   "schemaValid": true,
+   "lintClean": true,
+   "exact": false,
+   "actors": {
+    "tp": 2,
+    "predicted": 2,
+    "gold": 2,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "useCases": {
+    "tp": 3,
+    "predicted": 4,
+    "gold": 4,
+    "precision": 0.75,
+    "recall": 0.75,
+    "f1": 0.75
+   },
+   "useCaseRelationsTyped": {
+    "tp": 3,
+    "predicted": 4,
+    "gold": 4,
+    "precision": 0.75,
+    "recall": 0.75,
+    "f1": 0.75
+   },
+   "useCaseRelationsUntyped": {
+    "tp": 3,
+    "predicted": 4,
+    "gold": 4,
+    "precision": 0.75,
+    "recall": 0.75,
+    "f1": 0.75
+   }
+  },
+  {
+   "line": 76,
+   "task": "class",
+   "diagram": "class",
+   "language": "vi",
+   "testSlice": "unseen-domain",
+   "op": null,
+   "mode": null,
+   "answered": true,
+   "jsonStrict": false,
+   "jsonLenient": true,
+   "forbiddenOutput": true,
+   "schemaValid": true,
+   "lintClean": true,
+   "exact": false,
+   "classes": {
+    "tp": 4,
+    "predicted": 4,
+    "gold": 4,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "enums": {
+    "tp": 1,
+    "predicted": 1,
+    "gold": 1,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "attributes": {
+    "tp": 7,
+    "predicted": 12,
+    "gold": 13,
+    "precision": 0.5833333333333334,
+    "recall": 0.5384615384615384,
+    "f1": 0.5599999999999999
+   },
+   "attributesTyped": {
+    "tp": 7,
+    "predicted": 12,
+    "gold": 13,
+    "precision": 0.5833333333333334,
+    "recall": 0.5384615384615384,
+    "f1": 0.5599999999999999
+   },
+   "methods": {
+    "tp": 0,
+    "predicted": 0,
+    "gold": 2,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "classRelationsTyped": {
+    "tp": 3,
+    "predicted": 4,
+    "gold": 4,
+    "precision": 0.75,
+    "recall": 0.75,
+    "f1": 0.75
+   },
+   "classRelationsUntyped": {
+    "tp": 4,
+    "predicted": 4,
+    "gold": 4,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   }
+  },
+  {
+   "line": 77,
+   "task": "usecase",
+   "diagram": "usecase",
+   "language": "vi",
+   "testSlice": "unseen-domain",
+   "op": null,
+   "mode": null,
+   "answered": true,
+   "jsonStrict": false,
+   "jsonLenient": true,
+   "forbiddenOutput": true,
+   "schemaValid": true,
+   "lintClean": true,
+   "exact": false,
+   "actors": {
+    "tp": 3,
+    "predicted": 3,
+    "gold": 3,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "useCases": {
+    "tp": 3,
+    "predicted": 7,
+    "gold": 7,
+    "precision": 0.42857142857142855,
+    "recall": 0.42857142857142855,
+    "f1": 0.42857142857142855
+   },
+   "useCaseRelationsTyped": {
+    "tp": 3,
+    "predicted": 7,
+    "gold": 7,
+    "precision": 0.42857142857142855,
+    "recall": 0.42857142857142855,
+    "f1": 0.42857142857142855
+   },
+   "useCaseRelationsUntyped": {
+    "tp": 3,
+    "predicted": 7,
+    "gold": 7,
+    "precision": 0.42857142857142855,
+    "recall": 0.42857142857142855,
+    "f1": 0.42857142857142855
+   }
+  },
+  {
+   "line": 78,
+   "task": "class",
+   "diagram": "class",
+   "language": "vi",
+   "testSlice": "unseen-domain",
+   "op": null,
+   "mode": null,
+   "answered": true,
+   "jsonStrict": true,
+   "jsonLenient": true,
+   "forbiddenOutput": false,
+   "schemaValid": true,
+   "lintClean": false,
+   "exact": false,
+   "classes": {
+    "tp": 8,
+    "predicted": 9,
+    "gold": 8,
+    "precision": 0.8888888888888888,
+    "recall": 1.0,
+    "f1": 0.9411764705882353
+   },
+   "enums": {
+    "tp": 1,
+    "predicted": 1,
+    "gold": 1,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "attributes": {
+    "tp": 19,
+    "predicted": 26,
+    "gold": 26,
+    "precision": 0.7307692307692307,
+    "recall": 0.7307692307692307,
+    "f1": 0.7307692307692306
+   },
+   "attributesTyped": {
+    "tp": 18,
+    "predicted": 26,
+    "gold": 26,
+    "precision": 0.6923076923076923,
+    "recall": 0.6923076923076923,
+    "f1": 0.6923076923076923
+   },
+   "methods": {
+    "tp": 3,
+    "predicted": 4,
+    "gold": 3,
+    "precision": 0.75,
+    "recall": 1.0,
+    "f1": 0.8571428571428571
+   },
+   "classRelationsTyped": {
+    "tp": 2,
+    "predicted": 9,
+    "gold": 8,
+    "precision": 0.2222222222222222,
+    "recall": 0.25,
+    "f1": 0.23529411764705882
+   },
+   "classRelationsUntyped": {
+    "tp": 5,
+    "predicted": 9,
+    "gold": 8,
+    "precision": 0.5555555555555556,
+    "recall": 0.625,
+    "f1": 0.5882352941176471
+   }
+  },
+  {
+   "line": 79,
+   "task": "usecase",
+   "diagram": "usecase",
+   "language": "en",
+   "testSlice": "unseen-domain",
+   "op": null,
+   "mode": null,
+   "answered": true,
+   "jsonStrict": true,
+   "jsonLenient": true,
+   "forbiddenOutput": false,
+   "schemaValid": true,
+   "lintClean": true,
+   "exact": false,
+   "actors": {
+    "tp": 2,
+    "predicted": 4,
+    "gold": 4,
+    "precision": 0.5,
+    "recall": 0.5,
+    "f1": 0.5
+   },
+   "useCases": {
+    "tp": 9,
+    "predicted": 13,
+    "gold": 13,
+    "precision": 0.6923076923076923,
+    "recall": 0.6923076923076923,
+    "f1": 0.6923076923076923
+   },
+   "useCaseRelationsTyped": {
+    "tp": 3,
+    "predicted": 13,
+    "gold": 13,
+    "precision": 0.23076923076923078,
+    "recall": 0.23076923076923078,
+    "f1": 0.23076923076923078
+   },
+   "useCaseRelationsUntyped": {
+    "tp": 3,
+    "predicted": 13,
+    "gold": 13,
+    "precision": 0.23076923076923078,
+    "recall": 0.23076923076923078,
+    "f1": 0.23076923076923078
+   }
+  },
+  {
+   "line": 80,
+   "task": "class",
+   "diagram": "class",
+   "language": "en",
+   "testSlice": "unseen-domain",
+   "op": null,
+   "mode": null,
+   "answered": true,
+   "jsonStrict": false,
+   "jsonLenient": false,
+   "forbiddenOutput": false,
+   "schemaValid": false,
+   "lintClean": false,
+   "exact": false,
+   "classes": {
+    "tp": 0,
+    "predicted": 0,
+    "gold": 12,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "enums": {
+    "tp": 0,
+    "predicted": 0,
+    "gold": 5,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "attributes": {
+    "tp": 0,
+    "predicted": 0,
+    "gold": 56,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "attributesTyped": {
+    "tp": 0,
+    "predicted": 0,
+    "gold": 56,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "methods": {
+    "tp": 0,
+    "predicted": 0,
+    "gold": 4,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "classRelationsTyped": {
+    "tp": 0,
+    "predicted": 0,
+    "gold": 17,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "classRelationsUntyped": {
+    "tp": 0,
+    "predicted": 0,
+    "gold": 17,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   }
+  },
+  {
+   "line": 81,
+   "task": "usecase",
+   "diagram": "usecase",
+   "language": "en",
+   "testSlice": "unseen-domain",
+   "op": null,
+   "mode": null,
+   "answered": true,
+   "jsonStrict": true,
+   "jsonLenient": true,
+   "forbiddenOutput": false,
+   "schemaValid": true,
+   "lintClean": true,
+   "exact": false,
+   "actors": {
+    "tp": 3,
+    "predicted": 3,
+    "gold": 3,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "useCases": {
+    "tp": 3,
+    "predicted": 6,
+    "gold": 4,
+    "precision": 0.5,
+    "recall": 0.75,
+    "f1": 0.6
+   },
+   "useCaseRelationsTyped": {
+    "tp": 3,
+    "predicted": 6,
+    "gold": 4,
+    "precision": 0.5,
+    "recall": 0.75,
+    "f1": 0.6
+   },
+   "useCaseRelationsUntyped": {
+    "tp": 3,
+    "predicted": 6,
+    "gold": 4,
+    "precision": 0.5,
+    "recall": 0.75,
+    "f1": 0.6
+   }
+  },
+  {
+   "line": 82,
+   "task": "class",
+   "diagram": "class",
+   "language": "en",
+   "testSlice": "unseen-domain",
+   "op": null,
+   "mode": null,
+   "answered": true,
+   "jsonStrict": false,
+   "jsonLenient": false,
+   "forbiddenOutput": false,
+   "schemaValid": false,
+   "lintClean": false,
+   "exact": false,
+   "classes": {
+    "tp": 0,
+    "predicted": 0,
+    "gold": 4,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "enums": {
+    "tp": 0,
+    "predicted": 0,
+    "gold": 1,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "attributes": {
+    "tp": 0,
+    "predicted": 0,
+    "gold": 18,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "attributesTyped": {
+    "tp": 0,
+    "predicted": 0,
+    "gold": 18,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "methods": {
+    "tp": 0,
+    "predicted": 0,
+    "gold": 1,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "classRelationsTyped": {
+    "tp": 0,
+    "predicted": 0,
+    "gold": 4,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "classRelationsUntyped": {
+    "tp": 0,
+    "predicted": 0,
+    "gold": 4,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   }
+  },
+  {
+   "line": 83,
+   "task": "usecase",
+   "diagram": "usecase",
+   "language": "en",
+   "testSlice": "unseen-domain",
+   "op": null,
+   "mode": null,
+   "answered": true,
+   "jsonStrict": false,
+   "jsonLenient": true,
+   "forbiddenOutput": true,
+   "schemaValid": true,
+   "lintClean": true,
+   "exact": false,
+   "actors": {
+    "tp": 4,
+    "predicted": 4,
+    "gold": 4,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "useCases": {
+    "tp": 7,
+    "predicted": 12,
+    "gold": 13,
+    "precision": 0.5833333333333334,
+    "recall": 0.5384615384615384,
+    "f1": 0.5599999999999999
+   },
+   "useCaseRelationsTyped": {
+    "tp": 5,
+    "predicted": 12,
+    "gold": 13,
+    "precision": 0.4166666666666667,
+    "recall": 0.38461538461538464,
+    "f1": 0.4
+   },
+   "useCaseRelationsUntyped": {
+    "tp": 5,
+    "predicted": 12,
+    "gold": 13,
+    "precision": 0.4166666666666667,
+    "recall": 0.38461538461538464,
+    "f1": 0.4
+   }
+  },
+  {
+   "line": 84,
+   "task": "class",
+   "diagram": "class",
+   "language": "en",
+   "testSlice": "unseen-domain",
+   "op": null,
+   "mode": null,
+   "answered": true,
+   "jsonStrict": false,
+   "jsonLenient": true,
+   "forbiddenOutput": true,
+   "schemaValid": true,
+   "lintClean": false,
+   "exact": false,
+   "classes": {
+    "tp": 12,
+    "predicted": 12,
+    "gold": 12,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "enums": {
+    "tp": 4,
+    "predicted": 5,
+    "gold": 5,
+    "precision": 0.8,
+    "recall": 0.8,
+    "f1": 0.8000000000000002
+   },
+   "attributes": {
+    "tp": 42,
+    "predicted": 51,
+    "gold": 52,
+    "precision": 0.8235294117647058,
+    "recall": 0.8076923076923077,
+    "f1": 0.8155339805825242
+   },
+   "attributesTyped": {
+    "tp": 37,
+    "predicted": 51,
+    "gold": 52,
+    "precision": 0.7254901960784313,
+    "recall": 0.7115384615384616,
+    "f1": 0.7184466019417477
+   },
+   "methods": {
+    "tp": 3,
+    "predicted": 3,
+    "gold": 3,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "classRelationsTyped": {
+    "tp": 4,
+    "predicted": 13,
+    "gold": 17,
+    "precision": 0.3076923076923077,
+    "recall": 0.23529411764705882,
+    "f1": 0.26666666666666666
+   },
+   "classRelationsUntyped": {
+    "tp": 8,
+    "predicted": 13,
+    "gold": 17,
+    "precision": 0.6153846153846154,
+    "recall": 0.47058823529411764,
+    "f1": 0.5333333333333333
+   }
+  },
+  {
+   "line": 85,
+   "task": "usecase",
+   "diagram": "usecase",
+   "language": "vi",
+   "testSlice": "unseen-domain",
+   "op": null,
+   "mode": null,
+   "answered": true,
+   "jsonStrict": true,
+   "jsonLenient": true,
+   "forbiddenOutput": false,
+   "schemaValid": true,
+   "lintClean": true,
+   "exact": false,
+   "actors": {
+    "tp": 1,
+    "predicted": 2,
+    "gold": 2,
+    "precision": 0.5,
+    "recall": 0.5,
+    "f1": 0.5
+   },
+   "useCases": {
+    "tp": 0,
+    "predicted": 5,
+    "gold": 4,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "useCaseRelationsTyped": {
+    "tp": 0,
+    "predicted": 5,
+    "gold": 4,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "useCaseRelationsUntyped": {
+    "tp": 0,
+    "predicted": 5,
+    "gold": 4,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   }
+  },
+  {
+   "line": 86,
+   "task": "class",
+   "diagram": "class",
+   "language": "vi",
+   "testSlice": "unseen-domain",
+   "op": null,
+   "mode": null,
+   "answered": true,
+   "jsonStrict": false,
+   "jsonLenient": true,
+   "forbiddenOutput": true,
+   "schemaValid": true,
+   "lintClean": false,
+   "exact": false,
+   "classes": {
+    "tp": 3,
+    "predicted": 4,
+    "gold": 4,
+    "precision": 0.75,
+    "recall": 0.75,
+    "f1": 0.75
+   },
+   "enums": {
+    "tp": 1,
+    "predicted": 1,
+    "gold": 1,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "attributes": {
+    "tp": 9,
+    "predicted": 17,
+    "gold": 17,
+    "precision": 0.5294117647058824,
+    "recall": 0.5294117647058824,
+    "f1": 0.5294117647058824
+   },
+   "attributesTyped": {
+    "tp": 9,
+    "predicted": 17,
+    "gold": 17,
+    "precision": 0.5294117647058824,
+    "recall": 0.5294117647058824,
+    "f1": 0.5294117647058824
+   },
+   "methods": {
+    "tp": 0,
+    "predicted": 0,
+    "gold": 3,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "classRelationsTyped": {
+    "tp": 2,
+    "predicted": 4,
+    "gold": 4,
+    "precision": 0.5,
+    "recall": 0.5,
+    "f1": 0.5
+   },
+   "classRelationsUntyped": {
+    "tp": 2,
+    "predicted": 4,
+    "gold": 4,
+    "precision": 0.5,
+    "recall": 0.5,
+    "f1": 0.5
+   }
+  },
+  {
+   "line": 87,
+   "task": "usecase",
+   "diagram": "usecase",
+   "language": "en",
+   "testSlice": "unseen-domain",
+   "op": null,
+   "mode": null,
+   "answered": true,
+   "jsonStrict": true,
+   "jsonLenient": true,
+   "forbiddenOutput": false,
+   "schemaValid": true,
+   "lintClean": true,
+   "exact": false,
+   "actors": {
+    "tp": 4,
+    "predicted": 4,
+    "gold": 4,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "useCases": {
+    "tp": 8,
+    "predicted": 11,
+    "gold": 12,
+    "precision": 0.7272727272727273,
+    "recall": 0.6666666666666666,
+    "f1": 0.6956521739130435
+   },
+   "useCaseRelationsTyped": {
+    "tp": 8,
+    "predicted": 11,
+    "gold": 12,
+    "precision": 0.7272727272727273,
+    "recall": 0.6666666666666666,
+    "f1": 0.6956521739130435
+   },
+   "useCaseRelationsUntyped": {
+    "tp": 8,
+    "predicted": 11,
+    "gold": 12,
+    "precision": 0.7272727272727273,
+    "recall": 0.6666666666666666,
+    "f1": 0.6956521739130435
+   }
+  },
+  {
+   "line": 88,
+   "task": "class",
+   "diagram": "class",
+   "language": "en",
+   "testSlice": "unseen-domain",
+   "op": null,
+   "mode": null,
+   "answered": true,
+   "jsonStrict": true,
+   "jsonLenient": true,
+   "forbiddenOutput": false,
+   "schemaValid": true,
+   "lintClean": false,
+   "exact": false,
+   "classes": {
+    "tp": 12,
+    "predicted": 12,
+    "gold": 12,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "enums": {
+    "tp": 5,
+    "predicted": 5,
+    "gold": 5,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "attributes": {
+    "tp": 45,
+    "predicted": 50,
+    "gold": 51,
+    "precision": 0.9,
+    "recall": 0.8823529411764706,
+    "f1": 0.8910891089108911
+   },
+   "attributesTyped": {
+    "tp": 43,
+    "predicted": 50,
+    "gold": 51,
+    "precision": 0.86,
+    "recall": 0.8431372549019608,
+    "f1": 0.8514851485148515
+   },
+   "methods": {
+    "tp": 0,
+    "predicted": 0,
+    "gold": 7,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "classRelationsTyped": {
+    "tp": 6,
+    "predicted": 13,
+    "gold": 18,
+    "precision": 0.46153846153846156,
+    "recall": 0.3333333333333333,
+    "f1": 0.3870967741935484
+   },
+   "classRelationsUntyped": {
+    "tp": 8,
+    "predicted": 13,
+    "gold": 18,
+    "precision": 0.6153846153846154,
+    "recall": 0.4444444444444444,
+    "f1": 0.5161290322580646
+   }
+  },
+  {
+   "line": 89,
+   "task": "edit",
+   "diagram": "usecase",
+   "language": "en",
+   "testSlice": null,
+   "op": "delete",
+   "mode": null,
+   "answered": true,
+   "jsonStrict": true,
+   "jsonLenient": true,
+   "forbiddenOutput": false,
+   "schemaValid": true,
+   "lintClean": true,
+   "exact": true,
+   "changes": {
+    "tp": 1,
+    "predicted": 1,
+    "gold": 1,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "untouchedKept": 1.0,
+   "facts": {
+    "tp": 32,
+    "predicted": 32,
+    "gold": 32,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   }
+  },
+  {
+   "line": 90,
+   "task": "edit",
+   "diagram": "usecase",
+   "language": "vi",
+   "testSlice": null,
+   "op": "create",
+   "mode": null,
+   "answered": true,
+   "jsonStrict": true,
+   "jsonLenient": true,
+   "forbiddenOutput": false,
+   "schemaValid": true,
+   "lintClean": true,
+   "exact": true,
+   "changes": {
+    "tp": 1,
+    "predicted": 1,
+    "gold": 1,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "untouchedKept": 1.0,
+   "facts": {
+    "tp": 20,
+    "predicted": 20,
+    "gold": 20,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   }
+  },
+  {
+   "line": 91,
+   "task": "edit",
+   "diagram": "class",
+   "language": "vi",
+   "testSlice": null,
+   "op": "update",
+   "mode": null,
+   "answered": true,
+   "jsonStrict": false,
+   "jsonLenient": true,
+   "forbiddenOutput": true,
+   "schemaValid": true,
+   "lintClean": true,
+   "exact": true,
+   "changes": {
+    "tp": 2,
+    "predicted": 2,
+    "gold": 2,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "untouchedKept": 1.0,
+   "facts": {
+    "tp": 33,
+    "predicted": 33,
+    "gold": 33,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   }
+  },
+  {
+   "line": 92,
+   "task": "edit",
+   "diagram": "class",
+   "language": "vi",
+   "testSlice": null,
+   "op": "update",
+   "mode": null,
+   "answered": true,
+   "jsonStrict": false,
+   "jsonLenient": true,
+   "forbiddenOutput": true,
+   "schemaValid": true,
+   "lintClean": true,
+   "exact": true,
+   "changes": {
+    "tp": 2,
+    "predicted": 2,
+    "gold": 2,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "untouchedKept": 1.0,
+   "facts": {
+    "tp": 31,
+    "predicted": 31,
+    "gold": 31,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   }
+  },
+  {
+   "line": 93,
+   "task": "edit",
+   "diagram": "usecase",
+   "language": "en",
+   "testSlice": null,
+   "op": "delete",
+   "mode": null,
+   "answered": true,
+   "jsonStrict": false,
+   "jsonLenient": true,
+   "forbiddenOutput": true,
+   "schemaValid": true,
+   "lintClean": true,
+   "exact": false,
+   "changes": {
+    "tp": 1,
+    "predicted": 1,
+    "gold": 1,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "untouchedKept": 1.0,
+   "facts": {
+    "tp": 20,
+    "predicted": 20,
+    "gold": 20,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   }
+  },
+  {
+   "line": 94,
+   "task": "edit",
+   "diagram": "class",
+   "language": "vi",
+   "testSlice": null,
+   "op": "create",
+   "mode": null,
+   "answered": true,
+   "jsonStrict": false,
+   "jsonLenient": false,
+   "forbiddenOutput": false,
+   "schemaValid": false,
+   "lintClean": false,
+   "exact": false,
+   "changes": {
+    "tp": 0,
+    "predicted": 0,
+    "gold": 6,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "untouchedKept": 1.0,
+   "facts": {
+    "tp": 95,
+    "predicted": 95,
+    "gold": 101,
+    "precision": 1.0,
+    "recall": 0.9405940594059405,
+    "f1": 0.9693877551020408
+   }
+  },
+  {
+   "line": 95,
+   "task": "edit",
+   "diagram": "class",
+   "language": "vi",
+   "testSlice": null,
+   "op": "update",
+   "mode": null,
+   "answered": true,
+   "jsonStrict": true,
+   "jsonLenient": true,
+   "forbiddenOutput": false,
+   "schemaValid": true,
+   "lintClean": true,
+   "exact": true,
+   "changes": {
+    "tp": 12,
+    "predicted": 12,
+    "gold": 12,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "untouchedKept": 1.0,
+   "facts": {
+    "tp": 99,
+    "predicted": 99,
+    "gold": 99,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   }
+  },
+  {
+   "line": 96,
+   "task": "edit",
+   "diagram": "usecase",
+   "language": "vi",
+   "testSlice": null,
+   "op": "delete",
+   "mode": null,
+   "answered": true,
+   "jsonStrict": false,
+   "jsonLenient": true,
+   "forbiddenOutput": true,
+   "schemaValid": true,
+   "lintClean": true,
+   "exact": false,
+   "changes": {
+    "tp": 3,
+    "predicted": 5,
+    "gold": 3,
+    "precision": 0.6,
+    "recall": 1.0,
+    "f1": 0.7499999999999999
+   },
+   "untouchedKept": 1.0,
+   "facts": {
+    "tp": 19,
+    "predicted": 21,
+    "gold": 19,
+    "precision": 0.9047619047619048,
+    "recall": 1.0,
+    "f1": 0.9500000000000001
+   }
+  },
+  {
+   "line": 97,
+   "task": "edit",
+   "diagram": "class",
+   "language": "en",
+   "testSlice": null,
+   "op": "delete",
+   "mode": null,
+   "answered": true,
+   "jsonStrict": true,
+   "jsonLenient": true,
+   "forbiddenOutput": false,
+   "schemaValid": true,
+   "lintClean": true,
+   "exact": true,
+   "changes": {
+    "tp": 1,
+    "predicted": 1,
+    "gold": 1,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "untouchedKept": 1.0,
+   "facts": {
+    "tp": 68,
+    "predicted": 68,
+    "gold": 68,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   }
+  },
+  {
+   "line": 98,
+   "task": "edit",
+   "diagram": "usecase",
+   "language": "en",
+   "testSlice": null,
+   "op": "create",
+   "mode": null,
+   "answered": true,
+   "jsonStrict": true,
+   "jsonLenient": true,
+   "forbiddenOutput": false,
+   "schemaValid": true,
+   "lintClean": true,
+   "exact": false,
+   "changes": {
+    "tp": 3,
+    "predicted": 5,
+    "gold": 3,
+    "precision": 0.6,
+    "recall": 1.0,
+    "f1": 0.7499999999999999
+   },
+   "untouchedKept": 0.9523809523809523,
+   "facts": {
+    "tp": 23,
+    "predicted": 24,
+    "gold": 24,
+    "precision": 0.9583333333333334,
+    "recall": 0.9583333333333334,
+    "f1": 0.9583333333333334
+   }
+  },
+  {
+   "line": 99,
+   "task": "edit",
+   "diagram": "class",
+   "language": "en",
+   "testSlice": null,
+   "op": "create",
+   "mode": null,
+   "answered": true,
+   "jsonStrict": true,
+   "jsonLenient": true,
+   "forbiddenOutput": false,
+   "schemaValid": true,
+   "lintClean": true,
+   "exact": true,
+   "changes": {
+    "tp": 1,
+    "predicted": 1,
+    "gold": 1,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "untouchedKept": 1.0,
+   "facts": {
+    "tp": 42,
+    "predicted": 42,
+    "gold": 42,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   }
+  },
+  {
+   "line": 100,
+   "task": "edit",
+   "diagram": "usecase",
+   "language": "en",
+   "testSlice": null,
+   "op": "mixed",
+   "mode": null,
+   "answered": true,
+   "jsonStrict": false,
+   "jsonLenient": true,
+   "forbiddenOutput": true,
+   "schemaValid": true,
+   "lintClean": true,
+   "exact": true,
+   "changes": {
+    "tp": 3,
+    "predicted": 3,
+    "gold": 3,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "untouchedKept": 1.0,
+   "facts": {
+    "tp": 14,
+    "predicted": 14,
+    "gold": 14,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   }
+  },
+  {
+   "line": 101,
+   "task": "edit",
+   "diagram": "class",
+   "language": "en",
+   "testSlice": null,
+   "op": "delete",
+   "mode": null,
+   "answered": true,
+   "jsonStrict": true,
+   "jsonLenient": true,
+   "forbiddenOutput": false,
+   "schemaValid": true,
+   "lintClean": true,
+   "exact": true,
+   "changes": {
+    "tp": 1,
+    "predicted": 1,
+    "gold": 1,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "untouchedKept": 1.0,
+   "facts": {
+    "tp": 126,
+    "predicted": 126,
+    "gold": 126,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   }
+  },
+  {
+   "line": 102,
+   "task": "edit",
+   "diagram": "usecase",
+   "language": "vi",
+   "testSlice": null,
+   "op": "mixed",
+   "mode": null,
+   "answered": true,
+   "jsonStrict": true,
+   "jsonLenient": true,
+   "forbiddenOutput": false,
+   "schemaValid": true,
+   "lintClean": true,
+   "exact": false,
+   "changes": {
+    "tp": 5,
+    "predicted": 5,
+    "gold": 5,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "untouchedKept": 1.0,
+   "facts": {
+    "tp": 20,
+    "predicted": 20,
+    "gold": 20,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   }
+  },
+  {
+   "line": 103,
+   "task": "edit",
+   "diagram": "usecase",
+   "language": "en",
+   "testSlice": null,
+   "op": "mixed",
+   "mode": null,
+   "answered": true,
+   "jsonStrict": true,
+   "jsonLenient": true,
+   "forbiddenOutput": false,
+   "schemaValid": true,
+   "lintClean": true,
+   "exact": true,
+   "changes": {
+    "tp": 4,
+    "predicted": 4,
+    "gold": 4,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "untouchedKept": 1.0,
+   "facts": {
+    "tp": 21,
+    "predicted": 21,
+    "gold": 21,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   }
+  },
+  {
+   "line": 104,
+   "task": "edit",
+   "diagram": "usecase",
+   "language": "en",
+   "testSlice": null,
+   "op": "create",
+   "mode": null,
+   "answered": true,
+   "jsonStrict": true,
+   "jsonLenient": true,
+   "forbiddenOutput": false,
+   "schemaValid": true,
+   "lintClean": true,
+   "exact": false,
+   "changes": {
+    "tp": 1,
+    "predicted": 1,
+    "gold": 1,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "untouchedKept": 1.0,
+   "facts": {
+    "tp": 38,
+    "predicted": 38,
+    "gold": 38,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   }
+  },
+  {
+   "line": 105,
+   "task": "edit",
+   "diagram": "usecase",
+   "language": "en",
+   "testSlice": null,
+   "op": "delete",
+   "mode": null,
+   "answered": true,
+   "jsonStrict": true,
+   "jsonLenient": true,
+   "forbiddenOutput": false,
+   "schemaValid": true,
+   "lintClean": false,
+   "exact": false,
+   "changes": {
+    "tp": 3,
+    "predicted": 4,
+    "gold": 3,
+    "precision": 0.75,
+    "recall": 1.0,
+    "f1": 0.8571428571428571
+   },
+   "untouchedKept": 1.0,
+   "facts": {
+    "tp": 22,
+    "predicted": 23,
+    "gold": 22,
+    "precision": 0.9565217391304348,
+    "recall": 1.0,
+    "f1": 0.9777777777777777
+   }
+  },
+  {
+   "line": 106,
+   "task": "edit",
+   "diagram": "usecase",
+   "language": "vi",
+   "testSlice": null,
+   "op": "update",
+   "mode": null,
+   "answered": true,
+   "jsonStrict": true,
+   "jsonLenient": true,
+   "forbiddenOutput": false,
+   "schemaValid": true,
+   "lintClean": true,
+   "exact": true,
+   "changes": {
+    "tp": 2,
+    "predicted": 2,
+    "gold": 2,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "untouchedKept": 1.0,
+   "facts": {
+    "tp": 22,
+    "predicted": 22,
+    "gold": 22,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   }
+  },
+  {
+   "line": 107,
+   "task": "edit",
+   "diagram": "usecase",
+   "language": "en",
+   "testSlice": null,
+   "op": "mixed",
+   "mode": null,
+   "answered": true,
+   "jsonStrict": false,
+   "jsonLenient": true,
+   "forbiddenOutput": true,
+   "schemaValid": false,
+   "lintClean": false,
+   "exact": false,
+   "changes": {
+    "tp": 0,
+    "predicted": 4,
+    "gold": 4,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "untouchedKept": 0.9310344827586207,
+   "facts": {
+    "tp": 27,
+    "predicted": 32,
+    "gold": 30,
+    "precision": 0.84375,
+    "recall": 0.9,
+    "f1": 0.870967741935484
+   }
+  },
+  {
+   "line": 108,
+   "task": "edit",
+   "diagram": "usecase",
+   "language": "en",
+   "testSlice": null,
+   "op": "create",
+   "mode": null,
+   "answered": true,
+   "jsonStrict": true,
+   "jsonLenient": true,
+   "forbiddenOutput": false,
+   "schemaValid": true,
+   "lintClean": true,
+   "exact": false,
+   "changes": {
+    "tp": 1,
+    "predicted": 1,
+    "gold": 1,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "untouchedKept": 1.0,
+   "facts": {
+    "tp": 55,
+    "predicted": 55,
+    "gold": 55,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   }
+  },
+  {
+   "line": 109,
+   "task": "edit",
+   "diagram": "usecase",
+   "language": "en",
+   "testSlice": null,
+   "op": "create",
+   "mode": null,
+   "answered": true,
+   "jsonStrict": true,
+   "jsonLenient": true,
+   "forbiddenOutput": false,
+   "schemaValid": true,
+   "lintClean": false,
+   "exact": false,
+   "changes": {
+    "tp": 2,
+    "predicted": 6,
+    "gold": 2,
+    "precision": 0.3333333333333333,
+    "recall": 1.0,
+    "f1": 0.5
+   },
+   "untouchedKept": 0.9375,
+   "facts": {
+    "tp": 32,
+    "predicted": 34,
+    "gold": 34,
+    "precision": 0.9411764705882353,
+    "recall": 0.9411764705882353,
+    "f1": 0.9411764705882353
+   }
+  },
+  {
+   "line": 110,
+   "task": "edit",
+   "diagram": "class",
+   "language": "en",
+   "testSlice": null,
+   "op": "delete",
+   "mode": null,
+   "answered": true,
+   "jsonStrict": true,
+   "jsonLenient": true,
+   "forbiddenOutput": false,
+   "schemaValid": true,
+   "lintClean": false,
+   "exact": false,
+   "changes": {
+    "tp": 5,
+    "predicted": 6,
+    "gold": 5,
+    "precision": 0.8333333333333334,
+    "recall": 1.0,
+    "f1": 0.9090909090909091
+   },
+   "untouchedKept": 1.0,
+   "facts": {
+    "tp": 54,
+    "predicted": 55,
+    "gold": 54,
+    "precision": 0.9818181818181818,
+    "recall": 1.0,
+    "f1": 0.9908256880733944
+   }
+  },
+  {
+   "line": 111,
+   "task": "edit",
+   "diagram": "usecase",
+   "language": "en",
+   "testSlice": null,
+   "op": "update",
+   "mode": null,
+   "answered": true,
+   "jsonStrict": true,
+   "jsonLenient": true,
+   "forbiddenOutput": false,
+   "schemaValid": true,
+   "lintClean": true,
+   "exact": true,
+   "changes": {
+    "tp": 2,
+    "predicted": 2,
+    "gold": 2,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "untouchedKept": 1.0,
+   "facts": {
+    "tp": 14,
+    "predicted": 14,
+    "gold": 14,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   }
+  },
+  {
+   "line": 112,
+   "task": "edit",
+   "diagram": "usecase",
+   "language": "vi",
+   "testSlice": null,
+   "op": "create",
+   "mode": null,
+   "answered": true,
+   "jsonStrict": false,
+   "jsonLenient": true,
+   "forbiddenOutput": true,
+   "schemaValid": true,
+   "lintClean": true,
+   "exact": false,
+   "changes": {
+    "tp": 1,
+    "predicted": 3,
+    "gold": 1,
+    "precision": 0.3333333333333333,
+    "recall": 1.0,
+    "f1": 0.5
+   },
+   "untouchedKept": 0.9375,
+   "facts": {
+    "tp": 16,
+    "predicted": 17,
+    "gold": 17,
+    "precision": 0.9411764705882353,
+    "recall": 0.9411764705882353,
+    "f1": 0.9411764705882353
+   }
+  },
+  {
+   "line": 113,
+   "task": "edit",
+   "diagram": "class",
+   "language": "vi",
+   "testSlice": null,
+   "op": "update",
+   "mode": null,
+   "answered": true,
+   "jsonStrict": true,
+   "jsonLenient": true,
+   "forbiddenOutput": false,
+   "schemaValid": false,
+   "lintClean": false,
+   "exact": false,
+   "changes": {
+    "tp": 2,
+    "predicted": 5,
+    "gold": 2,
+    "precision": 0.4,
+    "recall": 1.0,
+    "f1": 0.5714285714285715
+   },
+   "untouchedKept": 0.9848484848484849,
+   "facts": {
+    "tp": 66,
+    "predicted": 68,
+    "gold": 67,
+    "precision": 0.9705882352941176,
+    "recall": 0.9850746268656716,
+    "f1": 0.9777777777777777
+   }
+  },
+  {
+   "line": 114,
+   "task": "edit",
+   "diagram": "class",
+   "language": "en",
+   "testSlice": null,
+   "op": "delete",
+   "mode": null,
+   "answered": true,
+   "jsonStrict": false,
+   "jsonLenient": true,
+   "forbiddenOutput": true,
+   "schemaValid": true,
+   "lintClean": true,
+   "exact": true,
+   "changes": {
+    "tp": 1,
+    "predicted": 1,
+    "gold": 1,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "untouchedKept": 1.0,
+   "facts": {
+    "tp": 31,
+    "predicted": 31,
+    "gold": 31,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   }
+  },
+  {
+   "line": 115,
+   "task": "edit",
+   "diagram": "usecase",
+   "language": "en",
+   "testSlice": null,
+   "op": "mixed",
+   "mode": null,
+   "answered": true,
+   "jsonStrict": true,
+   "jsonLenient": true,
+   "forbiddenOutput": false,
+   "schemaValid": true,
+   "lintClean": true,
+   "exact": false,
+   "changes": {
+    "tp": 7,
+    "predicted": 7,
+    "gold": 7,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "untouchedKept": 1.0,
+   "facts": {
+    "tp": 33,
+    "predicted": 33,
+    "gold": 33,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   }
+  },
+  {
+   "line": 116,
+   "task": "edit",
+   "diagram": "usecase",
+   "language": "en",
+   "testSlice": null,
+   "op": "update",
+   "mode": null,
+   "answered": true,
+   "jsonStrict": true,
+   "jsonLenient": true,
+   "forbiddenOutput": false,
+   "schemaValid": true,
+   "lintClean": true,
+   "exact": true,
+   "changes": {
+    "tp": 2,
+    "predicted": 2,
+    "gold": 2,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "untouchedKept": 1.0,
+   "facts": {
+    "tp": 24,
+    "predicted": 24,
+    "gold": 24,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   }
+  },
+  {
+   "line": 117,
+   "task": "edit",
+   "diagram": "class",
+   "language": "en",
+   "testSlice": null,
+   "op": "create",
+   "mode": null,
+   "answered": true,
+   "jsonStrict": true,
+   "jsonLenient": true,
+   "forbiddenOutput": false,
+   "schemaValid": false,
+   "lintClean": false,
+   "exact": false,
+   "changes": {
+    "tp": 0,
+    "predicted": 9,
+    "gold": 1,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "untouchedKept": 0.9518072289156626,
+   "facts": {
+    "tp": 79,
+    "predicted": 84,
+    "gold": 84,
+    "precision": 0.9404761904761905,
+    "recall": 0.9404761904761905,
+    "f1": 0.9404761904761905
+   }
+  },
+  {
+   "line": 118,
+   "task": "edit",
+   "diagram": "usecase",
+   "language": "vi",
+   "testSlice": null,
+   "op": "delete",
+   "mode": null,
+   "answered": true,
+   "jsonStrict": true,
+   "jsonLenient": true,
+   "forbiddenOutput": false,
+   "schemaValid": true,
+   "lintClean": true,
+   "exact": true,
+   "changes": {
+    "tp": 1,
+    "predicted": 1,
+    "gold": 1,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "untouchedKept": 1.0,
+   "facts": {
+    "tp": 12,
+    "predicted": 12,
+    "gold": 12,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   }
+  },
+  {
+   "line": 119,
+   "task": "edit",
+   "diagram": "usecase",
+   "language": "en",
+   "testSlice": null,
+   "op": "delete",
+   "mode": null,
+   "answered": true,
+   "jsonStrict": true,
+   "jsonLenient": true,
+   "forbiddenOutput": false,
+   "schemaValid": true,
+   "lintClean": true,
+   "exact": true,
+   "changes": {
+    "tp": 1,
+    "predicted": 1,
+    "gold": 1,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "untouchedKept": 1.0,
+   "facts": {
+    "tp": 34,
+    "predicted": 34,
+    "gold": 34,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   }
+  },
+  {
+   "line": 120,
+   "task": "edit",
+   "diagram": "usecase",
+   "language": "en",
+   "testSlice": null,
+   "op": "update",
+   "mode": null,
+   "answered": true,
+   "jsonStrict": true,
+   "jsonLenient": true,
+   "forbiddenOutput": false,
+   "schemaValid": true,
+   "lintClean": true,
+   "exact": true,
+   "changes": {
+    "tp": 4,
+    "predicted": 4,
+    "gold": 4,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "untouchedKept": 1.0,
+   "facts": {
+    "tp": 17,
+    "predicted": 17,
+    "gold": 17,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   }
+  },
+  {
+   "line": 121,
+   "task": "edit",
+   "diagram": "class",
+   "language": "en",
+   "testSlice": null,
+   "op": "mixed",
+   "mode": null,
+   "answered": true,
+   "jsonStrict": true,
+   "jsonLenient": true,
+   "forbiddenOutput": false,
+   "schemaValid": true,
+   "lintClean": true,
+   "exact": true,
+   "changes": {
+    "tp": 3,
+    "predicted": 3,
+    "gold": 3,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "untouchedKept": 1.0,
+   "facts": {
+    "tp": 110,
+    "predicted": 110,
+    "gold": 110,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   }
+  },
+  {
+   "line": 122,
+   "task": "edit",
+   "diagram": "class",
+   "language": "en",
+   "testSlice": null,
+   "op": "create",
+   "mode": null,
+   "answered": true,
+   "jsonStrict": false,
+   "jsonLenient": false,
+   "forbiddenOutput": false,
+   "schemaValid": false,
+   "lintClean": false,
+   "exact": false,
+   "changes": {
+    "tp": 0,
+    "predicted": 0,
+    "gold": 4,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "untouchedKept": 1.0,
+   "facts": {
+    "tp": 32,
+    "predicted": 32,
+    "gold": 36,
+    "precision": 1.0,
+    "recall": 0.8888888888888888,
+    "f1": 0.9411764705882353
+   }
+  },
+  {
+   "line": 123,
+   "task": "edit",
+   "diagram": "class",
+   "language": "vi",
+   "testSlice": null,
+   "op": "update",
+   "mode": null,
+   "answered": true,
+   "jsonStrict": false,
+   "jsonLenient": true,
+   "forbiddenOutput": true,
+   "schemaValid": false,
+   "lintClean": false,
+   "exact": false,
+   "changes": {
+    "tp": 16,
+    "predicted": 18,
+    "gold": 16,
+    "precision": 0.8888888888888888,
+    "recall": 1.0,
+    "f1": 0.9411764705882353
+   },
+   "untouchedKept": 0.9736842105263158,
+   "facts": {
+    "tp": 45,
+    "predicted": 46,
+    "gold": 46,
+    "precision": 0.9782608695652174,
+    "recall": 0.9782608695652174,
+    "f1": 0.9782608695652174
+   }
+  },
+  {
+   "line": 124,
+   "task": "edit",
+   "diagram": "usecase",
+   "language": "en",
+   "testSlice": null,
+   "op": "update",
+   "mode": null,
+   "answered": true,
+   "jsonStrict": true,
+   "jsonLenient": true,
+   "forbiddenOutput": false,
+   "schemaValid": true,
+   "lintClean": true,
+   "exact": true,
+   "changes": {
+    "tp": 2,
+    "predicted": 2,
+    "gold": 2,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "untouchedKept": 1.0,
+   "facts": {
+    "tp": 13,
+    "predicted": 13,
+    "gold": 13,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   }
+  },
+  {
+   "line": 125,
+   "task": "edit",
+   "diagram": "class",
+   "language": "en",
+   "testSlice": null,
+   "op": "create",
+   "mode": null,
+   "answered": true,
+   "jsonStrict": false,
+   "jsonLenient": false,
+   "forbiddenOutput": false,
+   "schemaValid": false,
+   "lintClean": false,
+   "exact": false,
+   "changes": {
+    "tp": 0,
+    "predicted": 0,
+    "gold": 1,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "untouchedKept": 1.0,
+   "facts": {
+    "tp": 33,
+    "predicted": 33,
+    "gold": 34,
+    "precision": 1.0,
+    "recall": 0.9705882352941176,
+    "f1": 0.9850746268656716
+   }
+  },
+  {
+   "line": 126,
+   "task": "edit",
+   "diagram": "class",
+   "language": "en",
+   "testSlice": null,
+   "op": "mixed",
+   "mode": null,
+   "answered": true,
+   "jsonStrict": false,
+   "jsonLenient": false,
+   "forbiddenOutput": false,
+   "schemaValid": false,
+   "lintClean": false,
+   "exact": false,
+   "changes": {
+    "tp": 0,
+    "predicted": 0,
+    "gold": 2,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "untouchedKept": 1.0,
+   "facts": {
+    "tp": 59,
+    "predicted": 60,
+    "gold": 60,
+    "precision": 0.9833333333333333,
+    "recall": 0.9833333333333333,
+    "f1": 0.9833333333333333
+   }
+  },
+  {
+   "line": 127,
+   "task": "edit",
+   "diagram": "usecase",
+   "language": "en",
+   "testSlice": null,
+   "op": "mixed",
+   "mode": null,
+   "answered": true,
+   "jsonStrict": true,
+   "jsonLenient": true,
+   "forbiddenOutput": false,
+   "schemaValid": true,
+   "lintClean": false,
+   "exact": false,
+   "changes": {
+    "tp": 2,
+    "predicted": 4,
+    "gold": 2,
+    "precision": 0.5,
+    "recall": 1.0,
+    "f1": 0.6666666666666666
+   },
+   "untouchedKept": 0.9655172413793104,
+   "facts": {
+    "tp": 29,
+    "predicted": 30,
+    "gold": 30,
+    "precision": 0.9666666666666667,
+    "recall": 0.9666666666666667,
+    "f1": 0.9666666666666667
+   }
+  },
+  {
+   "line": 128,
+   "task": "edit",
+   "diagram": "usecase",
+   "language": "en",
+   "testSlice": null,
+   "op": "update",
+   "mode": null,
+   "answered": true,
+   "jsonStrict": true,
+   "jsonLenient": true,
+   "forbiddenOutput": false,
+   "schemaValid": true,
+   "lintClean": true,
+   "exact": true,
+   "changes": {
+    "tp": 2,
+    "predicted": 2,
+    "gold": 2,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "untouchedKept": 1.0,
+   "facts": {
+    "tp": 39,
+    "predicted": 39,
+    "gold": 39,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   }
+  },
+  {
+   "line": 129,
+   "task": "edit",
+   "diagram": "class",
+   "language": "en",
+   "testSlice": null,
+   "op": "delete",
+   "mode": null,
+   "answered": true,
+   "jsonStrict": false,
+   "jsonLenient": true,
+   "forbiddenOutput": true,
+   "schemaValid": true,
+   "lintClean": true,
+   "exact": true,
+   "changes": {
+    "tp": 6,
+    "predicted": 6,
+    "gold": 6,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "untouchedKept": 1.0,
+   "facts": {
+    "tp": 32,
+    "predicted": 32,
+    "gold": 32,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   }
+  },
+  {
+   "line": 130,
+   "task": "repair",
+   "diagram": "class",
+   "language": "en",
+   "testSlice": null,
+   "op": null,
+   "mode": "semantic",
+   "answered": true,
+   "jsonStrict": true,
+   "jsonLenient": true,
+   "forbiddenOutput": false,
+   "schemaValid": false,
+   "lintClean": false,
+   "exact": false,
+   "changes": {
+    "tp": 0,
+    "predicted": 43,
+    "gold": 1,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "untouchedKept": 0.7368421052631579,
+   "facts": {
+    "tp": 84,
+    "predicted": 98,
+    "gold": 114,
+    "precision": 0.8571428571428571,
+    "recall": 0.7368421052631579,
+    "f1": 0.7924528301886793
+   }
+  },
+  {
+   "line": 131,
+   "task": "repair",
+   "diagram": "usecase",
+   "language": "vi",
+   "testSlice": null,
+   "op": null,
+   "mode": "structural",
+   "answered": true,
+   "jsonStrict": true,
+   "jsonLenient": true,
+   "forbiddenOutput": false,
+   "schemaValid": true,
+   "lintClean": true,
+   "exact": true,
+   "changes": {
+    "tp": 0,
+    "predicted": 0,
+    "gold": 0,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "untouchedKept": 1.0,
+   "facts": {
+    "tp": 20,
+    "predicted": 20,
+    "gold": 20,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   }
+  },
+  {
+   "line": 132,
+   "task": "repair",
+   "diagram": "usecase",
+   "language": "en",
+   "testSlice": null,
+   "op": null,
+   "mode": "semantic",
+   "answered": true,
+   "jsonStrict": true,
+   "jsonLenient": true,
+   "forbiddenOutput": false,
+   "schemaValid": true,
+   "lintClean": true,
+   "exact": false,
+   "changes": {
+    "tp": 0,
+    "predicted": 0,
+    "gold": 2,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "untouchedKept": 1.0,
+   "facts": {
+    "tp": 20,
+    "predicted": 21,
+    "gold": 21,
+    "precision": 0.9523809523809523,
+    "recall": 0.9523809523809523,
+    "f1": 0.9523809523809523
+   }
+  },
+  {
+   "line": 133,
+   "task": "repair",
+   "diagram": "class",
+   "language": "vi",
+   "testSlice": null,
+   "op": null,
+   "mode": "semantic",
+   "answered": true,
+   "jsonStrict": true,
+   "jsonLenient": true,
+   "forbiddenOutput": false,
+   "schemaValid": true,
+   "lintClean": true,
+   "exact": false,
+   "changes": {
+    "tp": 0,
+    "predicted": 0,
+    "gold": 1,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "untouchedKept": 1.0,
+   "facts": {
+    "tp": 101,
+    "predicted": 102,
+    "gold": 101,
+    "precision": 0.9901960784313726,
+    "recall": 1.0,
+    "f1": 0.9950738916256158
+   }
+  },
+  {
+   "line": 134,
+   "task": "repair",
+   "diagram": "usecase",
+   "language": "vi",
+   "testSlice": null,
+   "op": null,
+   "mode": "semantic",
+   "answered": true,
+   "jsonStrict": true,
+   "jsonLenient": true,
+   "forbiddenOutput": false,
+   "schemaValid": true,
+   "lintClean": true,
+   "exact": false,
+   "changes": {
+    "tp": 0,
+    "predicted": 2,
+    "gold": 2,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "untouchedKept": 0.967741935483871,
+   "facts": {
+    "tp": 30,
+    "predicted": 31,
+    "gold": 33,
+    "precision": 0.967741935483871,
+    "recall": 0.9090909090909091,
+    "f1": 0.9374999999999999
+   }
+  },
+  {
+   "line": 135,
+   "task": "repair",
+   "diagram": "class",
+   "language": "en",
+   "testSlice": null,
+   "op": null,
+   "mode": "structural",
+   "answered": true,
+   "jsonStrict": true,
+   "jsonLenient": true,
+   "forbiddenOutput": false,
+   "schemaValid": true,
+   "lintClean": true,
+   "exact": false,
+   "changes": {
+    "tp": 6,
+    "predicted": 18,
+    "gold": 6,
+    "precision": 0.3333333333333333,
+    "recall": 1.0,
+    "f1": 0.5
+   },
+   "untouchedKept": 0.9090909090909091,
+   "facts": {
+    "tp": 63,
+    "predicted": 69,
+    "gold": 69,
+    "precision": 0.9130434782608695,
+    "recall": 0.9130434782608695,
+    "f1": 0.9130434782608695
+   }
+  },
+  {
+   "line": 136,
+   "task": "repair",
+   "diagram": "usecase",
+   "language": "en",
+   "testSlice": null,
+   "op": null,
+   "mode": "structural",
+   "answered": true,
+   "jsonStrict": true,
+   "jsonLenient": true,
+   "forbiddenOutput": false,
+   "schemaValid": true,
+   "lintClean": true,
+   "exact": true,
+   "changes": {
+    "tp": 4,
+    "predicted": 4,
+    "gold": 4,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "untouchedKept": 1.0,
+   "facts": {
+    "tp": 24,
+    "predicted": 24,
+    "gold": 24,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   }
+  },
+  {
+   "line": 137,
+   "task": "repair",
+   "diagram": "class",
+   "language": "en",
+   "testSlice": null,
+   "op": null,
+   "mode": "structural",
+   "answered": true,
+   "jsonStrict": false,
+   "jsonLenient": false,
+   "forbiddenOutput": false,
+   "schemaValid": false,
+   "lintClean": false,
+   "exact": false,
+   "changes": {
+    "tp": 0,
+    "predicted": 0,
+    "gold": 2,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "untouchedKept": 1.0,
+   "facts": {
+    "tp": 41,
+    "predicted": 42,
+    "gold": 42,
+    "precision": 0.9761904761904762,
+    "recall": 0.9761904761904762,
+    "f1": 0.9761904761904762
+   }
+  },
+  {
+   "line": 138,
+   "task": "repair",
+   "diagram": "usecase",
+   "language": "vi",
+   "testSlice": null,
+   "op": null,
+   "mode": "structural",
+   "answered": true,
+   "jsonStrict": false,
+   "jsonLenient": true,
+   "forbiddenOutput": true,
+   "schemaValid": true,
+   "lintClean": true,
+   "exact": false,
+   "changes": {
+    "tp": 2,
+    "predicted": 4,
+    "gold": 4,
+    "precision": 0.5,
+    "recall": 0.5,
+    "f1": 0.5
+   },
+   "untouchedKept": 1.0,
+   "facts": {
+    "tp": 20,
+    "predicted": 22,
+    "gold": 22,
+    "precision": 0.9090909090909091,
+    "recall": 0.9090909090909091,
+    "f1": 0.9090909090909091
+   }
+  },
+  {
+   "line": 139,
+   "task": "repair",
+   "diagram": "usecase",
+   "language": "en",
+   "testSlice": null,
+   "op": null,
+   "mode": "semantic",
+   "answered": true,
+   "jsonStrict": true,
+   "jsonLenient": true,
+   "forbiddenOutput": false,
+   "schemaValid": true,
+   "lintClean": true,
+   "exact": false,
+   "changes": {
+    "tp": 0,
+    "predicted": 0,
+    "gold": 2,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "untouchedKept": 1.0,
+   "facts": {
+    "tp": 24,
+    "predicted": 25,
+    "gold": 25,
+    "precision": 0.96,
+    "recall": 0.96,
+    "f1": 0.96
+   }
+  },
+  {
+   "line": 140,
+   "task": "repair",
+   "diagram": "class",
+   "language": "en",
+   "testSlice": null,
+   "op": null,
+   "mode": "structural",
+   "answered": true,
+   "jsonStrict": false,
+   "jsonLenient": false,
+   "forbiddenOutput": false,
+   "schemaValid": false,
+   "lintClean": false,
+   "exact": false,
+   "changes": {
+    "tp": 0,
+    "predicted": 0,
+    "gold": 2,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "untouchedKept": 1.0,
+   "facts": {
+    "tp": 116,
+    "predicted": 117,
+    "gold": 117,
+    "precision": 0.9914529914529915,
+    "recall": 0.9914529914529915,
+    "f1": 0.9914529914529915
+   }
+  },
+  {
+   "line": 141,
+   "task": "repair",
+   "diagram": "class",
+   "language": "en",
+   "testSlice": null,
+   "op": null,
+   "mode": "structural",
+   "answered": true,
+   "jsonStrict": true,
+   "jsonLenient": true,
+   "forbiddenOutput": false,
+   "schemaValid": true,
+   "lintClean": true,
+   "exact": false,
+   "changes": {
+    "tp": 4,
+    "predicted": 5,
+    "gold": 5,
+    "precision": 0.8,
+    "recall": 0.8,
+    "f1": 0.8000000000000002
+   },
+   "untouchedKept": 1.0,
+   "facts": {
+    "tp": 35,
+    "predicted": 36,
+    "gold": 36,
+    "precision": 0.9722222222222222,
+    "recall": 0.9722222222222222,
+    "f1": 0.9722222222222222
+   }
+  },
+  {
+   "line": 142,
+   "task": "repair",
+   "diagram": "class",
+   "language": "en",
+   "testSlice": null,
+   "op": null,
+   "mode": "semantic",
+   "answered": true,
+   "jsonStrict": false,
+   "jsonLenient": false,
+   "forbiddenOutput": false,
+   "schemaValid": false,
+   "lintClean": false,
+   "exact": false,
+   "changes": {
+    "tp": 0,
+    "predicted": 0,
+    "gold": 4,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "untouchedKept": 1.0,
+   "facts": {
+    "tp": 32,
+    "predicted": 36,
+    "gold": 32,
+    "precision": 0.8888888888888888,
+    "recall": 1.0,
+    "f1": 0.9411764705882353
+   }
+  },
+  {
+   "line": 143,
+   "task": "repair",
+   "diagram": "usecase",
+   "language": "en",
+   "testSlice": null,
+   "op": null,
+   "mode": "semantic",
+   "answered": true,
+   "jsonStrict": false,
+   "jsonLenient": true,
+   "forbiddenOutput": true,
+   "schemaValid": true,
+   "lintClean": true,
+   "exact": false,
+   "changes": {
+    "tp": 0,
+    "predicted": 0,
+    "gold": 3,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "untouchedKept": 1.0,
+   "facts": {
+    "tp": 21,
+    "predicted": 21,
+    "gold": 24,
+    "precision": 1.0,
+    "recall": 0.875,
+    "f1": 0.9333333333333333
+   }
+  },
+  {
+   "line": 144,
+   "task": "repair",
+   "diagram": "usecase",
+   "language": "en",
+   "testSlice": null,
+   "op": null,
+   "mode": "structural",
+   "answered": true,
+   "jsonStrict": true,
+   "jsonLenient": true,
+   "forbiddenOutput": false,
+   "schemaValid": true,
+   "lintClean": true,
+   "exact": false,
+   "changes": {
+    "tp": 1,
+    "predicted": 5,
+    "gold": 1,
+    "precision": 0.2,
+    "recall": 1.0,
+    "f1": 0.33333333333333337
+   },
+   "untouchedKept": 0.9393939393939394,
+   "facts": {
+    "tp": 32,
+    "predicted": 34,
+    "gold": 34,
+    "precision": 0.9411764705882353,
+    "recall": 0.9411764705882353,
+    "f1": 0.9411764705882353
+   }
+  },
+  {
+   "line": 145,
+   "task": "repair",
+   "diagram": "usecase",
+   "language": "en",
+   "testSlice": null,
+   "op": null,
+   "mode": "structural",
+   "answered": true,
+   "jsonStrict": true,
+   "jsonLenient": true,
+   "forbiddenOutput": false,
+   "schemaValid": true,
+   "lintClean": true,
+   "exact": true,
+   "changes": {
+    "tp": 0,
+    "predicted": 0,
+    "gold": 0,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   },
+   "untouchedKept": 1.0,
+   "facts": {
+    "tp": 35,
+    "predicted": 35,
+    "gold": 35,
+    "precision": 1.0,
+    "recall": 1.0,
+    "f1": 1.0
+   }
+  },
+  {
+   "line": 146,
+   "task": "repair",
+   "diagram": "usecase",
+   "language": "en",
+   "testSlice": null,
+   "op": null,
+   "mode": "structural",
+   "answered": true,
+   "jsonStrict": false,
+   "jsonLenient": true,
+   "forbiddenOutput": true,
+   "schemaValid": true,
+   "lintClean": true,
+   "exact": false,
+   "changes": {
+    "tp": 1,
+    "predicted": 9,
+    "gold": 2,
+    "precision": 0.1111111111111111,
+    "recall": 0.5,
+    "f1": 0.1818181818181818
+   },
+   "untouchedKept": 0.9696969696969697,
+   "facts": {
+    "tp": 32,
+    "predicted": 39,
+    "gold": 34,
+    "precision": 0.8205128205128205,
+    "recall": 0.9411764705882353,
+    "f1": 0.8767123287671232
+   }
+  },
+  {
+   "line": 147,
+   "task": "repair",
+   "diagram": "class",
+   "language": "en",
+   "testSlice": null,
+   "op": null,
+   "mode": "semantic",
+   "answered": true,
+   "jsonStrict": false,
+   "jsonLenient": true,
+   "forbiddenOutput": true,
+   "schemaValid": true,
+   "lintClean": true,
+   "exact": false,
+   "changes": {
+    "tp": 0,
+    "predicted": 0,
+    "gold": 2,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0
+   },
+   "untouchedKept": 1.0,
+   "facts": {
+    "tp": 36,
+    "predicted": 38,
+    "gold": 36,
+    "precision": 0.9473684210526315,
+    "recall": 1.0,
+    "f1": 0.972972972972973
+   }
+  },
+  {
+   "line": 148,
+   "task": "repair",
+   "diagram": "usecase",
+   "language": "vi",
+   "testSlice": null,
+   "op": null,
+   "mode": "structural",
+   "answered": true,
+   "jsonStrict": true,
+   "jsonLenient": true,
+   "forbiddenOutput": false,
+   "schemaValid": true,
+   "lintClean": true,
+   "exact": false,
+   "changes": {
+    "tp": 2,
+    "predicted": 4,
+    "gold": 4,
+    "precision": 0.5,
+    "recall": 0.5,
+    "f1": 0.5
+   },
+   "untouchedKept": 1.0,
+   "facts": {
+    "tp": 22,
+    "predicted": 24,
+    "gold": 24,
+    "precision": 0.9166666666666666,
+    "recall": 0.9166666666666666,
+    "f1": 0.9166666666666666
+   }
+  },
+  {
+   "line": 149,
+   "task": "repair",
+   "diagram": "class",
+   "language": "en",
+   "testSlice": null,
+   "op": null,
+   "mode": "structural",
+   "answered": true,
+   "jsonStrict": true,
+   "jsonLenient": true,
+   "forbiddenOutput": false,
+   "schemaValid": true,
+   "lintClean": true,
+   "exact": false,
+   "changes": {
+    "tp": 4,
+    "predicted": 6,
+    "gold": 4,
+    "precision": 0.6666666666666666,
+    "recall": 1.0,
+    "f1": 0.8
+   },
+   "untouchedKept": 0.967741935483871,
+   "facts": {
+    "tp": 32,
+    "predicted": 33,
+    "gold": 33,
+    "precision": 0.9696969696969697,
+    "recall": 0.9696969696969697,
+    "f1": 0.9696969696969697
+   }
+  },
+  {
+   "line": 150,
+   "task": "repair",
+   "diagram": "usecase",
+   "language": "en",
+   "testSlice": null,
+   "op": null,
+   "mode": "semantic",
+   "answered": true,
+   "jsonStrict": true,
+   "jsonLenient": true,
+   "forbiddenOutput": false,
+   "schemaValid": true,
+   "lintClean": true,
+   "exact": false,
+   "changes": {
+    "tp": 1,
+    "predicted": 6,
+    "gold": 4,
+    "precision": 0.16666666666666666,
+    "recall": 0.25,
+    "f1": 0.2
+   },
+   "untouchedKept": 1.0,
+   "facts": {
+    "tp": 11,
+    "predicted": 16,
+    "gold": 14,
+    "precision": 0.6875,
+    "recall": 0.7857142857142857,
+    "f1": 0.7333333333333334
+   }
+  },
+  {
+   "line": 151,
+   "task": "repair",
+   "diagram": "class",
+   "language": "en",
+   "testSlice": null,
+   "op": null,
+   "mode": "structural",
+   "answered": true,
+   "jsonStrict": true,
+   "jsonLenient": true,
+   "forbiddenOutput": false,
+   "schemaValid": false,
+   "lintClean": false,
+   "exact": false,
+   "changes": {
+    "tp": 4,
+    "predicted": 27,
+    "gold": 4,
+    "precision": 0.14814814814814814,
+    "recall": 1.0,
+    "f1": 0.25806451612903225
+   },
+   "untouchedKept": 0.7796610169491526,
+   "facts": {
+    "tp": 48,
+    "predicted": 58,
+    "gold": 61,
+    "precision": 0.8275862068965517,
+    "recall": 0.7868852459016393,
+    "f1": 0.8067226890756303
+   }
+  }
+ ]
+}

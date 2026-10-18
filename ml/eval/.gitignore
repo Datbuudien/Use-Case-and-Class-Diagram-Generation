@@ -1,0 +1,3 @@
+runs/**/unsloth_compiled_cache/
+runs/**/huggingface_tokenizers_cache/
+runs/**/__huggingface_repos__.json
