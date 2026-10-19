@@ -123,18 +123,22 @@ async function call<T>(options: Options, token: string | null, method: string, p
   return (await response.json()) as T
 }
 
-async function signIn(options: Options): Promise<{ token: string; userId: string }> {
+async function logIn(options: Options, email: string): Promise<string> {
+  const { accessToken } = await call<{ accessToken: string }>(options, null, 'POST', '/api/auth/login', {
+    email,
+    password: PASSWORD,
+  })
+  return accessToken
+}
+
+async function signIn(options: Options): Promise<{ email: string; token: string; userId: string }> {
   const email = `ai-latency-${randomUUID()}@uml.local`
   const { id } = await call<{ id: string }>(options, null, 'POST', '/api/auth/register', {
     email,
     password: PASSWORD,
     displayName: 'AI latency',
   })
-  const { accessToken } = await call<{ accessToken: string }>(options, null, 'POST', '/api/auth/login', {
-    email,
-    password: PASSWORD,
-  })
-  return { token: accessToken, userId: id }
+  return { email, token: await logIn(options, email), userId: id }
 }
 
 /** Waits for the end of a job on its progress stream; the figures come from the events, not from here. */
@@ -173,7 +177,8 @@ async function main(): Promise<void> {
   await channel.bindQueue(queue, 'uml.events', 'ai.job.#')
   const usage: Usage[] = []
   const jobs: JobEnd[] = []
-  const { token, userId } = await signIn(options)
+  const account = await signIn(options)
+  const { userId } = account
   await channel.consume(
     queue,
     (message) => {
@@ -192,6 +197,8 @@ async function main(): Promise<void> {
 
   const started = new Date()
   for (const sample of requirementTexts(options.samples)) {
+    // Access tokens live 15 minutes and a run with a real model is longer: sign in again for every sample.
+    const token = await logIn(options, account.email)
     const project = await call<{ id: string }>(options, token, 'POST', '/api/projects', {
       name: `latency ${sample.id}`,
     })
@@ -202,6 +209,15 @@ async function main(): Promise<void> {
       language: 'en',
     })
     console.log(`${sample.id} generate → ${generated.end}`)
+    if (generated.end !== 'done') {
+      const failed = await call<{ error?: { code?: string; message?: string } }>(
+        options,
+        token,
+        'GET',
+        `/api/ai/jobs/${generated.jobId}`,
+      )
+      console.log(`  ${failed.error?.code ?? 'unknown'}: ${failed.error?.message ?? ''}`)
+    }
     if (options.edit && generated.end === 'done') {
       const job = await call<{ changeSet: { diagram: string; diagramId: string }[] }>(
         options,

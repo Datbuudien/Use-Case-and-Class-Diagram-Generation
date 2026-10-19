@@ -81,7 +81,23 @@ Each run writes:
 The 4B model is the base `qwen3:4b`, not fine-tuned: the comparison is about speed on the same GPU, not about the
 quality of the diagrams (see `ml/eval/reports/ft-v1.md` for quality).
 
-### Status
+### Results
 
-Not measured yet with the real models: the Kaggle tunnel has to be running. The script was checked end to end against
-the deterministic model of the e2e stack; those numbers are not kept here.
+**2026-10-19 — fine-tuned 8B (`uml-qwen3-8b:v1.1`), config `kaggle-t4-tunnel`**: Ollama 0.40.6 on one Kaggle T4
+(model fully in VRAM) reached through a Cloudflare quick tunnel; the stack (gateway, ai, litellm, collab…) on the
+laptop in Docker; LiteLLM response cache cleared before the run; jobs one after another.
+
+| Task                        | Jobs | Succeeded | Job p50 | Job p95 | Call p50 | Call p95 | Output tokens/s | Repair rate |
+| --------------------------- | ---- | --------- | ------- | ------- | -------- | -------- | --------------- | ----------- |
+| Generate (use case + class) | 11   | 9         | 82.8 s  | 177.6 s | 41.5 s   | 82.7 s   | 24.3            | 0.27        |
+| Edit (use case)             | 9    | 9         | 29.4 s  | 49.6 s  | 29.2 s   | 49.5 s   | 22.3            | 0           |
+
+- The 2 failed generations are `lint-unrecoverable` on the use case diagram (`orphan-usecase`: a use case reached by no
+  actor), still present after 2 repair rounds. In one of them the model returned the identical diagram in all three
+  attempts (KI note: stop repeating repairs whose answer does not change).
+- A first attempt of this run, without streaming, lost class calls to the tunnel: Cloudflare quick tunnels answer
+  HTTP 524 after 100 s without bytes. The AI service now streams from LiteLLM, so long answers keep the connection busy.
+- No call fell back to Gemini (no key configured); 1 cache hit was excluded from the latency figures.
+- The 4B base comparison has not been run.
+
+Files: `2026-10-19-ai-latency-uml-qwen3-8b-v1.1-calls.csv`, `-jobs.csv`, `2026-10-19-ai-latency-summary.csv`.

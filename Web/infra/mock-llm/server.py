@@ -209,20 +209,38 @@ class Handler(BaseHTTPRequestHandler):
             # What the fine-tuned Qwen3 does without the empty think block it was trained with.
             content = "/json" + content
         prompt_chars = sum(len(str(m.get("content", ""))) for m in messages)
-        self._json(
-            200,
-            {
-                "model": body.get("model", MODEL),
-                "created_at": datetime.now(UTC).isoformat(),
-                "message": {"role": "assistant", "content": content},
-                "done": True,
-                "done_reason": "stop",
-                # Roughly four characters per token: deterministic, and of a realistic size for quota tests.
-                "prompt_eval_count": prompt_chars // 4,
-                "eval_count": len(content) // 4,
-                "total_duration": 1_000_000,
-            },
-        )
+        final = {
+            "model": body.get("model", MODEL),
+            "created_at": datetime.now(UTC).isoformat(),
+            "message": {"role": "assistant", "content": content},
+            "done": True,
+            "done_reason": "stop",
+            # Roughly four characters per token: deterministic, and of a realistic size for quota tests.
+            "prompt_eval_count": prompt_chars // 4,
+            "eval_count": len(content) // 4,
+            "total_duration": 1_000_000,
+        }
+        if body.get("stream"):
+            # Ollama's streaming form: NDJSON chunks of the message, then a final `done` line with the counts.
+            chunks = [content[i : i + 200] for i in range(0, len(content), 200)]
+            lines = [
+                {
+                    "model": final["model"],
+                    "created_at": final["created_at"],
+                    "message": {"role": "assistant", "content": c},
+                    "done": False,
+                }
+                for c in chunks
+            ]
+            lines.append({**final, "message": {"role": "assistant", "content": ""}})
+            data = "".join(json.dumps(line) + "\n" for line in lines).encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "application/x-ndjson")
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+        else:
+            self._json(200, final)
         self.log_message("%s answered (%d chars)", task, len(content))
 
 

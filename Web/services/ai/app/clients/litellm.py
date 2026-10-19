@@ -13,6 +13,8 @@ a fallback, so it is not a stable name.
 
 from __future__ import annotations
 
+import asyncio
+import json
 import logging
 import time
 from collections.abc import Sequence
@@ -83,6 +85,42 @@ def _ms(started: float) -> int:
     return int((time.perf_counter() - started) * 1000)
 
 
+def _read_json(raw: bytes, latency_ms: int) -> tuple[str, _Usage, str | None]:
+    try:
+        data = _ChatResponse.model_validate_json(raw)
+    except ValidationError as error:
+        raise ModelCallFailed("the model service sent an unreadable answer", latency_ms) from error
+    content = data.choices[0].message.content if data.choices else None
+    return content or "", data.usage or _Usage(), data.model
+
+
+async def _read_stream(response: httpx.Response) -> tuple[str, _Usage, str | None]:
+    """OpenAI-style server-sent events: `data: {chunk}` lines with `choices[0].delta.content`, a final chunk that
+    carries `usage` (stream_options.include_usage), then `data: [DONE]`."""
+
+    parts: list[str] = []
+    usage = _Usage()
+    model: str | None = None
+    async for line in response.aiter_lines():
+        if not line.startswith("data:"):
+            continue
+        payload = line[5:].strip()
+        if payload == "[DONE]":
+            break
+        try:
+            chunk = json.loads(payload)
+        except json.JSONDecodeError:
+            continue  # a malformed keep-alive line never ends a stream
+        model = chunk.get("model") or model
+        for choice in chunk.get("choices") or []:
+            text = (choice.get("delta") or {}).get("content")
+            if text:
+                parts.append(text)
+        if chunk.get("usage"):
+            usage = _Usage.model_validate(chunk["usage"])
+    return "".join(parts), usage, model
+
+
 class LiteLLMClient:
     def __init__(
         self,
@@ -93,13 +131,16 @@ class LiteLLMClient:
         alias: str,
         timeout_s: float,
         max_tokens: int,
+        stream: bool = True,
     ) -> None:
         self._http = http
         self._url = f"{base_url.rstrip('/')}/v1/chat/completions"
         self._headers = {"Authorization": f"Bearer {api_key}"} if api_key else {}
         self._alias = alias
-        self._timeout = httpx.Timeout(timeout_s, connect=5.0)
+        self._timeout = httpx.Timeout(timeout_s, connect=5.0)  # per read; the whole call is capped below
+        self._total_timeout_s = timeout_s
         self._max_tokens = max_tokens
+        self._stream = stream
 
     @property
     def alias(self) -> str:
@@ -120,31 +161,38 @@ class LiteLLMClient:
         if bypass_cache:
             # Ask LiteLLM not to answer from its response cache: the cached answer is the one being retried.
             body["cache"] = {"no-cache": True}
+        if self._stream:
+            # Streamed so bytes keep flowing while a long diagram is generated: a proxy in front of the model (the
+            # free Cloudflare tunnel to a Kaggle-hosted model) cuts any request that is silent for 100 s (HTTP 524).
+            body["stream"] = True
+            body["stream_options"] = {"include_usage": True}
         started = time.perf_counter()
         try:
-            response = await self._http.post(self._url, json=body, headers=self._headers, timeout=self._timeout)
-        except httpx.TimeoutException as error:
+            async with asyncio.timeout(self._total_timeout_s):
+                async with self._http.stream(
+                    "POST", self._url, json=body, headers=self._headers, timeout=self._timeout
+                ) as response:
+                    if response.status_code != 200:
+                        await response.aread()
+                        # LiteLLM has already retried and fallen back; this is the final answer. Its body may echo
+                        # the prompt, so only the status is logged.
+                        log.error("LiteLLM answered %s after %d ms", response.status_code, _ms(started))
+                        raise ModelCallFailed(f"the model service answered {response.status_code}", _ms(started))
+                    headers = response.headers
+                    if "text/event-stream" in headers.get("content-type", ""):
+                        content, usage, model = await _read_stream(response)
+                    else:
+                        content, usage, model = _read_json(await response.aread(), _ms(started))
+        except (TimeoutError, httpx.TimeoutException) as error:
             raise ModelCallFailed("the model did not answer in time", _ms(started), timeout=True) from error
         except httpx.HTTPError as error:
             log.error("LiteLLM unreachable: %s", type(error).__name__)
             raise ModelCallFailed("the model service is unreachable", _ms(started)) from error
         latency = _ms(started)
-        if response.status_code != 200:
-            # LiteLLM has already retried and fallen back; this is the final answer. Its body may echo the prompt,
-            # so only the status is logged.
-            log.error("LiteLLM answered %s after %d ms", response.status_code, latency)
-            raise ModelCallFailed(f"the model service answered {response.status_code}", latency)
-        try:
-            data = _ChatResponse.model_validate_json(response.content)
-            content = data.choices[0].message.content if data.choices else None
-        except ValidationError as error:
-            raise ModelCallFailed("the model service sent an unreadable answer", latency) from error
-        usage = data.usage or _Usage()
-        headers = response.headers
         return Completion(
-            content=content or "",
+            content=content,
             requested_model=self._alias,
-            model=headers.get("x-litellm-model-id") or data.model or self._alias,
+            model=headers.get("x-litellm-model-id") or model or self._alias,
             tokens_in=usage.prompt_tokens,
             tokens_out=usage.completion_tokens,
             latency_ms=latency,
