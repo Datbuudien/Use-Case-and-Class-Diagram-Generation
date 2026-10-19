@@ -25,7 +25,7 @@ export type AiActivityProps = {
  */
 export function AiActivity({ batches, currentUserId, canUndo, undoing, onUndo }: AiActivityProps) {
   return (
-    <section aria-label={messages.ai.activity} className="flex min-h-0 flex-col gap-2" data-testid="ai-activity">
+    <section aria-label={messages.ai.activity} className="flex shrink-0 flex-col gap-2" data-testid="ai-activity">
       <h3 className="text-xs font-semibold">{messages.ai.activity}</h3>
       {batches.length === 0 ? (
         <p className="text-muted-foreground text-xs">{messages.ai.noActivity}</p>

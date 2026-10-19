@@ -10,14 +10,14 @@ writes it and computes what changed.
 
 ## API
 
-| Method   | Path                             | Answer                                                                           |
-| -------- | -------------------------------- | -------------------------------------------------------------------------------- |
-| `POST`   | `/ai/jobs`                       | `202 {jobId}` — body `{projectId, task, prompt, language, targets?, diagramId?}` |
-| `GET`    | `/ai/jobs/{id}`                  | the job, its steps, the `changeSet` and `snapshotId` once applied                |
-| `DELETE` | `/ai/jobs/{id}`                  | cancels a queued or running job; `409 job-finished` afterwards                   |
-| `GET`    | `/ai/jobs?mine=true&page=&size=` | the caller's jobs, newest first, prompt shortened to 120 characters              |
-| `GET`    | `/ai/jobs/{id}/events`           | `text/event-stream`, resumable with `Last-Event-ID`                              |
-| `POST`   | `/ai/export/plantuml`            | `{projectId, diagramId, title?, showIds?, legend?}` → PlantUML text (viewer+)    |
+| Method   | Path                                        | Answer                                                                                          |
+| -------- | ------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `POST`   | `/ai/jobs`                                  | `202 {jobId}` — body `{projectId, task, prompt, language, targets?, diagramId?}`                |
+| `GET`    | `/ai/jobs/{id}`                             | the job, its steps, the `changeSet` and `snapshotId` once applied                               |
+| `DELETE` | `/ai/jobs/{id}`                             | cancels a queued or running job; `409 job-finished` afterwards                                  |
+| `GET`    | `/ai/jobs?mine=true&projectId=&page=&size=` | the caller's jobs (optionally of one project), newest first, prompt shortened to 120 characters |
+| `GET`    | `/ai/jobs/{id}/events`                      | `text/event-stream`, resumable with `Last-Event-ID`                                             |
+| `POST`   | `/ai/export/plantuml`                       | `{projectId, diagramId, title?, showIds?, legend?}` → PlantUML text (viewer+)                   |
 
 - `task`: `generate` (`targets` ⊆ `usecase`, `class`; both by default) or `edit` (`diagramId` required, no `targets`).
 - `requirements` (edit only, optional): what the diagram answers. Without it the prompt of the project's last

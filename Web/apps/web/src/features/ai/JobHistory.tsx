@@ -22,7 +22,7 @@ export function JobHistory({ projectId }: { projectId: string }) {
   const jobs = useMyProjectJobs(projectId, size)
 
   return (
-    <section aria-label={history.title} className="flex flex-col gap-2" data-testid="ai-history">
+    <section aria-label={history.title} className="flex shrink-0 flex-col gap-2" data-testid="ai-history">
       <h3 className="text-xs font-semibold">{history.title}</h3>
       {jobs.isPending ? (
         <p className="text-muted-foreground text-xs">{history.loading}</p>
