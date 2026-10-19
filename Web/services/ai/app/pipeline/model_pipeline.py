@@ -9,7 +9,7 @@ computes the change set; that change set is stored and shown as it is. No model 
 from __future__ import annotations
 
 import logging
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Any
 
 from uml_schema.prompts import (
@@ -42,10 +42,23 @@ Messages = list[dict[str, str]]
 
 
 @dataclass(frozen=True)
+class Produced:
+    diagram: dict[str, Any]
+    # Mild lint errors it is applied with (validate.MILD_LINT_CODES); empty when it passed the lint.
+    warnings: list[dict[str, Any]]
+
+    def accepted_lint(self) -> list[str] | None:
+        """The codes the collaboration service is asked to accept, or None when there is nothing to accept."""
+
+        return sorted({str(e["code"]) for e in self.warnings}) or None
+
+
+@dataclass(frozen=True)
 class ApplyPlan:
     diagrams: list[ApplyDiagram]
     # Edit: the export the model worked from. Apply goes ahead only while the live diagram still equals it.
     baseline: ExportedDiagram | None = None
+    warnings: list[dict[str, Any]] = field(default_factory=list)
 
 
 class ModelPipeline:
@@ -77,24 +90,32 @@ class ModelPipeline:
         job = ctx.job
         await self._check_named_diagrams(ctx)
         requirements = job.requirements or job.prompt
-        produced: dict[DiagramType, dict[str, Any]] = {}
+        produced: dict[DiagramType, Produced] = {}
         if "usecase" in job.targets:
             await ctx.stage(Stage.GENERATING_USECASE)
             produced["usecase"] = await self._diagram(
                 ctx, "usecase", "usecase", build_usecase_messages(requirements), requirements, generated=True
             )
         if "class" in job.targets:
-            usecase = produced.get("usecase") or await self._usecase_context(ctx, requirements)
+            generated_usecase = produced.get("usecase")
+            usecase = generated_usecase.diagram if generated_usecase else await self._usecase_context(ctx, requirements)
             await ctx.stage(Stage.GENERATING_CLASS)
             produced["class"] = await self._diagram(
                 ctx, "class", "class", build_class_messages(requirements, usecase), requirements, generated=True
             )
+        kinds = [kind for kind in DIAGRAM_ORDER if kind in job.targets]
         return ApplyPlan(
             [
-                ApplyDiagram(diagram_id=job.diagram_ids.get(kind), type=kind, ir=produced[kind], mode="replace")
-                for kind in DIAGRAM_ORDER
-                if kind in job.targets
-            ]
+                ApplyDiagram(
+                    diagram_id=job.diagram_ids.get(kind),
+                    type=kind,
+                    ir=produced[kind].diagram,
+                    mode="replace",
+                    accepted_lint=produced[kind].accepted_lint(),
+                )
+                for kind in kinds
+            ],
+            warnings=[warning for kind in kinds for warning in produced[kind].warnings],
         )
 
     async def _check_named_diagrams(self, ctx: JobContext) -> None:
@@ -124,9 +145,10 @@ class ModelPipeline:
             except TooLarge:
                 pass
         await ctx.stage(Stage.GENERATING_USECASE)
-        return await self._diagram(
+        context = await self._diagram(
             ctx, "usecase", "usecase", build_usecase_messages(requirements), requirements, generated=True
         )
+        return context.diagram
 
     async def _prepare_edit(self, ctx: JobContext) -> ApplyPlan:
         job = ctx.job
@@ -147,13 +169,16 @@ class ModelPipeline:
                 ApplyDiagram(
                     diagram_id=exported.diagram_id,
                     type=kind,
-                    ir=edited,
-                    # Elements that kept their id keep their canvas key, and with it their position.
+                    ir=edited.diagram,
+                    # The export's own mapping, untouched: elements that kept their id keep their canvas key, members
+                    # and position, and only what the edit added or changed is written and marked.
                     id_to_key=exported.id_to_key,
-                    mode="replace",
+                    mode="merge",
+                    accepted_lint=edited.accepted_lint(),
                 )
             ],
             baseline=exported,
+            warnings=edited.warnings,
         )
 
     async def _diagram(
@@ -166,10 +191,15 @@ class ModelPipeline:
         *,
         generated: bool,
         current: dict[str, Any] | None = None,
-    ) -> dict[str, Any]:
-        """One diagram: first answer, then up to max_repair_rounds repairs, each fed uml_schema's own errors."""
+    ) -> Produced:
+        """One diagram: first answer, then up to max_repair_rounds repairs, each fed uml_schema's own errors.
+
+        Repair stops early when a round gives back the diagram of the round before: asking again with the same errors
+        would get the same answer again. When repair stops with only mild lint errors left, the diagram is used and
+        those errors become the job's warnings; any other error fails the job."""
 
         attempt = 0
+        previous: str | None = None
         while True:
             completion, value = await self._answer(ctx, step, attempt, messages)
             try:
@@ -187,14 +217,26 @@ class ModelPipeline:
             if verdict.ok:
                 await self._record(ctx, step, attempt, completion, StepOutcome.ACCEPTED, verdict=verdict)
                 assert verdict.canonical is not None
-                return verdict.canonical
-            await self._record(ctx, step, attempt, completion, StepOutcome.REPAIR, verdict=verdict)
-            if attempt >= self._max_repair_rounds:
-                raise PipelineFailed(
-                    ErrorCode.LINT_UNRECOVERABLE,
-                    f"the {kind} diagram still has errors after {attempt} repair round(s)",
-                    verdict.errors,
+                return Produced(verdict.canonical, [])
+            fingerprint = verdict.fingerprint()
+            repeated = fingerprint == previous
+            if repeated or attempt >= self._max_repair_rounds:
+                if verdict.mild:
+                    outcome = StepOutcome.ACCEPTED_WITH_WARNINGS
+                    await self._record(ctx, step, attempt, completion, outcome, verdict=verdict)
+                    assert verdict.canonical is not None
+                    return Produced(verdict.canonical, verdict.errors)
+                await self._record(ctx, step, attempt, completion, StepOutcome.REPAIR, verdict=verdict)
+                why = (
+                    f"repair round {attempt} gave back the same diagram"
+                    if repeated
+                    else f"after {attempt} repair round(s)"
                 )
+                raise PipelineFailed(
+                    ErrorCode.LINT_UNRECOVERABLE, f"the {kind} diagram still has errors: {why}", verdict.errors
+                )
+            await self._record(ctx, step, attempt, completion, StepOutcome.REPAIR, verdict=verdict)
+            previous = fingerprint
             attempt += 1
             await ctx.stage(Stage.REPAIRING, step=kind, attempt=attempt, lintErrors=verdict.errors)
             messages = self._repair_messages(requirements, verdict)
@@ -342,4 +384,8 @@ class ModelPipeline:
             applied.batch_id,
             len(applied.change_set),
         )
-        return PipelineResult(snapshot_id=applied.snapshot_id, change_set=applied.change_set)
+        # The change set is the collaboration service's, computed once from the IR before and after the write; it is
+        # passed on as it is, never recomputed here and never asked of the model.
+        return PipelineResult(
+            snapshot_id=applied.snapshot_id, change_set=applied.change_set, warnings=prepared.warnings
+        )

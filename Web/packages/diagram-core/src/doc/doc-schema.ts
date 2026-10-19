@@ -1,7 +1,8 @@
 // Accessors for the shared Y.Doc (one document per project). Layout of the document:
 //   meta        { schemaVersion, createdAt }
 //   diagrams    diagramId → { meta {type, name, pos}, nodes, edges, constraints, layout }
-//   aiBatches   batchId → { at, userId, jobId, diagramId, nodeKeys, edgeKeys }  (written by the collab service)
+//   aiBatches   batchId → { at, userId, jobId, diagramId, nodeKeys, edgeKeys, changeSet }  (written by the collab
+//               service; the keys are what the apply added or changed, the change set also tells what it deleted)
 // Components never touch these Y types directly: they call the commands in ./commands.
 import * as Y from 'yjs'
 import { SCHEMA_VERSION } from '../ir/constants'

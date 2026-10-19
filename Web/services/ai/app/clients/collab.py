@@ -40,7 +40,11 @@ class ApplyDiagram(_Wire):
     type: DiagramType
     ir: dict[str, Any]
     id_to_key: dict[str, str] | None = None
+    # `replace`: the IR is the whole diagram (generate). `merge`: an edit of the export id_to_key came from — what
+    # that export held and the IR dropped is deleted with its dependants; the rest of the document is left alone.
     mode: Literal["replace", "merge"]
+    # Lint codes accepted as warnings (contract/tolerated-lint.json of the collaboration service); absent when none.
+    accepted_lint: list[str] | None = None
 
 
 class ApplyRequest(_Wire):
@@ -55,6 +59,12 @@ class ApplyRequest(_Wire):
         return self.model_dump(mode="json", by_alias=True, exclude_none=True)
 
 
+class Highlight(_Wire):
+    node_keys: list[str]
+    edge_keys: list[str]
+    constraint_keys: list[str]
+
+
 class AppliedDiagram(_Wire):
     diagram_id: str
     type: DiagramType
@@ -62,6 +72,8 @@ class AppliedDiagram(_Wire):
     created_keys: list[str]
     updated_keys: list[str]
     deleted_keys: list[str]
+    # What the AI batch marks: added and updated elements only. Deletions are told by the change set.
+    highlight: Highlight
     layout_keys: list[str]
 
 

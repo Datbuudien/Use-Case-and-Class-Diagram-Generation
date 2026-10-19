@@ -8,6 +8,7 @@ are always uml_schema lint output — the format the repair task was trained on 
 
 from __future__ import annotations
 
+import json
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -22,6 +23,13 @@ from app.pipeline import autofix
 MAX_CLASSES = 25
 MAX_USE_CASES = 20
 MAX_ACTORS_AND_USE_CASES = 30
+
+
+# Lint codes a diagram may still be applied with once repair has given up, shown to the user as warnings: the
+# diagram is drawable and exportable, the editor marks each problem with its fix hint, and none of them is a guess
+# the model could get right by being asked again (an orphan use case needs the actor only the user knows). Must stay
+# within what the collaboration service tolerates (its contract/tolerated-lint.json, checked by test_contracts).
+MILD_LINT_CODES = frozenset({"orphan-usecase", "dup-relation", "naming", "multi-edge-label"})
 
 
 class TooLarge(ValueError):
@@ -40,6 +48,17 @@ class Verdict:
     @property
     def ok(self) -> bool:
         return self.canonical is not None and not self.errors
+
+    @property
+    def mild(self) -> bool:
+        """Valid against the schema, and every lint error left is one the diagram may be applied with."""
+
+        return self.canonical is not None and all(e.get("code") in MILD_LINT_CODES for e in self.errors)
+
+    def fingerprint(self) -> str:
+        """The answer as judged, independent of key order: equal fingerprints mean the same diagram."""
+
+        return json.dumps(self.canonical if self.canonical is not None else self.value, sort_keys=True)
 
 
 def _canonical(diagram_type: DiagramType, value: dict[str, Any]) -> dict[str, Any]:

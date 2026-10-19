@@ -79,7 +79,10 @@ class StepOutcome(StrEnum):
     """What became of one model call."""
 
     ACCEPTED = "accepted"  # valid; the diagram went on to apply
-    REPAIR = "repair"  # parsed, but schema/lint errors sent it to a repair round
+    # repair gave up (rounds used, or the model repeated itself) with only mild lint errors left: applied, and the
+    # errors are the job's warnings
+    ACCEPTED_WITH_WARNINGS = "accepted-with-warnings"
+    REPAIR = "repair"  # parsed, but schema/lint errors sent it to a repair round, or failed the job after the last
     REJECTED = "rejected"  # not one diagram JSON object (prose, fence, envelope, broken JSON)
     TOO_LARGE = "too-large"
     TIMEOUT = "timeout"
@@ -163,6 +166,9 @@ class JobView(_CamelModel):
     model_alias: str
     snapshot_id: UUID | None
     change_set: list[dict[str, Any]] | None
+    # Succeeded with lint errors repair could not remove but that do not stop a diagram from being used (uml_schema
+    # lint entries `{code, path, message}`); None when there were none.
+    warnings: list[dict[str, Any]] | None
     error: JobError | None
     steps: list[StepView]
     created_at: str

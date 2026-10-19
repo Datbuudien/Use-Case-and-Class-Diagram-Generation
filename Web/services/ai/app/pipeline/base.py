@@ -40,6 +40,8 @@ class PipelineResult:
     snapshot_id: UUID | None
     # The change set computed by the collaboration service on apply, stored verbatim.
     change_set: list[dict[str, Any]] = field(default_factory=list)
+    # Mild lint errors the diagrams were applied with (see validate.MILD_LINT_CODES).
+    warnings: list[dict[str, Any]] = field(default_factory=list)
 
 
 class PipelineFailed(Exception):

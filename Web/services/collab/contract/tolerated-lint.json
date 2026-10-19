@@ -1,0 +1,4 @@
+{
+  "description": "Lint codes an /apply caller may accept as warnings (diagrams[].acceptedLint). Anything else is refused with 422. The AI service may only accept codes from this list.",
+  "codes": ["orphan-usecase", "dup-relation", "naming", "multi-edge-label"]
+}

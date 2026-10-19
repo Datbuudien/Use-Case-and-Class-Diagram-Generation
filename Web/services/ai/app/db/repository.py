@@ -164,7 +164,13 @@ class JobRepository:
             )
             await session.commit()
 
-    async def succeed(self, job_id: UUID, snapshot_id: UUID | None, change_set: list[dict[str, Any]]) -> bool:
+    async def succeed(
+        self,
+        job_id: UUID,
+        snapshot_id: UUID | None,
+        change_set: list[dict[str, Any]],
+        warnings: list[dict[str, Any]] | None = None,
+    ) -> bool:
         return await self._transition(
             job_id,
             (JobStatus.RUNNING.value,),
@@ -172,6 +178,7 @@ class JobRepository:
             stage=Stage.DONE.value,
             snapshot_id=snapshot_id,
             change_set=change_set,
+            warnings=warnings or None,
             finished_at=_now(),
         )
 

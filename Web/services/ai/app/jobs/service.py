@@ -97,6 +97,7 @@ def to_view(row: JobRow) -> JobView:
         model_alias=row.model_alias,
         snapshot_id=row.snapshot_id,
         change_set=row.change_set,
+        warnings=row.warnings,
         error=JobError.model_validate(row.error) if row.error else None,
         steps=[
             StepView(

@@ -113,7 +113,10 @@ describe('applyIr', () => {
     const { doc, classId } = docFromSample(sample)
     const { ir, idToKey } = exportDiagram(doc, classId)
     const reversed = { ...(ir as ClassDiagram), classes: [...(ir as ClassDiagram).classes].reverse() }
-    applyIr(doc, classId, reversed, { mode: 'replace', idToKey })
+    const result = applyIr(doc, classId, reversed, { mode: 'replace', idToKey })
+    // Only the order moved: nothing is reported as updated, nothing is highlighted.
+    expect(result.updatedKeys).toEqual([])
+    expect(result.highlight).toEqual({ nodeKeys: [], edgeKeys: [], constraintKeys: [] })
     const again = exportDiagram(doc, classId)
     expect((again.ir as ClassDiagram).classes.map((k) => k.name)).toEqual(reversed.classes.map((k) => k.name))
     expect(new Set(Object.values(again.idToKey))).toEqual(new Set(Object.values(idToKey)))

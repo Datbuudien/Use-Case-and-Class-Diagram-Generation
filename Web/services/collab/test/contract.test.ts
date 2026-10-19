@@ -7,6 +7,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { listDiagrams } from '@uml/diagram-core'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
+import { TOLERATED_LINT_CODES } from '../src/apply'
 import { ApplyBody } from '../src/internal-api'
 import { openDocument, startStack, waitFor, type CollabStack } from './support/collab-stack'
 
@@ -57,6 +58,12 @@ beforeAll(async () => {
 afterAll(async () => stack.stop())
 
 describe('the published contract of /apply', () => {
+  it('publishes exactly the lint codes the server lets a caller accept', async () => {
+    const published = (await fixture('tolerated-lint.json')) as { codes: string[] }
+
+    expect(published.codes).toEqual([...TOLERATED_LINT_CODES])
+  })
+
   it('has a request example the server accepts', async () => {
     const request = await fixture('apply.request.example.json')
 

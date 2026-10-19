@@ -143,7 +143,9 @@ function writePlanned<T>(
       result.createdKeys.push(key)
       marks.push(key)
     }
-    assign(map, 'pos', positions[index] as string, change)
+    // A new place in the IR order is not a change of the element: nothing about it is drawn differently, and the
+    // semantic change set does not report it either.
+    assign(map, 'pos', positions[index] as string, { changed: false })
     write(map, item, change)
     if (existing && change.changed) {
       result.updatedKeys.push(key)

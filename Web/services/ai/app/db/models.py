@@ -89,6 +89,8 @@ class JobRow(Base):
     # set it computed by comparing the IR before and after. No model-written text is ever stored.
     snapshot_id: Mapped[UUID | None] = mapped_column(Uuid)
     change_set: Mapped[list[dict[str, Any]] | None] = mapped_column(Json)
+    # Revision 0005: mild lint errors a succeeded job was applied with (uml_schema lint entries); None when none.
+    warnings: Mapped[list[dict[str, Any]] | None] = mapped_column(Json)
     error: Mapped[dict[str, Any] | None] = mapped_column(Json)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

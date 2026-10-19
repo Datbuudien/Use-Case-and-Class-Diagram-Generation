@@ -8,7 +8,7 @@ import { timingSafeEqual } from 'node:crypto'
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
 import { DiagramError, exportDiagram, listDiagrams, type DiagramType } from '@uml/diagram-core'
 import { z } from 'zod'
-import { applyDiagrams, IrRejected, type ApplyRequest } from './apply'
+import { applyDiagrams, IrRejected, TOLERATED_LINT_CODES, type ApplyRequest } from './apply'
 import { isProjectId } from './auth'
 import type { Config } from './config'
 import type { Db } from './db'
@@ -33,6 +33,7 @@ export const ApplyBody = z.strictObject({
         ir: z.unknown(),
         idToKey: IdToKey.optional(),
         mode: z.enum(['replace', 'merge']),
+        acceptedLint: z.array(z.enum(TOLERATED_LINT_CODES)).max(TOLERATED_LINT_CODES.length).optional(),
       }),
     )
     // One of each kind: a project holds a use case diagram and a class diagram, and a generate writes both.

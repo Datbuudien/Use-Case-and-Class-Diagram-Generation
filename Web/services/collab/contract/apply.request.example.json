@@ -6,6 +6,7 @@
       "diagramId": "RmVjTlWZDyYq",
       "type": "usecase",
       "mode": "replace",
+      "acceptedLint": ["orphan-usecase"],
       "idToKey": { "a1": "pws_xwf9Sohk", "uc1": "MjCS4aURX2jb", "r1": "kQ7ZpLm3Nv0d" },
       "ir": {
         "schemaVersion": "1.2",

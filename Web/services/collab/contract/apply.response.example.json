@@ -13,6 +13,7 @@
       "createdKeys": [],
       "updatedKeys": ["pws_xwf9Sohk", "MjCS4aURX2jb"],
       "deletedKeys": [],
+      "highlight": { "nodeKeys": ["pws_xwf9Sohk", "MjCS4aURX2jb"], "edgeKeys": [], "constraintKeys": [] },
       "layoutKeys": []
     },
     {
@@ -24,6 +25,7 @@
       "createdKeys": ["N7vLm3kQ0dZq"],
       "updatedKeys": [],
       "deletedKeys": [],
+      "highlight": { "nodeKeys": ["N7vLm3kQ0dZq"], "edgeKeys": [], "constraintKeys": [] },
       "layoutKeys": ["N7vLm3kQ0dZq"]
     }
   ],

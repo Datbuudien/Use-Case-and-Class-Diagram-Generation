@@ -12,6 +12,7 @@ import {
   lintDiagram,
   readString,
   writeLayout,
+  type ApplyHighlight,
   type ApplyMode,
   type DiagramType,
   type IdToKey,
@@ -20,13 +21,20 @@ import {
 import { newKey } from '@uml/diagram-core'
 import type { Document } from '@hocuspocus/server'
 import type * as Y from 'yjs'
-import { batchKeys, diffDiagram, type Change } from './change-set'
+import { diffDiagram, type Change } from './change-set'
 import type { CollabServer } from './server'
 import type { Db } from './db'
 import { AI_ORIGIN } from './document'
 import { layoutMissingNodes } from './layout'
 import { log } from './log'
 import { createSnapshot } from './snapshots'
+
+/**
+ * Lint codes a caller may accept as warnings: the diagram is still drawable and exportable, and the editor shows the
+ * problem with its fix hint. Everything else — schema, dangling references, cycles, unknown types, enum rules — is
+ * refused whatever the caller says. Published as contract/tolerated-lint.json for the AI service.
+ */
+export const TOLERATED_LINT_CODES = ['orphan-usecase', 'dup-relation', 'naming', 'multi-edge-label'] as const
 
 export type ApplyDiagramRequest = {
   /** The diagram to write into; left out, the first one of that type is used, and one is created if there is none. */
@@ -35,7 +43,13 @@ export type ApplyDiagramRequest = {
   ir: unknown
   /** Mapping from the export the model worked from, so elements keep their keys, members and layout. */
   idToKey?: IdToKey
+  /**
+   * `replace`: the IR is the whole diagram (generate). `merge`: the IR is an edit of the export `idToKey` came from —
+   * what that export held and the IR dropped is deleted with its dependants, the rest of the document is left alone.
+   */
   mode: ApplyMode
+  /** Codes out of TOLERATED_LINT_CODES the caller has accepted: lint errors of these codes do not refuse the IR. */
+  acceptedLint?: (typeof TOLERATED_LINT_CODES)[number][]
 }
 
 export type ApplyRequest = {
@@ -52,6 +66,8 @@ export type AppliedDiagram = {
   createdKeys: string[]
   updatedKeys: string[]
   deletedKeys: string[]
+  /** Added and updated elements by collection — what the AI batch marks. Deleted ones are only in the change set. */
+  highlight: ApplyHighlight
   /** Nodes that had no position and were placed by the layout. */
   layoutKeys: string[]
 }
@@ -79,12 +95,12 @@ export class IrRejected extends Error {
  * undoing a Yjs transaction to reject it afterwards is not something the format offers.
  */
 function checkAll(request: ApplyRequest): void {
-  const problems = request.diagrams.flatMap((diagram, index) =>
-    lintDiagram(diagram.type, diagram.ir).map((problem) => ({
-      ...problem,
-      path: `diagrams[${index}].${problem.path}`,
-    })),
-  )
+  const problems = request.diagrams.flatMap((diagram, index) => {
+    const accepted = new Set<string>(diagram.acceptedLint ?? [])
+    return lintDiagram(diagram.type, diagram.ir)
+      .filter((problem) => !accepted.has(problem.code))
+      .map((problem) => ({ ...problem, path: `diagrams[${index}].${problem.path}` }))
+  })
   if (problems.length > 0) throw new IrRejected(problems)
 }
 
@@ -101,11 +117,20 @@ function resolveDiagram(doc: Y.Doc, request: ApplyDiagramRequest): string {
  * Records what the AI just did, in the document, because that is the only place every client can see it: a Yjs
  * transaction origin exists solely in the browser that made the change and never travels (KI-002).
  */
-function recordBatch(doc: Y.Doc, request: ApplyRequest, changes: Change[], batchTtlMs: number): string {
+function recordBatch(
+  doc: Y.Doc,
+  request: ApplyRequest,
+  applied: readonly AppliedDiagram[],
+  changes: Change[],
+  batchTtlMs: number,
+): string {
   const batches = getAiBatches(doc)
   const batchId = newKey()
   const now = Date.now()
-  const { nodeKeys, edgeKeys } = batchKeys(changes)
+  // Marked: what this apply added or changed, as applyIr wrote it. A deleted element has nothing left to mark; it is
+  // told by the change set, which is stored next to the keys for the activity log.
+  const nodeKeys = applied.flatMap((diagram) => diagram.highlight.nodeKeys)
+  const edgeKeys = applied.flatMap((diagram) => diagram.highlight.edgeKeys)
 
   // Old records are dead weight: the editor only marks recent ones, and the document would otherwise carry every
   // run the project has ever had.
@@ -175,12 +200,12 @@ export async function applyDiagrams(
         const diagramId = resolveDiagram(document, item)
         targets.push({ diagramId, request: item })
         before.set(diagramId, exportDiagram(document, diagramId))
-        const { idToKey, createdKeys, updatedKeys, deletedKeys } = applyIr(document, diagramId, item.ir, {
+        const result = applyIr(document, diagramId, item.ir, {
           mode: item.mode,
           idToKey: item.idToKey,
           origin: AI_ORIGIN,
         })
-        applied.push({ diagramId, type: item.type, idToKey, createdKeys, updatedKeys, deletedKeys, layoutKeys: [] })
+        applied.push({ diagramId, type: item.type, ...result, layoutKeys: [] })
       }
     })
 
@@ -202,7 +227,7 @@ export async function applyDiagrams(
         writeLayout(document, targets[index]!.diagramId, layout, AI_ORIGIN)
         applied[index]!.layoutKeys = keys
       })
-      batchId = recordBatch(document, request, changeSet, batchTtlMs)
+      batchId = recordBatch(document, request, applied, changeSet, batchTtlMs)
     })
 
     log.info('applied AI result', {

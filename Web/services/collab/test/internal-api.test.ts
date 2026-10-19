@@ -152,7 +152,8 @@ describe('applying what the model produced', () => {
 
     const { value: batch } = await waitFor(() => batchesOf(client.doc)[0])
     expect(batch.get('jobId')).toBe(jobId)
-    expect((batch.get('nodeKeys') as string[]).length).toBe(3)
+    // Actor, use case, Book — and the system boundary, which the model renamed.
+    expect((batch.get('nodeKeys') as string[]).length).toBe(4)
     expect((batch.get('edgeKeys') as string[]).length).toBe(1)
     expect((batch.get('changeSet') as Change[]).length).toBe(body.changeSet.length)
 

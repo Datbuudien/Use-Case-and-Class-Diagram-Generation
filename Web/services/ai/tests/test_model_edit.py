@@ -178,16 +178,26 @@ async def test_crud_edit_is_applied_with_ids_and_keys_preserved(
     answer, expected, touched = scenario(copy.deepcopy(current))
     lint = lint_usecase if kind == "usecase" else lint_class
     assert lint(expected) == [], "the expected diagram of a scenario must be valid"
+    # What collab answers is whatever its own before/after diff found, deletions and cascades included; this service
+    # has no say in it. The entries deliberately do not match the scenario: nothing here may be recomputed.
+    entry = {"diagram": kind, "diagramId": DIAGRAM_ID}
     collab.change_set = [
         {
+            **entry,
+            "op": "added",
+            "kind": "actor" if kind == "usecase" else "class",
+            "ref": "x9",
+            "name": "New",
+            "key": "kAdded000001",
+        },
+        {
+            **entry,
             "op": "updated",
-            "diagram": kind,
-            "diagramId": DIAGRAM_ID,
-            "kind": "system" if kind == "usecase" else "class",
-            "ref": "x",
+            "kind": "system" if kind == "usecase" else "attribute",
+            "ref": "c1.attributes[a]",
             "name": instruction,
-            "key": "keyFromCollab",
-        }
+        },
+        {**entry, "op": "deleted", "kind": "relation", "ref": "r5", "name": "association", "key": "kCascade0001"},
     ]
     llm.queue(as_answer(answer))
     async with harness(model=True) as h:
@@ -200,16 +210,21 @@ async def test_crud_edit_is_applied_with_ids_and_keys_preserved(
     assert llm.messages(0) == build_edit_messages(REQUIREMENTS, current, instruction)
     [apply] = collab.applied
     [diagram] = apply["diagrams"]
-    assert diagram == {"diagramId": DIAGRAM_ID, "type": kind, "ir": expected, "idToKey": id_to_key, "mode": "replace"}
+    # Merge, with the idToKey the /ir export returned — the very mapping, not one rebuilt from the answer.
+    assert diagram == {"diagramId": DIAGRAM_ID, "type": kind, "ir": expected, "idToKey": id_to_key, "mode": "merge"}
+    assert diagram["idToKey"] == collab.diagrams[DIAGRAM_ID]["idToKey"]
     # Everything the instruction did not touch is exactly as it was, under the same id.
     before, after = _elements(current), _elements(diagram["ir"])
     for element_id, element in before.items():
         if element_id not in touched:
             assert after[element_id] == element, element_id
     assert set(before) - set(after) <= touched
-    # What changed is the collaboration service's word, passed on as it is.
+    # What changed is the collaboration service's word, passed on as it is: stored, returned and announced verbatim,
+    # in its order, and the model was asked for the diagram only — never for a summary.
     assert job["changeSet"] == collab.change_set
     assert events[-1].data["changeSet"] == collab.change_set
+    assert job["warnings"] is None
+    assert len(llm.requests) == 1
     [step] = job["steps"]
     assert step["step"] == "edit"
     # The delete cascade dropped exactly what the model left dangling.
@@ -243,6 +258,78 @@ async def test_edit_answer_that_does_not_lint_is_repaired(
     cascaded["relations"] = [r for r in cascaded["relations"] if r["id"] != "e5"]
     assert llm.messages(1) == build_repair_messages(REQUIREMENTS, cascaded, first["lintErrors"])
     assert collab.applied[0]["diagrams"][0]["ir"] == fixed
+
+
+def _orphaned(ir: dict[str, Any], description: str | None = None) -> dict[str, Any]:
+    """Pay Late Fee loses its extend, so nobody reaches it: orphan-usecase, a mild error."""
+
+    out = copy.deepcopy(ir)
+    out["relations"] = [r for r in out["relations"] if r["id"] != "r7"]
+    if description is not None:
+        next(u for u in out["useCases"] if u["id"] == "uc5")["description"] = description
+    return out
+
+
+async def test_repair_that_gives_back_the_same_diagram_stops_and_mild_errors_become_warnings(
+    harness: HarnessFactory, mocked: FakeServices, signer: Signer, llm: FakeLLM, collab: FakeCollab
+):
+    current = usecase_ir()
+    collab.put(DIAGRAM_ID, "usecase", current)
+    orphaned = _orphaned(current)
+    assert {e["code"] for e in lint_usecase(orphaned)} == {"orphan-usecase"}
+    # Two rounds are allowed; the first repair repeats the answer, so the second is never asked for.
+    llm.queue(as_answer(orphaned), as_answer(orphaned))
+    async with harness(model=True) as h:
+        job, events = await run_edit(h, mocked, signer, "Drop the late fee extension.", requirements=REQUIREMENTS)
+
+    assert job["status"] == "succeeded", job["error"]
+    assert len(llm.requests) == 2
+    assert [s["outcome"] for s in job["steps"]] == ["repair", "accepted-with-warnings"]
+    assert job["warnings"] == [dict(e) for e in lint_usecase(orphaned)]
+    assert events[-1].data["warnings"] == job["warnings"]
+    [diagram] = collab.applied[0]["diagrams"]
+    # Applied as the model gave it, with collab told which codes were accepted.
+    assert diagram["ir"] == orphaned
+    assert diagram["mode"] == "merge"
+    assert diagram["acceptedLint"] == ["orphan-usecase"]
+
+
+async def test_mild_errors_left_after_the_last_repair_round_are_warnings(
+    harness: HarnessFactory, mocked: FakeServices, signer: Signer, llm: FakeLLM, collab: FakeCollab
+):
+    current = usecase_ir()
+    collab.put(DIAGRAM_ID, "usecase", current)
+    # Different every round (the description moves), never valid.
+    answers = [_orphaned(current, f"A member pays a late fee, take {n}.") for n in range(3)]
+    llm.queue(*(as_answer(a) for a in answers))
+    async with harness(model=True) as h:
+        job, _ = await run_edit(h, mocked, signer, "Drop the late fee extension.", requirements=REQUIREMENTS)
+
+    assert job["status"] == "succeeded", job["error"]
+    assert [s["outcome"] for s in job["steps"]] == ["repair", "repair", "accepted-with-warnings"]
+    assert collab.applied[0]["diagrams"][0]["ir"] == answers[-1]
+    assert {w["code"] for w in job["warnings"]} == {"orphan-usecase"}
+
+
+async def test_repair_that_gives_back_the_same_diagram_with_a_hard_error_fails_early(
+    harness: HarnessFactory, mocked: FakeServices, signer: Signer, llm: FakeLLM, collab: FakeCollab
+):
+    current = class_ir()
+    collab.put(DIAGRAM_ID, "class", current)
+    # The enum goes but an attribute of its type stays: unknown-type, never applied as a warning.
+    broken = copy.deepcopy(current)
+    broken["classes"] = [c for c in broken["classes"] if c["id"] != "c6"]
+    llm.queue(as_answer(broken), as_answer(broken))
+    async with harness(model=True) as h:
+        job, events = await run_edit(h, mocked, signer, "Remove the loan status.", requirements=REQUIREMENTS)
+
+    assert job["status"] == "failed"
+    assert job["error"]["code"] == "lint-unrecoverable"
+    assert "same diagram" in job["error"]["message"]
+    assert "unknown-type" in {e["code"] for e in job["error"]["lintErrors"]}
+    assert len(llm.requests) == 2
+    assert collab.applied == []
+    assert events[-1].event == "failed"
 
 
 async def test_edit_ids_are_never_renumbered(

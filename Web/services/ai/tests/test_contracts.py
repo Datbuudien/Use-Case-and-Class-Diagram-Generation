@@ -15,6 +15,7 @@ import pytest
 
 from app.clients.collab import ApplyRequest, ApplyResponse, ExportedDiagram
 from app.pipeline import output_gate
+from app.pipeline.validate import MILD_LINT_CODES
 from tests.model_fakes import COLLAB_CONTRACT, REPO_ROOT, as_answer, class_ir, usecase_ir
 
 
@@ -46,6 +47,21 @@ def test_apply_response_example_is_understood_and_change_set_kept_verbatim():
     assert str(response.snapshot_id) == example["snapshotId"]
     assert response.change_set == example["changeSet"]
     assert [d.diagram_id for d in response.diagrams] == [d["diagramId"] for d in example["diagrams"]]
+
+
+def test_apply_response_highlight_is_read():
+    example = _example("apply.response")
+    response = ApplyResponse.model_validate(example)
+    for diagram, raw in zip(response.diagrams, example["diagrams"], strict=True):
+        assert diagram.highlight.node_keys == raw["highlight"]["nodeKeys"]
+        assert diagram.highlight.edge_keys == raw["highlight"]["edgeKeys"]
+
+
+def test_mild_lint_codes_are_ones_the_collaboration_service_tolerates():
+    """A code the AI service accepts as a warning but collab does not would turn every such job into a 422."""
+
+    published = json.loads((COLLAB_CONTRACT / "tolerated-lint.json").read_text(encoding="utf-8"))["codes"]
+    assert MILD_LINT_CODES <= set(published)
 
 
 def test_ir_export_shape_from_the_handoff():

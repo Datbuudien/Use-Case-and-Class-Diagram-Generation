@@ -182,6 +182,7 @@ class FakeCollab:
                         "createdKeys": [],
                         "updatedKeys": [],
                         "deletedKeys": [],
+                        "highlight": {"nodeKeys": [], "edgeKeys": [], "constraintKeys": []},
                         "layoutKeys": [],
                     }
                     for d in body["diagrams"]

@@ -150,13 +150,14 @@ class JobRunner:
             await self._fail(job, {"code": ErrorCode.INTERNAL.value, "message": "the job failed unexpectedly"})
             return
 
-        if await self._repo.succeed(job.id, result.snapshot_id, result.change_set):
+        if await self._repo.succeed(job.id, result.snapshot_id, result.change_set, result.warnings):
             self._bus.publish(
                 job.id,
                 Stage.DONE,
                 status=JobStatus.SUCCEEDED.value,
                 snapshotId=str(result.snapshot_id) if result.snapshot_id else None,
                 changeSet=result.change_set,
+                warnings=result.warnings,
             )
             log.info("Job %s succeeded", job.id)
             await self._job_event(job.id, "succeeded")
@@ -188,4 +189,5 @@ def job_event_payload(row: JobRow) -> dict[str, object]:
         "totalTokensOut": sum(s.tokens_out for s in row.steps),
         "repairRounds": max((s.attempt for s in row.steps), default=0),
         "errorCode": (row.error or {}).get("code"),
+        "warningCount": len(row.warnings or []),
     }

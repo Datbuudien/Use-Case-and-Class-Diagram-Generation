@@ -1,6 +1,7 @@
 // What an apply actually changed, worked out by comparing the diagram as IR before and after. It is runtime
-// metadata: it is handed back to the caller and recorded in the document for the editors to highlight, and it is
-// never a field of the IR itself.
+// metadata: it is handed back to the caller and recorded in the document for the editors' activity log, and it is
+// never a field of the IR itself. It is the one description of a change, deletions and cascades included; which
+// elements to highlight is the apply's own `highlight`, keys only.
 //
 // Elements are matched by their Yjs key, never by their IR id: ids are handed out in document order at export time,
 // so inserting one actor renumbers everything after it (KI-001) and an id-based diff would report the whole diagram
@@ -50,18 +51,6 @@ export type Change = {
   name: string
   /** Key of the canvas element this is about; a member carries the key of the element it belongs to. */
   key?: string
-}
-
-/** Names the keys an editor should mark, out of a change set. */
-export function batchKeys(changes: readonly Change[]): { nodeKeys: string[]; edgeKeys: string[] } {
-  const nodes = new Set<string>()
-  const edges = new Set<string>()
-  for (const change of changes) {
-    if (change.key === undefined) continue
-    if (change.kind === 'relation') edges.add(change.key)
-    else if (change.kind !== 'constraint') nodes.add(change.key)
-  }
-  return { nodeKeys: [...nodes], edgeKeys: [...edges] }
 }
 
 /** Field order of two exports of the same document is the same, but sorting makes the comparison independent of it. */

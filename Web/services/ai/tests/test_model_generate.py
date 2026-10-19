@@ -236,11 +236,21 @@ async def test_schema_errors_reach_repair_in_uml_schema_lint_format(
     assert job["status"] == "succeeded"
 
 
+def _extend_without_condition(take: int) -> dict[str, Any]:
+    """Lint-invalid with a hard error (extend-condition), different on every take so repair never sees a repeat."""
+
+    broken = usecase_ir()
+    extend = next(r for r in broken["relations"] if r["type"] == "extend")
+    del extend["condition"]
+    next(u for u in broken["useCases"] if u["id"] == "uc5")["description"] = f"A member pays a late fee ({take})."
+    return broken
+
+
 async def test_repair_rounds_exhausted(
     harness: HarnessFactory, mocked: FakeServices, signer: Signer, llm: FakeLLM, collab: FakeCollab
 ):
-    broken = _orphaned_usecase()
-    llm.queue(*[as_answer(broken)] * 3)
+    answers = [_extend_without_condition(take) for take in range(3)]
+    llm.queue(*(as_answer(a) for a in answers))
     async with harness(model=True) as h:
         job, events, _ = await run(h, mocked, signer, targets=["usecase"])
 
@@ -248,15 +258,32 @@ async def test_repair_rounds_exhausted(
     assert len(llm.requests) == 3
     error = job["error"]
     assert error["code"] == "lint-unrecoverable"
-    assert error["lintErrors"] == lint_usecase(broken)
+    assert error["lintErrors"] == lint_usecase(answers[-1])
     assert [s["attempt"] for s in job["steps"]] == [0, 1, 2]
     assert collab.applied == []
+
+
+async def test_generate_with_only_mild_errors_left_is_applied_with_warnings(
+    harness: HarnessFactory, mocked: FakeServices, signer: Signer, llm: FakeLLM, collab: FakeCollab
+):
+    orphaned = _orphaned_usecase()
+    # The repair gives back the same diagram: repair stops there instead of spending the second round.
+    llm.queue(as_answer(orphaned), as_answer(orphaned))
+    async with harness(model=True) as h:
+        job, events, _ = await run(h, mocked, signer, targets=["usecase"])
+
+    assert job["status"] == "succeeded", job["error"]
+    assert stages(events) == ["queued", "generating_usecase", "repairing", "applying", "done"]
+    assert len(llm.requests) == 2
+    assert job["warnings"] == lint_usecase(orphaned)
+    [diagram] = collab.applied[0]["diagrams"]
+    assert (diagram["mode"], diagram["acceptedLint"]) == ("replace", ["orphan-usecase"])
 
 
 async def test_repair_can_be_turned_off(
     harness: HarnessFactory, mocked: FakeServices, signer: Signer, llm: FakeLLM, collab: FakeCollab
 ):
-    llm.queue(as_answer(_orphaned_usecase()))
+    llm.queue(as_answer(_extend_without_condition(0)))
     async with harness(model=True, max_repair_rounds=0) as h:
         job, _, _ = await run(h, mocked, signer, targets=["usecase"])
     assert job["error"]["code"] == "lint-unrecoverable"

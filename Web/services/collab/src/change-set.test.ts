@@ -1,7 +1,7 @@
 import { applyIr, createDiagram, exportDiagram, type ExportedDiagram } from '@uml/diagram-core'
 import { describe, expect, it } from 'vitest'
 import * as Y from 'yjs'
-import { batchKeys, diffDiagram, type Change } from './change-set'
+import { diffDiagram, type Change } from './change-set'
 
 const DIAGRAM = 'd1'
 
@@ -358,48 +358,5 @@ describe('diffDiagram on a class diagram', () => {
       'added attribute c1.attributes[isbn] isbn',
       'updated relation e1 aggregation',
     ])
-  })
-})
-
-describe('batchKeys', () => {
-  it('names the nodes and edges an editor should mark, each once', () => {
-    const after = classes({
-      classes: [
-        {
-          id: 'c1',
-          name: 'Book',
-          kind: 'class',
-          isAbstract: false,
-          attributes: [
-            { name: 'title', type: 'String', visibility: 'private' },
-            { name: 'isbn', type: 'String', visibility: 'private' },
-          ],
-          methods: [],
-        },
-        { id: 'c2', name: 'Loan', kind: 'class', isAbstract: false, attributes: [], methods: [] },
-      ],
-      relations: [
-        {
-          id: 'e1',
-          type: 'association',
-          from: 'c1',
-          to: 'c2',
-          fromMultiplicity: '1',
-          toMultiplicity: '0..*',
-          label: 'loans',
-        },
-      ],
-    })
-    const changes = diff('class', classes(), after)
-    const { nodeKeys, edgeKeys } = batchKeys(changes)
-
-    // Book changed only through its members, so it is marked once, by its own key.
-    expect(nodeKeys).toHaveLength(2)
-    expect(edgeKeys).toHaveLength(1)
-    expect(new Set(nodeKeys).size).toBe(2)
-  })
-
-  it('has nothing to mark when nothing changed', () => {
-    expect(batchKeys([])).toEqual({ nodeKeys: [], edgeKeys: [] })
   })
 })
