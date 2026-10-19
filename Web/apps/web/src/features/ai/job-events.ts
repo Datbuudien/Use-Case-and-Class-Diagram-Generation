@@ -28,6 +28,7 @@ const EventDataSchema = z.object({
   lintErrors: z.array(z.unknown()).optional(),
   snapshotId: z.string().nullable().optional(),
   changeSet: z.array(ChangeSchema).optional(),
+  warnings: z.array(z.unknown()).nullable().optional(),
   error: JobErrorSchema.optional(),
 })
 export type JobEvent = z.infer<typeof EventDataSchema>

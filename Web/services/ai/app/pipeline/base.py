@@ -42,6 +42,8 @@ class PipelineResult:
     change_set: list[dict[str, Any]] = field(default_factory=list)
     # Mild lint errors the diagrams were applied with (see validate.MILD_LINT_CODES).
     warnings: list[dict[str, Any]] = field(default_factory=list)
+    # The diagrams as applied, `{"diagramId", "type", "ir"}` each, kept for analysis (export_jobs); never sent back.
+    final_ir: list[dict[str, Any]] = field(default_factory=list)
 
 
 class PipelineFailed(Exception):

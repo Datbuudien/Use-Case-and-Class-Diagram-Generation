@@ -106,13 +106,15 @@ async def test_migration_matches_models_and_repository_round_trip(postgres_url: 
         await repo.add_step(row.id, StepRecord("usecase", 0, "stub", lint_errors=[{"code": "cycle", "path": "x"}]))
         await repo.add_step(row.id, StepRecord("usecase", 1, "stub", tokens_in=10, tokens_out=20, latency_ms=5))
         change_set = [{"op": "added", "diagram": "usecase", "kind": "actor", "ref": "a1", "name": "Thủ thư"}]
-        assert await repo.succeed(row.id, uuid4(), change_set)
+        final_ir = [{"diagramId": "kDiagram0001", "type": "usecase", "ir": {"schemaVersion": "1.2"}}]
+        assert await repo.succeed(row.id, uuid4(), change_set, final_ir=final_ir)
         assert not await repo.cancel(row.id)
 
         stored = await repo.get(row.id)
         assert stored is not None
         assert stored.status == "succeeded"
         assert stored.change_set == change_set
+        assert stored.final_ir == final_ir
         assert [(s.seq, s.attempt, s.lint_errors) for s in stored.steps] == [
             (1, 0, [{"code": "cycle", "path": "x"}]),
             (2, 1, []),

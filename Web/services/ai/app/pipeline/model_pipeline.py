@@ -386,6 +386,14 @@ class ModelPipeline:
         )
         # The change set is the collaboration service's, computed once from the IR before and after the write; it is
         # passed on as it is, never recomputed here and never asked of the model.
+        # A generate into "the first diagram of its kind" learns the diagram's id only from the answer.
+        applied_ids = {diagram.type: diagram.diagram_id for diagram in applied.diagrams}
+        final_ir = [
+            {"diagramId": applied_ids.get(d.type, d.diagram_id), "type": d.type, "ir": d.ir} for d in prepared.diagrams
+        ]
         return PipelineResult(
-            snapshot_id=applied.snapshot_id, change_set=applied.change_set, warnings=prepared.warnings
+            snapshot_id=applied.snapshot_id,
+            change_set=applied.change_set,
+            warnings=prepared.warnings,
+            final_ir=final_ir,
         )

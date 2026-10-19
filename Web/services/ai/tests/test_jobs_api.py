@@ -259,9 +259,19 @@ async def test_list_mine_newest_first_with_short_prompt(harness: HarnessFactory,
         other_job = await h.client.post("/ai/jobs", json=job_body(projects[0]), headers=bearer(signer.token(other)))
         page = (await h.client.get("/ai/jobs?mine=true", headers=bearer(token))).json()
         second_page = (await h.client.get("/ai/jobs?mine=true&page=1&size=1", headers=bearer(token))).json()
+        first_project = (
+            await h.client.get(f"/ai/jobs?mine=true&projectId={projects[0]}", headers=bearer(token))
+        ).json()
+        unknown_project = (await h.client.get(f"/ai/jobs?mine=true&projectId={uuid4()}", headers=bearer(token))).json()
+        bad_project = await h.client.get("/ai/jobs?mine=true&projectId=nope", headers=bearer(token))
         not_mine = await h.client.get("/ai/jobs", headers=bearer(token))
 
     assert other_job.status_code == 202
+    # The other user's job is in the same project; only the caller's own one is listed.
+    assert (first_project["total"], [item["id"] for item in first_project["items"]]) == (1, [ids[0]])
+    assert first_project["items"][0]["projectId"] == str(projects[0])
+    assert (unknown_project["total"], unknown_project["items"]) == (0, [])
+    assert bad_project.status_code == 400
     assert page["total"] == 2
     assert [item["id"] for item in page["items"]] == list(reversed(ids))
     assert all(len(item["prompt"]) == 120 for item in page["items"])

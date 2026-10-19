@@ -100,12 +100,17 @@ class JobRepository:
         async with self._sessions() as session:
             return await session.get(JobRow, job_id)
 
-    async def list_for_user(self, user_id: UUID, page: int, size: int) -> tuple[list[JobRow], int]:
+    async def list_for_user(
+        self, user_id: UUID, page: int, size: int, project_id: UUID | None = None
+    ) -> tuple[list[JobRow], int]:
+        where = [JobRow.user_id == user_id]
+        if project_id is not None:
+            where.append(JobRow.project_id == project_id)
         async with self._sessions() as session:
-            total = await session.scalar(select(func.count()).select_from(JobRow).where(JobRow.user_id == user_id))
+            total = await session.scalar(select(func.count()).select_from(JobRow).where(*where))
             rows = await session.scalars(
                 select(JobRow)
-                .where(JobRow.user_id == user_id)
+                .where(*where)
                 .order_by(JobRow.created_at.desc(), JobRow.id)
                 .offset(page * size)
                 .limit(size)
@@ -170,6 +175,7 @@ class JobRepository:
         snapshot_id: UUID | None,
         change_set: list[dict[str, Any]],
         warnings: list[dict[str, Any]] | None = None,
+        final_ir: list[dict[str, Any]] | None = None,
     ) -> bool:
         return await self._transition(
             job_id,
@@ -179,6 +185,7 @@ class JobRepository:
             snapshot_id=snapshot_id,
             change_set=change_set,
             warnings=warnings or None,
+            final_ir=final_ir or None,
             finished_at=_now(),
         )
 

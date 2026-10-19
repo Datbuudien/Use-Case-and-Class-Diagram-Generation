@@ -93,10 +93,41 @@ for any project member, viewers included. An incomplete diagram (schema errors) 
 
 `jobs`: the prompt (by default with e-mail addresses, phone numbers and URLs masked, flag `anonymized`; set
 `AI_STORE_RAW_PROMPT=true` to keep it as written), its SHA-256, the `PROMPT_VERSION` of the installed `uml_schema`,
-status and stage, where an edit's requirements came from, the change set and snapshot id returned on apply, and the
+status and stage, where an edit's requirements came from, the change set and snapshot id returned on apply, the
+diagrams a succeeded job applied (`final_ir`, after repair and fixes; never returned by the API), and the
 error. `job_steps`: one row per model call — requested alias and the model that answered, outcome, tokens, latency,
 lint errors and fixes, cache hit, LiteLLM cost, fallback. Migrations (Alembic) run at start-up; jobs left unfinished by a previous process
 are marked `failed: interrupted`.
+
+## Exporting jobs for analysis
+
+`scripts/export_jobs.py` writes finished jobs (succeeded, failed, cancelled), oldest first, as JSON Lines to a file
+you choose:
+
+```bash
+# Git Bash, from services/ai, with the stack's Postgres on localhost:5432 (password: AI_DB_PASSWORD in infra/.env)
+DATABASE_URL=postgresql://ai_svc:<password>@localhost:5432/uml \
+  ../../.venv/Scripts/python scripts/export_jobs.py --since 2026-10-01 --out <path>/jobs.jsonl
+```
+
+`--since` (inclusive) and `--until` (exclusive) take `YYYY-MM-DD`, an ISO date-time (UTC unless an offset is given) or
+`<days>d`. An existing `--out` is kept unless `--overwrite` is passed; the file appears only when complete.
+
+Each line: `jobId`, times, `task`, `status`, `language`, `targets`, `promptVersion`, `requirementsSource`, the
+`prompt`, `promptHash` (SHA-256 of the unmasked prompt), `inputChars`, `userRef`/`projectRef`, `modelRequested`,
+`modelsActual`, `finalIr` (`[{diagramId, type, ir}]`, null when nothing was applied), `changeSet` (as collab computed
+it), `warnings`, `errorCode`/`error`, `attempts` (per model call: requested and actual model, outcome, lint errors,
+fixes, latency, tokens, cache hit, fallback, cost) and `totals`. The list of fields is `REQUIRED_FIELDS` in
+`app/analysis/job_export.py`; `exportVersion` changes when it does. There is no summary text: the model writes
+diagrams only.
+
+Anonymisation, whatever `AI_STORE_RAW_PROMPT` was: e-mail addresses, URLs, phone numbers and personal names are
+masked (`<email>`, `<url>`, `<phone>`, `<name>`) in the prompt and in every free-text value (names, descriptions,
+constraint texts, conditions, labels, default values, messages); ids, keys, paths and codes stay exact. Names are
+found from evidence — a Vietnamese surname with given names, a title or form of address (`Dr.`, `ông`, `chị`), a
+phrase such as `tên là` / `my name is`, a common English first name with a surname — so a name with none of these
+(a lone `Lan`) is not caught; `pii.masked` counts what was masked per line. User and project ids are replaced by
+HMAC refs keyed with `EXPORT_SALT` (or `--salt`); without one a random key is used and refs differ between exports.
 
 ## Running locally
 

@@ -14,6 +14,8 @@ import pytest
 from uml_schema import lint_usecase
 from uml_schema.prompts import build_class_messages, build_repair_messages, build_usecase_messages
 
+from app.db.engine import session_factory
+from app.db.repository import JobRepository
 from tests.conftest import FakeServices, HarnessFactory, Signer, bearer, job_body, new_ids, read_events, wait_until
 from tests.model_fakes import (
     DEFAULT_CHANGE_SET,
@@ -79,6 +81,7 @@ async def test_two_step_generate_applies_both_diagrams(
     llm.queue(as_answer(uc), as_answer(cl))
     async with harness(model=True) as h:
         job, events, _ = await run(h, mocked, signer)
+        stored = await JobRepository(session_factory(h.engine)).get(UUID(job["id"]))
 
     assert job["status"] == "succeeded", job["error"]
     assert stages(events) == ["queued", "generating_usecase", "generating_class", "applying", "done"]
@@ -108,6 +111,13 @@ async def test_two_step_generate_applies_both_diagrams(
         ("usecase", 0, "accepted", "uml-default", LOCAL_MODEL),
         ("class", 0, "accepted", "uml-default", LOCAL_MODEL),
     ]
+    # The diagrams as applied are kept for the analysis export, under the ids collab wrote them to; never returned.
+    assert stored is not None
+    assert stored.final_ir == [
+        {"diagramId": "Newusecase", "type": "usecase", "ir": uc},
+        {"diagramId": "Newclass", "type": "class", "ir": cl},
+    ]
+    assert "finalIr" not in job and "finalIr" not in events[-1].data
     assert job["steps"][0]["tokensIn"] == 1200
     assert job["steps"][0]["tokensOut"] == 300
 

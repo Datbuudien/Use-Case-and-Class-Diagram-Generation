@@ -1,12 +1,14 @@
+import { useQueryClient } from '@tanstack/react-query'
 import type { DiagramInfo } from '@uml/diagram-core'
 import { Loader2, Sparkles, X } from 'lucide-react'
-import { useId, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 import { toast } from 'sonner'
 import { useSession } from '@/features/auth'
 import { useAiBatches, useCollab, type AiBatch } from '@/features/collab'
 import { listSnapshots, useRestoreSnapshot } from '@/features/snapshots'
 import { messages } from '@/messages/vi'
 import { errorMessage } from '@/shared/api/error-message'
+import { queryKeys } from '@/shared/api/query-keys'
 import { Button } from '@/shared/ui/button'
 import { Checkbox } from '@/shared/ui/checkbox'
 import { Label } from '@/shared/ui/label'
@@ -16,6 +18,7 @@ import { Textarea } from '@/shared/ui/textarea'
 import { AiActivity } from './AiActivity'
 import type { DiagramKind } from './api'
 import { FEW_SHOT_EXAMPLES } from './few-shot'
+import { JobHistory } from './JobHistory'
 import { planNewTabs, planReplace, removeUnusedTabs, type GeneratePlan, type Placement } from './generate-plan'
 import { useAiJob, type AiRun } from './use-ai-job'
 
@@ -75,6 +78,15 @@ function ProjectAi({ projectId, activeDiagram, onShowDiagram }: ProjectAiProps) 
   const job = useAiJob()
   const restore = useRestoreSnapshot(projectId)
   const busy = job.run.status === 'starting' || job.run.status === 'running'
+  const queryClient = useQueryClient()
+  const { jobId, final } = job.run
+
+  // The history lists the new job as soon as it exists and its outcome as soon as it is over.
+  useEffect(() => {
+    if (jobId === null) return
+    void queryClient.invalidateQueries({ queryKey: queryKeys.aiJobs(projectId) })
+    if (final) void queryClient.invalidateQueries({ queryKey: queryKeys.aiJob(jobId) })
+  }, [jobId, final, projectId, queryClient])
 
   const undo = async (batch: AiBatch) => {
     try {
@@ -128,6 +140,7 @@ function ProjectAi({ projectId, activeDiagram, onShowDiagram }: ProjectAiProps) 
         undoing={restore.isPending}
         onUndo={(batch) => void undo(batch)}
       />
+      <JobHistory projectId={projectId} />
     </>
   )
 }
@@ -414,6 +427,11 @@ function Progress({ run, onCancel }: { run: AiRun; onCancel: () => void }) {
         </p>
       )}
       {lintCount > 0 && <p className="text-muted-foreground">{messages.ai.lintErrorsCount(lintCount)}</p>}
+      {run.status === 'succeeded' && run.warningCount > 0 && (
+        <p className="text-muted-foreground" data-testid="ai-warnings">
+          {messages.ai.warningsCount(run.warningCount)}
+        </p>
+      )}
     </div>
   )
 }

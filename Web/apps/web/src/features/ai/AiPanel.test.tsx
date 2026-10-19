@@ -20,9 +20,11 @@ import { FEW_SHOT_EXAMPLES } from './few-shot'
 
 const PROJECT_ID = '11111111-2222-3333-4444-555555555555'
 const ME = { id: 'u-me', email: 'me@uml.local', displayName: 'Tôi', roles: ['USER'] }
+const HISTORY = `GET /api/ai/jobs?mine=true&projectId=${PROJECT_ID}&size=10`
 const session = {
   'POST /api/auth/refresh': () => json({ accessToken: 'token', expiresIn: 900 }),
   'GET /api/auth/me': () => json(ME),
+  [HISTORY]: () => json({ items: [], page: 0, size: 10, total: 0 }),
 }
 
 const encoder = new TextEncoder()
@@ -138,11 +140,12 @@ describe('the AI panel', () => {
           { stage: 'repairing', attempt: 1, lintErrors: [{}] },
           { stage: 'generating_class' },
           { stage: 'applying' },
-          { stage: 'done', snapshotId: 's1', changeSet: CHANGES },
+          { stage: 'done', snapshotId: 's1', changeSet: CHANGES, warnings: [{ code: 'multi-edge-label' }] },
         ),
     }
-    fakeApi(routes)
+    const api = fakeApi(routes)
     const { user, usecase, onShowDiagram } = setup()
+    await waitFor(() => expect(api.calledWith(HISTORY)).toBe(1))
 
     await user.type(screen.getByTestId('ai-prompt'), 'Hệ thống thư viện cho thành viên mượn sách')
     await user.click(screen.getByTestId('ai-generate'))
@@ -159,6 +162,9 @@ describe('the AI panel', () => {
     })
     expect(onShowDiagram).toHaveBeenCalledWith(usecase)
     expect(screen.getByTestId('ai-progress')).toHaveTextContent(messages.ai.stages.done)
+    expect(screen.getByTestId('ai-warnings')).toHaveTextContent(messages.ai.warningsCount(1))
+    // The history is asked again once the job exists and once it is over.
+    await waitFor(() => expect(api.calledWith(HISTORY)).toBeGreaterThanOrEqual(2))
   })
 
   it('asks before replacing a diagram that has content', async () => {

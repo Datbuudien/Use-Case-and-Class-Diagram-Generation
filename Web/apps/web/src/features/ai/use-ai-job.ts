@@ -29,6 +29,8 @@ export type AiRun = {
   error: JobError | null
   snapshotId: string | null
   changeSet: Change[]
+  /** Mild lint errors a succeeded job was applied with. */
+  warningCount: number
   /**
    * The server has said the job is over (or it was never created). Until then nothing may be undone on the
    * strength of this run — above all, tabs made for it must stay: the job may still write into them.
@@ -45,10 +47,11 @@ const IDLE: AiRun = {
   error: null,
   snapshotId: null,
   changeSet: [],
+  warningCount: 0,
   final: false,
 }
 
-const jobProblem = (error: JobError): string =>
+export const jobProblem = (error: Pick<JobError, 'code'>): string =>
   (messages.ai.errors as Record<string, string | undefined>)[error.code] ?? messages.errors.unknown
 
 /** The quota starts over at midnight in Vietnam (UTC+7, no daylight saving), as the services count it. */
@@ -78,6 +81,7 @@ function fromJob(current: AiRun, job: Job): AiRun {
         stage: 'done',
         snapshotId: job.snapshotId,
         changeSet: job.changeSet ?? [],
+        warningCount: job.warnings?.length ?? 0,
         problem: null,
         final: true,
       }
@@ -143,6 +147,7 @@ export function useAiJob(): AiJobControls {
               stage: 'done',
               snapshotId: event.snapshotId ?? null,
               changeSet: event.changeSet ?? [],
+              warningCount: event.warnings?.length ?? 0,
               final: true,
             })
           } else if (event.stage === 'failed') {

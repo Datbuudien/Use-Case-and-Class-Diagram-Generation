@@ -203,8 +203,8 @@ class JobService:
             raise ApiProblem(404, "not-found", "No such AI job")
         return row
 
-    async def list_mine(self, principal: Principal, page: int, size: int) -> JobPage:
-        rows, total = await self._repo.list_for_user(principal.user_id, page, size)
+    async def list_mine(self, principal: Principal, page: int, size: int, project_id: UUID | None = None) -> JobPage:
+        rows, total = await self._repo.list_for_user(principal.user_id, page, size, project_id)
         return JobPage(
             items=[
                 JobSummary(

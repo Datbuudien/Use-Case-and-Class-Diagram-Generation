@@ -7,11 +7,14 @@ from __future__ import annotations
 import copy
 from collections.abc import Callable
 from typing import Any
+from uuid import UUID
 
 import pytest
 from uml_schema import lint_class, lint_usecase
 from uml_schema.prompts import build_edit_messages, build_repair_messages
 
+from app.db.engine import session_factory
+from app.db.repository import JobRepository
 from tests.conftest import FakeServices, HarnessFactory, Signer, bearer, job_body, new_ids, read_events
 from tests.model_fakes import FakeCollab, FakeLLM, as_answer, class_ir, install, keys_for, usecase_ir
 
@@ -202,6 +205,7 @@ async def test_crud_edit_is_applied_with_ids_and_keys_preserved(
     llm.queue(as_answer(answer))
     async with harness(model=True) as h:
         job, events = await run_edit(h, mocked, signer, instruction, requirements=REQUIREMENTS)
+        stored = await JobRepository(session_factory(h.engine)).get(UUID(job["id"]))
 
     assert job["status"] == "succeeded", job["error"]
     assert [e.event for e in events] == ["queued", f"generating_{kind}", "applying", "done"]
@@ -225,6 +229,9 @@ async def test_crud_edit_is_applied_with_ids_and_keys_preserved(
     assert events[-1].data["changeSet"] == collab.change_set
     assert job["warnings"] is None
     assert len(llm.requests) == 1
+    # The edited diagram as applied (after the delete cascade) is kept for the analysis export.
+    assert stored is not None
+    assert stored.final_ir == [{"diagramId": DIAGRAM_ID, "type": kind, "ir": expected}]
     [step] = job["steps"]
     assert step["step"] == "edit"
     # The delete cascade dropped exactly what the model left dangling.

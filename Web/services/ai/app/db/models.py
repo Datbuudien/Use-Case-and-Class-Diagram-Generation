@@ -86,11 +86,16 @@ class JobRow(Base):
     prompt_version: Mapped[str] = mapped_column(String(32), nullable=False)
     model_alias: Mapped[str] = mapped_column(String(64), nullable=False)
     # Returned by the collaboration service on apply: the before-AI snapshot ("undo the AI change") and the change
-    # set it computed by comparing the IR before and after. No model-written text is ever stored.
+    # set it computed by comparing the IR before and after. No model-written prose (summary, explanation) is ever
+    # stored; the model's only output is the diagram itself (final_ir).
     snapshot_id: Mapped[UUID | None] = mapped_column(Uuid)
     change_set: Mapped[list[dict[str, Any]] | None] = mapped_column(Json)
     # Revision 0005: mild lint errors a succeeded job was applied with (uml_schema lint entries); None when none.
     warnings: Mapped[list[dict[str, Any]] | None] = mapped_column(Json)
+    # Revision 0006: the diagrams a succeeded job applied, `[{"diagramId", "type", "ir"}]` in apply order — the IR
+    # after repair and deterministic fixes, as sent to the collaboration service. None for jobs that applied nothing
+    # (and for jobs older than the revision).
+    final_ir: Mapped[list[dict[str, Any]] | None] = mapped_column(Json)
     error: Mapped[dict[str, Any] | None] = mapped_column(Json)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

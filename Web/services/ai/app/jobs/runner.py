@@ -150,7 +150,9 @@ class JobRunner:
             await self._fail(job, {"code": ErrorCode.INTERNAL.value, "message": "the job failed unexpectedly"})
             return
 
-        if await self._repo.succeed(job.id, result.snapshot_id, result.change_set, result.warnings):
+        if await self._repo.succeed(
+            job.id, result.snapshot_id, result.change_set, result.warnings, final_ir=result.final_ir
+        ):
             self._bus.publish(
                 job.id,
                 Stage.DONE,

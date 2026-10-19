@@ -36,12 +36,14 @@ async def list_jobs(
     mine: Annotated[bool, Query()] = False,
     page: Annotated[int, Query(ge=0)] = 0,
     size: Annotated[int, Query(ge=1, le=100)] = 20,
+    project_id: Annotated[UUID | None, Query(alias="projectId")] = None,
 ) -> JobPage:
-    """The caller's own jobs, newest first, with the prompt shortened to 120 characters."""
+    """The caller's own jobs, newest first, with the prompt shortened to 120 characters; `projectId` keeps those of
+    one project. Only the caller's jobs are ever listed, so the filter needs no project permission check."""
 
     if not mine:
         raise validation("mine", "only mine=true is supported")
-    return await svc.jobs.list_mine(user, page, size)
+    return await svc.jobs.list_mine(user, page, size, project_id)
 
 
 @router.get("/{job_id}", response_model=JobView)

@@ -3,17 +3,13 @@
 from __future__ import annotations
 
 import hashlib
-import re
 import unicodedata
 from dataclasses import dataclass
 
-# Masks are deterministic and conservative: they catch the obvious identifiers a requirements text may carry, and
-# never touch domain words. The model still receives the text as written; only the stored copy is masked.
-_EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
-# A URL ends before trailing sentence punctuation.
-_URL = re.compile(r"\bhttps?://[^\s<>\"']*[^\s<>\"'.,;:!?)]", re.IGNORECASE)
-# Nine or more digits, optionally led by + and split by spaces, dots or dashes: phone numbers, not years or prices.
-_PHONE = re.compile(r"(?<![\w])\+?\d(?:[ .-]?\d){8,}(?![\w])")
+from app.domain import pii
+
+# The stored copy has contacts masked (deterministic, never touching domain words); names are left as written because
+# a stored prompt becomes the requirements of a later edit. The model always receives the text as written.
 
 
 class PromptRejected(ValueError):
@@ -48,7 +44,4 @@ def for_storage(prompt: str, *, store_raw: bool) -> StoredPrompt:
     digest = hashlib.sha256(prompt.encode("utf-8")).hexdigest()
     if store_raw:
         return StoredPrompt(prompt, anonymized=False, sha256=digest, input_chars=len(prompt))
-    masked = _EMAIL.sub("<email>", prompt)
-    masked = _URL.sub("<url>", masked)
-    masked = _PHONE.sub("<phone>", masked)
-    return StoredPrompt(masked, anonymized=True, sha256=digest, input_chars=len(prompt))
+    return StoredPrompt(pii.mask_contacts(prompt), anonymized=True, sha256=digest, input_chars=len(prompt))
