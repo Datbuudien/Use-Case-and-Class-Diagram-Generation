@@ -28,6 +28,43 @@ Snoeck, "Generating UML class diagrams as conceptual models through large langua
 `--shots 0|2` builds prompts with the training builders of `uml_schema.prompts`; k-shot inserts k demonstration
 exchanges from the few-shot golden samples. Two-step generation (use case, then class) as in the product.
 
+## Product jobs
+
+`product-import` turns an export of the product's finished AI jobs (`Web/services/ai/scripts/export_jobs.py`) into
+frozen analysis input under `product/imports/<importId>/` (git-ignored: it holds masked user prompts):
+
+- `jobs.jsonl`: one normalised row per job, with `origin` (real model, end-to-end mock, test double, stub), gold match
+  (prompt hash of a golden/released requirements text, or a released edit instruction) and gold scores, and the
+  classification axes `category`, `phase`, `crud`, `requestedCrud`, `lintCode` plus non-exclusive `tags`;
+- `quarantine.jsonl`: line number, SHA-256 and reasons of each malformed line or line that fails the PII check — never
+  the line itself;
+- `manifest.json`, `summary.md`: counts per axis, overall and per origin.
+
+Lines = blank + quarantined + processed, and every axis adds up to processed, or nothing is written. The import id hashes
+the export bytes, the rules version and the gold; importing again is a byte-for-byte check (`unchanged`), never a
+rewrite. Rules are in `uml_eval/product_classify.py`; a rule change bumps `RULES_VERSION`.
+
+```
+py -m uml_eval product-import --export product/exports/jobs.jsonl --expect-jobs <count printed by export_jobs.py>
+```
+
+`decide-v3` turns one import into the v3 decision record (`uml_eval/product_decision.py`). Only real-model jobs count:
+- **Fallback rate:** jobs answered by the fallback model, over real-model jobs.
+- **Lint pass before/after repair:** the W3 `lintClean` of each step's first/last answer. The service lints after its
+  deterministic fixes, so each recorded fix is mapped back to the fault it repaired; the service's own view is reported
+  beside it.
+- **Edit change-set checks**, and the W3 generation metrics for jobs that match gold and stored their final IR.
+- **Failure families**, each with its count, denominator, export lines and targeted-data or runtime action.
+
+The gate requires v3 if the fallback rate is above 10 % or lint pass before repair is below 85 %, compared as exact
+fractions. The record has no timestamp; `--check` regenerates it and compares bytes.
+
+```
+py -m uml_eval decide-v3 --import product/imports/<importId> --out reports/w8-v3-decision.json [--check]
+```
+
+## Commands
+
 ```
 py -m uml_eval goldenuml-fetch --cache %TEMP%\uml-eval-cache
 py -m uml_eval predict --suite test_seed --base-url http://localhost:11434/v1 --model qwen3:8b --shots 2 --out preds.jsonl

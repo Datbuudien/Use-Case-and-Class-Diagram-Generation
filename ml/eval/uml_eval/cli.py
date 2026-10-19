@@ -4,6 +4,8 @@
   py -m uml_eval predict --suite test_seed --base-url http://localhost:11434/v1 --model qwen3:8b --shots 2 --out preds.jsonl
   py -m uml_eval score --suite test_seed --pred preds.jsonl --out report.json
   py -m uml_eval score-release --release <datasets/uml-v1.1.0> --pred preds.jsonl --out report.json
+  py -m uml_eval product-import --export product/exports/jobs.jsonl --expect-jobs <n>
+  py -m uml_eval decide-v3 --import product/imports/<importId> --out reports/w8-v3-decision.json [--check]
 """
 
 from __future__ import annotations
@@ -105,6 +107,62 @@ def cmd_score_release(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_product_import(args: argparse.Namespace) -> int:
+    from .product_gold import DEFAULT_RELEASE, load_gold
+    from .product_import import DEFAULT_OUT_ROOT, ImportConflict, ReconciliationError, import_export, load_mock_sample
+
+    export = Path(args.export)
+    if not export.is_file():
+        print(f"product-import: no export at {export}")
+        return 2
+    release = None if args.release == "none" else Path(args.release) if args.release else DEFAULT_RELEASE
+    try:
+        result = import_export(
+            export,
+            Path(args.out_root) if args.out_root else DEFAULT_OUT_ROOT,
+            gold=load_gold(release=release),
+            mock_sample=load_mock_sample(),
+            expect_jobs=args.expect_jobs,
+        )
+    except (ImportConflict, ReconciliationError) as error:
+        print(f"product-import: {error}")
+        return 1
+    counts = result.manifest["counts"]
+    print(f"product-import: {result.status} {result.directory}")
+    print(f"  lines {counts['lines']} = blank {counts['blank']} + quarantined {counts['quarantined']} "
+          f"+ processed {counts['processed']}")
+    print(f"  category {json.dumps({k: v for k, v in result.manifest['axes']['category'].items() if v})}")
+    return 0
+
+
+def cmd_decide_v3(args: argparse.Namespace) -> int:
+    from .product_decision import DecisionInputError, decide, render
+    from .product_gold import DEFAULT_RELEASE, load_gold
+
+    directory, out = Path(args.import_dir), Path(args.out)
+    if not (directory / "manifest.json").is_file():
+        print(f"decide-v3: no import at {directory}")
+        return 2
+    release = None if args.release == "none" else Path(args.release) if args.release else DEFAULT_RELEASE
+    try:
+        body = render(decide(directory, load_gold(release=release)))
+    except DecisionInputError as error:
+        print(f"decide-v3: {error}")
+        return 1
+    if args.check:
+        same = out.is_file() and out.read_bytes() == body
+        print(f"decide-v3: {out} {'matches' if same else 'DIFFERS from'} the decision regenerated from {directory.name}")
+        return 0 if same else 1
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_bytes(body)
+    gate = json.loads(body)["gate"]
+    print(f"decide-v3: {gate['outcome']} (triggered by {', '.join(gate['triggeredBy']) or 'nothing'}) -> {out}")
+    for name in ("fallbackRate", "lintPassBeforeRepair"):
+        share = gate[name]
+        print(f"  {name} {share['numerator']}/{share['denominator']} = {share['rate']} (v3 if {share['threshold']})")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="uml_eval", description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
     sub = parser.add_subparsers(dest="command", required=True)
@@ -130,7 +188,21 @@ def main(argv: list[str] | None = None) -> int:
     release_cmd.add_argument("--out", required=True)
     compare_cmd = sub.add_parser("compare", help="markdown tables from several score-release reports")
     compare_cmd.add_argument("reports", nargs="+", help="name=path/to/report.json")
+    import_cmd = sub.add_parser("product-import", help="validate, classify and freeze a product job export (JSONL)")
+    import_cmd.add_argument("--export", required=True, help="the file written by services/ai scripts/export_jobs.py")
+    import_cmd.add_argument("--out-root", help="where import directories go (default: ml/eval/product/imports)")
+    import_cmd.add_argument("--release", help="dataset release matched as gold (default: uml-v1.1.0; 'none' to skip)")
+    import_cmd.add_argument("--expect-jobs", type=int, help="the job count export_jobs.py reported; a mismatch fails")
+    decide_cmd = sub.add_parser("decide-v3", help="v3 gate and decision record from a frozen product import")
+    decide_cmd.add_argument("--import", dest="import_dir", required=True, help="product/imports/<importId>")
+    decide_cmd.add_argument("--out", required=True, help="decision record (JSON)")
+    decide_cmd.add_argument("--release", help="the gold release the import used (default: uml-v1.1.0; 'none')")
+    decide_cmd.add_argument("--check", action="store_true", help="regenerate and compare with --out; write nothing")
     args = parser.parse_args(argv)
+    if args.command == "product-import":
+        return cmd_product_import(args)
+    if args.command == "decide-v3":
+        return cmd_decide_v3(args)
     if args.command == "compare":
         from .compare import compare
 

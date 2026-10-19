@@ -1,0 +1,732 @@
+{
+ "decisionVersion": 1,
+ "edit": {
+  "danglingReferenceInAnswer": {
+   "denominator": 14,
+   "numerator": 4,
+   "rate": 0.2857,
+   "wilson95": [
+    0.1172,
+    0.5465
+   ]
+  },
+  "distinctInstructions": 1,
+  "goldMatched": 0,
+  "jobs": 14,
+  "ok": {
+   "denominator": 14,
+   "numerator": 7,
+   "rate": 0.5,
+   "wilson95": [
+    0.268,
+    0.732
+   ]
+  },
+  "partial": {
+   "denominator": 14,
+   "numerator": 0,
+   "rate": 0.0,
+   "wilson95": [
+    0.0,
+    0.2153
+   ]
+  },
+  "requestedOpApplied": {
+   "denominator": 14,
+   "numerator": 13,
+   "rate": 0.9286,
+   "wilson95": [
+    0.6853,
+    0.9873
+   ]
+  },
+  "succeeded": 14,
+  "unrequestedDelete": {
+   "denominator": 14,
+   "numerator": 6,
+   "rate": 0.4286,
+   "wilson95": [
+    0.2138,
+    0.6741
+   ]
+  },
+  "unrequestedUpdate": {
+   "denominator": 14,
+   "numerator": 2,
+   "rate": 0.1429,
+   "wilson95": [
+    0.0401,
+    0.3994
+   ]
+  }
+ },
+ "failureFamilies": [
+  {
+   "actions": [
+    {
+     "kind": "targeted-data",
+     "slice": {
+      "diagram": "usecase",
+      "family": "node",
+      "op": "create",
+      "task": "edit"
+     },
+     "what": "edit records whose instruction only adds (an actor, a use case, a class, a relation) to a diagram with several actors, generalizations and constraints; the gold keeps every existing element, relation and constraint unchanged"
+    },
+    {
+     "kind": "targeted-data",
+     "slice": {
+      "diagram": "usecase",
+      "family": "relation",
+      "op": "create",
+      "task": "edit"
+     },
+     "what": "edit records whose instruction only adds (an actor, a use case, a class, a relation) to a diagram with several actors, generalizations and constraints; the gold keeps every existing element, relation and constraint unchanged"
+    }
+   ],
+   "denominator": 14,
+   "exportLines": [
+    71,
+    75,
+    80,
+    87,
+    90,
+    96
+   ],
+   "family": "edit:unrequested-delete",
+   "gateMetric": null,
+   "numerator": 6,
+   "rate": 0.4286,
+   "unit": "succeeded edit job",
+   "wilson95": [
+    0.2138,
+    0.6741
+   ]
+  },
+  {
+   "actions": [
+    {
+     "kind": "targeted-data",
+     "slice": {
+      "diagram": "usecase",
+      "family": "node",
+      "op": "create",
+      "task": "edit"
+     },
+     "what": "the same add-only records: the dangling relation comes from an element the answer dropped"
+    },
+    {
+     "kind": "targeted-data",
+     "slice": {
+      "diagram": "usecase",
+      "family": "node",
+      "op": "delete",
+      "task": "edit"
+     },
+     "what": "delete records whose gold removes the element's relations and constraints with it"
+    }
+   ],
+   "denominator": 14,
+   "exportLines": [
+    71,
+    80,
+    87,
+    96
+   ],
+   "family": "edit:missing-endpoint",
+   "fixedByService": 4,
+   "gateMetric": "lintPassBeforeRepair",
+   "numerator": 4,
+   "rate": 0.2857,
+   "stillFailingAfterRepair": 0,
+   "unit": "answered edit step, first answer",
+   "wilson95": [
+    0.1172,
+    0.5465
+   ]
+  },
+  {
+   "actions": [
+    {
+     "kind": "targeted-data",
+     "slice": {
+      "task": "usecase"
+     },
+     "what": "requirements with secondary actors and use cases reached only through include/extend; the gold links every use case to an actor, directly or through include/extend"
+    },
+    {
+     "kind": "targeted-data",
+     "slice": {
+      "diagram": "usecase",
+      "lintCode": "orphan-usecase",
+      "mode": "semantic",
+      "task": "repair"
+     },
+     "what": "orphan-usecase errors whose fix adds the missing association from the requirements, not a deletion of the use case"
+    }
+   ],
+   "denominator": 18,
+   "exportLines": [
+    72,
+    81,
+    88,
+    97
+   ],
+   "family": "usecase:orphan-usecase",
+   "fixedByService": 0,
+   "gateMetric": "lintPassBeforeRepair",
+   "numerator": 4,
+   "rate": 0.2222,
+   "stillFailingAfterRepair": 3,
+   "unit": "answered usecase step, first answer",
+   "wilson95": [
+    0.09,
+    0.4521
+   ]
+  },
+  {
+   "actions": [
+    {
+     "kind": "runtime",
+     "slice": null,
+     "what": "none needed: the service's deterministic enum-dependency fix restores the edge without loss; keep it on"
+    }
+   ],
+   "denominator": 14,
+   "exportLines": [
+    70
+   ],
+   "family": "class:enum-dependency",
+   "fixedByService": 1,
+   "gateMetric": "lintPassBeforeRepair",
+   "numerator": 1,
+   "rate": 0.0714,
+   "stillFailingAfterRepair": 0,
+   "unit": "answered class step, first answer",
+   "wilson95": [
+    0.0127,
+    0.3147
+   ]
+  },
+  {
+   "actions": [
+    {
+     "kind": "targeted-data",
+     "slice": {
+      "task": "class"
+     },
+     "what": "enums reached only by dependency from the classes whose attributes use them, never by association/aggregation/composition"
+    },
+    {
+     "kind": "targeted-data",
+     "slice": {
+      "diagram": "class",
+      "lintCode": "enum-relation",
+      "mode": "structural",
+      "task": "repair"
+     },
+     "what": "enum-relation errors"
+    }
+   ],
+   "denominator": 14,
+   "exportLines": [
+    98
+   ],
+   "family": "class:enum-relation",
+   "fixedByService": 0,
+   "gateMetric": "lintPassBeforeRepair",
+   "numerator": 1,
+   "rate": 0.0714,
+   "stillFailingAfterRepair": 0,
+   "unit": "answered class step, first answer",
+   "wilson95": [
+    0.0127,
+    0.3147
+   ]
+  },
+  {
+   "actions": [
+    {
+     "kind": "targeted-data",
+     "slice": {
+      "task": "class"
+     },
+     "what": "attributes and parameters typed only with primitives, declared classes/enums and List<T> of those"
+    },
+    {
+     "kind": "targeted-data",
+     "slice": {
+      "diagram": "class",
+      "lintCode": "unknown-type",
+      "mode": "structural",
+      "task": "repair"
+     },
+     "what": "unknown-type errors"
+    }
+   ],
+   "denominator": 14,
+   "exportLines": [
+    74
+   ],
+   "family": "class:unknown-type",
+   "fixedByService": 0,
+   "gateMetric": "lintPassBeforeRepair",
+   "numerator": 1,
+   "rate": 0.0714,
+   "stillFailingAfterRepair": 0,
+   "unit": "answered class step, first answer",
+   "wilson95": [
+    0.0127,
+    0.3147
+   ]
+  },
+  {
+   "actions": [
+    {
+     "kind": "targeted-data",
+     "slice": {
+      "diagram": "usecase",
+      "family": "node",
+      "op": "create",
+      "task": "edit"
+     },
+     "what": "edit records whose instruction only adds (an actor, a use case, a class, a relation) to a diagram with several actors, generalizations and constraints; the gold keeps every existing element, relation and constraint unchanged"
+    }
+   ],
+   "denominator": 14,
+   "exportLines": [
+    94
+   ],
+   "family": "edit:op-mismatch",
+   "gateMetric": null,
+   "numerator": 1,
+   "rate": 0.0714,
+   "unit": "succeeded edit job",
+   "wilson95": [
+    0.0127,
+    0.3147
+   ]
+  },
+  {
+   "actions": [
+    {
+     "kind": "runtime",
+     "slice": null,
+     "what": "check the output token limit and truncation of long class answers; the format retry already recovers it"
+    }
+   ],
+   "denominator": 14,
+   "exportLines": [
+    86
+   ],
+   "family": "output:rejected",
+   "fixedByService": 0,
+   "gateMetric": "lintPassBeforeRepair",
+   "numerator": 1,
+   "rate": 0.0714,
+   "stillFailingAfterRepair": 0,
+   "unit": "answered class step, first answer",
+   "wilson95": [
+    0.0127,
+    0.3147
+   ]
+  },
+  {
+   "actions": [
+    {
+     "kind": "runtime",
+     "slice": null,
+     "what": "serving: the local model answered HTTP 500; check Ollama memory/timeout and the fallback key"
+    }
+   ],
+   "denominator": 32,
+   "exportLines": [
+    78
+   ],
+   "family": "call:model-error",
+   "gateMetric": null,
+   "numerator": 1,
+   "rate": 0.0312,
+   "unit": "real-model job",
+   "wilson95": [
+    0.0055,
+    0.1574
+   ]
+  }
+ ],
+ "fallback": {
+  "answeredCalls": {
+   "denominator": 56,
+   "numerator": 0,
+   "rate": 0.0,
+   "wilson95": [
+    0.0,
+    0.0642
+   ]
+  },
+  "failedCalls": 1,
+  "jobs": {
+   "denominator": 32,
+   "numerator": 0,
+   "rate": 0.0,
+   "wilson95": [
+    0.0,
+    0.1072
+   ]
+  },
+  "jobsUpperBound": {
+   "denominator": 32,
+   "numerator": 1,
+   "rate": 0.0312,
+   "wilson95": [
+    0.0055,
+    0.1574
+   ]
+  },
+  "modelsActual": {
+   "uml-ollama": 56
+  }
+ },
+ "gate": {
+  "fallbackRate": {
+   "denominator": 32,
+   "numerator": 0,
+   "rate": 0.0,
+   "threshold": "> 0.10",
+   "triggers": false,
+   "wilson95": [
+    0.0,
+    0.1072
+   ]
+  },
+  "lintPassBeforeRepair": {
+   "denominator": 46,
+   "numerator": 34,
+   "rate": 0.7391,
+   "threshold": "< 0.85",
+   "triggers": true,
+   "wilson95": [
+    0.5974,
+    0.844
+   ]
+  },
+  "outcome": "v3-required",
+  "rule": "v3 required if fallbackRate > 10% OR lintPassBeforeRepair < 85%",
+  "triggeredBy": [
+   "lintPassBeforeRepair"
+  ]
+ },
+ "generationVsGold": {
+  "distinctPrompts": 11,
+  "goldMatched": 18,
+  "jobs": 18,
+  "metrics": {
+   "class": null,
+   "usecase": null
+  },
+  "scored": 0,
+  "withFinalIr": 0
+ },
+ "input": {
+  "exportSha256": "af65004303e17e5d0dc0d0ee2740c99daf76e4c84e63d5b8c3420b6615703dee",
+  "goldFingerprint": "2363c6e75d00fee3832ab81e3a6557626d200726fa5ad5d0d453d2a39d0f4203",
+  "importId": "0b474298f583f7f2",
+  "jobsSha256": "1e0f88d3b6c108a4fe4a45f87af3c3f942037176b0bd8f0d97ce3d3de401a9ea",
+  "manifestSha256": "3198a7de41bd5b7a09ecced95adab7cbe58c7f124a1a899136f47aedb8a7831b",
+  "metricSource": "uml_eval.release.score_record lintClean; uml_eval.metrics.score_ir",
+  "normVersion": 1,
+  "rulesVersion": 1
+ },
+ "lintPass": {
+  "afterRepair": {
+   "all": {
+    "denominator": 46,
+    "numerator": 37,
+    "rate": 0.8043,
+    "wilson95": [
+     0.6683,
+     0.8935
+    ]
+   },
+   "class": {
+    "denominator": 14,
+    "numerator": 12,
+    "rate": 0.8571,
+    "wilson95": [
+     0.6006,
+     0.9599
+    ]
+   },
+   "edit": {
+    "denominator": 14,
+    "numerator": 10,
+    "rate": 0.7143,
+    "wilson95": [
+     0.4535,
+     0.8828
+    ]
+   },
+   "usecase": {
+    "denominator": 18,
+    "numerator": 15,
+    "rate": 0.8333,
+    "wilson95": [
+     0.6078,
+     0.9416
+    ]
+   }
+  },
+  "beforeRepair": {
+   "all": {
+    "denominator": 46,
+    "numerator": 34,
+    "rate": 0.7391,
+    "wilson95": [
+     0.5974,
+     0.844
+    ]
+   },
+   "class": {
+    "denominator": 14,
+    "numerator": 10,
+    "rate": 0.7143,
+    "wilson95": [
+     0.4535,
+     0.8828
+    ]
+   },
+   "edit": {
+    "denominator": 14,
+    "numerator": 10,
+    "rate": 0.7143,
+    "wilson95": [
+     0.4535,
+     0.8828
+    ]
+   },
+   "usecase": {
+    "denominator": 18,
+    "numerator": 14,
+    "rate": 0.7778,
+    "wilson95": [
+     0.5479,
+     0.91
+    ]
+   }
+  },
+  "definition": "first answer = before repair, last answer = after repair; per answered step",
+  "gateUnderEachView": {
+   "serviceAfterFixes": true,
+   "serviceAfterFixesParsedOnly": false,
+   "w3Raw": true
+  },
+  "serviceView": {
+   "afterRepair": {
+    "all": {
+     "denominator": 46,
+     "numerator": 43,
+     "rate": 0.9348,
+     "wilson95": [
+      0.825,
+      0.9776
+     ]
+    },
+    "class": {
+     "denominator": 14,
+     "numerator": 14,
+     "rate": 1.0,
+     "wilson95": [
+      0.7847,
+      1.0
+     ]
+    },
+    "edit": {
+     "denominator": 14,
+     "numerator": 14,
+     "rate": 1.0,
+     "wilson95": [
+      0.7847,
+      1.0
+     ]
+    },
+    "usecase": {
+     "denominator": 18,
+     "numerator": 15,
+     "rate": 0.8333,
+     "wilson95": [
+      0.6078,
+      0.9416
+     ]
+    }
+   },
+   "beforeRepair": {
+    "all": {
+     "denominator": 46,
+     "numerator": 39,
+     "rate": 0.8478,
+     "wilson95": [
+      0.7178,
+      0.9243
+     ]
+    },
+    "class": {
+     "denominator": 14,
+     "numerator": 11,
+     "rate": 0.7857,
+     "wilson95": [
+      0.5241,
+      0.9243
+     ]
+    },
+    "edit": {
+     "denominator": 14,
+     "numerator": 14,
+     "rate": 1.0,
+     "wilson95": [
+      0.7847,
+      1.0
+     ]
+    },
+    "usecase": {
+     "denominator": 18,
+     "numerator": 14,
+     "rate": 0.7778,
+     "wilson95": [
+      0.5479,
+      0.91
+     ]
+    }
+   },
+   "beforeRepairParsedOnly": {
+    "all": {
+     "denominator": 45,
+     "numerator": 39,
+     "rate": 0.8667,
+     "wilson95": [
+      0.7382,
+      0.9374
+     ]
+    },
+    "class": {
+     "denominator": 13,
+     "numerator": 11,
+     "rate": 0.8462,
+     "wilson95": [
+      0.5777,
+      0.9567
+     ]
+    },
+    "edit": {
+     "denominator": 14,
+     "numerator": 14,
+     "rate": 1.0,
+     "wilson95": [
+      0.7847,
+      1.0
+     ]
+    },
+    "usecase": {
+     "denominator": 18,
+     "numerator": 14,
+     "rate": 0.7778,
+     "wilson95": [
+      0.5479,
+      0.91
+     ]
+    }
+   },
+   "definition": "lint as the service recorded it, after its deterministic fixes"
+  }
+ },
+ "population": {
+  "answeredSteps": 46,
+  "byStatus": {
+   "failed": 4,
+   "succeeded": 28
+  },
+  "byTask": {
+   "edit": 14,
+   "generate": 18
+  },
+  "excludedByOrigin": {
+   "mock": 107,
+   "stub": 1,
+   "test-double": 2
+  },
+  "processedJobs": 142,
+  "realModelJobs": 32,
+  "steps": 47,
+  "stepsByKind": {
+   "class": 14,
+   "edit": 14,
+   "usecase": 18
+  },
+  "unansweredSteps": 1
+ },
+ "repair": {
+  "acceptedWithWarnings": {
+   "denominator": 6,
+   "numerator": 0,
+   "rate": 0.0,
+   "wilson95": [
+    0.0,
+    0.3903
+   ]
+  },
+  "codesAtEntry": {
+   "enum-relation": 1,
+   "orphan-usecase": 4,
+   "unknown-type": 1
+  },
+  "formatRecoveredByRetry": {
+   "denominator": 1,
+   "numerator": 1,
+   "rate": 1.0,
+   "wilson95": [
+    0.2065,
+    1.0
+   ]
+  },
+  "formatRejectedFirstAnswers": {
+   "denominator": 46,
+   "numerator": 1,
+   "rate": 0.0217,
+   "wilson95": [
+    0.0038,
+    0.1134
+   ]
+  },
+  "recovered": {
+   "denominator": 6,
+   "numerator": 3,
+   "rate": 0.5,
+   "wilson95": [
+    0.1876,
+    0.8124
+   ]
+  },
+  "roundsUsed": {
+   "1": 3,
+   "2": 3
+  },
+  "stepsEnteringRepair": {
+   "denominator": 46,
+   "numerator": 6,
+   "rate": 0.1304,
+   "wilson95": [
+    0.0612,
+    0.2567
+   ]
+  },
+  "unrecovered": {
+   "denominator": 6,
+   "numerator": 3,
+   "rate": 0.5,
+   "wilson95": [
+    0.1876,
+    0.8124
+   ]
+  },
+  "unrecoveredSameCodesEveryRound": 3
+ }
+}

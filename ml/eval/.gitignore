@@ -1,3 +1,6 @@
 runs/**/unsloth_compiled_cache/
 runs/**/huggingface_tokenizers_cache/
 runs/**/__huggingface_repos__.json
+# Product job exports and their imports hold user prompts (masked, but still user text): kept on the analysis machine.
+product/exports/
+product/imports/
