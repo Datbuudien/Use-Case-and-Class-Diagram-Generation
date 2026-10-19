@@ -175,12 +175,12 @@ export async function applyDiagrams(
         const diagramId = resolveDiagram(document, item)
         targets.push({ diagramId, request: item })
         before.set(diagramId, exportDiagram(document, diagramId))
-        const result = applyIr(document, diagramId, item.ir, {
+        const { idToKey, createdKeys, updatedKeys, deletedKeys } = applyIr(document, diagramId, item.ir, {
           mode: item.mode,
           idToKey: item.idToKey,
           origin: AI_ORIGIN,
         })
-        applied.push({ diagramId, type: item.type, layoutKeys: [], ...result })
+        applied.push({ diagramId, type: item.type, idToKey, createdKeys, updatedKeys, deletedKeys, layoutKeys: [] })
       }
     })
 

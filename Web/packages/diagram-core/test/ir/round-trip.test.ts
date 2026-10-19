@@ -89,7 +89,7 @@ describe('applyIr', () => {
     expect(JSON.stringify(exportDiagram(doc, classId).ir)).toBe(JSON.stringify(normalizeIds('class', c)))
   })
 
-  it('merge mode keeps elements that are not in the IR', () => {
+  it('merge mode keeps elements the export behind idToKey did not contain', () => {
     const { doc, usecaseId } = docFromSample(sample)
     const { idToKey } = exportDiagram(doc, usecaseId)
     const partial: UseCaseDiagram = {
@@ -100,7 +100,7 @@ describe('applyIr', () => {
       relations: [],
       constraints: [],
     }
-    const result = applyIr(doc, usecaseId, partial, { mode: 'merge', idToKey })
+    const result = applyIr(doc, usecaseId, partial, { mode: 'merge', idToKey: { a1: idToKey.a1! } })
     expect(result.deletedKeys).toEqual([])
     const exported = exportDiagram(doc, usecaseId).ir as UseCaseDiagram
     expect(exported.system.name).toBe('Renamed platform')
