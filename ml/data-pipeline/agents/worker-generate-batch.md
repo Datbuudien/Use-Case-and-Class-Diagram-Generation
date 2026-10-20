@@ -4,6 +4,8 @@ Read `inbox/jobs.jsonl`, `context/usecase-system.txt`, `context/class-system.txt
 
 First read `context/lessons.md` and follow its method for every job; it lists the defects reviewers reject most often. If `context/example-<size>.json` exists, read it as an approved example of the expected level of detail from another domain; never copy its scenario, names or wording.
 
+Some jobs have a `focus` field. For such a job, write requirements that naturally contain every situation the focus lists, stated as plain business facts, and model each one exactly as the focus and the context policy say. The focus never overrides the schema, the lint rules or the lessons: never add an element the requirements you wrote do not state.
+
 For every job, write exactly one file under `outbox/` using its exact `job_id`:
 
 - `<job_id>.sample.json`: one JSON object with exactly three keys: `"requirements"` (the requirements text as a

@@ -1,0 +1,181 @@
+{
+ "version": 1,
+ "purpose": "Single-judge multiplicity sweep of the train/validation sources (one known defect class). Applied by `pipeline curate-sources`; run trees stay untouched.",
+ "splits": [
+  "train",
+  "validation"
+ ],
+ "review": {
+  "kind": "ai",
+  "judge": "claude",
+  "reviewedAt": "2026-10-20",
+  "samplesChecked": 50
+ },
+ "edits": [
+  {
+   "sampleId": "sample_161",
+   "op": "multiplicity",
+   "from": "ProductionLine",
+   "to": "Machine",
+   "end": "to",
+   "old": "1..*",
+   "new": "0..*",
+   "why": "A Machine is registered into an existing ProductionLine later, so a line can exist with no machines.",
+   "quote": "thực hiện đăng ký máy công nghiệp vào dây chuyền sản xuất"
+  },
+  {
+   "sampleId": "sample_161",
+   "op": "multiplicity",
+   "from": "Sensor",
+   "to": "ThresholdRule",
+   "end": "to",
+   "old": "1..*",
+   "new": "0..*",
+   "why": "A ThresholdRule is set up in a separate step after the Sensor is configured, so a Sensor can exist without one.",
+   "quote": "thiết lập ngưỡng cảnh báo với giới hạn tối thiểu và tối đa"
+  },
+  {
+   "sampleId": "sample_162",
+   "op": "multiplicity",
+   "from": "FacilityZone",
+   "to": "EquipmentUnit",
+   "end": "to",
+   "old": "1..*",
+   "new": "0..*",
+   "why": "Equipment units are registered into an existing FacilityZone later, so a zone can exist without units.",
+   "quote": "Automation engineers register equipment units into facility zones"
+  },
+  {
+   "sampleId": "sample_162",
+   "op": "multiplicity",
+   "from": "EquipmentUnit",
+   "to": "SensorProbe",
+   "end": "to",
+   "old": "1..*",
+   "new": "0..*",
+   "why": "Sensor probes are configured in a separate step after the EquipmentUnit is registered, so a unit can exist without probes.",
+   "quote": "Engineers configure sensor probes"
+  },
+  {
+   "sampleId": "sample_166",
+   "op": "multiplicity",
+   "from": "GameMatch",
+   "to": "MatchParticipant",
+   "end": "to",
+   "old": "1..*",
+   "new": "0..*",
+   "why": "A GameMatch is created in WAITING status by the leader and members join it later, so it can have no MatchParticipant at first.",
+   "quote": "tôi muốn tham gia các trận đấu nội bộ do bang hội của mình tổ chức"
+  },
+  {
+   "sampleId": "sample_167",
+   "op": "multiplicity",
+   "from": "TeamCaptain",
+   "to": "Team",
+   "end": "to",
+   "old": "1..*",
+   "new": "0..*",
+   "why": "A TeamCaptain is a registered player before registering any Team, so they can have none at first.",
+   "quote": "Team captains can register a team with a team name and team tag."
+  },
+  {
+   "sampleId": "sample_169",
+   "op": "multiplicity",
+   "from": "MatchSession",
+   "to": "MatchScore",
+   "end": "to",
+   "old": "1..*",
+   "new": "0..*",
+   "why": "MatchScore objects are created only when the match is completed, so an ONGOING MatchSession has no scores.",
+   "quote": "Thao tác completeMatch(duration) yêu cầu trạng thái ONGOING và được xác thực qua hệ thống ngoài Anti-Cheat Service, chuyển trạng thái sang COMPLETED, ghi nhận durationSeconds và tạo các điểm số MatchScore"
+  },
+  {
+   "sampleId": "sample_171",
+   "op": "multiplicity",
+   "from": "GuildMaster",
+   "to": "Guild",
+   "end": "to",
+   "old": "1",
+   "new": "0..1",
+   "why": "A GuildMaster exists as a Gamer before founding a Guild, so the Guild is created later and is optional.",
+   "quote": "Chủ bang hội thành lập bang hội (Guild) với cấp độ bang"
+  },
+  {
+   "sampleId": "sample_172",
+   "op": "multiplicity",
+   "from": "GuildMaster",
+   "to": "Guild",
+   "end": "to",
+   "old": "1",
+   "new": "0..1",
+   "why": "A GuildMaster exists before establishing a Guild, so at first they have no Guild.",
+   "quote": "As a guild master, I want to maintain my guild title, establish a guild with a name and tag"
+  },
+  {
+   "sampleId": "sample_177",
+   "op": "multiplicity",
+   "from": "TeamLead",
+   "to": "LeaveRequest",
+   "end": "from",
+   "old": "1",
+   "new": "0..1",
+   "why": "A LeaveRequest is submitted as PENDING before any TeamLead reviews it.",
+   "quote": "A team lead reviews a pending request and executes approve or reject"
+  },
+  {
+   "sampleId": "sample_187",
+   "op": "multiplicity",
+   "from": "Landlord",
+   "to": "RentalProperty",
+   "end": "to",
+   "old": "1..*",
+   "new": "0..*",
+   "why": "A Landlord is a registered user before creating any RentalProperty, so they can have none at first.",
+   "quote": "As a landlord, I want to create a property listing"
+  },
+  {
+   "sampleId": "sample_196",
+   "op": "multiplicity",
+   "from": "Host",
+   "to": "Property",
+   "end": "to",
+   "old": "1..*",
+   "new": "0..*",
+   "why": "A Host registers an account first and posts a Property later, so a Host can exist with no Property.",
+   "quote": "As a host (Là một chủ phòng), tôi muốn đăng phòng lưu trú với tên phòng, giá mỗi đêm và cờ khả dụng để cho thuê."
+  },
+  {
+   "sampleId": "sample_197",
+   "op": "multiplicity",
+   "from": "TravelReservation",
+   "to": "PaymentTransaction",
+   "end": "to",
+   "old": "1",
+   "new": "0..1",
+   "why": "A TravelReservation exists in PENDING status before confirmation, so it has no PaymentTransaction yet.",
+   "quote": "Confirming a reservation always includes processing booking payment"
+  },
+  {
+   "sampleId": "sample_197",
+   "op": "multiplicity",
+   "from": "TravelItinerary",
+   "to": "ItinerarySegment",
+   "end": "to",
+   "old": "1..*",
+   "new": "0..*",
+   "why": "ItinerarySegment objects are added to a TravelItinerary after it is created, so a new itinerary can have none.",
+   "quote": "Within an itinerary, travelers add itinerary segments"
+  },
+  {
+   "sampleId": "sample_199",
+   "op": "multiplicity",
+   "from": "Booking",
+   "to": "Ticket",
+   "end": "to",
+   "old": "1..*",
+   "new": "0..*",
+   "why": "Tickets are issued only after payment, so a Booking exists without any Ticket at first.",
+   "quote": "Sau thanh toán, hệ thống phát hành Ticket"
+  }
+ ]
+}

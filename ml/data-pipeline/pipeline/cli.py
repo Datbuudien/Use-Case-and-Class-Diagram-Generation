@@ -18,6 +18,7 @@ from .adjudication import build_adjudication, build_carried_adjudication
 from .config import load_registry, load_taxonomy
 from .dedup import DedupRunner, GoogleEmbeddingClient, load_dedup_config
 from .fewshot import FewShotRepository
+from .focus import load_focus
 from .generator import PipelineRunner, seeds
 from .human_review import apply_review_record, build_review_packet
 from .judge_adapters_v1 import resolve_binary
@@ -137,6 +138,7 @@ def _run_orchestrate(args: argparse.Namespace) -> int:
             require_clean_count=args.canary_selection == "all",
         )
     teaching_examples, teaching_hash = load_teaching_examples(PACKAGE_ROOT / "teaching", SCHEMA_ROOT / "samples")
+    focus = load_focus(config_dir / "focus.yaml", args.focus) if args.focus else None
     config_hash = digest(
         {
             "agents": Path(args.agents_config).read_text(encoding="utf-8"),
@@ -153,6 +155,7 @@ def _run_orchestrate(args: argparse.Namespace) -> int:
             "canaryBank": bank.name if bank is not None else None,
             "fake": args.fake,
             "teaching": teaching_hash,
+            **({"focus": focus.model_dump(mode="json")} if focus is not None else {}),
         }
     )
     store = OrchestratorStore(
@@ -254,7 +257,12 @@ def _run_orchestrate(args: argparse.Namespace) -> int:
             engine.requeue_worker_failures()
         if args.recheck_relation_flags:
             engine.recheck_relation_flags()
-        engine.plan(args.sources, first_index=args.first_index, test_domains=args.test_domains)
+        if focus is not None:
+            store.update_manifest(
+                focus={"id": focus.spec.id, "decisionSha256": focus.decisionSha256, "gateOutcome": focus.gateOutcome}
+            )
+        engine.plan(args.sources, first_index=args.first_index, test_domains=args.test_domains,
+                    focus=focus.spec if focus is not None else None)
         if args.include_legacy_v3:
             import_legacy_v3(store, PACKAGE_ROOT / "manual" / "reviewed-100-149-v3")
         if args.max_actions is not None:
@@ -368,6 +376,32 @@ async def _run(args: argparse.Namespace) -> int:
         return 0
     if args.command in {"derive", "phrase-edits", "review-derived"}:
         return _run_derived(args)
+    if args.command in {"assemble-targeted", "derive-targeted"}:
+        from .targeted import assemble_targeted, derive_targeted
+
+        focus = load_focus(Path(args.config_dir).resolve() / "focus.yaml", args.focus)
+        if args.command == "assemble-targeted":
+            result = assemble_targeted(
+                base_dir=Path(args.base).resolve(),
+                run_dirs=[PACKAGE_ROOT / "runs" / name for name in args.runs],
+                samples_dir=SCHEMA_ROOT / "samples",
+                out_dir=Path(args.out).resolve(),
+                focus=focus,
+                seed=args.seed,
+                validation_fraction=args.validation_fraction,
+                duplicate_threshold=args.duplicate_threshold,
+            )
+        else:
+            result = derive_targeted(Path(args.dataset).resolve(), focus=focus, seed=args.seed)
+        print(json.dumps(result, ensure_ascii=False, sort_keys=True))
+        return 0
+    if args.command == "verify-targeted":
+        from .targeted_verify import verify_targeted
+
+        report = verify_targeted(Path(args.release).resolve(), Path(args.base_release).resolve(),
+                                 Path(args.candidate).resolve(), SCHEMA_ROOT / "samples")
+        print(json.dumps(report, ensure_ascii=False, sort_keys=True))
+        return 0 if report["ok"] else 1
     if args.command == "curate-test":
         from .curate import curate_test
 
@@ -386,7 +420,11 @@ async def _run(args: argparse.Namespace) -> int:
             print(json.dumps(sweep_multiplicity(dataset, binary=binary, model=judge.model, max_batches=args.max_batches)))
             return 0
         curation = Path(args.curation).resolve()
-        written = write_curation(dataset, curation)
+        sample_ids = None
+        if args.targeted_only:  # the base sources were curated by an earlier sweep: never apply those fixes twice
+            rows = [json.loads(line) for line in (dataset / "sources.jsonl").read_text(encoding="utf-8").splitlines()]
+            sample_ids = {row["sample"]["id"] for row in rows if "targeted" in row}
+        written = write_curation(dataset, curation, sample_ids=sample_ids)
         entry = curate_sources(dataset, curation)
         print(json.dumps({**written, "propagated": propagate_to_derived(dataset, curation),
                           "sourcesSha256": json.loads((dataset / "manifest.json").read_text(encoding="utf-8"))["sourcesSha256"],
@@ -627,6 +665,10 @@ def parser() -> argparse.ArgumentParser:
         help="plan only the reserved test domains (unseen-domain test slice; sample ids from sample_700)",
     )
     orchestrate.add_argument(
+        "--focus",
+        help="targeted sources: a focus id from config/focus.yaml (needs a v3-required decision record)",
+    )
+    orchestrate.add_argument(
         "--first-index",
         type=int,
         default=0,
@@ -812,6 +854,27 @@ def parser() -> argparse.ArgumentParser:
     apply_cmd = subparsers.add_parser("apply-sweep", help="write the sweep curation, apply it and carry it to derived")
     apply_cmd.add_argument("--dataset", required=True)
     apply_cmd.add_argument("--curation", required=True)
+    apply_cmd.add_argument("--targeted-only", action="store_true",
+                           help="write and apply fixes of the targeted (newly added) sources only")
+    targeted_cmd = subparsers.add_parser("assemble-targeted",
+                                         help="extend a candidate with the accepted sources of focused runs")
+    targeted_cmd.add_argument("--base", required=True, help="base candidate directory (copied, then appended to)")
+    targeted_cmd.add_argument("--runs", nargs="+", required=True, help="focused run names under runs/")
+    targeted_cmd.add_argument("--out", required=True)
+    targeted_cmd.add_argument("--focus", required=True)
+    targeted_cmd.add_argument("--seed", required=True)
+    targeted_cmd.add_argument("--validation-fraction", type=float, default=0.1)
+    targeted_cmd.add_argument("--duplicate-threshold", type=float, default=0.9)
+    derive_targeted_cmd = subparsers.add_parser("derive-targeted",
+                                                help="append the decision's targeted edit/repair records")
+    derive_targeted_cmd.add_argument("--dataset", required=True)
+    derive_targeted_cmd.add_argument("--focus", required=True)
+    derive_targeted_cmd.add_argument("--seed", required=True)
+    verify_targeted_cmd = subparsers.add_parser("verify-targeted",
+                                                help="check a targeted release against its base release")
+    verify_targeted_cmd.add_argument("--release", required=True)
+    verify_targeted_cmd.add_argument("--base-release", required=True)
+    verify_targeted_cmd.add_argument("--candidate", required=True)
     release_v1 = subparsers.add_parser("release-v1", help="package generation + edit + repair SFT records")
     release_v1.add_argument("--dataset", required=True)
     release_v1.add_argument("--samples", default=str(Path(__file__).resolve().parents[2] / "schema" / "samples"))

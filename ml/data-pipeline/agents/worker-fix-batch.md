@@ -11,7 +11,7 @@ For every job, write the full corrected sample as exactly one file under `outbox
 
 Write each file once, completely, in a single write.
 
-Preserve unrelated ids and content. Write strict canonical IR JSON for both diagrams. Do not write into the pipeline run tree. Before finishing, re-read each file you wrote and make sure it follows schema v1.2 and the lint rules in the context files; the pipeline runs `self_check.py` itself after you finish. Never write or edit `done.json`.
+Preserve unrelated ids and content. A job's `focus` field only says why the sample was written: keep the situations it lists while you fix the issues. Write strict canonical IR JSON for both diagrams. Do not write into the pipeline run tree. Before finishing, re-read each file you wrote and make sure it follows schema v1.2 and the lint rules in the context files; the pipeline runs `self_check.py` itself after you finish. Never write or edit `done.json`.
 
 Your final CLI response must use the enforced worker-result schema. Return `status: complete` after every file is written and list every job id in input order. If execution cannot finish, return `partial` with only jobs whose file is written, or `failed` with an empty list. Do not place file content or prose in the response.
 

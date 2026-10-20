@@ -1,0 +1,26 @@
+version: 1
+# Targeted source runs (W8 part 3). A focus is planned only when the decision record it names says v3 is required.
+# Sample ids come from the free block sample_150..sample_199, so they never meet the train (200+) or test (700+) plans.
+focuses:
+  - id: w8-v3-product-failures
+    decision: ../../eval/reports/w8-v3-decision.json
+    firstIndex: 490
+    sampleIdBase: 150
+    maxSources: 50
+    instruction: >-
+      Targeted case. Write requirements that naturally contain all of the following, then model them exactly as the
+      context policy says.
+      (1) One or two external systems or devices the software exchanges data with (for example a payment gateway, a
+      map, SMS or e-mail service, a national registry, a sensor). Each is a secondary actor associated with every use
+      case it takes part in. It stays only an actor: it is not a class, attribute type or parameter type in the class
+      diagram unless the requirements explicitly keep domain data about it.
+      (2) At least one use case that no actor starts directly: it is reached only through an include from the base use
+      case that always performs it, or it extends a base use case under a stated condition. Every use case is still
+      connected: associated with an actor, or reached through include/extend from a use case that is.
+      (3) At least three actors, two of them human roles that share a common base role stated in the requirements (for
+      example both are registered users with the same account abilities), shown as an actor generalization from each
+      child to the parent.
+      (4) At least one stated status or category that is an enum: attributes use it as their type, and the enum is
+      linked only by a dependency from each class that uses it, never by an association, aggregation or composition.
+      (5) Every attribute, parameter and return type is a primitive, a class or enum declared in the class diagram, or
+      List<T> of one of them.

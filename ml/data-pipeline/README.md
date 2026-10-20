@@ -62,6 +62,35 @@ CLIs, gate-fail/fix/disagreement counts and the worker trigger mode.
 When the owner explicitly authorizes judges to run outside their configured windows, add `--ignore-judge-windows`; the
 override is recorded in the run manifest and daily caps remain enforced.
 
+## Targeted data v3 (W8)
+
+Built only because the W8 decision record (`ml/eval/reports/w8-v3-decision.json`) says `v3-required`. Each step reloads
+the focus from `config/focus.yaml`, which refuses any other gate outcome and binds the record's SHA-256. The data only
+targets the decision's failure families: add-only and cascading use case edits, orphan use cases, enums in
+associations and undeclared types. Everything is additive over `uml-v1.1-candidate`: its sources, derived records and
+sweep results are copied byte for byte and only appended to, so the frozen test split rebuilds byte-identically.
+
+```powershell
+# 1. focused sources: agy worker with teaching + the focus text, Claude as the only judge (ids sample_150..199)
+python -B -m pipeline orchestrate --run w8_v3_targeted --sources 50 --first-index 490 --focus w8-v3-product-failures --only-judge claude --workspace-root "$env:TEMP\uml-pipeline-w8_v3_targeted" --plantuml-jar "$env:TEMP\plantuml-1.2026.8.jar" --ignore-judge-windows
+# 2. admit them (near-golden, duplicate and test-leak checks; seeded 10% validation)
+python -B -m pipeline assemble-targeted --base datasets/uml-v1.1-candidate --runs w8_v3_targeted --out datasets/uml-v1.2-candidate --focus w8-v3-product-failures --seed uml-v1.2
+# 3. multiplicity sweep on the new sources only
+python -B -m pipeline sweep-multiplicity --dataset datasets/uml-v1.2-candidate
+python -B -m pipeline apply-sweep --dataset datasets/uml-v1.2-candidate --curation curation/train-multiplicity-v3-targeted.json --targeted-only
+# 4. targeted edit/repair records, agy instructions, Claude light review
+python -B -m pipeline derive-targeted --dataset datasets/uml-v1.2-candidate --focus w8-v3-product-failures --seed uml-v1.2-targeted
+python -B -m pipeline phrase-edits --dataset datasets/uml-v1.2-candidate --workspace-root "$env:TEMP\uml-pipeline-w8_v3_targeted"
+python -B -m pipeline review-derived --dataset datasets/uml-v1.2-candidate --which edits
+# 5. release and prove it is additive, test-frozen and non-leaking
+python -B -m pipeline release-v1 --dataset datasets/uml-v1.2-candidate --out datasets/uml-v1.2.0 --version uml-v1.2.0
+python -B -m pipeline verify-targeted --release datasets/uml-v1.2.0 --base-release datasets/uml-v1.1.0 --candidate datasets/uml-v1.2-candidate
+```
+
+Targeted repairs are structural: their `errors` are exactly the lint of the broken diagram, as at runtime, and their
+target is the accepted diagram. An orphan repair restores the association or include/extend that connected the use
+case; it never deletes the use case. Results and counts: `reports/w8-v3-data.md`.
+
 ## Retained pipeline v0 worker fallback
 
 This package builds English requirements and canonical UML IR through a resumable, auditable multi-model router. It never changes

@@ -1,14 +1,14 @@
 {
-  "version": "agent-assets-v1.12",
-  "aggregateSha256": "c3740e6850dccbce79eb7496fe3b54b149b40ce7740b76016e1e47e9e9393d59",
+  "version": "agent-assets-v1.13",
+  "aggregateSha256": "ed6e73528a28d5caec5da95b558698b00a8d41e38bf4f9b8035a1e4595df2994",
   "files": {
     "rubric-v1.md": "758b027716d6bb2f3f50a2b246dfc04f477bbebd3ff2aabf67b2350850a27309",
     "verdict.schema.json": "1cdc4575e51bcc186a4cb1aa075f02c16c380c15326b075a0e42d9a20820e410",
     "judge-prompt.md": "bd6941ffce383ba04c59d1913c78c54029088153ebe996adc80c7275d20434a7",
     "focus-codex.txt": "250532580221744e883e85167c33e2168cc21f18f9c1214177e41d33361801d2",
     "focus-claude.txt": "bdabfb34250872481bc289a9495e75191182f65d92ff32ef274c02d8bb9a7e75",
-    "worker-generate-batch.md": "3b44d593eaa25c205ae1aba01d232ecbd02afdf018a7a1303ab99ccbd447e735",
-    "worker-fix-batch.md": "fa157fd9ef21b9dcd1fb33921d0fd3fbde0a5f1daa1416e6b05acca182e8c205",
+    "worker-generate-batch.md": "a29ef42e01b9ba21527d7abcf154f2756283a2e63cff0a262804051240cc86f4",
+    "worker-fix-batch.md": "3582c29aa903cff596cfae34e05196c9ad67deedd0668e8d2137140835f3c338",
     "worker-edit-instruction-batch.md": "7c7be3bd67df82c5a8b080783ebc3713970396625e525f1bb6db8e98d44dd7e3",
     "worker-result.schema.json": "dbab46d859db53a543eabb8ff7442e8a2ce28d61a4e9d4210b8427204d4a6d47",
     "light-edit-instruction.md": "bfd97c433f21d268edf8e79dff33942913e87c5062e17561d7c6f74d02767bf7",

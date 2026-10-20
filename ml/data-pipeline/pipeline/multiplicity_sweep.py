@@ -182,8 +182,18 @@ def sweep_multiplicity(
     return stats
 
 
-def write_curation(dataset_dir: Path, curation_path: Path, *, splits: tuple[str, ...] = ("train", "validation")) -> dict[str, Any]:
+def write_curation(
+    dataset_dir: Path,
+    curation_path: Path,
+    *,
+    splits: tuple[str, ...] = ("train", "validation"),
+    sample_ids: set[str] | None = None,
+) -> dict[str, Any]:
+    """``sample_ids`` limits the curation to those samples (e.g. sources added after an earlier sweep was applied)."""
+
     results = _read(dataset_dir / "curation-work" / "multiplicity-sweep.jsonl")
+    if sample_ids is not None:
+        results = [r for r in results if r["sampleId"] in sample_ids]
     edits = [
         {"sampleId": r["sampleId"], "op": "multiplicity", **{k: f[k] for k in ("from", "to", "end", "old", "new")},
          "why": f["why"], "quote": f["quote"]}

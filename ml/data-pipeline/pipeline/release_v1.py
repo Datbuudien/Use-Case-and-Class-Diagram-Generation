@@ -54,14 +54,17 @@ def build_release_v1(dataset_dir: Path, samples_dir: Path, output_dir: Path, *, 
                         **meta})
         rows[split].append({"messages": [dict(m) for m in prompt] + [{"role": "assistant", "content": target}]})
 
+    def targeted(row: dict[str, Any]) -> dict[str, Any]:  # only targeted (W8 v3) rows carry the key
+        return {"targeted": row["targeted"]} if "targeted" in row else {}
+
     for source in sorted(sources, key=lambda s: s["sourceId"]):
         sample, split = source["sample"], source["split"]
         add(split, "usecase", source, build_usecase_messages(sample["requirements"]),
             _target(sample["usecase"], "usecase", source["sourceId"]), language=sample["language"],
-            testSlice=source.get("testSlice"))
+            testSlice=source.get("testSlice"), **targeted(source))
         add(split, "class", source, build_class_messages(sample["requirements"], sample["usecase"]),
             _target(sample["class"], "class", source["sourceId"]), language=sample["language"],
-            testSlice=source.get("testSlice"))
+            testSlice=source.get("testSlice"), **targeted(source))
     by_source = {s["sourceId"]: s for s in sources}
     for edit in sorted(edits, key=lambda e: e["recordId"]):
         reason = ("no-instruction" if not edit.get("instruction") else "stale" if "staleAfterCuration" in edit
@@ -75,7 +78,7 @@ def build_release_v1(dataset_dir: Path, samples_dir: Path, output_dir: Path, *, 
             raise ValueError(f"{edit['recordId']}: derived record left its source's split")
         add(edit["split"], "edit", source, build_edit_messages(edit["requirements"], edit["current"], edit["instruction"]),
             _target(edit["target"], edit["diagram"], edit["recordId"]), language=edit["language"],
-            recordId=edit["recordId"], diagram=edit["diagram"], op=edit["op"], family=edit["family"])
+            recordId=edit["recordId"], diagram=edit["diagram"], op=edit["op"], family=edit["family"], **targeted(edit))
     for repair in sorted(repairs, key=lambda r: r["recordId"]):
         reason = ("stale" if "staleAfterCuration" in repair
                   else "review" if repair["mode"] == "semantic" and not repair.get("review", {}).get("ok") else None)
@@ -87,7 +90,8 @@ def build_release_v1(dataset_dir: Path, samples_dir: Path, output_dir: Path, *, 
             raise ValueError(f"{repair['recordId']}: derived record left its source's split")
         add(repair["split"], "repair", source, build_repair_messages(repair["requirements"], repair["current"], repair["errors"]),
             _target(repair["target"], repair["diagram"], repair["recordId"]), language=repair["language"],
-            recordId=repair["recordId"], diagram=repair["diagram"], mode=repair["mode"], faults=repair["faults"])
+            recordId=repair["recordId"], diagram=repair["diagram"], mode=repair["mode"], faults=repair["faults"],
+            **targeted(repair))
 
     output_dir.mkdir(parents=True)
     for split in SPLITS:
@@ -116,7 +120,11 @@ def build_release_v1(dataset_dir: Path, samples_dir: Path, output_dir: Path, *, 
             "curations": source_manifest.get("curations", []),
             "derivedSeed": derived_manifest["seed"],
             "judging": "train/val/test sources: two keys (Codex + Claude); derived records: Claude light review "
-                       "(Codex paused 2026-10-12)",
+                       "(Codex paused 2026-10-12)"
+                       + ("; targeted sources: single judge (Claude, --only-judge claude)"
+                          if "targeted" in source_manifest else ""),
+            **({"targeted": source_manifest["targeted"]} if "targeted" in source_manifest else {}),
+            **({"derivedTargeted": derived_manifest["targeted"]} if "targeted" in derived_manifest else {}),
         },
         "files": files,
     }

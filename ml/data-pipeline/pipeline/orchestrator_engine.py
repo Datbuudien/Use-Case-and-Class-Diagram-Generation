@@ -20,6 +20,7 @@ from .agent_assets import stable_json
 from .canaries import load_canary_packets, score_canary
 from .config import TaxonomyConfig
 from .fewshot import FewShotRepository
+from .focus import FocusSpec
 from .judge_adapters_v1 import JudgeResult
 from .orchestrator import (
     JudgeQuota,
@@ -97,17 +98,25 @@ def plan_source_seeds(
     *,
     first_index: int = 0,
     test_domains: bool = False,
+    focus: FocusSpec | None = None,
 ) -> list[tuple[str, dict[str, Any]]]:
     """Seeds for plan indices [first_index, first_index + count); a later run continues where an earlier one stopped.
 
     ``test_domains`` plans only the reserved test domains (the unseen-domain test slice, PLAN 8.6). Those seeds carry
     ``split: "test"`` and sample ids from sample_700 so they never collide with train/val sources.
+    ``focus`` (train domains only) adds the focus instruction to every seed; it fixes the plan window to
+    [focus.firstIndex, focus.firstIndex + focus.maxSources) and numbers sample ids from focus.sampleIdBase.
     """
 
     if count < 1 or count > 650:
         raise ValueError("sources must be between 1 and 650")
     if first_index < 0 or first_index + count > 650:
         raise ValueError("first_index + sources must stay within the 650-source plan")
+    if focus is not None:
+        if test_domains:
+            raise ValueError("a focus plans train-pool sources only")
+        if first_index != focus.firstIndex or count > focus.maxSources:
+            raise ValueError(f"focus {focus.id} plans indices {focus.firstIndex}..{focus.firstIndex + focus.maxSources - 1}")
     reserved = set(config.reservedTestDomains)
     domains = [domain for domain in taxonomy.domains if (domain.id in reserved) == test_domains]
     if not domains:
@@ -140,6 +149,12 @@ def plan_source_seeds(
             if 700 + index > 999:
                 raise ValueError("test sample ids are limited to sample_700..sample_999")
             seed["split"] = "test"
+        elif focus is None and 200 + index >= 700:
+            raise ValueError("train sample ids stop at sample_699 (sample_700+ are test ids); plan a focus block instead")
+        if focus is not None:
+            seed["sampleId"] = f"sample_{focus.sampleIdBase + index - focus.firstIndex:03d}"
+            seed["focus"] = focus.id
+            seed["focusInstruction"] = focus.instruction
         source_id = "source_" + digest({"pipeline": "agent-v1", "seed": seed})[:20]
         planned.append((source_id, seed))
     return planned
@@ -167,6 +182,8 @@ def worker_job(
         "scenario_variant": seed["scenarioVariant"],
         "round": round_number,
     }
+    if "focusInstruction" in seed:
+        value["focus"] = seed["focusInstruction"]
     if sample is not None:
         value.update(
             {
@@ -392,11 +409,13 @@ class OrchestratorEngine:
         self.only_judge = only_judge
         self._result_lock = Lock()
 
-    def plan(self, count: int, *, first_index: int = 0, test_domains: bool = False) -> int:
+    def plan(
+        self, count: int, *, first_index: int = 0, test_domains: bool = False, focus: FocusSpec | None = None
+    ) -> int:
         if count == 0:
             return 0
         planned = plan_source_seeds(
-            self.taxonomy, self.config, count, first_index=first_index, test_domains=test_domains
+            self.taxonomy, self.config, count, first_index=first_index, test_domains=test_domains, focus=focus
         )
         return sum(self.store.plan(source_id, seed) for source_id, seed in planned)
 

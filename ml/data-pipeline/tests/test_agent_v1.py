@@ -153,7 +153,7 @@ def _verdict(packet_id: str, *, decision: str = "accept", score: int = 5, severi
 
 def test_agent_assets_are_frozen_and_light_packets_are_ten_items() -> None:
     assets = _assets()
-    assert assets.version == "agent-assets-v1.12"
+    assert assets.version == "agent-assets-v1.13"
     assert set(assets.files) == set(ASSET_FILENAMES)
     assert len(assets.aggregate_sha256) == 64
     for name in ("light-edit-instruction.md", "light-semantic-repair.md", "light-paraphrase.md"):
@@ -905,7 +905,7 @@ def test_provenance_rows_are_complete_and_asset_bound(tmp_path: Path) -> None:
     row = json.loads(ledger.path.read_text(encoding="utf-8"))
     validated = AttemptProvenance.model_validate(row)
     assert validated.pipeline == "agent-v1"
-    assert validated.assets_version == "agent-assets-v1.12"
+    assert validated.assets_version == "agent-assets-v1.13"
     assert validated.assets_hash == _assets().aggregate_sha256
     assert validated.input_hash == packet.content_hash
 
@@ -913,7 +913,7 @@ def test_provenance_rows_are_complete_and_asset_bound(tmp_path: Path) -> None:
 def test_agents_config_pins_both_judge_models() -> None:
     config = load_agents_config(PACKAGE / "config" / "agents.yaml")
     assert config.version == 2
-    assert config.assetsVersion == "agent-assets-v1.12"
+    assert config.assetsVersion == "agent-assets-v1.13"
     assert config.worker.adapter == "agy-headless"
     assert config.worker.model == "gemini-3.8-flash-high"
     assert config.worker.effort == "high"
