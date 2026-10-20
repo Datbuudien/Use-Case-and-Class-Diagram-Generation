@@ -6,6 +6,8 @@
   py -m uml_eval score-release --release <datasets/uml-v1.1.0> --pred preds.jsonl --out report.json
   py -m uml_eval product-import --export product/exports/jobs.jsonl --expect-jobs <n>
   py -m uml_eval decide-v3 --import product/imports/<importId> --out reports/w8-v3-decision.json [--check]
+  py -m uml_eval decide-model --release <datasets/uml-v1.2.0> --incumbent v1=<preds> --candidate v3=<preds>
+      --incumbent-product product/imports/<id> --candidate-product product/imports/<id> --out <json> [--check]
 """
 
 from __future__ import annotations
@@ -163,6 +165,45 @@ def cmd_decide_v3(args: argparse.Namespace) -> int:
     return 0
 
 
+def _named(text: str) -> tuple[str, Path]:
+    name, _, path = text.partition("=")
+    if not name or not path:
+        raise argparse.ArgumentTypeError(f"expected name=path, not {text!r}")
+    return name, Path(path)
+
+
+def cmd_decide_model(args: argparse.Namespace) -> int:
+    from .model_decision import ModelDecisionError, decide_model, render
+    from .product_decision import DecisionInputError
+    from .product_gold import DEFAULT_RELEASE, load_gold
+
+    paths = [args.incumbent[1], args.candidate[1], Path(args.incumbent_product) / "manifest.json",
+             Path(args.candidate_product) / "manifest.json", Path(args.release) / "test.jsonl"]
+    missing = [str(p) for p in paths if not p.is_file()]
+    if missing:
+        print(f"decide-model: missing input {', '.join(missing)}")
+        return 2
+    out = Path(args.out)
+    gold_release = None if args.gold_release == "none" else Path(args.gold_release) if args.gold_release         else DEFAULT_RELEASE
+    try:
+        body = render(decide_model(Path(args.release), args.incumbent, args.candidate, Path(args.incumbent_product),
+                                   Path(args.candidate_product), load_gold(release=gold_release)))
+    except (ModelDecisionError, DecisionInputError) as error:
+        print(f"decide-model: {error}")
+        return 1
+    if args.check:
+        same = out.is_file() and out.read_bytes() == body
+        print(f"decide-model: {out} {'matches' if same else 'DIFFERS from'} the regenerated decision")
+        return 0 if same else 1
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_bytes(body)
+    record = json.loads(body)
+    print(f"decide-model: {record['outcome']} ({record['candidate']} vs {record['incumbent']}) -> {out}")
+    for check in record["checks"]:
+        print(f"  {'pass' if check['pass'] else 'FAIL'} {check['check']}: {check['incumbent']} -> {check['candidate']}")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="uml_eval", description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
     sub = parser.add_subparsers(dest="command", required=True)
@@ -198,7 +239,18 @@ def main(argv: list[str] | None = None) -> int:
     decide_cmd.add_argument("--out", required=True, help="decision record (JSON)")
     decide_cmd.add_argument("--release", help="the gold release the import used (default: uml-v1.1.0; 'none')")
     decide_cmd.add_argument("--check", action="store_true", help="regenerate and compare with --out; write nothing")
+    model_cmd = sub.add_parser("decide-model", help="v1 vs v3 on the test split and the product replay; pre-set rule")
+    model_cmd.add_argument("--release", required=True, help="release whose test split both models answered")
+    model_cmd.add_argument("--incumbent", type=_named, required=True, help="name=predictions.jsonl (demo model)")
+    model_cmd.add_argument("--candidate", type=_named, required=True, help="name=predictions.jsonl (new model)")
+    model_cmd.add_argument("--incumbent-product", required=True, help="product/imports/<id> of the incumbent replay")
+    model_cmd.add_argument("--candidate-product", required=True, help="product/imports/<id> of the candidate replay")
+    model_cmd.add_argument("--gold-release", help="gold the imports used (default: uml-v1.1.0; 'none')")
+    model_cmd.add_argument("--out", required=True, help="decision record (JSON)")
+    model_cmd.add_argument("--check", action="store_true", help="regenerate and compare with --out; write nothing")
     args = parser.parse_args(argv)
+    if args.command == "decide-model":
+        return cmd_decide_model(args)
     if args.command == "product-import":
         return cmd_product_import(args)
     if args.command == "decide-v3":

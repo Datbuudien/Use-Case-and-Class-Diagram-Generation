@@ -63,6 +63,30 @@ fractions. The record has no timestamp; `--check` regenerates it and compares by
 py -m uml_eval decide-v3 --import product/imports/<importId> --out reports/w8-v3-decision.json [--check]
 ```
 
+## Final model decision (W8)
+
+`decide-model` (`uml_eval/model_decision.py`) compares the demo model with a new fine-tune on two pieces of evidence,
+each produced for both models under one configuration:
+- **test split:** both models' predictions from one Kaggle session (`ml/finetune/kaggle_eval_uml_v1_2.ipynb`), scored
+  here with `score-release`;
+- **product failure slice:** the 11 requirement texts + 1 edit of `Web/e2e/load/ai-latency.ts`, replayed through the
+  running platform for each model in turn (`kaggle_serve_v1_v3.ipynb` serves both tags on one T4), exported and
+  imported like any product export, and read with the v3 gate's definitions.
+
+The candidate replaces the incumbent only if every check passes (thresholds fixed on 2026-10-20, before the candidate
+existed): no more extra-text/non-JSON answers, no fewer schema-valid or lint-clean test records, no headline micro-F1
+down by more than 2 points; on the replay, at least 3 more steps clean before repair than the incumbent (paired by
+requirement text and step), fallback not higher and ≤ 10 %, no fewer succeeded jobs, no more unrequested deletes,
+job p50 and tokens per job ≤ 1.25 × the incumbent's. Replays with a cache hit, with different prompts, or identical
+predictions stop the decision. The record has no timestamp; `--check` compares bytes.
+
+```
+py -m uml_eval decide-model --release ../data-pipeline/datasets/uml-v1.2.0 \
+    --incumbent v1=runs/v3/preds-ft-v1.jsonl --candidate v3=runs/v3/preds-ft-v3.jsonl \
+    --incumbent-product product/imports/<v1 replay> --candidate-product product/imports/<v3 replay> \
+    --out reports/w8-model-decision.json [--check]
+```
+
 ## Commands
 
 ```
