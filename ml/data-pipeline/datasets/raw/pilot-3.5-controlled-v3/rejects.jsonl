@@ -1,1 +1,0 @@
-{"code":"sample.lint","errors":[{"code":"size-mismatch","message":"size must be medium for 8 classes","path":"size"}],"jobId":"job_1b19e87b3eb777b1cf6a","sampleId":"sample_100","seed":{"domain":"ecommerce","domainName":"e-commerce","index":0,"size":"small","style":"prose"}}

@@ -4,3 +4,6 @@ runs/**/__huggingface_repos__.json
 # Product job exports and their imports hold user prompts (masked, but still user text): kept on the analysis machine.
 product/exports/
 product/imports/
+
+# Model predictions on the test split stay off GitHub (owner decision 2026-10-20); reports/ keeps the numbers.
+runs/

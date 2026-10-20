@@ -14,3 +14,12 @@ manual/**/.dedup*.lock
 manual/**/human-review/gallery/
 runs/
 .orchestrator-private/
+
+# Data stays off GitHub (owner decision 2026-10-20): kept on this machine and in the private Kaggle dataset.
+# Manifests with sha256 inside each release folder are the reference; regenerate or copy, never push.
+datasets/
+manual/
+calibration/
+teaching/examples/
+curation/
+debug.log
