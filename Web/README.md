@@ -41,11 +41,11 @@ Key design decisions:
 | ----------------------- | ----------------------------------------------------------------- | ---------------------- |
 | `packages/diagram-core` | IR schema (zod), lint, Yjs document model and commands, ELK       | ✅                     |
 | `infra/`                | Docker Compose stack, Postgres init, LiteLLM config, scripts      | ✅ infrastructure only |
-| `apps/web`              | React + Vite: accounts, project list, editor                      | ✅ sign-in + projects  |
+| `apps/web`              | React + Vite: accounts, project list, editor, usage dashboards    | ✅                     |
 | `services/auth`         | Accounts, sessions, JWT signing and JWKS                          | ✅                     |
 | `services/gateway`      | Spring Cloud Gateway: the single entry point                      | ✅                     |
 | `services/project`      | Projects, members, share links, collaboration tokens              | ✅                     |
-| `services/stats`        | Usage statistics: AI events, daily totals per user and model      | ✅ ingestion           |
+| `services/stats`        | Usage statistics: AI events, daily totals per user and model      | ✅                     |
 | `services/collab`       | Hocuspocus collaboration server (Yjs, one doc per project)        | ✅                     |
 | `services/ai`           | FastAPI AI orchestration                                          | planned                |
 | `e2e/`                  | Playwright: editor, API, realtime and full-flow suites; load test | ✅                     |
@@ -160,6 +160,10 @@ involved. Two people sign up through the form, one creates a project, draws an a
 between them, walks back to the project list with the button in the editor, invites the other by share link; the
 second accepts the link, lands in the editor and adds a use case of their own that appears for the first; then the
 finished diagram is exported and checked against the IR lint rules, and a reload keeps both session and document.
+Beside it, `ai.spec.ts` drives AI generation and edits against a deterministic mock model, and `quota.spec.ts` has an
+administrator lower a user's daily token limit from the admin page until the AI panel and the platform refuse them.
+The e2e overlay makes `e2e-admin@uml.local` an administrator for that (on top of `ADMIN_EMAILS`); the account is
+created on the first run.
 
 Every step goes through the interface. Nothing here reaches the API directly, so a step that could not be done by
 hand is not done here either.
@@ -334,6 +338,11 @@ usage is checked against the project service's membership answer; anybody else i
 An administrator's limit for one user lives in Redis as `quota:limit:{userId}`, a plain number without expiry that the
 gateway and the AI service read on every request; without one the default `AI_DAILY_TOKEN_QUOTA` applies. 0 stops the
 user from starting AI jobs, `DELETE` puts them back on the default.
+
+In the web app, **Sử dụng AI** (`/usage`) shows a signed-in user today's quota, tokens per day over 7, 30 or 90 days
+and their recent AI jobs in every project, plus their account id to send an administrator. **Quản trị** (`/admin`),
+offered to ADMIN accounts only, shows the KPIs, latency p50/p95 per model, the top users and the per-user limit
+editor. The AI panel in the editor shows the quota above its forms and turns it into an alert from 80 % on.
 
 ### Gateway
 

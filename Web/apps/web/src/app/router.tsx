@@ -44,6 +44,33 @@ export const routes: RouteObject[] = [
         },
       },
       {
+        // The dashboards carry the charting library, so like the editor they are fetched on first visit.
+        path: 'usage',
+        lazy: async () => {
+          const { UsagePage } = await import('@/pages/UsagePage')
+          return {
+            Component: () => (
+              <RequireAuth>
+                <UsagePage />
+              </RequireAuth>
+            ),
+          }
+        },
+      },
+      {
+        path: 'admin',
+        lazy: async () => {
+          const { AdminPage } = await import('@/pages/AdminPage')
+          return {
+            Component: () => (
+              <RequireAuth>
+                <AdminPage />
+              </RequireAuth>
+            ),
+          }
+        },
+      },
+      {
         // An invitation is accepted for an account, so this page waits behind the guard: somebody who is not signed
         // in goes to the sign-in form and comes back here with the token still in the address.
         path: 'share/:token',

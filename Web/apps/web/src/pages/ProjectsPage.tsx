@@ -2,7 +2,8 @@ import { Plus } from 'lucide-react'
 import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import { toast } from 'sonner'
-import { useSession, useSignOut } from '@/features/auth'
+import { AppHeader } from '@/app/AppHeader'
+import { useSession } from '@/features/auth'
 import {
   ProjectCard,
   ProjectNameDialog,
@@ -20,7 +21,6 @@ import { Button } from '@/shared/ui/button'
 export function ProjectsPage() {
   const session = useSession()
   const projects = useProjects()
-  const signOut = useSignOut()
   const [creating, setCreating] = useState(false)
   const create = useCreateProject()
   const navigate = useNavigate()
@@ -28,15 +28,7 @@ export function ProjectsPage() {
 
   return (
     <div className="min-h-svh">
-      <header className="flex items-center justify-between gap-4 border-b px-6 py-3">
-        <span className="font-semibold">{messages.app.title}</span>
-        <div className="flex items-center gap-3">
-          <span className="text-muted-foreground text-sm">{session.data?.displayName}</span>
-          <Button variant="outline" size="sm" onClick={() => signOut.mutate()} disabled={signOut.isPending}>
-            {messages.auth.signOut}
-          </Button>
-        </div>
-      </header>
+      <AppHeader />
 
       <main className="mx-auto grid max-w-3xl gap-8 p-6">
         <div className="flex items-center justify-between gap-4">

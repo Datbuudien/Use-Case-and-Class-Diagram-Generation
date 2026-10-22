@@ -6,6 +6,7 @@ import { toast } from 'sonner'
 import { useSession } from '@/features/auth'
 import { useAiBatches, useCollab, type AiBatch } from '@/features/collab'
 import { listSnapshots, useRestoreSnapshot } from '@/features/snapshots'
+import { QuotaBanner } from '@/features/stats'
 import { messages } from '@/messages/vi'
 import { errorMessage } from '@/shared/api/error-message'
 import { queryKeys } from '@/shared/api/query-keys'
@@ -88,6 +89,12 @@ function ProjectAi({ projectId, activeDiagram, onShowDiagram }: ProjectAiProps) 
     if (final) void queryClient.invalidateQueries({ queryKey: queryKeys.aiJob(jobId) })
   }, [jobId, final, projectId, queryClient])
 
+  // Every run that is over — a job that spent tokens, or a request refused for the quota — changes what the banner
+  // should say.
+  useEffect(() => {
+    if (final) void queryClient.invalidateQueries({ queryKey: queryKeys.myQuota })
+  }, [final, queryClient])
+
   const undo = async (batch: AiBatch) => {
     try {
       const snapshot = (await listSnapshots(projectId)).find(
@@ -106,6 +113,7 @@ function ProjectAi({ projectId, activeDiagram, onShowDiagram }: ProjectAiProps) 
 
   return (
     <>
+      {canEdit && <QuotaBanner />}
       {canEdit ? (
         <Tabs defaultValue="generate" className="gap-3">
           <TabsList className="w-full">

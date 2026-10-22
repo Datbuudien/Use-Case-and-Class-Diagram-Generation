@@ -25,6 +25,19 @@ const session = {
   'POST /api/auth/refresh': () => json({ accessToken: 'token', expiresIn: 900 }),
   'GET /api/auth/me': () => json(ME),
   [HISTORY]: () => json({ items: [], page: 0, size: 10, total: 0 }),
+  'GET /api/stats/me/quota': () => json(quotaOf(1200, 200_000)),
+}
+
+function quotaOf(used: number, limit: number) {
+  return {
+    userId: ME.id,
+    used,
+    limit,
+    remaining: Math.max(0, limit - used),
+    defaultLimit: 200_000,
+    overridden: false,
+    resetsAt: '2026-09-16T17:00:00Z',
+  }
 }
 
 const encoder = new TextEncoder()
@@ -114,6 +127,8 @@ describe('the AI panel', () => {
     expect(screen.queryByTestId('ai-generate-form')).toBeNull()
     expect(await screen.findAllByTestId('ai-change')).toHaveLength(3)
     expect(screen.queryByTestId('ai-undo')).toBeNull()
+    // A viewer cannot start a job, so their quota is not the panel's business.
+    expect(screen.queryByTestId('quota-banner')).toBeNull()
   })
 
   it('offers only the few-shot examples and fills the requirements from one', async () => {
@@ -224,6 +239,46 @@ describe('the AI panel', () => {
     await user.click(screen.getByTestId('ai-generate'))
     expect(await screen.findByTestId('ai-problem')).toHaveTextContent(messages.ai.errors['quota-exceeded'])
     expect(screen.getByTestId('ai-problem')).toHaveTextContent(/Hạn mức được làm mới lúc/)
+  })
+
+  it('shows the quota above the forms and turns it into an alert once a request is refused for it', async () => {
+    let refused = false
+    const api = fakeApi({
+      ...session,
+      'GET /api/stats/me/quota': () => json(refused ? quotaOf(200_100, 200_000) : quotaOf(150_000, 200_000)),
+      'POST /api/ai/jobs': () => {
+        refused = true
+        return problem(429, 'quota-exceeded')
+      },
+    })
+    const { user } = setup()
+    expect(await screen.findByTestId('quota-banner')).toHaveAttribute('data-level', 'ok')
+    expect(screen.getByTestId('quota-banner')).toHaveTextContent('150.000 / 200.000 token')
+
+    await user.type(screen.getByTestId('ai-prompt'), 'Library')
+    await user.click(screen.getByTestId('ai-generate'))
+
+    expect(await screen.findByTestId('ai-problem')).toHaveTextContent(messages.ai.errors['quota-exceeded'])
+    const banner = await screen.findByRole('alert')
+    expect(banner).toHaveAttribute('data-level', 'exceeded')
+    expect(banner).toHaveTextContent(messages.stats.quota.exceeded)
+    expect(api.calledWith('GET /api/stats/me/quota')).toBe(2)
+  })
+
+  it('asks the quota again once a job is over, since it spent tokens', async () => {
+    const api = fakeApi({
+      ...session,
+      'POST /api/ai/jobs': () => json({ jobId: 'jq' }, 202),
+      'GET /api/ai/jobs/jq/events': () => sse({ stage: 'queued' }, { stage: 'done', snapshotId: 's', changeSet: [] }),
+    })
+    const { user } = setup()
+    await screen.findByTestId('quota-banner')
+    await user.type(screen.getByTestId('ai-prompt'), 'Library')
+    await user.click(screen.getByTestId('ai-placement-new-tabs'))
+    await user.click(screen.getByTestId('ai-generate'))
+
+    await waitFor(() => expect(screen.getByTestId('ai-progress')).toHaveAttribute('data-status', 'succeeded'))
+    await waitFor(() => expect(api.calledWith('GET /api/stats/me/quota')).toBe(2))
   })
 
   it('asks the AI to edit the open diagram', async () => {

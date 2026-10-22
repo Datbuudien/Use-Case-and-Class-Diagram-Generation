@@ -14,6 +14,9 @@ export function useSession(): UseQueryResult<User | null> {
   })
 }
 
+/** The account holds the platform's ADMIN role (usage of everyone, quota limits). The services check it again. */
+export const isAdmin = (user: User | null | undefined): boolean => user?.roles.includes('ADMIN') ?? false
+
 export function useSignIn() {
   const enterApp = useEnterApp()
   return useMutation({ mutationFn: (credentials: Credentials) => login(credentials), onSuccess: enterApp })

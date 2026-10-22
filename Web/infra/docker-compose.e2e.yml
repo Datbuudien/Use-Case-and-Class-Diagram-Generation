@@ -42,6 +42,9 @@ services:
   auth:
     environment:
       CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:5173},http://localhost:${E2E_WEB_PORT:-5180}
+      # The administrator of the suite (e2e/full-flow/support/app.ts), on top of whatever the developer listed. Only in
+      # this overlay: an account with a password written in the test sources must never be an admin anywhere else.
+      ADMIN_EMAILS: ${ADMIN_EMAILS:-},e2e-admin@uml.local
 
   project:
     environment:

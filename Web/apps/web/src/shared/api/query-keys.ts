@@ -8,4 +8,12 @@ export const queryKeys = {
   /** The caller's own AI jobs in a project (the list query appends its page size). */
   aiJobs: (projectId: string) => ['projects', projectId, 'ai-jobs'] as const,
   aiJob: (jobId: string) => ['ai-jobs', jobId] as const,
+  /** The caller's own AI jobs in every project (the list query appends its page size). */
+  myAiJobs: ['ai-jobs', 'mine'] as const,
+  myUsage: (from: string, to: string) => ['stats', 'me', 'usage', from, to] as const,
+  myQuota: ['stats', 'me', 'quota'] as const,
+  adminOverview: (from: string, to: string) => ['stats', 'admin', 'overview', from, to] as const,
+  /** The default limit and every override; a single user's quota hangs below it. */
+  adminQuotas: ['stats', 'admin', 'quotas'] as const,
+  adminUserQuota: (userId: string) => ['stats', 'admin', 'quotas', userId] as const,
 }

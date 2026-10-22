@@ -27,3 +27,6 @@ class DOMMatrixReadOnlyStub {
 
 globalThis.ResizeObserver ??= ResizeObserverStub
 globalThis.DOMMatrixReadOnly ??= DOMMatrixReadOnlyStub as unknown as typeof DOMMatrixReadOnly
+
+// The admin dashboard scrolls the quota editor into view when an account is picked; jsdom does not scroll.
+Element.prototype.scrollIntoView ??= function scrollIntoView() {}

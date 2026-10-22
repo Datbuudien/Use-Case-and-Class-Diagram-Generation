@@ -200,3 +200,20 @@
     @apply font-sans;
   }
 }
+
+/*
+ * Usage charts (features/stats). Two categorical series — token input / output, latency p50 / p95 — take the first
+ * two slots of a colour-blind-checked palette, each stepped for its surface. The quota bar uses its own warning hue
+ * so a series colour never reads as a status.
+ */
+:root {
+  --viz-series-1: #2a78d6;
+  --viz-series-2: #eb6834;
+  --viz-warning: #b97c00;
+}
+
+.dark {
+  --viz-series-1: #3987e5;
+  --viz-series-2: #d95926;
+  --viz-warning: #e0a526;
+}

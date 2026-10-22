@@ -115,6 +115,10 @@ export const getJobDetail = (jobId: string): Promise<JobDetail> => api(`/ai/jobs
 export const listMyProjectJobs = (projectId: string, size: number): Promise<JobPage> =>
   api(`/ai/jobs?${new URLSearchParams({ mine: 'true', projectId, size: String(size) }).toString()}`, JobPageSchema)
 
+/** The caller's own jobs in every project, newest first. */
+export const listMyJobs = (size: number): Promise<JobPage> =>
+  api(`/ai/jobs?${new URLSearchParams({ mine: 'true', size: String(size) }).toString()}`, JobPageSchema)
+
 export const cancelJob = (jobId: string): Promise<Job> => api(`/ai/jobs/${jobId}`, JobSchema, { method: 'DELETE' })
 
 /**

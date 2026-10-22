@@ -9,8 +9,13 @@ const PASSWORD = 'correct horse battery staple'
 /** What the Vietnamese interface says. Reading it here is part of the test: the app ships in Vietnamese. */
 export const vi = {
   signUp: 'Tạo tài khoản',
+  signIn: 'Đăng nhập',
+  emailTaken: 'Email này đã được dùng.',
   backToProjects: 'Về danh sách dự án',
 } as const
+
+/** Made an administrator by the e2e overlay of the stack (ADMIN_EMAILS in infra/docker-compose.e2e.yml). */
+export const ADMIN_EMAIL = 'e2e-admin@uml.local'
 
 /** One person with their own browser context: their own cookie jar, storage and sockets. */
 export type Person = {
@@ -37,6 +42,36 @@ export async function signUp(browser: Browser, displayName: string): Promise<Per
   await expect(page.getByTestId('project-create')).toBeVisible()
   await expect(page.getByText(displayName)).toBeVisible()
   return { context, page, email, displayName }
+}
+
+/**
+ * Signs the administrator of the suite in, creating the account on the first run against a fresh stack: the account
+ * outlives the run in the auth database, so later runs find its email taken and sign in instead.
+ */
+export async function signInAdmin(browser: Browser): Promise<Person> {
+  const context = await browser.newContext()
+  const page = await context.newPage()
+  const displayName = 'Quản trị e2e'
+
+  await page.goto('/register')
+  await page.locator('#displayName').fill(displayName)
+  await page.locator('#email').fill(ADMIN_EMAIL)
+  await page.locator('#password').fill(PASSWORD)
+  await page.getByRole('button', { name: vi.signUp }).click()
+
+  const signedIn = page.getByTestId('project-create')
+  const taken = page.getByText(vi.emailTaken)
+  await expect(signedIn.or(taken)).toBeVisible()
+  if (await taken.isVisible()) {
+    await page.goto('/login')
+    await page.locator('#email').fill(ADMIN_EMAIL)
+    await page.locator('#password').fill(PASSWORD)
+    await page.getByRole('button', { name: vi.signIn, exact: true }).click()
+    await expect(signedIn).toBeVisible()
+  }
+  // Only an account holding the ADMIN role is offered the administration page.
+  await expect(page.getByTestId('nav-admin')).toBeVisible()
+  return { context, page, email: ADMIN_EMAIL, displayName }
 }
 
 /** Creates a project from the dashboard. It opens straight away, so the caller lands in the editor. */
