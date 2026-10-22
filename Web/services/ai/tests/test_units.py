@@ -11,8 +11,9 @@ import pytest
 import respx
 
 from app.auth.jwks import InvalidToken, JwksVerifier, KeySetUnavailable
+from app.db.models import JobRow, JobStepRow
 from app.domain import prompt_text
-from app.domain.job import Stage
+from app.domain.job import JobStatus, Stage, StepOutcome
 from app.jobs.bus import EventBus
 from tests.conftest import new_signer
 
@@ -144,3 +145,19 @@ async def test_bus_live_subscriber_sees_events_in_order():
         bus.publish(job, stage)
         await asyncio.sleep(0)
     assert await asyncio.wait_for(reader, 1) == [1, 2, 3, 4]
+
+
+@pytest.mark.parametrize(
+    ("column", "values"),
+    [
+        (JobStepRow.__table__.c.outcome, StepOutcome),
+        (JobStepRow.__table__.c.step, ("usecase", "class", "edit")),
+        (JobRow.__table__.c.status, JobStatus),
+        (JobRow.__table__.c.stage, Stage),
+    ],
+)
+def test_every_stored_value_fits_its_column(column, values):
+    # A value longer than its VARCHAR fails the insert on Postgres only (SQLite ignores lengths): a mild-lint
+    # acceptance ("accepted-with-warnings", 22 characters) once failed every such job as `internal`.
+    too_long = [str(v) for v in values if len(str(v)) > column.type.length]
+    assert too_long == [], f"{column} is VARCHAR({column.type.length})"

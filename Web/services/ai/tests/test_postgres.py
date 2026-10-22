@@ -105,6 +105,8 @@ async def test_migration_matches_models_and_repository_round_trip(postgres_url: 
         assert await repo.start(row.id)
         await repo.add_step(row.id, StepRecord("usecase", 0, "stub", lint_errors=[{"code": "cycle", "path": "x"}]))
         await repo.add_step(row.id, StepRecord("usecase", 1, "stub", tokens_in=10, tokens_out=20, latency_ms=5))
+        # The longest outcome: a mild-lint acceptance once overflowed VARCHAR(16) and failed the job as `internal`.
+        await repo.add_step(row.id, StepRecord("class", 0, "stub", outcome="accepted-with-warnings"))
         change_set = [{"op": "added", "diagram": "usecase", "kind": "actor", "ref": "a1", "name": "Thủ thư"}]
         final_ir = [{"diagramId": "kDiagram0001", "type": "usecase", "ir": {"schemaVersion": "1.2"}}]
         assert await repo.succeed(row.id, uuid4(), change_set, final_ir=final_ir)
@@ -115,9 +117,10 @@ async def test_migration_matches_models_and_repository_round_trip(postgres_url: 
         assert stored.status == "succeeded"
         assert stored.change_set == change_set
         assert stored.final_ir == final_ir
-        assert [(s.seq, s.attempt, s.lint_errors) for s in stored.steps] == [
-            (1, 0, [{"code": "cycle", "path": "x"}]),
-            (2, 1, []),
+        assert [(s.seq, s.attempt, s.lint_errors, s.outcome) for s in stored.steps] == [
+            (1, 0, [{"code": "cycle", "path": "x"}], None),
+            (2, 1, [], None),
+            (3, 0, [], "accepted-with-warnings"),
         ]
         assert stored.created_at.tzinfo is not None
         # A finished job frees the project.

@@ -123,7 +123,8 @@ class JobStepRow(Base):
     # Revision 0002: the alias asked for (`model` is what answered), what became of the call, and why it failed.
     requested_model: Mapped[str | None] = mapped_column(String(64))
     model: Mapped[str] = mapped_column(String(128), nullable=False)
-    outcome: Mapped[str | None] = mapped_column(String(16))
+    # Revision 0007: widened to 32 for "accepted-with-warnings" (22 characters).
+    outcome: Mapped[str | None] = mapped_column(String(32))
     error_code: Mapped[str | None] = mapped_column(String(64))
     tokens_in: Mapped[int] = mapped_column(Integer, nullable=False)
     tokens_out: Mapped[int] = mapped_column(Integer, nullable=False)

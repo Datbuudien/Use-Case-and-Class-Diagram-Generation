@@ -1,53 +1,47 @@
 # W8 — AI track: product failures, targeted data v3, final model decision
 
-**Status (2026-10-20): v3 is prepared, not trained yet. The demo model stays `uml-qwen3-8b:v1.1` until the
-decision below says otherwise.** Nothing in the web stack changes in this part.
+**Outcome (2026-10-22): v3 was trained and evaluated; it is not adopted. The demo model stays
+`uml-qwen3-8b:v1.1`.** Nothing changes in `Web/infra/ollama`, the default tag or `UML_LITELLM_MODEL`.
 
-## 1. Product evidence (W8-AI.1, W8-AI.2)
+## 1. Product evidence and gate (W8-AI.1, W8-AI.2)
 
-- Export of 142 finished jobs (`Web/services/ai/scripts/export_jobs.py`), imported and classified by
-  `py -m uml_eval product-import`: 32 real-model jobs (11 requirement texts generated + 1 edit instruction on each
-  result), the rest mock/test jobs that never count.
-- Gate (`ml/eval/reports/w8-v3-decision.json`): fallback 0/32; lint pass before repair **34/46 = 73.9 %** < 85 %
-  → **v3 required**. Main families: unrequested deletes in edits (6/14), dangling relation after an edit (4/14),
-  orphan use case in generation (4/18), enum relation / unknown type in class diagrams (1/14 each).
+- 142 exported jobs → 32 real-model jobs (11 requirement texts + 1 edit each). Gate
+  (`ml/eval/reports/w8-v3-decision.json`): fallback 0/32, lint pass before repair 34/46 = 73.9 % < 85 % → v3 required.
 
-## 2. Targeted data (W8-AI.3)
+## 2. Data and training (W8-AI.3, W8-AI.4)
 
-- Release `uml-v1.2.0` = `uml-v1.1.0` + 314 targeted records: train 1625 / validation 177 / test 151.
-- The test split is byte-identical to v1.1.0 (sha256 `25f3aa59…`), so v1 and v3 are scored on the same records.
+- `uml-v1.2.0` = `uml-v1.1.0` + 314 targeted records; test split byte-identical (`25f3aa59…`).
+- v3 = v1's recipe unchanged on uml-v1.2.0 (`ml/finetune/kaggle_train_uml_v1_2.ipynb`, `ml/finetune/runs/v3/RUN.md`):
+  408 steps in 9.67 h on one T4, eval loss 0.0655; adapter `66095e25…`, GGUF `2323f105…`. There is no v2.
 
-## 3. Fine-tune v3 (W8-AI.4) — ready to run
+## 3. Comparison (`ml/eval/reports/w8-model-decision.md`)
 
-- There is no v2 (`ft-v1.md` found it unnecessary): the comparison is **v1 (demo) vs v3**.
-- `ml/finetune/kaggle_train_uml_v1_2.ipynb`: the v1 recipe unchanged (Qwen3-8B 4-bit, LoRA r16/α32, 2 epochs,
-  lr 2e-4 cosine, batch 8, seed 3407, completion-only loss, thinking off); v1 library versions pinned; checkpoints
-  kept so the ≈ 10.5 h run can resume in a second Kaggle session. Steps and expected sizes: `ml/finetune/runs/v3/RUN.md`.
-- `ml/finetune/kaggle_eval_uml_v1_2.ipynb`: v3 and v1 answer the 151 test records in the same session with the
-  v1 evaluation worker (greedy, stored prompts, one attempt).
-- `ml/eval/kaggle_serve_v1_v3.ipynb`: both tags on one Kaggle T4 for the product replay (`npm run load:ai`), one
-  model after the other, response cache cleared, then `export_jobs.py` + `product-import` per replay.
+Rule fixed before v3 existed (`py -m uml_eval decide-model`): switch only if every check passes.
 
-## 4. Decision rule (fixed before v3 exists)
+| | v1 | v3 |
+|---|---|---|
+| Test split: schema valid / lint clean, no repair | 150 / 139 of 151 | **151 / 143** |
+| Test split: headline F1 | — | within ±2 points of v1 everywhere (class +1.6, enum +1.6, use case +1.8) |
+| Replay: succeeded jobs | 20 / 21 | **22 / 22** |
+| Replay: steps clean before repair | 19 / 31 | 18 / 33 (paired 7 vs 8: **fail**) |
+| Replay: unrequested deletes in edits | 4 / 10 | **1 / 11** |
+| Replay: generate job p50 / tokens per job | 82.2 s / 8,573 | 113.8 s / 11,130 (**fail**, > 1.25×) |
 
-`py -m uml_eval decide-model` switches to v3 only if every check passes:
-- test split: extra-text/non-JSON answers not more; schema-valid and lint-clean records not fewer; no headline
-  micro-F1 (actors, use cases, relations; classes, enums, typed attributes, methods, class relations; edit and repair
-  changes) down by more than 2 points;
-- product replay: at least 3 more steps clean before repair than v1 (paired by requirement text and step); fallback
-  not higher and ≤ 10 %; succeeded jobs not fewer; unrequested deletes not more; job p50 and tokens per job (local
-  model cost) ≤ 1.25 × v1.
+v3 learned what the targeted data taught (test split), but its GGUF writes malformed JSON keys on the replay
+(`"return:Type"`, out-of-enum constraint category) that cost repair rounds. The same model through its adapter is
+151/151 schema valid, so the GGUF (conversion with a newer llama.cpp, or quantisation) is the likely cause.
 
-Otherwise v1 stays and the report states which checks failed.
+## 4. Platform fixes found by the replay
 
-## 5. What the web side does with the outcome
+- **`ai.job_steps.outcome` VARCHAR(16)** could not hold `accepted-with-warnings`: every job applied with mild lint
+  warnings failed as `internal` on Postgres. Fixed: migration `0007_step_outcome_length` (32) + tests. Rebuild the
+  `ai` image; the migration runs at start-up.
+- Replays must recreate the LiteLLM container after purging `litellm.cache:*`: it also caches in process memory.
 
-- **keep**: nothing (Modelfile, `UML_LITELLM_MODEL` and the default tag stay on v1.1).
-- **switch**: `Web/infra/ollama/Modelfile` `FROM ./models/uml-qwen3-8b-v1.2-q4_k_m.gguf`, tag `uml-qwen3-8b:v1.2`
-  in `ollama-create.mjs` / `set-model-url.mjs` defaults and the commented `UML_LITELLM_MODEL` example; prompts,
-  `PROMPT_VERSION`, IR schema and Modelfile parameters are unchanged, so no service code changes.
+## 5. Open (web side)
 
-## 6. Open
-
-- Kaggle runs (train ≈ 11.5 GPU h over two sessions, eval ≈ 4 h, replay ≈ 1 h) — owner.
-- After them: `ml/eval/reports/w8-model-decision.{json,md}` and this file's final status.
+- An edit whose repair returns the unchanged diagram succeeds with an empty change set (no error shown); errors
+  inherited from the base diagram send edits to repair, and repair prompts carry no edit instruction, so the
+  repair cannot restore the requested change.
+- Optional AI follow-up: score v3's GGUF on the test split through Ollama; if the conversion is at fault, re-export
+  with llama.cpp b11681 and replay; switch only if `decide-model` passes.

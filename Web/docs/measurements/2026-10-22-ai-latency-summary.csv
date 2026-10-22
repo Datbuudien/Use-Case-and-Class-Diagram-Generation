@@ -1,0 +1,5 @@
+label,config,task,jobs,succeeded,jobP50Ms,jobP95Ms,callP50Ms,callP95Ms,tokensOutPerSecond,repairRate,fallbackCalls,cacheHits
+uml-qwen3-8b-v1.1-w8,kaggle-t4-tunnel,generate,11,10,82231,293808,40522,87554,26.7,0.27,0,0
+uml-qwen3-8b-v1.1-w8,kaggle-t4-tunnel,edit,10,10,34452,69574,27763,43014,25,0.2,0,0
+uml-qwen3-8b-v1.2-w8,kaggle-t4-tunnel,generate,11,11,113818,272565,42529,94986,26.5,0.64,0,0
+uml-qwen3-8b-v1.2-w8,kaggle-t4-tunnel,edit,11,11,36151,73517,28843,47183,25.7,0.45,0,1

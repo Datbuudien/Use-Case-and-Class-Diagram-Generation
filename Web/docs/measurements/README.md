@@ -101,3 +101,24 @@ laptop in Docker; LiteLLM response cache cleared before the run; jobs one after 
 - The 4B base comparison has not been run.
 
 Files: `2026-10-19-ai-latency-uml-qwen3-8b-v1.1-calls.csv`, `-jobs.csv`, `2026-10-19-ai-latency-summary.csv`.
+
+**2026-10-22 — v1 (`uml-qwen3-8b:v1.1`) vs v3 (`uml-qwen3-8b:v1.2`), config `kaggle-t4-tunnel`**: Ollama 0.40.8 on
+one Kaggle T4 serving both GGUFs (one resident at a time), the same stack, one model after the other; LiteLLM's Redis
+cache purged and its container recreated before each run (it also caches in memory). Run after the fix of the step
+outcome column (migration 0007), so jobs with only mild lint warnings succeed instead of failing.
+
+| Model | Task     | Jobs | Succeeded | Job p50 | Job p95 | Call p50 | Call p95 | Output tokens/s | Repair rate |
+| ----- | -------- | ---- | --------- | ------- | ------- | -------- | -------- | --------------- | ----------- |
+| v1    | Generate | 11   | 10        | 82.2 s  | 293.8 s | 40.5 s   | 87.6 s   | 26.7            | 0.27        |
+| v1    | Edit     | 10   | 10        | 34.5 s  | 69.6 s  | 27.8 s   | 43.0 s   | 25.0            | 0.20        |
+| v3    | Generate | 11   | 11        | 113.8 s | 272.6 s | 42.5 s   | 95.0 s   | 26.5            | 0.64        |
+| v3    | Edit     | 11   | 11        | 36.2 s  | 73.5 s  | 28.8 s   | 47.2 s   | 25.7            | 0.45        |
+
+- v1's failed generation is `too-large` (sample_007: 25 use cases, the limit is 20).
+- v3 needs more repair rounds: its GGUF sometimes writes malformed keys (`"return:Type"`), which fail the schema.
+- One v3 edit repair was answered from the cache (an identical request made earlier in the same run); it is
+  counted in the table. Model decision: `ml/eval/reports/w8-model-decision.md`.
+
+Files: `2026-10-22-ai-latency-uml-qwen3-8b-v1.1-w8-{calls,jobs}.csv`, `...-v1.2-w8-{calls,jobs}.csv`,
+`2026-10-22-ai-latency-summary.csv` (two earlier v1 runs of that day were discarded: one before the column fix, one
+answered from the cache).
