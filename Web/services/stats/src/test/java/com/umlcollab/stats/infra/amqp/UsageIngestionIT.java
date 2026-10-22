@@ -38,7 +38,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
  * out as rows. The queue has a single consumer, so messages are handled in the order they were published: waiting
  * for the last one of a test to be stored means every earlier one has been handled.
  */
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.NONE)
+@SpringBootTest
 @Import(TestcontainersConfiguration.class)
 class UsageIngestionIT {
 

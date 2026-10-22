@@ -7,6 +7,14 @@ spring:
   flyway:
     schemas: stats
     default-schema: stats
+  data.redis:
+    # The AI token quota: today's counters (written by the AI service) and the per-user limits set here.
+    host: ${REDIS_HOST:localhost}
+    port: ${REDIS_PORT:6379}
+    timeout: 2s
+  security.oauth2.resourceserver.jwt:
+    # Only the key set: issuer and audience are checked in SecurityConfig, there is no OIDC discovery document.
+    jwk-set-uri: ${JWKS_URL:http://localhost:8081/.well-known/jwks.json}
   rabbitmq:
     host: ${RABBIT_HOST:localhost}
     port: ${RABBIT_PORT:5672}
@@ -26,7 +34,26 @@ management:
   endpoints.web.exposure.include: health,info,prometheus
   endpoint.health.probes.enabled: true
 
+springdoc.api-docs.enabled: ${OPENAPI_ENABLED:true}
+
 app:
+  jwt:
+    issuer: ${JWT_ISSUER:uml-auth}
+    # Access tokens only. Collaboration tokens (aud uml-collab) are for the WebSocket and are rejected here.
+    audience: uml-api
+  # Per-project usage is shown to members only; the project service says who they are.
+  project:
+    base-url: ${PROJECT_BASE_URL:http://localhost:8082}
+    timeout: 2s
+  internal-token: ${INTERNAL_TOKEN:}
+  quota:
+    # Tokens per user and day when an administrator has set no limit of their own. The gateway and the AI service
+    # read the same variable: all three must agree.
+    default-daily-tokens: ${AI_DAILY_TOKEN_QUOTA:200000}
+  report:
+    # The longest period one usage or overview request may cover, and how many users the overview ranks.
+    max-days: 366
+    top-users: 10
   # The calendar day of the statistics, which is also the day of the token quota (the AI service and the gateway).
   zone: Asia/Ho_Chi_Minh
   events:

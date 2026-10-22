@@ -30,7 +30,7 @@ class UsageEventListenerTest {
 
 	private static final AppProperties PROPERTIES = new AppProperties(ZoneId.of("Asia/Ho_Chi_Minh"),
 			new AppProperties.Events("uml.events", "stats.usage", "uml.events.dlx", "stats.usage.dlq"),
-			new AppProperties.StoreRetry(3, Duration.ofMillis(1)));
+			new AppProperties.StoreRetry(3, Duration.ofMillis(1)), null, null, null, null, null);
 
 	private final IngestService ingest = mock(IngestService.class);
 	private final SimpleMeterRegistry meters = new SimpleMeterRegistry();

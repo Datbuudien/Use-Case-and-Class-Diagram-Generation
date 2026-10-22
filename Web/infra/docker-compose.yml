@@ -209,7 +209,8 @@ services:
 
   stats:
     # Usage statistics: consumes usage.recorded and ai.job.* from the uml.events exchange into its own queue
-    # (stats.usage, unreadable messages to stats.usage.dlq) and keeps daily totals per user and model.
+    # (stats.usage, unreadable messages to stats.usage.dlq) and keeps daily totals per user and model. Serves the
+    # usage reports under /api/stats and the per-user AI token limits (Redis quota:limit:{userId}) to administrators.
     build:
       context: ../services/stats
     restart: unless-stopped
@@ -221,10 +222,21 @@ services:
       RABBIT_PORT: '5672'
       RABBIT_USER: ${RABBITMQ_USER:?set RABBITMQ_USER in infra/.env}
       RABBIT_PASSWORD: ${RABBITMQ_PASSWORD:?set RABBITMQ_PASSWORD in infra/.env}
+      REDIS_HOST: redis
+      REDIS_PORT: '6379'
+      JWKS_URL: http://auth:8081/.well-known/jwks.json
+      JWT_ISSUER: ${JWT_ISSUER:-uml-auth}
+      # Per-project usage is shown to members only, as the project service's internal access check says.
+      PROJECT_BASE_URL: http://project:8082
+      INTERNAL_TOKEN: ${INTERNAL_TOKEN:?set INTERNAL_TOKEN in infra/.env}
+      # The limit of a user without one of their own; the gateway and the AI service read the same value.
+      AI_DAILY_TOKEN_QUOTA: ${AI_DAILY_TOKEN_QUOTA:-200000}
     depends_on:
       postgres:
         condition: service_healthy
       rabbitmq:
+        condition: service_healthy
+      redis:
         condition: service_healthy
     healthcheck:
       test: ['CMD', 'curl', '-fsS', 'http://localhost:8083/actuator/health/readiness']

@@ -316,6 +316,25 @@ A message that cannot be read (not JSON, a missing or malformed field, an unknow
 `stats.usage.dlq`; one the database refuses is retried with backoff first. Since storing is idempotent, moving the
 dead letter queue back onto `stats.usage` (RabbitMQ management UI, port 15672) is always safe.
 
+The reports are served through the gateway under `/api/stats`, all of them computed when asked:
+
+| Path                                                                               | Who                    | What                                                                                |
+| ---------------------------------------------------------------------------------- | ---------------------- | ----------------------------------------------------------------------------------- |
+| `GET /api/stats/me/usage?granularity=day\|week\|month&from&to`                     | anyone signed in       | own usage per period, empty periods as zeros                                        |
+| `GET /api/stats/me/quota`                                                          | anyone signed in       | today's tokens, the limit, what is left, when it resets                             |
+| `GET /api/stats/projects/{id}/usage?granularity&from&to`                           | members of the project | every member's calls on it, per period and per member                               |
+| `GET /api/stats/admin/overview?from&to`                                            | ADMIN                  | totals, top users, error/repair/fallback/cache-hit rates, latency p50/p95 per model |
+| `GET /api/stats/admin/quotas`, `GET\|PUT\|DELETE /api/stats/admin/quotas/{userId}` | ADMIN                  | per-user daily token limits                                                         |
+
+Days are Vietnamese calendar days, ISO weeks start on Monday, and a report covers at most 366 days (the last 30 days,
+12 weeks or 12 months when no range is given). Latency percentiles come from `percentile_cont` over the calls a model
+really answered — status ok and not from the cache — and every rate is a share of all calls in the period. A project's
+usage is checked against the project service's membership answer; anybody else is told the project does not exist.
+
+An administrator's limit for one user lives in Redis as `quota:limit:{userId}`, a plain number without expiry that the
+gateway and the AI service read on every request; without one the default `AI_DAILY_TOKEN_QUOTA` applies. 0 stops the
+user from starting AI jobs, `DELETE` puts them back on the default.
+
 ### Gateway
 
 ```bash

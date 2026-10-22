@@ -40,6 +40,15 @@ public class HttpTestClient {
 		return send(request(path, headers).POST(HttpRequest.BodyPublishers.noBody()));
 	}
 
+	public Response putJson(String path, String json, Map<String, String> headers) {
+		return send(request(path, headers).header("Content-Type", "application/json")
+				.PUT(HttpRequest.BodyPublishers.ofString(json)));
+	}
+
+	public Response delete(String path, Map<String, String> headers) {
+		return send(request(path, headers).DELETE());
+	}
+
 	public Response options(String path, Map<String, String> headers) {
 		return send(request(path, headers).method("OPTIONS", HttpRequest.BodyPublishers.noBody()));
 	}
