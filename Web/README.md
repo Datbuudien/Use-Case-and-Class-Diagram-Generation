@@ -45,7 +45,7 @@ Key design decisions:
 | `services/auth`         | Accounts, sessions, JWT signing and JWKS                          | ✅                     |
 | `services/gateway`      | Spring Cloud Gateway: the single entry point                      | ✅                     |
 | `services/project`      | Projects, members, share links, collaboration tokens              | ✅                     |
-| `services/stats`        | Usage and quota dashboards                                        | planned                |
+| `services/stats`        | Usage statistics: AI events, daily totals per user and model      | ✅ ingestion           |
 | `services/collab`       | Hocuspocus collaboration server (Yjs, one doc per project)        | ✅                     |
 | `services/ai`           | FastAPI AI orchestration                                          | planned                |
 | `e2e/`                  | Playwright: editor, API, realtime and full-flow suites; load test | ✅                     |
@@ -297,6 +297,24 @@ the role here and pass the question to the collaboration service, which keeps th
 Losing access reaches an open tab the same way — removing a member, or moving them down to a weaker role, closes the
 sockets of that project once the change is committed, and the ticket everyone reconnects with is minted from the
 membership as it is now.
+
+### Stats service
+
+```bash
+cd services/stats
+./mvnw verify            # PowerShell: .\mvnw.cmd verify — needs Docker for the Testcontainers tests
+```
+
+It counts what the AI costs. Every model call announces `usage.recorded` and every job status change `ai.job.*` on
+the `uml.events` exchange; this service binds its own durable queue `stats.usage` to both and stores each event once,
+keyed by its `eventId` — a redelivered or republished copy changes nothing. Each call also adds to the totals of its
+day (Asia/Ho_Chi_Minh, the day of the token quota), user and model: requests, tokens in and out, cost, notional cost
+and failed calls. A call answered from the LiteLLM cache counts as a request but charges no tokens. Latency
+percentiles are not stored anywhere: they cannot be added up, so they are computed from the event rows when asked.
+
+A message that cannot be read (not JSON, a missing or malformed field, an unknown envelope version) goes straight to
+`stats.usage.dlq`; one the database refuses is retried with backoff first. Since storing is idempotent, moving the
+dead letter queue back onto `stats.usage` (RabbitMQ management UI, port 15672) is always safe.
 
 ### Gateway
 

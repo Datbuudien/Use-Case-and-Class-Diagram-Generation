@@ -1,5 +1,4 @@
-# Local stack for the web platform. The remaining application service (stats) is added in a later milestone; the
-# web app runs with `npm run dev` or, in a container, through the e2e overlay.
+# Local stack for the web platform. The web app runs with `npm run dev` or, in a container, through the e2e overlay.
 #
 #   npm run stack:up      # creates infra/.env with random secrets on first run, then waits for health checks
 #   npm run stack:down
@@ -208,6 +207,32 @@ services:
       retries: 30
       start_period: 40s
 
+  stats:
+    # Usage statistics: consumes usage.recorded and ai.job.* from the uml.events exchange into its own queue
+    # (stats.usage, unreadable messages to stats.usage.dlq) and keeps daily totals per user and model.
+    build:
+      context: ../services/stats
+    restart: unless-stopped
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/uml
+      DB_USER: stats_svc
+      DB_PASSWORD: ${STATS_DB_PASSWORD:?set STATS_DB_PASSWORD in infra/.env}
+      RABBIT_HOST: rabbitmq
+      RABBIT_PORT: '5672'
+      RABBIT_USER: ${RABBITMQ_USER:?set RABBITMQ_USER in infra/.env}
+      RABBIT_PASSWORD: ${RABBITMQ_PASSWORD:?set RABBITMQ_PASSWORD in infra/.env}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    healthcheck:
+      test: ['CMD', 'curl', '-fsS', 'http://localhost:8083/actuator/health/readiness']
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 40s
+
   gateway:
     # The only way in. Everything the browser calls goes through here: it verifies the token, throws away the headers
     # a client must not choose, rate limits per user or address, and hides every internal and management endpoint.
@@ -334,6 +359,10 @@ services:
       project:
         condition: service_healthy
       collab:
+        condition: service_healthy
+      # The stats queue is declared by the stats service. Until it exists the exchange drops every usage event, so
+      # on a fresh stack no job may run before it; afterwards the durable queue holds events while stats is down.
+      stats:
         condition: service_healthy
       litellm-keys:
         condition: service_completed_successfully
