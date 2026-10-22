@@ -1,0 +1,40 @@
+spring:
+  application.name: stats
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/uml}
+    username: ${DB_USER:stats_svc}
+    password: ${DB_PASSWORD:}
+  flyway:
+    schemas: stats
+    default-schema: stats
+  rabbitmq:
+    host: ${RABBIT_HOST:localhost}
+    port: ${RABBIT_PORT:5672}
+    username: ${RABBIT_USER:uml}
+    password: ${RABBIT_PASSWORD:}
+    listener.simple:
+      # A message the listener throws on is dead-lettered (stats.usage.dlq), never put back at the head of the queue
+      # where it would fail again forever. Transient database errors are retried in the listener first.
+      default-requeue-rejected: false
+      prefetch: 50
+
+server:
+  port: 8083
+  error.include-message: never
+
+management:
+  endpoints.web.exposure.include: health,info,prometheus
+  endpoint.health.probes.enabled: true
+
+app:
+  # The calendar day of the statistics, which is also the day of the token quota (the AI service and the gateway).
+  zone: Asia/Ho_Chi_Minh
+  events:
+    exchange: uml.events
+    queue: stats.usage
+    dead-letter-exchange: uml.events.dlx
+    dead-letter-queue: stats.usage.dlq
+  # Storing one event: a database blip is retried in place before the message is given up to the dead letter queue.
+  store-retry:
+    max-retries: 3
+    delay: 500ms
