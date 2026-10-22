@@ -251,6 +251,21 @@ describe('the AI panel', () => {
     })
   })
 
+  it('says so when the AI gave the diagram back unchanged', async () => {
+    fakeApi({
+      ...session,
+      'POST /api/ai/jobs': () => json({ jobId: 'j5' }, 202),
+      'GET /api/ai/jobs/j5/events': () =>
+        sse({ stage: 'queued' }, { stage: 'failed', error: { code: 'no-change', message: 'x' } }),
+    })
+    const { user } = setup()
+    await user.click(screen.getByTestId('ai-tab-edit'))
+    await user.type(screen.getByTestId('ai-instruction'), 'Thêm actor Quản trị viên')
+    await user.click(screen.getByTestId('ai-edit'))
+
+    expect(await screen.findByTestId('ai-problem')).toHaveTextContent(messages.ai.errors['no-change'])
+  })
+
   it('cancels a running job', async () => {
     let release: () => void = () => {}
     const api = fakeApi({

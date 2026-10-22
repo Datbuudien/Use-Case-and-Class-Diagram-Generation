@@ -339,6 +339,50 @@ async def test_repair_that_gives_back_the_same_diagram_with_a_hard_error_fails_e
     assert events[-1].event == "failed"
 
 
+def _reordered(value: Any) -> Any:
+    """The same diagram written with every object's keys in reverse order."""
+
+    if isinstance(value, dict):
+        return {k: _reordered(value[k]) for k in reversed(list(value))}
+    if isinstance(value, list):
+        return [_reordered(v) for v in value]
+    return value
+
+
+async def test_edit_whose_answer_changes_nothing_fails_without_writing(
+    harness: HarnessFactory, mocked: FakeServices, signer: Signer, llm: FakeLLM, collab: FakeCollab
+):
+    current = usecase_ir()
+    collab.put(DIAGRAM_ID, "usecase", current)
+    llm.queue(as_answer(_reordered(current)))  # same diagram, other key order
+    async with harness(model=True) as h:
+        job, events = await run_edit(h, mocked, signer, "Add an Administrator actor.", requirements=REQUIREMENTS)
+
+    assert job["status"] == "failed"
+    assert job["error"]["code"] == "no-change"
+    assert [e.event for e in events][-1] == "failed"
+    assert [s["outcome"] for s in job["steps"]] == ["accepted"]
+    assert collab.applied == []  # no write, so no before-AI snapshot and nothing to undo
+
+
+async def test_edit_that_repairs_back_to_the_unchanged_diagram_fails_without_writing(
+    harness: HarnessFactory, mocked: FakeServices, signer: Signer, llm: FakeLLM, collab: FakeCollab
+):
+    # The base diagram already carries a mild error (applied earlier with a warning); the model gives it back
+    # untouched, repair repeats it, and the "accepted with warnings" answer is the diagram the user already has.
+    current = _orphaned(usecase_ir())
+    collab.put(DIAGRAM_ID, "usecase", current)
+    llm.queue(as_answer(current), as_answer(current))
+    async with harness(model=True) as h:
+        job, _ = await run_edit(h, mocked, signer, "Add an Administrator actor.", requirements=REQUIREMENTS)
+
+    assert [s["outcome"] for s in job["steps"]] == ["repair", "accepted-with-warnings"]
+    assert job["status"] == "failed"
+    assert job["error"]["code"] == "no-change"
+    assert job["warnings"] is None
+    assert collab.applied == []
+
+
 async def test_edit_ids_are_never_renumbered(
     harness: HarnessFactory, mocked: FakeServices, signer: Signer, llm: FakeLLM, collab: FakeCollab
 ):

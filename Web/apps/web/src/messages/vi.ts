@@ -113,6 +113,7 @@ export const messages = {
     errors: {
       'invalid-output': 'Model không trả về đúng một sơ đồ JSON. Hãy thử lại hoặc viết yêu cầu rõ hơn.',
       'lint-unrecoverable': 'AI chưa sửa hết lỗi kiểm tra sau các lần thử. Sơ đồ chưa bị thay đổi.',
+      'no-change': 'AI trả lại sơ đồ y như cũ nên chưa có gì được ghi. Hãy nêu cụ thể hơn cần thêm, sửa hay xoá gì.',
       'too-large': 'Kết quả quá lớn (tối đa 25 class, 20 use case). Hãy thu hẹp yêu cầu.',
       'model-timeout': 'Model trả lời quá lâu. Hãy thử lại sau.',
       'model-error': 'Dịch vụ model đang lỗi. Hãy thử lại sau.',

@@ -66,6 +66,16 @@ def _canonical(diagram_type: DiagramType, value: dict[str, Any]) -> dict[str, An
     return model.model_validate(value).model_dump(mode="json", by_alias=True, exclude_none=True)
 
 
+def unchanged(diagram_type: DiagramType, answer: dict[str, Any], current: dict[str, Any]) -> bool:
+    """The answer is the diagram the user already has (canonical form, key order ignored). A current diagram the
+    schema refuses cannot equal a canonical answer."""
+
+    try:
+        return _canonical(diagram_type, current) == answer
+    except ValidationError:
+        return False
+
+
 def _size_guard(diagram_type: DiagramType, diagram: dict[str, Any]) -> None:
     if diagram_type == "class":
         if len(diagram["classes"]) > MAX_CLASSES:

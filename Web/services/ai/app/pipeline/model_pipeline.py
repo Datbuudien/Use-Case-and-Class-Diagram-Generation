@@ -32,7 +32,7 @@ from app.db.repository import StepRecord
 from app.domain.job import DIAGRAM_ORDER, DiagramType, ErrorCode, JobTask, Stage, StepOutcome
 from app.pipeline import output_gate
 from app.pipeline.base import JobContext, PipelineFailed, PipelineResult
-from app.pipeline.validate import TooLarge, Verdict, judge
+from app.pipeline.validate import TooLarge, Verdict, judge, unchanged
 from app.usage.meter import Meter
 from app.usage.quota import QuotaExceeded
 
@@ -164,6 +164,9 @@ class ModelPipeline:
         edited = await self._diagram(
             ctx, kind, "edit", messages, job.requirements or job.prompt, generated=False, current=exported.ir
         )
+        if unchanged(kind, edited.diagram, exported.ir):
+            # Applying it would write nothing yet report success with an empty change set (and take a snapshot).
+            raise PipelineFailed(ErrorCode.NO_CHANGE, "the model gave back the diagram unchanged; nothing was written")
         return ApplyPlan(
             [
                 ApplyDiagram(

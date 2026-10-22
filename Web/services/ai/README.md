@@ -56,13 +56,14 @@ collaboration service, never text written by the model.
    and use cases). Errors go to up to `AI_MAX_REPAIR_ROUNDS` (2) repair rounds with uml_schema's repair prompt and the
    complete error array.
 5. **Apply** — one `POST /internal/docs/{projectId}/apply` (mode `replace`). An edit first checks the diagram is still
-   the one the model worked on (`document-changed` otherwise). The collaboration service lints again, takes the
+   the one the model worked on (`document-changed` otherwise) and that the answer changes it (`no-change` when the
+   model gave the diagram back as it was: nothing is written). The collaboration service lints again, takes the
    `before_ai` snapshot, lays out, records the AI batch and computes the change set, which is stored and streamed as
    it is. No model is asked to describe a change.
 
-Failure codes: `invalid-output`, `lint-unrecoverable` (with `lintErrors`), `too-large`, `model-timeout`, `model-error`,
-`diagram-not-found`, `document-changed`, `collab-unavailable`, `apply-failed` (collab's issues as `lintErrors`),
-`job-timeout`, `interrupted`, `internal`.
+Failure codes: `invalid-output`, `lint-unrecoverable` (with `lintErrors`), `no-change`, `too-large`, `model-timeout`,
+`model-error`, `diagram-not-found`, `document-changed`, `collab-unavailable`, `apply-failed` (collab's issues as
+`lintErrors`), `job-timeout`, `interrupted`, `internal`.
 
 Settings (environment): `AI_MODEL_TIMEOUT_S` (180; 300 in compose), `AI_MAX_REPAIR_ROUNDS` (2), `AI_AUTOFIX` (true),
 `AI_PIPELINE` (`model`; `stub` walks through the stages without a model), `AI_DAILY_TOKEN_QUOTA`, `REDIS_URL`,

@@ -2,7 +2,8 @@
 
 Every axis gives each processed job exactly one value, so each axis's counts add up to the processed jobs:
 
-- `category`: what kind of failure the job is, or `ok`. A failed job by its error code; a succeeded job by the first
+- `category`: what kind of failure the job is, or `ok`. A failed job by its error code (`no-change`, an edit given
+  back unchanged, is a `changeset-mismatch`); a succeeded job by the first
   issue in this order: `fallback` (another model answered), `changeset-mismatch` (what was written disagrees with the
   diagram or the instruction), `semantic` (valid but far from gold), `lint` (applied with residual lint warnings).
 - `phase`: where the outcome was decided: `generate` / `edit` (first answer), `repair` (a repair round), `apply`
@@ -27,7 +28,7 @@ from typing import Any
 
 from .product_gold import GoldIndex, below_floor, score_generation
 
-RULES_VERSION = 1
+RULES_VERSION = 2  # 2: failed `no-change` edits are changeset-mismatch
 
 CATEGORIES = (
     "ok", "schema", "lint", "semantic", "timeout", "fallback", "changeset-mismatch", "model-error", "platform",
@@ -44,6 +45,8 @@ TIMEOUT_CODES = frozenset({"model-timeout", "job-timeout"})
 SCHEMA_CODES = frozenset({"invalid-output", "too-large"})
 LINT_CODES = frozenset({"lint-unrecoverable"})
 MODEL_ERROR_CODES = frozenset({"model-error"})
+# An edit the model gave back unchanged: its change set misses the instruction (nothing was written).
+NO_CHANGE_CODES = frozenset({"no-change"})
 PLATFORM_CODES = frozenset({
     "quota-exceeded", "collab-unavailable", "apply-failed", "document-changed", "diagram-not-found",
     "wrong-diagram-type", "interrupted", "internal",
@@ -327,6 +330,8 @@ def _category(record: dict[str, Any], issues: list[str], gold_block: dict[str, A
             return ("schema", "none") if _is_schema(codes) else ("lint", _primary_lint_code(codes))
         if code in MODEL_ERROR_CODES:
             return "model-error", "none"
+        if code in NO_CHANGE_CODES:
+            return "changeset-mismatch", "none"
         if code in PLATFORM_CODES:
             return "platform", "none"
         return "unknown", "none"

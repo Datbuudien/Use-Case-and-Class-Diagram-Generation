@@ -235,6 +235,8 @@ def test_a_new_gold_gives_a_new_import_directory(tmp_path: Path) -> None:
         (_failed(1, "model-error", [_attempt(1), _attempt(2, step="class", outcome="error")]),
          "model-error", "generate", "none"),
         (_failed(1, "document-changed", [_attempt(step="edit")]), "platform", "apply", "none"),
+        # the edit came back unchanged: the model missed the instruction, nothing was written
+        (_failed(1, "no-change", [_attempt(step="edit")]), "changeset-mismatch", "edit", "none"),
         (_failed(1, "quota-exceeded", []), "platform", "pre-model", "none"),
         (_failed(1, None), "unknown", "generate", "none"),
         (_failed(1, "something-new"), "unknown", "generate", "none"),

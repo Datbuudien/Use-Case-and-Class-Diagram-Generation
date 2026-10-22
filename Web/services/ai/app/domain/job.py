@@ -59,6 +59,8 @@ class ErrorCode(StrEnum):
     # The model answered something other than one diagram JSON object, twice.
     INVALID_OUTPUT = "invalid-output"
     LINT_UNRECOVERABLE = "lint-unrecoverable"
+    # An edit whose final answer is the diagram as it already was: nothing to write, and saying "done" would be false.
+    NO_CHANGE = "no-change"
     TOO_LARGE = "too-large"
     MODEL_TIMEOUT = "model-timeout"
     MODEL_ERROR = "model-error"
