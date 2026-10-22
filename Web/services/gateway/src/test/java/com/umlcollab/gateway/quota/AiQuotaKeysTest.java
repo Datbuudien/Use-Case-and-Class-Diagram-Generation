@@ -12,12 +12,20 @@ class AiQuotaKeysTest {
 	void countsByTheVietnameseCalendarDay() {
 		assertThat(AiQuotaKeys.tokens("u1", Instant.parse("2026-09-15T17:30:00Z"))).isEqualTo("quota:tokens:u1:20260916");
 		assertThat(AiQuotaKeys.tokens("u1", Instant.parse("2026-09-15T16:59:00Z"))).isEqualTo("quota:tokens:u1:20260915");
+		assertThat(AiQuotaKeys.tokens("u1", Instant.parse("2026-09-15T23:30:00Z"))).isEqualTo("quota:tokens:u1:20260916");
 	}
 
 	@Test
 	void resetsAtTheNextMidnightInVietnam() {
 		assertThat(AiQuotaKeys.resetsAt(Instant.parse("2026-09-15T17:30:00Z")))
 			.isEqualTo(Instant.parse("2026-09-16T17:00:00Z"));
+		assertThat(AiQuotaKeys.resetsAt(Instant.parse("2026-09-15T23:30:00Z")))
+			.isEqualTo(Instant.parse("2026-09-16T17:00:00Z"));
+	}
+
+	@Test
+	void writesTheResetTimeAsTheAiServiceDoes() {
+		assertThat(AiQuotaKeys.resetsAtText(Instant.parse("2026-09-15T23:30:00Z"))).isEqualTo("2026-09-17T00:00:00+07:00");
 	}
 
 	@Test

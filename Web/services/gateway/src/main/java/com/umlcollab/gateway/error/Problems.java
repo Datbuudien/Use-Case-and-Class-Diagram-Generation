@@ -1,6 +1,7 @@
 package com.umlcollab.gateway.error;
 
 import java.nio.charset.StandardCharsets;
+import java.util.Map;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.MediaType;
@@ -25,9 +26,23 @@ public final class Problems {
 	}
 
 	public static Mono<Void> write(ServerHttpResponse response, HttpStatusCode status, String type, String detail) {
+		return write(response, status, type, detail, Map.of());
+	}
+
+	/**
+	 * With RFC 9457 extension members after the standard ones: a number is written as it is, anything else as a
+	 * string. Iterated in the map's order, so pass an ordered map for a stable body.
+	 */
+	public static Mono<Void> write(ServerWebExchange exchange, HttpStatusCode status, String type, String detail,
+			Map<String, ?> extensions) {
+		return write(exchange.getResponse(), status, type, detail, extensions);
+	}
+
+	private static Mono<Void> write(ServerHttpResponse response, HttpStatusCode status, String type, String detail,
+			Map<String, ?> extensions) {
 		response.setStatusCode(status);
 		response.getHeaders().setContentType(MediaType.APPLICATION_PROBLEM_JSON);
-		byte[] body = body(status, type, detail);
+		byte[] body = body(status, type, detail, extensions);
 		response.getHeaders().setContentLength(body.length);
 		return response.writeWith(Mono.just(response.bufferFactory().wrap(body)));
 	}
@@ -45,11 +60,20 @@ public final class Problems {
 		};
 	}
 
-	static byte[] body(HttpStatusCode status, String type, String detail) {
+	static byte[] body(HttpStatusCode status, String type, String detail, Map<String, ?> extensions) {
 		String title = status instanceof HttpStatus known ? known.getReasonPhrase() : "Error";
-		String json = "{\"type\":\"%s%s\",\"title\":\"%s\",\"status\":%d,\"detail\":\"%s\"}".formatted(TYPE_PREFIX,
-				escape(type), escape(title), status.value(), escape(detail));
-		return json.getBytes(StandardCharsets.UTF_8);
+		StringBuilder json = new StringBuilder("{\"type\":\"%s%s\",\"title\":\"%s\",\"status\":%d,\"detail\":\"%s\""
+			.formatted(TYPE_PREFIX, escape(type), escape(title), status.value(), escape(detail)));
+		extensions.forEach((name, value) -> {
+			json.append(",\"").append(escape(name)).append("\":");
+			if (value instanceof Number number) {
+				json.append(number);
+			}
+			else {
+				json.append('"').append(escape(String.valueOf(value))).append('"');
+			}
+		});
+		return json.append('}').toString().getBytes(StandardCharsets.UTF_8);
 	}
 
 	private static String escape(String value) {

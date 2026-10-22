@@ -14,6 +14,8 @@ public final class AiQuotaKeys {
 
 	public static final ZoneId ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
 
+	private static final DateTimeFormatter RESETS_AT = DateTimeFormatter.ofPattern("uuuu-MM-dd'T'HH:mm:ssXXX");
+
 	private AiQuotaKeys() {
 	}
 
@@ -30,5 +32,13 @@ public final class AiQuotaKeys {
 	/** When today's counter stops counting: the next midnight in Vietnam. */
 	public static Instant resetsAt(Instant now) {
 		return LocalDate.ofInstant(now, ZONE).plusDays(1).atStartOfDay(ZONE).toInstant();
+	}
+
+	/**
+	 * {@link #resetsAt} as the AI service writes it in its quota-exceeded problem, e.g.
+	 * {@code 2026-09-17T00:00:00+07:00}: local time with its offset, seconds always present.
+	 */
+	public static String resetsAtText(Instant now) {
+		return RESETS_AT.format(resetsAt(now).atZone(ZONE));
 	}
 }

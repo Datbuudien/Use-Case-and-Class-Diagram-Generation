@@ -1,5 +1,6 @@
-"""Quota and usage accounting: the shared Redis key, 429 before a job, refusal in the middle of one, cache hits not
-charged, one usage.recorded per model call whatever came of it, and the ai.job.* sequence."""
+"""Quota and usage accounting: the shared Redis key and its day boundary, 429 before a job, the per-user limit,
+refusal in the middle of one, cache hits not charged, one usage.recorded per model call whatever came of it, and the
+ai.job.* sequence."""
 
 from __future__ import annotations
 
@@ -10,9 +11,15 @@ import fakeredis
 import httpx
 import pytest
 
-from app.usage.quota import quota_key, resets_at
+from app.usage import quota as quota_module
+from app.usage.quota import Quota, QuotaExceeded, limit_key, quota_key, resets_at
 from tests.conftest import FakeServices, HarnessFactory, Signer, bearer, job_body, new_ids, read_events
 from tests.model_fakes import FakeCollab, FakeLLM, as_answer, class_ir, install, usecase_ir
+
+# 23:30 UTC on 15 September is already 06:30 on the 16th in Vietnam: that day's counter is the one that counts.
+LATE_UTC = datetime(2026, 9, 15, 23, 30, tzinfo=UTC)
+VN_TODAY = "20260916"
+VN_YESTERDAY = "20260915"
 
 # The fake model reports 1200 tokens in and 300 out for every call.
 CALL_TOKENS = 1500
@@ -57,6 +64,67 @@ def test_quota_key_follows_the_vietnamese_day():
     assert quota_key("u1", datetime(2026, 9, 15, 17, 30, tzinfo=UTC)) == "quota:tokens:u1:20260916"
     assert quota_key("u1", datetime(2026, 9, 15, 16, 59, tzinfo=UTC)) == "quota:tokens:u1:20260915"
     assert resets_at(datetime(2026, 9, 15, 17, 30, tzinfo=UTC)).isoformat() == "2026-09-17T00:00:00+07:00"
+    assert quota_key("u1", LATE_UTC) == f"quota:tokens:u1:{VN_TODAY}"
+    assert resets_at(LATE_UTC).isoformat() == "2026-09-17T00:00:00+07:00"
+
+
+# --- day boundary ---------------------------------------------------------------------------------------------------
+
+
+def _late_quota(limit: int = 1_000) -> tuple[Quota, fakeredis.FakeAsyncRedis]:
+    redis = fakeredis.FakeAsyncRedis()
+    return Quota(redis, default_limit=limit, clock=lambda: LATE_UTC), redis
+
+
+async def test_late_utc_evening_reads_the_next_vietnamese_day():
+    quota, redis = _late_quota()
+    await redis.set(f"quota:tokens:u1:{VN_YESTERDAY}", 1_000)
+    status = await quota.status("u1")  # type: ignore[arg-type]
+    assert status is not None
+    assert (status.used, status.exhausted) == (0, False)
+
+    await redis.set(f"quota:tokens:u1:{VN_TODAY}", 1_000)
+    with pytest.raises(QuotaExceeded) as refused:
+        await quota.ensure("u1")  # type: ignore[arg-type]
+    assert refused.value.status.resets_at.isoformat() == "2026-09-17T00:00:00+07:00"
+    # 17.5 hours to 17:00 UTC on the 16th.
+    assert refused.value.status.retry_after_s == 63_000
+
+
+async def test_late_utc_evening_charges_the_next_vietnamese_day():
+    quota, redis = _late_quota()
+    await quota.consume("u1", 40)  # type: ignore[arg-type]
+    assert await redis.get(f"quota:tokens:u1:{VN_TODAY}") == b"40"
+    assert await redis.exists(f"quota:tokens:u1:{VN_YESTERDAY}") == 0
+
+
+async def test_api_refuses_on_the_vietnamese_day_at_23_30_utc(
+    harness: HarnessFactory, mocked: FakeServices, signer: Signer, llm: FakeLLM, monkeypatch: pytest.MonkeyPatch
+):
+    monkeypatch.setattr(quota_module, "utcnow", lambda: LATE_UTC)
+    llm.queue(as_answer(usecase_ir()))
+    async with harness(model=True, daily_token_quota=10_000) as h:
+        project_id, spent_yesterday = new_ids()
+        mocked.grant(project_id, spent_yesterday, "editor")
+        await h.redis.set(f"quota:tokens:{spent_yesterday}:{VN_YESTERDAY}", 10_000)
+        token = signer.token(spent_yesterday)
+        response = await h.client.post(
+            "/ai/jobs", json=job_body(project_id, targets=["usecase"]), headers=bearer(token)
+        )
+        job = await finish(h, response, token)
+        charged = await h.redis.get(f"quota:tokens:{spent_yesterday}:{VN_TODAY}")
+        yesterday = await h.redis.get(f"quota:tokens:{spent_yesterday}:{VN_YESTERDAY}")
+
+        project_id, spent_today = new_ids()
+        mocked.grant(project_id, spent_today, "editor")
+        await h.redis.set(f"quota:tokens:{spent_today}:{VN_TODAY}", 10_000)
+        refused = await h.client.post("/ai/jobs", json=job_body(project_id), headers=bearer(signer.token(spent_today)))
+    assert response.status_code == 202, "yesterday's counter no longer counts"
+    assert job["status"] == "succeeded"
+    assert (int(charged), int(yesterday)) == (CALL_TOKENS, 10_000)
+    assert refused.status_code == 429
+    assert refused.json()["resetsAt"] == "2026-09-17T00:00:00+07:00"
+    assert refused.headers["retry-after"] == "63000"
 
 
 # --- quota ----------------------------------------------------------------------------------------------------------
@@ -71,23 +139,51 @@ async def test_job_refused_with_429_once_the_quota_is_used(
         await h.redis.set(quota_key(user_id), 10_000)
         response = await h.client.post("/ai/jobs", json=job_body(project_id), headers=bearer(signer.token(user_id)))
     assert response.status_code == 429
+    assert response.headers["content-type"] == "application/problem+json"
     body = response.json()
-    assert body["type"].endswith("/quota-exceeded")
+    assert body["type"] == "https://uml-collab.local/problems/quota-exceeded"
+    assert (body["title"], body["status"]) == ("Too Many Requests", 429)
     assert (body["used"], body["limit"]) == (10_000, 10_000)
     assert body["resetsAt"].endswith("+07:00")
     assert int(response.headers["retry-after"]) > 0
     assert llm.requests == []
 
 
-async def test_per_user_limit_overrides_the_default(harness: HarnessFactory, mocked: FakeServices, signer: Signer):
+@pytest.mark.parametrize(
+    ("used", "limit", "status", "reported_limit"),
+    [
+        (5_000, b"5000", 429, 5_000),  # lowered below the default
+        (15_000, b"50000", 202, None),  # raised above it
+        (None, b"0", 429, 0),  # 0 blocks the account outright
+        (10_000, b"lots", 429, 10_000),  # not a number: the default applies, as in the gateway
+    ],
+)
+async def test_per_user_limit_overrides_the_default(
+    harness: HarnessFactory,
+    mocked: FakeServices,
+    signer: Signer,
+    llm: FakeLLM,
+    used: int | None,
+    limit: bytes,
+    status: int,
+    reported_limit: int | None,
+):
+    llm.queue(as_answer(usecase_ir()))
     async with harness(model=True, daily_token_quota=10_000) as h:
         project_id, user_id = new_ids()
         mocked.grant(project_id, user_id, "editor")
-        await h.redis.set(quota_key(user_id), 5_000)
-        await h.redis.set(f"quota:limit:{user_id}", 5_000)
-        response = await h.client.post("/ai/jobs", json=job_body(project_id), headers=bearer(signer.token(user_id)))
-    assert response.status_code == 429
-    assert response.json()["limit"] == 5_000
+        if used is not None:
+            await h.redis.set(quota_key(user_id), used)
+        await h.redis.set(limit_key(user_id), limit)
+        token = signer.token(user_id)
+        response = await h.client.post(
+            "/ai/jobs", json=job_body(project_id, targets=["usecase"]), headers=bearer(token)
+        )
+        if response.status_code == 202:
+            await finish(h, response, token)
+    assert response.status_code == status
+    if reported_limit is not None:
+        assert response.json()["limit"] == reported_limit
 
 
 async def test_quota_running_out_mid_job_stops_it_before_the_next_call(

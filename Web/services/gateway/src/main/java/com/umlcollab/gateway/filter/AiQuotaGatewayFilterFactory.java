@@ -5,7 +5,10 @@ import com.umlcollab.gateway.quota.AiQuotaKeys;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -25,6 +28,10 @@ import reactor.core.publisher.Mono;
  * never reaches the AI service. Only {@code POST /api/ai/jobs} is gated: reading jobs, following their progress and
  * exporting PlantUML cost no tokens. The AI service checks the same counter again before every model call, which
  * also covers a job that runs out half way. Used in application.yml as {@code AiQuota}.
+ *
+ * <p>The refusal is the AI service's own quota-exceeded problem ({@code used}, {@code limit}, {@code resetsAt},
+ * {@code Retry-After}), so the web app cannot tell which of the two said no. A value in Redis that is not a number
+ * counts as absent, as in the AI service and the stats service.
  *
  * <p>Redis unreachable: the request goes through and an error is logged — the same choice as the AI service, made
  * for the availability of the AI flow.
@@ -57,10 +64,13 @@ public class AiQuotaGatewayFilterFactory extends AbstractGatewayFilterFactory<Ob
 			if (!startsAJob(exchange)) {
 				return chain.filter(exchange);
 			}
+			Instant now = clock.instant();
 			return exchange.getPrincipal()
-					.flatMap(principal -> exhausted(principal.getName()))
-					.defaultIfEmpty(false)
-					.flatMap(refuse -> refuse ? refuse(exchange) : chain.filter(exchange));
+					.flatMap(principal -> usage(principal.getName(), now))
+					.filter(Usage::exhausted)
+					.map(Optional::of)
+					.defaultIfEmpty(Optional.empty())
+					.flatMap(spent -> spent.isPresent() ? refuse(exchange, spent.get(), now) : chain.filter(exchange));
 		};
 	}
 
@@ -70,14 +80,14 @@ public class AiQuotaGatewayFilterFactory extends AbstractGatewayFilterFactory<Ob
 				&& (path.equals("/api/ai/jobs") || path.equals("/api/ai/jobs/"));
 	}
 
-	private Mono<Boolean> exhausted(String userId) {
-		Instant now = clock.instant();
+	/** Empty when Redis cannot be read. */
+	private Mono<Usage> usage(String userId, Instant now) {
 		return redis.opsForValue()
 				.multiGet(List.of(AiQuotaKeys.tokens(userId, now), AiQuotaKeys.limit(userId)))
-				.map(values -> number(values.get(0), 0) >= number(values.get(1), defaultLimit))
+				.map(values -> new Usage(number(values.get(0), 0), number(values.get(1), defaultLimit)))
 				.onErrorResume(error -> {
 					log.error("AI quota cannot be read, letting the request through: {}", error.getClass().getSimpleName());
-					return Mono.just(false);
+					return Mono.empty();
 				});
 	}
 
@@ -93,11 +103,21 @@ public class AiQuotaGatewayFilterFactory extends AbstractGatewayFilterFactory<Ob
 		}
 	}
 
-	private Mono<Void> refuse(ServerWebExchange exchange) {
-		Instant now = clock.instant();
+	private Mono<Void> refuse(ServerWebExchange exchange, Usage usage, Instant now) {
 		long seconds = Math.max(1, Duration.between(now, AiQuotaKeys.resetsAt(now)).toSeconds());
 		exchange.getResponse().getHeaders().set(HttpHeaders.RETRY_AFTER, Long.toString(seconds));
+		Map<String, Object> extensions = new LinkedHashMap<>();
+		extensions.put("used", usage.used());
+		extensions.put("limit", usage.limit());
+		extensions.put("resetsAt", AiQuotaKeys.resetsAtText(now));
 		return Problems.write(exchange, HttpStatus.TOO_MANY_REQUESTS, "quota-exceeded",
-				"The daily AI token quota is used up; it resets at midnight");
+				"The daily AI token quota is used up; it resets at midnight", extensions);
+	}
+
+	private record Usage(long used, long limit) {
+
+		boolean exhausted() {
+			return used >= limit;
+		}
 	}
 }

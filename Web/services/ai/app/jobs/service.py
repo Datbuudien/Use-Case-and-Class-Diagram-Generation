@@ -259,7 +259,7 @@ class JobService:
                 429,
                 "quota-exceeded",
                 "The daily AI token quota is used up; it resets at midnight",
-                headers={"Retry-After": str(max(1, int((status.resets_at - datetime.now(UTC)).total_seconds())))},
+                headers={"Retry-After": str(status.retry_after_s)},
                 used=status.used,
                 limit=status.limit,
                 resetsAt=status.resets_at.isoformat(),

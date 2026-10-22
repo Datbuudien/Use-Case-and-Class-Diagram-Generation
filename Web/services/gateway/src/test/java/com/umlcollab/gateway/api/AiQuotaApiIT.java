@@ -12,6 +12,7 @@ import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.redis.core.ReactiveStringRedisTemplate;
+import tools.jackson.databind.JsonNode;
 
 /**
  * The daily AI token quota at the edge. The AI service is unreachable in these tests, so a request the quota lets
@@ -26,7 +27,11 @@ class AiQuotaApiIT extends GatewayTestBase {
 	private ReactiveStringRedisTemplate redis;
 
 	private void set(String key, long value) {
-		redis.opsForValue().set(key, Long.toString(value), Duration.ofHours(1)).block();
+		set(key, Long.toString(value));
+	}
+
+	private void set(String key, String value) {
+		redis.opsForValue().set(key, value, Duration.ofHours(1)).block();
 	}
 
 	@Test
@@ -37,9 +42,18 @@ class AiQuotaApiIT extends GatewayTestBase {
 		Response response = http.post("/api/ai/jobs", bearer(auth.accessToken(user)));
 
 		assertThat(response.status()).isEqualTo(429);
+		assertThat(response.header("Content-Type")).hasValue("application/problem+json");
 		assertThat(response.problemCode()).isEqualTo("quota-exceeded");
 		assertThat(response.header("Retry-After")).hasValueSatisfying(seconds -> assertThat(Long.parseLong(seconds))
 			.isBetween(1L, 24L * 3600));
+		// The same members as the AI service's quota-exceeded problem.
+		JsonNode body = response.json();
+		assertThat(body.path("title").asString()).isEqualTo("Too Many Requests");
+		assertThat(body.path("status").asInt()).isEqualTo(429);
+		assertThat(body.path("used").asLong()).isEqualTo(DEFAULT_LIMIT);
+		assertThat(body.path("limit").asLong()).isEqualTo(DEFAULT_LIMIT);
+		// The exact value at a fixed instant: AiQuotaGatewayFilterFactoryIT.
+		assertThat(body.path("resetsAt").asString()).matches("\\d{4}-\\d{2}-\\d{2}T00:00:00\\+07:00");
 	}
 
 	@Test
@@ -71,8 +85,37 @@ class AiQuotaApiIT extends GatewayTestBase {
 		set(AiQuotaKeys.tokens(raised.toString(), Instant.now()), DEFAULT_LIMIT + 5);
 		set(AiQuotaKeys.limit(raised.toString()), DEFAULT_LIMIT * 10);
 
-		assertThat(http.post("/api/ai/jobs", bearer(auth.accessToken(lowered))).status()).isEqualTo(429);
+		Response refused = http.post("/api/ai/jobs", bearer(auth.accessToken(lowered)));
+		assertThat(refused.status()).isEqualTo(429);
+		assertThat(refused.json().path("limit").asLong()).isEqualTo(1_000);
 		assertThat(http.post("/api/ai/jobs", bearer(auth.accessToken(raised))).status()).isEqualTo(503);
+	}
+
+	@Test
+	void aLimitOfZeroBlocksTheAccountOutright() {
+		UUID blocked = UUID.randomUUID();
+		set(AiQuotaKeys.limit(blocked.toString()), 0);
+
+		Response response = http.post("/api/ai/jobs", bearer(auth.accessToken(blocked)));
+
+		assertThat(response.status()).as("no counter yet").isEqualTo(429);
+		assertThat(response.json().path("used").asLong()).isZero();
+		assertThat(response.json().path("limit").asLong()).isZero();
+	}
+
+	@Test
+	void aLimitThatIsNotANumberFallsBackToTheDefault() {
+		UUID spent = UUID.randomUUID();
+		set(AiQuotaKeys.tokens(spent.toString(), Instant.now()), DEFAULT_LIMIT);
+		set(AiQuotaKeys.limit(spent.toString()), "lots");
+		UUID within = UUID.randomUUID();
+		set(AiQuotaKeys.tokens(within.toString(), Instant.now()), DEFAULT_LIMIT - 1);
+		set(AiQuotaKeys.limit(within.toString()), "lots");
+
+		Response refused = http.post("/api/ai/jobs", bearer(auth.accessToken(spent)));
+		assertThat(refused.status()).isEqualTo(429);
+		assertThat(refused.json().path("limit").asLong()).isEqualTo(DEFAULT_LIMIT);
+		assertThat(http.post("/api/ai/jobs", bearer(auth.accessToken(within))).status()).isEqualTo(503);
 	}
 
 	@Test
