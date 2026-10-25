@@ -1,0 +1,96 @@
+{
+  "id": "w10-8b-n500-nf4-s3408",
+  "title": "Seed repeat of w10-8b-n500-nf4 (training seed 3408)",
+  "status": "optional",
+  "week": 2,
+  "factors": {
+    "baseModel": "qwen3-8b",
+    "trainSet": "v1.1-n500",
+    "trainSeed": 3408,
+    "weights": "nf4-lora",
+    "runtime": "hf-worker",
+    "generation": "stored",
+    "repairRounds": 0,
+    "scope": "all"
+  },
+  "decoding": "hf-greedy",
+  "training": {
+    "baseModelId": "unsloth/Qwen3-8B-unsloth-bnb-4bit",
+    "trainSet": "v1.1-n500",
+    "seed": 3408,
+    "budget": {
+      "epochs": 2
+    },
+    "records": 500,
+    "stepsPerEpoch": 63,
+    "steps": 126,
+    "evalSteps": 31,
+    "warmupSteps": 3,
+    "trainTokens": 3277232,
+    "adapterDir": "lora-w10-8b-n500-nf4-s3408"
+  },
+  "work": [
+    {
+      "stage": "train",
+      "accelerator": "gpu-t4x2",
+      "estimator": "train",
+      "params": {
+        "model": "qwen3-8b",
+        "trainTokens": 3277232,
+        "evalPasses": 4
+      },
+      "sessions": 2,
+      "hours": 4.61,
+      "notebook": "ml/finetune/runs/w10/w10-8b-n500-nf4-s3408/train.ipynb",
+      "inputs": [
+        "uml-v1-1-0-n500"
+      ],
+      "outputs": [
+        "lora-w10-8b-n500-nf4-s3408/",
+        "train_log.json",
+        "sessions.json",
+        "versions.json",
+        "length_stats.json",
+        "sanity.json",
+        "artifacts.json"
+      ]
+    },
+    {
+      "stage": "predict",
+      "accelerator": "gpu-t4x2",
+      "estimator": "hf-eval",
+      "params": {
+        "model": "qwen3-8b"
+      },
+      "sessions": 1,
+      "hours": 2.45,
+      "notebook": "ml/finetune/runs/w10/w10-8b-n500-nf4-s3408/eval.ipynb",
+      "inputs": [
+        "uml-v1-2-0",
+        "v1 training output (environment check)",
+        "this run's training output"
+      ],
+      "outputs": [
+        "preds.jsonl",
+        "eval-gpu0.log",
+        "eval-gpu1.log",
+        "eval_summary.json",
+        "versions.json",
+        "adapters.json"
+      ]
+    }
+  ],
+  "commands": [
+    "# data (local, in ml/eval; once for every v1.1-n500 run): writes and checks the frozen subset",
+    "py -m uml_eval ablation subset --train-set v1.1-n500 --out %TEMP%\\w10\\uml-v1-1-0-n500",
+    "#   upload its 5 files as the private Kaggle dataset uml-v1-1-0-n500",
+    "# train (Kaggle, GPU T4 x2, Internet on): ml/finetune/runs/w10/w10-8b-n500-nf4-s3408/train.ipynb, input uml-v1-1-0-n500;",
+    "#   Save Version -> Save & Run All; log ends PARTIAL RUN -> add that version's output as input, run again",
+    "#   until TRAINING COMPLETE (126 steps, eval every 31)",
+    "# predict (Kaggle, GPU T4 x2): ml/finetune/runs/w10/w10-8b-n500-nf4-s3408/eval.ipynb, inputs uml-v1-2-0, the v1 training output (environment",
+    "#   check) and the final training output; resume the same way until EVAL COMPLETE",
+    "# score (local, in ml/eval): files downloaded to ml/eval/runs/w10/w10-8b-n500-nf4-s3408/ (git-ignored)",
+    "py -m uml_eval ablation score --run w10-8b-n500-nf4-s3408 --pred runs/w10/w10-8b-n500-nf4-s3408/preds.jsonl --gpu-hours <sum of the session hours> --out runs/w10/w10-8b-n500-nf4-s3408/result.json",
+    "py -m uml_eval ablation check-result runs/w10/w10-8b-n500-nf4-s3408/result.json"
+  ]
+}

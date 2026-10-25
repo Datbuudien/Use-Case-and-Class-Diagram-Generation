@@ -1,0 +1,216 @@
+{
+  "protocol": "w10-ablation",
+  "version": "1.0.0",
+  "frozenOn": "2026-10-25",
+  "testSuite": {
+    "releases": [
+      "data-pipeline/datasets/uml-v1.1.0",
+      "data-pipeline/datasets/uml-v1.2.0"
+    ],
+    "testJsonlSha256": "25f3aa59a039ead1596850f40668ba65d0722e457deaab16d29ebf649571c9d9",
+    "testMetaSha256": "37c8d4171531ffdb3274b2b87233ff875179a08545688095e8b340c44cf9701b",
+    "testMetaHash": "sha256 of the test rows of records.jsonl sorted by line, one canonical JSON object (sorted keys, no spaces) + LF per row",
+    "records": 151,
+    "tasks": {
+      "usecase": 44,
+      "class": 44,
+      "edit": 41,
+      "repair": 22
+    },
+    "domainRule": "records.jsonl testSlice of the source's use case/class records: test-seed-golden -> golden, seen-domain -> seen, unseen-domain -> unseen; edit and repair records inherit the slice of their sourceId",
+    "sliceCountsByScope": {
+      "all": {"overall": 151, "task=class": 44, "task=edit": 41, "task=repair": 22, "task=usecase": 44, "language=en": 108, "language=vi": 43, "domain=golden": 27, "domain=seen": 53, "domain=unseen": 71, "task=class|domain=golden": 8, "task=class|domain=seen": 16, "task=class|domain=unseen": 20, "task=class|language=en": 31, "task=class|language=vi": 13, "task=edit|domain=golden": 7, "task=edit|domain=seen": 15, "task=edit|domain=unseen": 19, "task=edit|language=en": 29, "task=edit|language=vi": 12, "task=repair|domain=golden": 4, "task=repair|domain=seen": 6, "task=repair|domain=unseen": 12, "task=repair|language=en": 17, "task=repair|language=vi": 5, "task=usecase|domain=golden": 8, "task=usecase|domain=seen": 16, "task=usecase|domain=unseen": 20, "task=usecase|language=en": 31, "task=usecase|language=vi": 13},
+      "generation": {"overall": 88, "task=class": 44, "task=usecase": 44, "language=en": 62, "language=vi": 26, "domain=golden": 16, "domain=seen": 32, "domain=unseen": 40, "task=class|domain=golden": 8, "task=class|domain=seen": 16, "task=class|domain=unseen": 20, "task=class|language=en": 31, "task=class|language=vi": 13, "task=usecase|domain=golden": 8, "task=usecase|domain=seen": 16, "task=usecase|domain=unseen": 20, "task=usecase|language=en": 31, "task=usecase|language=vi": 13},
+      "generation+edit": {"overall": 129, "task=class": 44, "task=edit": 41, "task=usecase": 44, "language=en": 91, "language=vi": 38, "domain=golden": 23, "domain=seen": 47, "domain=unseen": 59, "task=class|domain=golden": 8, "task=class|domain=seen": 16, "task=class|domain=unseen": 20, "task=class|language=en": 31, "task=class|language=vi": 13, "task=edit|domain=golden": 7, "task=edit|domain=seen": 15, "task=edit|domain=unseen": 19, "task=edit|language=en": 29, "task=edit|language=vi": 12, "task=usecase|domain=golden": 8, "task=usecase|domain=seen": 16, "task=usecase|domain=unseen": 20, "task=usecase|language=en": 31, "task=usecase|language=vi": 13}
+    }
+  },
+  "promptVersion": "1.2.0",
+  "schemaVersion": "1.2",
+  "frozenCode": {
+    "hash": "sha256 of the file with CRLF turned into LF",
+    "files": {
+      "eval/uml_eval/release.py": "9a4275fb12e0f6d05ced1550bdd3b8489c007b3adfca69dbf5d711d2ce97c16e",
+      "eval/uml_eval/metrics.py": "b78a66eafc2c1fcd55a40a33e7ae840869dde89f224921f65361793562b629bf",
+      "eval/uml_eval/matching.py": "fc784309828ba19c2da6e5bb4ad2c012f739a76711dfd71146217b4d4464c240",
+      "eval/uml_eval/class_view.py": "8b61329aea17df3543c84bb239cca200cc5dd00422ffaf268a496be5df5fc90d",
+      "schema/uml_schema/lint.py": "caf22818c1748d7a554a383ff8aa94c7fea4b430cf2675390059c1266d67de83",
+      "schema/uml_schema/models.py": "680572b5959f2f272b0ddef547463604850857e81829a46197d778f7b1bd880d",
+      "schema/uml_schema/prompts.py": "7dc77c1bcd9ac6cb2b8406166db46bafe0097c93bfdff5d14d675f25334fe19f",
+      "prompts/prompt_spec.json": "51a09b97c8343444ce1011ddcbfc03024882b23c6abbb7751fea3cab6c60406f",
+      "schema/README.md": "1664b6c13a333a0704e5f8ca5c1fadbbd772b9b10058caa9297a46c96c26dd41"
+    }
+  },
+  "seeds": {
+    "training": 3407,
+    "subset": "w10-n500",
+    "ollama": 3407,
+    "trainingRepeat": 3408,
+    "notes": "training seed = TrainingArguments.seed (data order) and LoRA random_state; the HF worker decodes greedily (no seed); Ollama gets options.seed"
+  },
+  "trainSets": {
+    "v1.1-all": {
+      "release": "data-pipeline/datasets/uml-v1.1.0",
+      "trainJsonlSha256": "0555535765e86b3d3604e8a56e4f002b87f2b0fe03f920f01b19c635765bcc55",
+      "records": 1339,
+      "byTask": {"usecase": 406, "class": 406, "edit": 357, "repair": 170},
+      "tokensPerEpoch": 4385183,
+      "tokensSource": "ml/finetune/length_stats.json (v1 run), reproduced locally with the adapter's tokenizer"
+    },
+    "v1.1-n500": {
+      "parent": "v1.1-all",
+      "release": "outside the repository: py -m uml_eval ablation subset --train-set v1.1-n500 --out <dir>; Kaggle dataset uml-v1-1-0-n500",
+      "selection": {"n": 500, "seed": "w10-n500", "strata": ["task", "language"]},
+      "trainJsonlSha256": "5053b764e27760e530ca1392ec7696f7dd4c5cea875bff04c38434c8953cd9fe",
+      "recordsJsonlSha256": "2cafb38c44da9981d19ea40dcaf0100c55f09d3abbf04bdd7349920e9a39ceb6",
+      "records": 500,
+      "byTask": {"usecase": 152, "class": 152, "edit": 133, "repair": 63},
+      "languages": {"en": 309, "vi": 191},
+      "tokensPerEpoch": 1638616,
+      "tokensSource": "counted locally with the v1 adapter's tokenizer and the training chat template (same script gives 4,385,183 for v1.1-all)"
+    },
+    "v1.1-n500-para": {
+      "parent": "v1.1-n500",
+      "status": "missing",
+      "records": null,
+      "requires": [
+        "train records = the 500 v1.1-n500 records unchanged + paraphrase records, validation and test byte-identical to uml-v1.1.0",
+        "each paraphrase record copies one v1.1-n500 record and replaces only the requirements text (2-3 paraphrases per source); the assistant target is byte-identical to its parent",
+        "paraphrases come only from train sources of v1.1-n500; same split; tagged augmentation: paraphrase with parentLine (line in v1.1-n500 train.jsonl) and the same sourceId",
+        "every actor, use case, class and enum name of the parent's target appears in the paraphrased requirements; same-language length within +/-30 %; en<->vi allowed with language updated",
+        "release tool writes a manifest with the parent's hashes; the trainJsonlSha256 is frozen here before training"
+      ]
+    }
+  },
+  "validationSet": {
+    "release": "data-pipeline/datasets/uml-v1.1.0",
+    "validationJsonlSha256": "351b4635285c0f16bdcff519836ba91ad5be1b1e45a0b0980d5fac15b01f0927",
+    "records": 149,
+    "tokens": 503337,
+    "rule": "every training run selects its checkpoint on this validation split (paraphrase runs too: no paraphrase in validation)"
+  },
+  "recipe": {
+    "reference": "v1 recipe (ml/finetune/kaggle_train_uml_v1_2.ipynb cells 3-5, byte-identical to v1)",
+    "baseModels": {
+      "qwen3-8b": "unsloth/Qwen3-8B-unsloth-bnb-4bit",
+      "qwen3-4b": "unsloth/Qwen3-4B-unsloth-bnb-4bit"
+    },
+    "maxSeqLength": 8192,
+    "loadIn4bit": true,
+    "lora": {"r": 16, "alpha": 32, "dropout": 0, "bias": "none", "targets": ["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"], "gradientCheckpointing": "unsloth", "randomState": "= training seed"},
+    "batch": 1,
+    "gradAccum": 8,
+    "epochs": 2,
+    "lr": 0.0002,
+    "scheduler": "cosine",
+    "warmup": "max(1, int(0.03 * steps))",
+    "weightDecay": 0.01,
+    "optim": "adamw_8bit",
+    "precision": "fp16 (T4 has no bf16)",
+    "evalSteps": "max(20, stepsPerEpoch // 2), saveSteps = evalSteps, saveTotalLimit 2",
+    "bestBy": "lowest eval_loss (load_best_model_at_end)",
+    "loss": "assistant answer only (prompt tokens masked)",
+    "chatTemplate": "apply_chat_template(..., enable_thinking=False); answer + <|im_end|>",
+    "libraries": {"unsloth": "2026.10.6", "unsloth_zoo": "2026.10.6", "transformers": "5.16.1"},
+    "hardware": "Kaggle GPU T4 x2, training on GPU 0 only",
+    "stepBudgetRule": "epoch budget: steps = epochs x ceil(records / 8). Step budget (augmentation): steps and evalSteps copied from the matched run, epochs follow",
+    "sessionRule": "stop at sessionStopHours and resume from the checkpoint in the next session (same optimiser, scheduler, RNG, data order); no GGUF export in ablation training runs"
+  },
+  "decoding": {
+    "hf-greedy": {
+      "runtime": "hf-worker",
+      "worker": "eval worker of ml/finetune/kaggle_eval_uml_v1_2.ipynb (cell 3), unchanged",
+      "doSample": false,
+      "maxNewTokens": 6144,
+      "tokenBudget": 36000,
+      "maxSeqLength": 20480,
+      "loadIn4bit": true,
+      "enableThinking": false,
+      "batches": "records sorted by prompt length, packed greedily within tokenBudget (uml_eval.ablation.hf_batches)",
+      "gpus": "batch k on GPU k mod 2 (uml_eval.ablation.assign_batches): every batch keeps its records, so outputs equal a one-GPU run",
+      "envCheck": "each session first regenerates the first batch of ft-v1 (ml/eval/runs/v3/preds-ft-v1.jsonl) and stops unless the outputs are byte-identical",
+      "notes": "nf4 base + LoRA adapter, the precision the adapters were trained in"
+    },
+    "ollama-greedy": {
+      "runtime": "ollama",
+      "ollamaVersion": "0.40.6",
+      "endpoint": "/api/chat",
+      "think": false,
+      "stream": false,
+      "options": {"temperature": 0, "repeat_penalty": 1, "num_ctx": 12288, "num_predict": 6144, "seed": 3407, "stop": ["<|im_end|>", "<|im_start|>"]},
+      "numParallel": 1,
+      "servers": "one Ollama server per GPU, one request at a time; units split by uml_eval.ablation_runner.shard",
+      "notes": "the Modelfile parameters of Web/infra/ollama/Modelfile plus a seed; no LiteLLM, no cache"
+    }
+  },
+  "weights": {
+    "q4_k_m": {"file": "uml-qwen3-8b-v1.1-q4_k_m.gguf", "sha256": "2d914a6dd750884c07af85a25bd693c431eefd74c21fd52f30ead3be28a20f2f", "bytes": 5027784192, "llamaCpp": "b11681", "source": "v1 training output (Kaggle version 4); the demo model"},
+    "f16": {
+      "file": "uml-qwen3-8b-v1.1-f16.gguf",
+      "sha256": null,
+      "source": "made once by ml/eval/kaggle_w10_f16_gguf.ipynb: the v1 adapter merged in 16 bit by the export path that made the demo GGUF, written as F16 GGUF",
+      "acceptance": "re-quantising the F16 file to q4_k_m with llama.cpp b11681 gives sha256 2d914a6d...; if it does not, the q4_k_m arm uses that re-quantised file instead of the demo file and both hashes are recorded, so the pair still differs only in quantisation"
+    }
+  },
+  "pipeline": {
+    "twoStage": "use case from the stored use case prompt; class from build_class_messages(requirements, predicted use case after its repair rounds); no use case diagram -> class unanswered",
+    "oneStage": "use case from the stored use case prompt; class from build_class_messages(requirements, oneStagePlaceholder): neither diagram sees the other",
+    "oneStagePlaceholder": {"schemaVersion": "1.2", "system": {"name": "System"}, "actors": [], "useCases": [], "relations": [], "constraints": []},
+    "oneStageNote": "PLAN 9.2 item 5 describes one call returning both diagrams; PROMPT_VERSION 1.2.0 has no such prompt and the model was never trained on one, so the frozen form of 'one stage' is generation without the stage-1 diagram",
+    "repair": "after each answer that is exactly one JSON object: uml_schema lint of the raw object; non-empty -> build_repair_messages(requirements, answer, errors); stop when clean, when the rounds are spent, when a round returns the same diagram and errors, or when the answer is not one JSON object; no deterministic auto-fix",
+    "edit": "edit records (pipeline scope generation+edit) use the stored edit prompt, then the same repair rule"
+  },
+  "metrics": {
+    "scorer": "uml_eval.release.score_record + aggregate (frozen code above); slices by uml_eval.ablation",
+    "flags": ["answered", "jsonStrict", "jsonLenient", "forbiddenOutput", "schemaValid", "lintClean", "exact"],
+    "forbiddenOutput": "an object could be cut out of extra text (fences, prose): counted, and not strict JSON",
+    "prf": "micro P/R/F1 over records; generation: actors, useCases, useCaseRelationsTyped/Untyped, classes, enums, attributes, attributesTyped, methods, classRelationsTyped/Untyped; edit/repair: changes, facts, untouchedKept",
+    "headline": {
+      "usecase": ["useCases.f1", "actors.f1", "useCaseRelationsTyped.f1"],
+      "class": ["classes.f1", "attributesTyped.f1", "classRelationsTyped.f1"],
+      "edit": ["changes.f1", "untouchedKept"],
+      "repair": ["changes.f1"],
+      "format": ["jsonStrict", "schemaValid", "lintClean", "forbiddenOutput"]
+    },
+    "pipelineExtra": "repair runs also report every slice before repair (firstOutput) next to after repair",
+    "resources": "calls, tokens in/out, truncated answers, seconds per record and per call (mean, nearest-rank p50/p95), hardware, GPU hours from the Kaggle session log",
+    "noJudge": "LLM-as-judge is not part of the frozen protocol",
+    "decisionRule": "W10 reports differences; no cell has a pass/fail threshold. A difference smaller than the C7 seed spread (when run) is reported as within noise"
+  },
+  "budget": {
+    "quotaHoursPerWeek": 30,
+    "reserveHoursPerWeek": 3,
+    "sessionCapHours": 3.0,
+    "sessionStopHours": 2.6,
+    "accounting": "assumed: Kaggle counts GPU session wall time, T4 x2 like one accelerator; check the quota page before and after the first session and re-plan if it counts double",
+    "margin": 1.1,
+    "trainTokensPerSecond": {"qwen3-8b": 303.6, "qwen3-4b": 485.8},
+    "evalPassSeconds": {"qwen3-8b": 544, "qwen3-4b": 340},
+    "trainSessionOverheadHours": 0.25,
+    "trainFinalHours": 0.15,
+    "hfEvalGpuSeconds": {"qwen3-8b": 12477, "qwen3-4b": 7798},
+    "hfEvalOverheadHours": 0.35,
+    "gpusPerSession": 2,
+    "shardImbalance": 1.1,
+    "ollama": {
+      "decodeTokensPerSecond": {"q4_k_m": 21, "f16": 7},
+      "promptTokensPerSecond": {"q4_k_m": 800, "f16": 400},
+      "setupHours": {"q4_k_m": 0.35, "f16": 0.5}
+    },
+    "tokensPerTask": {
+      "prompt": {"usecase": 1713, "class": 2634, "edit": 2780, "repair": 2840},
+      "output": {"usecase": 527, "class": 1325, "edit": 840, "repair": 890}
+    },
+    "stopRule": "a session whose measured rate is more than 25 % slower than the estimate after its first 10 % stops at the next checkpoint; the run is re-estimated before more GPU is spent",
+    "basis": [
+      "8B training 303.6 tokens/s: v1 run, 8,770,366 train tokens (2 x 4,385,183) in 31,061 s minus 4 validation passes (eval_runtime 543.9 s each, train_log.json) — measured",
+      "4B training 485.8 tokens/s and 340 s per validation pass: 1.6 x the 8B rate — assumed (same 32 attention heads x 128 as 8B, so less than the 2x parameter ratio); measured in the first 4B session",
+      "HF eval 8B 12,477 GPU-seconds for 151 records: sum of per-record seconds of the v1 rerun (ml/eval/runs/v3/preds-ft-v1.jsonl) — measured; 4B 7,798 s = 8B / 1.6 — assumed",
+      "Ollama q4_k_m 21 output tokens/s: 2026-10-22 Kaggle T4 serving smoke of the v1 GGUF (4 jobs) and W8 replay generate p50 82.2 s — measured through the platform, conservative for direct calls; 800 prompt tokens/s — assumed",
+      "Ollama f16 7 output tokens/s and 400 prompt tokens/s: q4_k_m rate x 5.03 GB / 16.4 GB (memory-bound decoding), layers split over both T4 — assumed; measured in the first f16 session",
+      "tokens per task: prompt and output tokens of the v1 predictions on the test split (ml/eval/runs/v3/preds-ft-v1.jsonl) — measured; one-stage class prompt 2,150 = class prompt minus the use case JSON (about the use case answer length) — estimated",
+      "repair calls per step 0.55: product replay of v1, 19/31 steps clean before repair (ml/eval/reports/w8-model-decision.md), so 0.39 need a round, plus second rounds — assumed",
+      "overheads: v1 notebook 9.01 h vs 8.63 h of training; pip + model load + tokenisation per session 0.25 h, final sanity + save 0.15 h, HF eval load + environment check 0.35 h, Ollama install + GGUF copy/create 0.35 h (q4) / 0.5 h (f16) — assumed",
+      "margin x1.1 on all compute; shard imbalance x1.1 when work is split over two GPUs"
+    ]
+  }
+}

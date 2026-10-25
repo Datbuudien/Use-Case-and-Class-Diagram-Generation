@@ -87,6 +87,35 @@ py -m uml_eval decide-model --release ../data-pipeline/datasets/uml-v1.2.0 \
     --out reports/w8-model-decision.json [--check]
 ```
 
+## Ablation matrix (W10)
+
+The protocol, runs and cells are frozen in `ml/finetune/configs/w10/` before any GPU is spent; the readable view is
+`reports/w10-matrix.md` (generated, `--check` compares bytes). `uml_eval/ablation.py` holds the checks and the scoring,
+`uml_eval/ablation_runner.py` the Ollama runs (stored prompts, one-/two-stage generation, repair loop).
+
+- **Cells:** each compares two runs that differ in exactly one factor (`baseModel`, `trainSet`, `trainSeed`, `weights`,
+  `runtime`, `generation`, `repairRounds`, `scope`); training cells also state their budget rule (same, same epochs or
+  same steps). `validate` refuses a cell whose arms differ in anything else.
+- **Frozen:** test.jsonl and test-row hashes, PROMPT_VERSION, the scorer and lint source hashes, seeds, the v1 recipe,
+  two decoding configs (HF worker, Ollama), the 500-record subset (rebuilt and compared on every `validate`).
+- **Estimates:** every work item stores its sessions and hours; `validate` recomputes them from the measured rates in
+  `protocol.json` (`budget.basis` says which are measured and which assumed), caps a session at 3 h and a week at the
+  Kaggle quota minus a reserve.
+- **Results:** `score` writes a `w10-result/1` record (`ml/finetune/configs/w10/result.schema.json`) with overall, task,
+  language, domain (golden / seen / unseen; edit and repair records inherit their source's) and task × slice metrics,
+  before-repair slices for repair runs, and resources; `check-result` verifies it against the protocol and its run.
+- **Kaggle:** `kaggle_w10_ollama.ipynb` (`RUN` = one Ollama run; code from `ablation bundle`) and
+  `kaggle_w10_f16_gguf.ipynb` (the F16 arm and its re-quantisation check).
+
+```
+py -m uml_eval ablation validate
+py -m uml_eval ablation plan --check
+py -m uml_eval ablation subset --train-set v1.1-n500 --out %TEMP%\w10\uml-v1-1-0-n500
+py -m uml_eval ablation bundle --out %TEMP%\w10\uml-w10-code.zip
+py -m uml_eval ablation score --run <id> --pred <raw-0.jsonl> [--pred <raw-1.jsonl>] --gpu-hours <h> --out <result.json>
+py -m uml_eval ablation check-result <result.json>
+```
+
 ## Commands
 
 ```

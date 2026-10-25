@@ -1,0 +1,51 @@
+{
+  "id": "w10-8b-all-nf4",
+  "title": "Anchor: v1 demo model (Qwen3-8B QLoRA on all 1339 uml-v1.1.0 train records), HF worker",
+  "status": "reused",
+  "factors": {
+    "baseModel": "qwen3-8b",
+    "trainSet": "v1.1-all",
+    "trainSeed": 3407,
+    "weights": "nf4-lora",
+    "runtime": "hf-worker",
+    "generation": "stored",
+    "repairRounds": 0,
+    "scope": "all"
+  },
+  "decoding": "hf-greedy",
+  "training": {
+    "baseModelId": "unsloth/Qwen3-8B-unsloth-bnb-4bit",
+    "trainSet": "v1.1-all",
+    "seed": 3407,
+    "budget": {
+      "epochs": 2
+    },
+    "records": 1339,
+    "stepsPerEpoch": 168,
+    "steps": 336,
+    "evalSteps": 84,
+    "warmupSteps": 10,
+    "trainTokens": 8770366,
+    "adapterDir": "lora-uml-v1.1"
+  },
+  "artifacts": {
+    "adapter": {
+      "path": "lora-uml-v1.1/adapter_model.safetensors",
+      "sha256": "40c3f3f24b191cc0e7bd6696236f5ba64ca33395239634c11a93ca52da2fdc13",
+      "bytes": 174655536,
+      "where": "Kaggle output of kaggle_train_uml_v1_1 version 4"
+    },
+    "predictions": {
+      "path": "eval/runs/v3/preds-ft-v1.jsonl",
+      "sha256": "4323a896fc02e187f39f3f8ca63387f89464cd92f30bcc356b173d5032757d97",
+      "where": "local, git-ignored (2026-10-20 session, pinned libraries; byte-identical to runs/v1/preds-finetuned.jsonl outputs)"
+    }
+  },
+  "commands": [
+    "# nothing to train or predict: the adapter and its predictions exist",
+    "# score (local, in ml/eval)",
+    "py -m uml_eval ablation score --run w10-8b-all-nf4 --pred runs/v3/preds-ft-v1.jsonl --gpu-hours 1.84 --out runs/w10/w10-8b-all-nf4/result.json",
+    "py -m uml_eval ablation check-result runs/w10/w10-8b-all-nf4/result.json"
+  ],
+  "notes": "Training 31,061 s (ml/finetune/runs/v1/RUN.md); the prediction file comes from the 2026-10-20 evaluation session (3.67 h for two models on two GPUs, so 1.84 h is this model's share)."
+}

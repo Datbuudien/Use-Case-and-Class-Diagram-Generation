@@ -1,0 +1,412 @@
+{
+ "$defs": {
+  "Factors": {
+   "additionalProperties": false,
+   "properties": {
+    "baseModel": {
+     "enum": [
+      "qwen3-8b",
+      "qwen3-4b"
+     ],
+     "title": "Basemodel",
+     "type": "string"
+    },
+    "generation": {
+     "enum": [
+      "stored",
+      "one-stage",
+      "two-stage"
+     ],
+     "title": "Generation",
+     "type": "string"
+    },
+    "repairRounds": {
+     "maximum": 5,
+     "minimum": 0,
+     "title": "Repairrounds",
+     "type": "integer"
+    },
+    "runtime": {
+     "enum": [
+      "hf-worker",
+      "ollama"
+     ],
+     "title": "Runtime",
+     "type": "string"
+    },
+    "scope": {
+     "enum": [
+      "all",
+      "generation",
+      "generation+edit"
+     ],
+     "title": "Scope",
+     "type": "string"
+    },
+    "trainSeed": {
+     "title": "Trainseed",
+     "type": "integer"
+    },
+    "trainSet": {
+     "title": "Trainset",
+     "type": "string"
+    },
+    "weights": {
+     "enum": [
+      "nf4-lora",
+      "q4_k_m",
+      "f16"
+     ],
+     "title": "Weights",
+     "type": "string"
+    }
+   },
+   "required": [
+    "baseModel",
+    "trainSet",
+    "trainSeed",
+    "weights",
+    "runtime",
+    "generation",
+    "repairRounds",
+    "scope"
+   ],
+   "title": "Factors",
+   "type": "object"
+  },
+  "FileRef": {
+   "additionalProperties": false,
+   "properties": {
+    "path": {
+     "title": "Path",
+     "type": "string"
+    },
+    "rows": {
+     "title": "Rows",
+     "type": "integer"
+    },
+    "sha256": {
+     "title": "Sha256",
+     "type": "string"
+    }
+   },
+   "required": [
+    "path",
+    "sha256",
+    "rows"
+   ],
+   "title": "FileRef",
+   "type": "object"
+  },
+  "Prf": {
+   "additionalProperties": false,
+   "properties": {
+    "f1": {
+     "title": "F1",
+     "type": "number"
+    },
+    "gold": {
+     "title": "Gold",
+     "type": "integer"
+    },
+    "precision": {
+     "title": "Precision",
+     "type": "number"
+    },
+    "predicted": {
+     "title": "Predicted",
+     "type": "integer"
+    },
+    "recall": {
+     "title": "Recall",
+     "type": "number"
+    },
+    "tp": {
+     "title": "Tp",
+     "type": "integer"
+    }
+   },
+   "required": [
+    "tp",
+    "predicted",
+    "gold",
+    "precision",
+    "recall",
+    "f1"
+   ],
+   "title": "Prf",
+   "type": "object"
+  },
+  "Resources": {
+   "additionalProperties": false,
+   "properties": {
+    "calls": {
+     "title": "Calls",
+     "type": "integer"
+    },
+    "gpuHours": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "title": "Gpuhours"
+    },
+    "hardware": {
+     "anyOf": [
+      {
+       "type": "string"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "title": "Hardware"
+    },
+    "secondsPerCall": {
+     "$ref": "#/$defs/Stat"
+    },
+    "secondsPerRecord": {
+     "$ref": "#/$defs/Stat"
+    },
+    "tokensIn": {
+     "title": "Tokensin",
+     "type": "integer"
+    },
+    "tokensOut": {
+     "title": "Tokensout",
+     "type": "integer"
+    },
+    "truncated": {
+     "title": "Truncated",
+     "type": "integer"
+    }
+   },
+   "required": [
+    "hardware",
+    "calls",
+    "truncated",
+    "tokensIn",
+    "tokensOut",
+    "secondsPerRecord",
+    "secondsPerCall",
+    "gpuHours"
+   ],
+   "title": "Resources",
+   "type": "object"
+  },
+  "SliceMetrics": {
+   "additionalProperties": false,
+   "properties": {
+    "flags": {
+     "additionalProperties": {
+      "type": "number"
+     },
+     "title": "Flags",
+     "type": "object"
+    },
+    "prf": {
+     "additionalProperties": {
+      "$ref": "#/$defs/Prf"
+     },
+     "title": "Prf",
+     "type": "object"
+    },
+    "records": {
+     "title": "Records",
+     "type": "integer"
+    },
+    "untouchedKept": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "default": null,
+     "title": "Untouchedkept"
+    }
+   },
+   "required": [
+    "records",
+    "flags",
+    "prf"
+   ],
+   "title": "SliceMetrics",
+   "type": "object"
+  },
+  "Stat": {
+   "additionalProperties": false,
+   "properties": {
+    "mean": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "title": "Mean"
+    },
+    "n": {
+     "title": "N",
+     "type": "integer"
+    },
+    "p50": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "title": "P50"
+    },
+    "p95": {
+     "anyOf": [
+      {
+       "type": "number"
+      },
+      {
+       "type": "null"
+      }
+     ],
+     "title": "P95"
+    }
+   },
+   "required": [
+    "n",
+    "mean",
+    "p50",
+    "p95"
+   ],
+   "title": "Stat",
+   "type": "object"
+  },
+  "TestSuiteRef": {
+   "additionalProperties": false,
+   "properties": {
+    "testJsonlSha256": {
+     "title": "Testjsonlsha256",
+     "type": "string"
+    },
+    "testMetaSha256": {
+     "title": "Testmetasha256",
+     "type": "string"
+    }
+   },
+   "required": [
+    "testJsonlSha256",
+    "testMetaSha256"
+   ],
+   "title": "TestSuiteRef",
+   "type": "object"
+  }
+ },
+ "additionalProperties": false,
+ "properties": {
+  "beforeRepair": {
+   "anyOf": [
+    {
+     "additionalProperties": {
+      "$ref": "#/$defs/SliceMetrics"
+     },
+     "type": "object"
+    },
+    {
+     "type": "null"
+    }
+   ],
+   "title": "Beforerepair"
+  },
+  "decoding": {
+   "title": "Decoding",
+   "type": "string"
+  },
+  "factors": {
+   "$ref": "#/$defs/Factors"
+  },
+  "inScope": {
+   "title": "Inscope",
+   "type": "integer"
+  },
+  "missing": {
+   "items": {
+    "type": "integer"
+   },
+   "title": "Missing",
+   "type": "array"
+  },
+  "predictions": {
+   "items": {
+    "$ref": "#/$defs/FileRef"
+   },
+   "title": "Predictions",
+   "type": "array"
+  },
+  "promptVersion": {
+   "title": "Promptversion",
+   "type": "string"
+  },
+  "protocolVersion": {
+   "title": "Protocolversion",
+   "type": "string"
+  },
+  "resources": {
+   "$ref": "#/$defs/Resources"
+  },
+  "run": {
+   "title": "Run",
+   "type": "string"
+  },
+  "schema": {
+   "const": "w10-result/1",
+   "title": "Schema",
+   "type": "string"
+  },
+  "scope": {
+   "enum": [
+    "all",
+    "generation",
+    "generation+edit"
+   ],
+   "title": "Scope",
+   "type": "string"
+  },
+  "slices": {
+   "additionalProperties": {
+    "$ref": "#/$defs/SliceMetrics"
+   },
+   "title": "Slices",
+   "type": "object"
+  },
+  "testSuite": {
+   "$ref": "#/$defs/TestSuiteRef"
+  }
+ },
+ "required": [
+  "schema",
+  "protocolVersion",
+  "run",
+  "factors",
+  "decoding",
+  "promptVersion",
+  "testSuite",
+  "predictions",
+  "scope",
+  "inScope",
+  "missing",
+  "slices",
+  "beforeRepair",
+  "resources"
+ ],
+ "title": "Result",
+ "type": "object"
+}

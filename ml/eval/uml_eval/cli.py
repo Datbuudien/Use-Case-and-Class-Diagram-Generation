@@ -8,6 +8,7 @@
   py -m uml_eval decide-v3 --import product/imports/<importId> --out reports/w8-v3-decision.json [--check]
   py -m uml_eval decide-model --release <datasets/uml-v1.2.0> --incumbent v1=<preds> --candidate v3=<preds>
       --incumbent-product product/imports/<id> --candidate-product product/imports/<id> --out <json> [--check]
+  py -m uml_eval ablation validate | plan [--check] | subset | bundle | predict | score | check-result | schema
 """
 
 from __future__ import annotations
@@ -205,6 +206,13 @@ def cmd_decide_model(args: argparse.Namespace) -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
+    import sys
+
+    argv = sys.argv[1:] if argv is None else argv
+    if argv[:1] == ["ablation"]:  # W10 matrix: its own sub-commands (uml_eval/ablation.py)
+        from .ablation import main as ablation_main
+
+        return ablation_main(argv[1:])
     parser = argparse.ArgumentParser(prog="uml_eval", description=__doc__, formatter_class=argparse.RawTextHelpFormatter)
     sub = parser.add_subparsers(dest="command", required=True)
     fetch_cmd = sub.add_parser("goldenuml-fetch", help="clone the pinned GoldenUML commit into a cache outside the repo")
@@ -227,6 +235,7 @@ def main(argv: list[str] | None = None) -> int:
     release_cmd.add_argument("--release", required=True, help="release directory, e.g. ml/data-pipeline/datasets/uml-v1.1.0")
     release_cmd.add_argument("--pred", required=True, help='JSONL rows {"line": n, "output": text, ...}')
     release_cmd.add_argument("--out", required=True)
+    sub.add_parser("ablation", help="W10 ablation matrix: validate, plan, subset, bundle, predict, score, ...")
     compare_cmd = sub.add_parser("compare", help="markdown tables from several score-release reports")
     compare_cmd.add_argument("reports", nargs="+", help="name=path/to/report.json")
     import_cmd = sub.add_parser("product-import", help="validate, classify and freeze a product job export (JSONL)")

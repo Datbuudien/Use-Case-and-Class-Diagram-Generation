@@ -1,0 +1,72 @@
+{
+  "protocolVersion": "1.0.0",
+  "cells": [
+    {
+      "id": "C1-size",
+      "question": "Qwen3-8B vs Qwen3-4B, same data and recipe",
+      "baseline": "w10-8b-n500-nf4",
+      "treatment": "w10-4b-n500-nf4",
+      "varies": "baseModel",
+      "budgetRule": "same",
+      "reading": "Both on the 500-record subset: a 4B run on all 1339 records would need about 6 GPU hours more than the weekly quota leaves. The 8B side is shared with C2 and C6."
+    },
+    {
+      "id": "C2-data",
+      "question": "500 vs all 1339 original train records",
+      "baseline": "w10-8b-n500-nf4",
+      "treatment": "w10-8b-all-nf4",
+      "varies": "trainSet",
+      "budgetRule": "same-epochs",
+      "reading": "Equal epochs (2), so the larger set also gets more optimizer steps (126 vs 336): the learning-curve reading of PLAN 9.2 item 3. The 'all' arm is the existing v1 run, scored again with the frozen scorer."
+    },
+    {
+      "id": "C3-quant",
+      "question": "Q4_K_M (demo) vs 16-bit weights of the same fine-tune",
+      "baseline": "w10-8b-all-f16",
+      "treatment": "w10-8b-all-q4km",
+      "varies": "weights",
+      "budgetRule": "not-trained",
+      "reading": "Same runtime (Ollama 0.40.6), prompts and decoding; F16 is the merged 16-bit model the demo GGUF was quantised from (acceptance check in protocol.weights.f16). The HF worker's nf4 score of w10-8b-all-nf4 is a reference row, not an arm."
+    },
+    {
+      "id": "C4-stages",
+      "question": "Two-stage (use case, then class from it) vs one-stage generation",
+      "baseline": "w10-8b-all-q4km-2stage",
+      "treatment": "w10-8b-all-q4km-1stage",
+      "varies": "generation",
+      "budgetRule": "not-trained",
+      "reading": "Only class records can change (use case prompts are identical in both arms); one-stage follows protocol.pipeline.oneStage. Both arms answer the edit records with identical prompts, so edit rows must agree."
+    },
+    {
+      "id": "C5-repair",
+      "question": "Repair loop off vs on (up to 2 rounds)",
+      "baseline": "w10-8b-all-q4km-2stage",
+      "treatment": "w10-8b-all-q4km-2stage-r2",
+      "varies": "repairRounds",
+      "budgetRule": "not-trained",
+      "reading": "Two-stage pipeline with edit records. The repair arm also reports every slice before repair, which must equal the baseline on use case and edit records (same first answers)."
+    },
+    {
+      "id": "C6-augment",
+      "question": "Originals vs originals + paraphrase, same seed and step budget",
+      "baseline": "w10-8b-n500-nf4",
+      "treatment": "w10-8b-n500para-nf4",
+      "varies": "trainSet",
+      "budgetRule": "same-steps",
+      "reading": "Equal optimizer steps (126) and seed, so the augmented arm sees each original fewer times. Read the vi slice separately: paraphrases may change language. Blocked until the paraphrase set exists."
+    },
+    {
+      "id": "C7-seed",
+      "question": "Training-seed spread (noise floor for C1, C2 and C6)",
+      "baseline": "w10-8b-n500-nf4",
+      "treatment": "w10-8b-n500-nf4-s3408",
+      "varies": "trainSeed",
+      "budgetRule": "same",
+      "reading": "Optional. Gives the only variance estimate of the matrix: a C1/C2/C6 difference smaller than this one is reported as within noise."
+    }
+  ],
+  "weeks": {
+    "1": "Every ready cell (C1-C5): two training runs with their HF evaluations, five Ollama runs including the F16 arm",
+    "2": "C6 once the paraphrase set exists, and the optional C7 seed repeat"
+  }
+}

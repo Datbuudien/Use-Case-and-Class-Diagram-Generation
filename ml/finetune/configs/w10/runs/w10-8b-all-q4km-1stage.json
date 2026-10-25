@@ -1,0 +1,61 @@
+{
+  "id": "w10-8b-all-q4km-1stage",
+  "title": "One-stage generation: class without the stage-1 diagram",
+  "status": "scheduled",
+  "week": 1,
+  "factors": {
+    "baseModel": "qwen3-8b",
+    "trainSet": "v1.1-all",
+    "trainSeed": 3407,
+    "weights": "q4_k_m",
+    "runtime": "ollama",
+    "generation": "one-stage",
+    "repairRounds": 0,
+    "scope": "generation+edit"
+  },
+  "decoding": "ollama-greedy",
+  "adapterFrom": "w10-8b-all-nf4",
+  "work": [
+    {
+      "stage": "predict",
+      "accelerator": "gpu-t4x2",
+      "estimator": "ollama",
+      "params": {
+        "weights": "q4_k_m",
+        "servers": 2,
+        "records": {
+          "usecase": 44,
+          "class": 44,
+          "edit": 41
+        },
+        "promptTokens": {
+          "class": 2150
+        }
+      },
+      "sessions": 1,
+      "hours": 1.34,
+      "notebook": "ml/eval/kaggle_w10_ollama.ipynb",
+      "inputs": [
+        "v1 training output (kaggle_train_uml_v1_1, version 4: lora-uml-v1.1/, uml-qwen3-8b-v1.1-q4_k_m.gguf)",
+        "uml-v1-2-0 (test suite; test.jsonl sha256 25f3aa59…)",
+        "uml-w10-code (py -m uml_eval ablation bundle)"
+      ],
+      "outputs": [
+        "raw-0.jsonl",
+        "raw-1.jsonl",
+        "ollama-*.log",
+        "session.json"
+      ]
+    }
+  ],
+  "commands": [
+    "# code (local, in ml/eval; once for all Ollama runs): py -m uml_eval ablation bundle --out %TEMP%\\w10\\uml-w10-code.zip -> private Kaggle dataset uml-w10-code",
+    "# predict (Kaggle, GPU T4 x2, Internet on): ml/eval/kaggle_w10_ollama.ipynb with RUN = \"w10-8b-all-q4km-1stage\";",
+    "#   inputs v1 training output (kaggle_train_uml_v1_1, version 4: lora-uml-v1.1/, uml-qwen3-8b-v1.1-q4_k_m.gguf), uml-v1-2-0 (test suite; test.jsonl sha256 25f3aa59…), uml-w10-code (py -m uml_eval ablation bundle); Save & Run All; PARTIAL -> add that version's output, run again",
+    "#   (inside: python -m uml_eval ablation predict --run w10-8b-all-q4km-1stage --shard i/2 --out raw-i.jsonl)",
+    "# score (local, in ml/eval): files downloaded to ml/eval/runs/w10/w10-8b-all-q4km-1stage/ (git-ignored)",
+    "py -m uml_eval ablation score --run w10-8b-all-q4km-1stage --pred runs/w10/w10-8b-all-q4km-1stage/raw-0.jsonl --pred runs/w10/w10-8b-all-q4km-1stage/raw-1.jsonl --gpu-hours <sum of the session hours> --out runs/w10/w10-8b-all-q4km-1stage/result.json",
+    "py -m uml_eval ablation check-result runs/w10/w10-8b-all-q4km-1stage/result.json"
+  ],
+  "notes": "Edit records are identical to the two-stage arm's (same prompts): kept so both C4 arms have the same scope, and as a third determinism check."
+}

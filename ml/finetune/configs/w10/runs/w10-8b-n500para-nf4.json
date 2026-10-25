@@ -1,0 +1,95 @@
+{
+  "id": "w10-8b-n500para-nf4",
+  "title": "Qwen3-8B QLoRA on the 500 originals + their paraphrases, same 126 steps as w10-8b-n500-nf4",
+  "status": "blocked",
+  "week": 2,
+  "factors": {
+    "baseModel": "qwen3-8b",
+    "trainSet": "v1.1-n500-para",
+    "trainSeed": 3407,
+    "weights": "nf4-lora",
+    "runtime": "hf-worker",
+    "generation": "stored",
+    "repairRounds": 0,
+    "scope": "all"
+  },
+  "decoding": "hf-greedy",
+  "training": {
+    "baseModelId": "unsloth/Qwen3-8B-unsloth-bnb-4bit",
+    "trainSet": "v1.1-n500-para",
+    "seed": 3407,
+    "budget": {
+      "steps": 126,
+      "matchRun": "w10-8b-n500-nf4"
+    },
+    "records": null,
+    "stepsPerEpoch": null,
+    "steps": 126,
+    "evalSteps": 31,
+    "warmupSteps": 3,
+    "trainTokens": 3303216,
+    "adapterDir": "lora-w10-8b-n500para-nf4"
+  },
+  "work": [
+    {
+      "stage": "train",
+      "accelerator": "gpu-t4x2",
+      "estimator": "train",
+      "params": {
+        "model": "qwen3-8b",
+        "trainTokens": 3303216,
+        "evalPasses": 4
+      },
+      "sessions": 2,
+      "hours": 4.64,
+      "notebook": "ml/finetune/runs/w10/w10-8b-n500para-nf4/train.ipynb",
+      "inputs": [
+        "uml-v1-1-0-n500-para"
+      ],
+      "outputs": [
+        "lora-w10-8b-n500para-nf4/",
+        "train_log.json",
+        "sessions.json",
+        "versions.json",
+        "length_stats.json",
+        "sanity.json",
+        "artifacts.json"
+      ]
+    },
+    {
+      "stage": "predict",
+      "accelerator": "gpu-t4x2",
+      "estimator": "hf-eval",
+      "params": {
+        "model": "qwen3-8b"
+      },
+      "sessions": 1,
+      "hours": 2.45,
+      "notebook": "ml/finetune/runs/w10/w10-8b-n500para-nf4/eval.ipynb",
+      "inputs": [
+        "uml-v1-2-0",
+        "v1 training output (environment check)",
+        "this run's training output"
+      ],
+      "outputs": [
+        "preds.jsonl",
+        "eval-gpu0.log",
+        "eval-gpu1.log",
+        "eval_summary.json",
+        "versions.json",
+        "adapters.json"
+      ]
+    }
+  ],
+  "commands": [
+    "# train (Kaggle, GPU T4 x2, Internet on): ml/finetune/runs/w10/w10-8b-n500para-nf4/train.ipynb, input uml-v1-1-0-n500-para;",
+    "#   Save Version -> Save & Run All; log ends PARTIAL RUN -> add that version's output as input, run again",
+    "#   until TRAINING COMPLETE (126 steps, eval every 31)",
+    "# predict (Kaggle, GPU T4 x2): ml/finetune/runs/w10/w10-8b-n500para-nf4/eval.ipynb, inputs uml-v1-2-0, the v1 training output (environment",
+    "#   check) and the final training output; resume the same way until EVAL COMPLETE",
+    "# score (local, in ml/eval): files downloaded to ml/eval/runs/w10/w10-8b-n500para-nf4/ (git-ignored)",
+    "py -m uml_eval ablation score --run w10-8b-n500para-nf4 --pred runs/w10/w10-8b-n500para-nf4/preds.jsonl --gpu-hours <sum of the session hours> --out runs/w10/w10-8b-n500para-nf4/result.json",
+    "py -m uml_eval ablation check-result runs/w10/w10-8b-n500para-nf4/result.json"
+  ],
+  "blocker": "no paraphrase data exists: the paraphrase step of the data pipeline (AI-W6.1 step 3) was never run, and ml/data-pipeline is read-only in W10.1-W10.4. Needs a data-pipeline session that builds uml-v1.1.0-n500-para under protocol.trainSets.v1.1-n500-para.requires and freezes its train.jsonl sha256 here before training."
+}

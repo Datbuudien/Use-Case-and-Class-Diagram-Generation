@@ -1,0 +1,78 @@
+{
+  "id": "w10-8b-all-f16",
+  "title": "v1 merged 16-bit as F16 GGUF on Ollama (both T4), stored test prompts",
+  "status": "scheduled",
+  "week": 1,
+  "factors": {
+    "baseModel": "qwen3-8b",
+    "trainSet": "v1.1-all",
+    "trainSeed": 3407,
+    "weights": "f16",
+    "runtime": "ollama",
+    "generation": "stored",
+    "repairRounds": 0,
+    "scope": "all"
+  },
+  "decoding": "ollama-greedy",
+  "adapterFrom": "w10-8b-all-nf4",
+  "work": [
+    {
+      "stage": "prepare",
+      "accelerator": "gpu-t4x2",
+      "estimator": "fixed",
+      "params": {
+        "hours": 0.75
+      },
+      "sessions": 1,
+      "hours": 0.75,
+      "notebook": "ml/eval/kaggle_w10_f16_gguf.ipynb",
+      "inputs": [
+        "v1 training output (kaggle_train_uml_v1_1, version 4: lora-uml-v1.1/, uml-qwen3-8b-v1.1-q4_k_m.gguf)"
+      ],
+      "outputs": [
+        "uml-qwen3-8b-v1.1-f16.gguf",
+        "requant-q4_k_m.sha256",
+        "f16_gguf.json"
+      ]
+    },
+    {
+      "stage": "predict",
+      "accelerator": "gpu-t4x2",
+      "estimator": "ollama",
+      "params": {
+        "weights": "f16",
+        "servers": 1,
+        "records": {
+          "usecase": 44,
+          "class": 44,
+          "edit": 41,
+          "repair": 22
+        }
+      },
+      "sessions": 3,
+      "hours": 7.7,
+      "notebook": "ml/eval/kaggle_w10_ollama.ipynb",
+      "inputs": [
+        "output of kaggle_w10_f16_gguf (F16 GGUF)",
+        "uml-v1-2-0 (test suite; test.jsonl sha256 25f3aa59…)",
+        "uml-w10-code (py -m uml_eval ablation bundle)"
+      ],
+      "outputs": [
+        "raw-0.jsonl",
+        "ollama-*.log",
+        "session.json"
+      ]
+    }
+  ],
+  "commands": [
+    "# code (local, in ml/eval; once for all Ollama runs): py -m uml_eval ablation bundle --out %TEMP%\\w10\\uml-w10-code.zip -> private Kaggle dataset uml-w10-code",
+    "# prepare (Kaggle, GPU T4 x2, Internet on, once): ml/eval/kaggle_w10_f16_gguf.ipynb, input the v1",
+    "#   training output; records the F16 sha256 and the re-quantisation check in f16_gguf.json",
+    "# predict (Kaggle, GPU T4 x2, Internet on): ml/eval/kaggle_w10_ollama.ipynb with RUN = \"w10-8b-all-f16\";",
+    "#   inputs output of kaggle_w10_f16_gguf (F16 GGUF), uml-v1-2-0 (test suite; test.jsonl sha256 25f3aa59…), uml-w10-code (py -m uml_eval ablation bundle); Save & Run All; PARTIAL -> add that version's output, run again",
+    "#   (inside: python -m uml_eval ablation predict --run w10-8b-all-f16 --shard i/1 --out raw-i.jsonl)",
+    "# score (local, in ml/eval): files downloaded to ml/eval/runs/w10/w10-8b-all-f16/ (git-ignored)",
+    "py -m uml_eval ablation score --run w10-8b-all-f16 --pred runs/w10/w10-8b-all-f16/raw-0.jsonl --gpu-hours <sum of the session hours> --out runs/w10/w10-8b-all-f16/result.json",
+    "py -m uml_eval ablation check-result runs/w10/w10-8b-all-f16/result.json"
+  ]
+}
