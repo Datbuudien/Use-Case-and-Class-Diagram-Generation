@@ -1,0 +1,46 @@
+[
+ {
+  "run": "w10-8b-n500-nf4",
+  "resumedFrom": null,
+  "endStep": 86,
+  "maxSteps": 126,
+  "hours": 2.607555776172214,
+  "versions": {
+   "unsloth": "2026.10.6",
+   "transformers": "5.16.1",
+   "torch": "2.11.0+cu128",
+   "gpu": "Tesla T4"
+  },
+  "rate": {
+   "fromStep": 1,
+   "toStep": 14,
+   "seconds": 1121.8,
+   "tokens": 314924,
+   "tokensPerSecond": 280.7,
+   "expected": 303.6
+  },
+  "rateStop": false
+ },
+ {
+  "run": "w10-8b-n500-nf4",
+  "resumedFrom": "/kaggle/working/ckpt/checkpoint-86",
+  "endStep": 126,
+  "maxSteps": 126,
+  "hours": 1.504428228272332,
+  "versions": {
+   "unsloth": "2026.10.6",
+   "transformers": "5.16.1",
+   "torch": "2.11.0+cu128",
+   "gpu": "Tesla T4"
+  },
+  "rate": {
+   "fromStep": 94,
+   "toStep": 107,
+   "seconds": 1168.5,
+   "tokens": 340743,
+   "tokensPerSecond": 291.6,
+   "expected": 303.6
+  },
+  "rateStop": false
+ }
+]

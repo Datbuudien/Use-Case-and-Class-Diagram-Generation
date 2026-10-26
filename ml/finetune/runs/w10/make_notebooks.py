@@ -379,6 +379,18 @@ def adapter(name):
 # The v1 adapter (environment check) and this run's adapter, each checked against its recorded sha256.
 ANCHOR = adapter("{ANCHOR_ADAPTER_DIR}")
 assert file_sha256(f"{{ANCHOR}}/adapter_model.safetensors") == "{anchor.sha256}", "not the v1 adapter (version 4)"
+if not glob.glob("/kaggle/input/**/{t.adapterDir}/adapter_config.json", recursive=True):
+    # Say why: which training outputs of this run are inputs, and how far each got.
+    logs = [p for p in glob.glob("/kaggle/input/**/train_log.json", recursive=True)
+            if json.load(open(p)).get("run") == RUN]
+    states = [f"{{os.path.dirname(p)}}: complete={{json.load(open(p))['complete']}}, "
+              f"last step {{json.load(open(os.path.join(os.path.dirname(p), 'sessions.json')))[-1]['endStep']}}"
+              for p in logs]
+    raise AssertionError(
+        f"no {t.adapterDir}/ under /kaggle/input. Training outputs of {{RUN}} found: {{states or 'none'}}. "
+        "The adapter exists only in the version whose log ends with TRAINING COMPLETE: finish the training "
+        "(PARTIAL RUN -> add that version as input and run it again), then add that final version here. "
+        f"Inputs now: {{sorted(os.listdir('/kaggle/input'))}}")
 ADAPTER = adapter("{t.adapterDir}")
 TRAINING = os.path.dirname(ADAPTER)
 train_log = json.load(open(f"{{TRAINING}}/train_log.json"))

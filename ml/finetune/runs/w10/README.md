@@ -6,7 +6,7 @@ changes them.
 
 | Run | Cell | Notebooks | Estimate | Status |
 |---|---|---|---|---|
-| `w10-8b-n500-nf4` | C1 baseline, C2 baseline (also C6, C7) | `w10-8b-n500-nf4/{train,eval}.ipynb` | train 2 sessions 4.61 h, eval 1 session 2.45 h | not run |
+| `w10-8b-n500-nf4` | C1 baseline, C2 baseline (also C6, C7) | `w10-8b-n500-nf4/{train,eval}.ipynb` | train 2 sessions 4.61 h, eval 1 session 2.45 h | scored (train 4.22 h, eval 2.42 h) |
 | `w10-4b-n500-nf4` | C1 treatment | `w10-4b-n500-nf4/{train,eval}.ipynb` | train 2 sessions 3.13 h, eval 1 session 1.66 h | not run |
 | `w10-8b-all-nf4` | C2 treatment | none (the v1 demo model, reused) | – | scored (`ml/eval/runs/w10/w10-8b-all-nf4/result.json`) |
 | `w10-8b-n500-nf4-s3408` | C7 treatment (optional, week 2) | `w10-8b-n500-nf4-s3408/{train,eval}.ipynb` | train 4.61 h, eval 2.45 h | not run |
@@ -80,4 +80,26 @@ its share of the eval session). Training hours are recorded next to it in `colle
 
 ## Results
 
-None yet: no W10.2 session has run on Kaggle (2026-10-25).
+### `w10-8b-n500-nf4` (2026-10-26): complete, scored
+
+Training: 2 sessions (step 86 at the 2.6 h stop, then resumed from checkpoint-86), 4.11 h in `sessions.json`
+(2.61 + 1.61 h of notebook wall time; estimate 4.61 h); measured rate 280.7 and 291.6 tokens/s (frozen 303.6, no rate
+stop); 1,638,616 tokens per epoch, as frozen; best eval loss 0.0787 at checkpoint 124 (the extra pass at 126 did not
+win); sanity 4/4 valid JSON; adapter sha256 `5c17e5ca…`. Evaluation: one session, 2.42 h, environment check identical
+on both GPUs, 151/151 answered. `ml/eval/runs/w10/w10-8b-n500-nf4/result.json`, `check-result` OK.
+
+### C2 data: 500 vs all 1339 train records (same recipe, 2 epochs each)
+
+| Slice | Metric | n500 | all (v1) | Δ |
+|---|---|---|---|---|
+| use case | useCases / actors / relations-typed F1 | 0.606 / 0.872 / 0.522 | 0.615 / 0.880 / 0.546 | −0.009 / −0.008 / −0.024 |
+| class | classes / attributes-typed / relations-typed F1 | 0.752 / 0.603 / 0.494 | 0.810 / 0.651 / 0.608 | −0.058 / −0.048 / −0.114 |
+| edit | changes F1 / untouched kept | 0.950 / 0.996 | 0.953 / 0.997 | −0.003 / −0.002 |
+| repair | changes F1 | 0.709 | 0.783 | −0.074 |
+| all 151 | strict JSON / schema-valid / lint-clean | 0.974 / 0.960 / 0.907 | 0.993 / 0.993 / 0.921 | −0.020 / −0.033 / −0.013 |
+| class | strict JSON | 0.909 (4 cut at 6144 tokens) | 1.000 | −0.091 |
+
+Reading: more data helps most where the answer is longest and most structured (class relations, repair); use case and
+edit barely move. All 4 truncated answers are class records (test lines 24, 38, 44, 48: the model repeats until the
+token limit), which explains the class format drop. One training seed per arm and 44 class records: without C7 there is
+no noise estimate, so small differences (use case, edit) are not evidence of an effect.
