@@ -78,6 +78,22 @@ def test_missing_answer_counts_as_no_change_and_aggregates_micro() -> None:
     assert summary["changes"]["tp"] == 1 and summary["changes"]["gold"] == 2  # micro: 1 of 2 gold changes found
 
 
+def test_malformed_relation_counts_as_a_wrong_prediction() -> None:
+    from uml_eval.metrics import score_ir
+
+    # W10.3 one-stage answer (test line 54): valid JSON with class objects inside "relations"
+    broken = json.loads(json.dumps(CURRENT))
+    broken["relations"] = CURRENT["relations"] + [{"id": "14", "name": "LeaveBalance", "kind": "class",
+                                                   "isAbstract": False, "attributes": [], "methods": []}]
+    empty = {"actors": [], "useCases": [], "relations": [], "constraints": []}
+    scored = score_ir({"usecase": empty, "class": broken}, {"usecase": empty, "class": CURRENT})
+    gold = len(CURRENT["relations"])
+    assert scored["classRelationsTyped"]["tp"] == gold
+    assert scored["classRelationsTyped"]["predicted"] == gold + 1
+    row = score_record(META, {"messages": _messages(CURRENT, broken)}, json.dumps(broken))
+    assert row["jsonStrict"] and not row["schemaValid"]
+
+
 def test_reversed_association_is_the_same_relation() -> None:
     from uml_eval.metrics import score_ir
 

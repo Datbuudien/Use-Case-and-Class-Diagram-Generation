@@ -119,10 +119,11 @@ def _relations(diagram: dict[str, Any], names: dict[str, str]) -> set[tuple[str,
 
     rows = set()
     for r in diagram.get("relations", []):
-        ends = (names.get(r["from"], "?"), names.get(r["to"], "?"))
+        # a malformed entry (e.g. a class placed in relations) is still a predicted relation that matches nothing
+        ends = (names.get(r.get("from"), "?"), names.get(r.get("to"), "?"))
         if r.get("type") == "association":
             ends = tuple(sorted(ends))
-        rows.add((ends[0], ends[1], r["type"]))
+        rows.add((ends[0], ends[1], r.get("type")))
     return rows
 
 

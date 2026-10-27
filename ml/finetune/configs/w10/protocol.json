@@ -30,7 +30,7 @@
     "hash": "sha256 of the file with CRLF turned into LF",
     "files": {
       "eval/uml_eval/release.py": "9a4275fb12e0f6d05ced1550bdd3b8489c007b3adfca69dbf5d711d2ce97c16e",
-      "eval/uml_eval/metrics.py": "b78a66eafc2c1fcd55a40a33e7ae840869dde89f224921f65361793562b629bf",
+      "eval/uml_eval/metrics.py": "3d66a7e0e9b1cd132718cb7b754cec7f8fb440d5fc6fd7db7bc5bd1575643236",
       "eval/uml_eval/matching.py": "fc784309828ba19c2da6e5bb4ad2c012f739a76711dfd71146217b4d4464c240",
       "eval/uml_eval/class_view.py": "8b61329aea17df3543c84bb239cca200cc5dd00422ffaf268a496be5df5fc90d",
       "schema/uml_schema/lint.py": "caf22818c1748d7a554a383ff8aa94c7fea4b430cf2675390059c1266d67de83",
