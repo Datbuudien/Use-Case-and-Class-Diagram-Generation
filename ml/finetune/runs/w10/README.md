@@ -7,7 +7,7 @@ changes them.
 | Run | Cell | Notebooks | Estimate | Status |
 |---|---|---|---|---|
 | `w10-8b-n500-nf4` | C1 baseline, C2 baseline (also C6, C7) | `w10-8b-n500-nf4/{train,eval}.ipynb` | train 2 sessions 4.61 h, eval 1 session 2.45 h | scored (train 4.22 h, eval 2.42 h) |
-| `w10-4b-n500-nf4` | C1 treatment | `w10-4b-n500-nf4/{train,eval}.ipynb` | train 2 sessions 3.13 h, eval 1 session 1.66 h | not run |
+| `w10-4b-n500-nf4` | C1 treatment | `w10-4b-n500-nf4/{train,eval}.ipynb` | train 2 sessions 3.13 h, eval 1 session 1.66 h | scored (train 2.60 h in 1 session, eval 2.73 h) |
 | `w10-8b-all-nf4` | C2 treatment | none (the v1 demo model, reused) | – | scored (`ml/eval/runs/w10/w10-8b-all-nf4/result.json`) |
 | `w10-8b-n500-nf4-s3408` | C7 treatment (optional, week 2) | `w10-8b-n500-nf4-s3408/{train,eval}.ipynb` | train 4.61 h, eval 2.45 h | not run |
 | `w10-8b-n500para-nf4` | C6 treatment | none | – | blocked: no paraphrase training set (see the run config) |
@@ -87,6 +87,36 @@ Training: 2 sessions (step 86 at the 2.6 h stop, then resumed from checkpoint-86
 stop); 1,638,616 tokens per epoch, as frozen; best eval loss 0.0787 at checkpoint 124 (the extra pass at 126 did not
 win); sanity 4/4 valid JSON; adapter sha256 `5c17e5ca…`. Evaluation: one session, 2.42 h, environment check identical
 on both GPUs, 151/151 answered. `ml/eval/runs/w10/w10-8b-n500-nf4/result.json`, `check-result` OK.
+
+### `w10-4b-n500-nf4` (2026-10-27): complete, scored
+
+Training: one session, 2.60 h of notebook wall time (estimate 3.13 h in 2 sessions); measured 466.3 tokens/s (assumed
+485.8, no rate stop); best eval loss 0.0850 at **checkpoint 126**, the extra final-step evaluation (KI-076); sanity 4/4
+valid JSON; adapter sha256 `7bee0c2f…`. Evaluation: one session, **2.73 h** (estimate 1.66 h), environment check
+identical on both GPUs, 151/151 answered. `ml/eval/runs/w10/w10-4b-n500-nf4/result.json`, `check-result` OK.
+
+The 4B evaluation estimate was wrong: it assumed the HF worker decodes 1.6× faster for 4B, but seconds per record were
+the same as 8B (103.4 vs 102.1 mean). On a T4 with nf4 weights and these batch sizes, decoding is not bound by model
+size. Week-1 total for C1 + C2 so far: 4.22 + 2.42 + 2.60 + 2.73 = 11.97 h against 11.85 h planned.
+
+### C1 size: Qwen3-8B vs Qwen3-4B (both on the 500-record subset, same recipe)
+
+| Slice | Metric | 8B | 4B | Δ (4B − 8B) |
+|---|---|---|---|---|
+| use case | useCases / actors / relations-typed F1 | 0.606 / 0.872 / 0.522 | 0.599 / 0.847 / 0.531 | −0.006 / −0.024 / +0.010 |
+| class | classes / attributes-typed / relations-typed F1 | 0.752 / 0.603 / 0.494 | 0.774 / 0.608 / 0.482 | +0.022 / +0.004 / −0.012 |
+| edit | changes F1 / untouched kept | 0.950 / 0.996 | 0.895 / 0.990 | −0.055 / −0.006 |
+| repair | changes F1 | 0.709 | 0.648 | −0.061 |
+| all 151 | strict JSON / schema-valid / lint-clean | 0.974 / 0.960 / 0.907 | 0.974 / 0.967 / 0.894 | 0.000 / +0.007 / −0.013 |
+| class | lint-clean | 0.841 | 0.750 | −0.091 |
+| use case | lint-clean | 0.886 | 1.000 | +0.114 |
+
+Reading: at 500 records the 4B model generates as well as the 8B (use case and class F1 within ±0.03, the same 4
+class answers cut at 6144 tokens, on different records). The 8B model is clearly better only on the tasks that modify
+an existing diagram: edit (−0.055) and repair (−0.061) for 4B. Lint cleanliness moves in both directions by task
+(class worse, use case better), so it does not favour either size. The 4B adapter is 132 MB vs 175 MB; on the HF
+worker it was not faster to evaluate. One seed per arm: no C7 noise estimate yet, so differences of a few points are not
+evidence.
 
 ### C2 data: 500 vs all 1339 train records (same recipe, 2 epochs each)
 
