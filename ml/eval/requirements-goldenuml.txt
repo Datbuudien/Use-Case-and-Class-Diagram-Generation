@@ -1,0 +1,6 @@
+# Scorer of uml_eval.goldenuml_v1 (the versions of the GoldenUML authors' environment.yml), plus WordNet 3.0:
+#   py -c "import nltk; nltk.download('wordnet', download_dir=r'%TEMP%\uml-eval-cache\nltk_data')"
+lark==1.2.2
+nltk==3.9.1
+PyYAML>=6
+numpy>=1.26

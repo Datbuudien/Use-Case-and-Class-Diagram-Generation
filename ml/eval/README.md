@@ -116,6 +116,30 @@ py -m uml_eval ablation score --run <id> --pred <raw-0.jsonl> [--pred <raw-1.jso
 py -m uml_eval ablation check-result <result.json>
 ```
 
+## GoldenUML for v1 (AI-W5.4b)
+
+`uml_eval/goldenuml_v1.py` runs the v1 fine-tune and the base model 0-shot on the 45 GoldenUML cases and scores them
+with the authors' protocol; the readable result is `reports/goldenuml-v1.md`, generated from the raw runs in
+`runs/goldenuml-v1/` (git-ignored) through the snapshot `reports/goldenuml-v1/scores.json`.
+
+- **Prompts:** the class prompt of PROMPT_VERSION 1.2.0 with the W10 one-stage use case placeholder, for every model.
+- **Scorer:** `uml_eval/goldenuml_protocol.py` implements the deterministic path of the authors' `src/eval.py`
+  (their grammar, clean-up, matching and weighting, quirks included). Their code is GPL-3.0 and is neither copied
+  nor run. `report` checks the implementation against the authors' published per-case CSV by rescoring the study's
+  stored outputs of 21 LLMs, which also gives the like-for-like baseline table. Our IR answers are rendered as
+  PlantUML (`render_ir`) before scoring. Class F1 is exact-match: the published one uses a gpt-4o-mini matcher.
+- `metrics.score_class_view` (above) is an in-house view, not the authors' protocol: it scores associations only,
+  matches names fuzzily and skips `id` attributes. Use `goldenuml_v1` for any comparison with the study.
+- **Needs** `requirements-goldenuml.txt` and WordNet 3.0 in `<cache>/nltk_data`
+  (`py -c "import nltk; nltk.download('wordnet', download_dir=r'%TEMP%\uml-eval-cache\nltk_data')"`).
+
+```
+py -m uml_eval goldenuml-fetch --cache %TEMP%\uml-eval-cache
+py -m uml_eval.goldenuml_v1 prompts             # Kaggle input: runs/goldenuml-v1/kaggle-input/
+py -m uml_eval.goldenuml_v1 notebook [--check]  # ml/finetune/kaggle_goldenuml_v1.ipynb
+py -m uml_eval.goldenuml_v1 report [--check | --snapshots-only] [--fresh]
+```
+
 ## Commands
 
 ```
