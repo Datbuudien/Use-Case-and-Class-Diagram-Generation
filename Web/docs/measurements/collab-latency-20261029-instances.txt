@@ -1,0 +1,7 @@
+# direct-2x-redis (runs 14:57:46 and 14:58:57 local)
+00ec62b8-0138-49b9-a1de-aab195d73c5e  10 sockets  writer on uml-collab-collab-1  per instance 5/5  alternating  0101010101
+e7543d4c-f953-4842-bfa2-bb588ba5bd71  25 sockets  writer on uml-collab-collab-1  per instance 13/12  alternating  0101010101010101010101010
+
+# gateway-2x-redis (runs 15:03:44 and 15:04:54 local)
+abc355b9-5452-4e43-9356-28fefafa0b82  10 sockets  writer on uml-collab-collab-1  per instance 5/5  alternating  0101010101
+35923fdf-53e1-4d14-bbbe-b9dc698468de  25 sockets  writer on uml-collab-collab-1  per instance 13/12  alternating  0101010101010101010101010

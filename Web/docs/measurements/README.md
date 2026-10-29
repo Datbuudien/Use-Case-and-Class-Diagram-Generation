@@ -22,7 +22,7 @@ Each run writes two files:
 
 | File                                              | Contents                                              |
 | ------------------------------------------------- | ----------------------------------------------------- |
-| `collab-latency-<local time>-<config>-n<N>.csv`   | every sample: `client,seq,latencyMs`                  |
+| `collab-latency-<local time>-<config>-n<N>.csv`   | every sample: `client,seq,latencyMs` (+ `instance`)   |
 | `collab-latency-<local day>-<config>-summary.csv` | one row per run, with p50/p95/p99/max and the machine |
 
 File names carry the local time of the machine; the `startedAt` column is the same moment in UTC.
@@ -47,8 +47,78 @@ What these numbers do and do not say:
   document is not where this system will run out of room.
 - The writer sends five updates a second for a minute. A person typing produces fewer, larger changes; a cursor
   moving produces more, smaller ones, and those travel through awareness rather than the document.
-- One collaboration server instance holds every document. Measuring two instances behind Redis needs the sticky
-  routing that milestone has not built yet, so there is no row for it.
+- One collaboration server instance holds every document. Two instances sharing Redis were measured later — see
+  2026-10-29 below.
+
+### 2026-10-29 · N = 10 and 25, direct and through the gateway, one and two instances
+
+Four configurations, each at 10 and 25 clients for 60 s (one writer at 5 updates/s, every other client timed):
+
+| Config             | Stack                      | Socket path                                                          |
+| ------------------ | -------------------------- | -------------------------------------------------------------------- |
+| `direct-1x`        | `npm run stack:load`       | `ws://localhost:1234` → collaboration server                         |
+| `gateway-1x`       | `npm run stack:load`       | `ws://localhost:8080/ws/collab` → gateway → collaboration server     |
+| `direct-2x-redis`  | `npm run stack:load:scale` | client i → instance i mod 2 (`ws://localhost:1234`, `:1244`)         |
+| `gateway-2x-redis` | `npm run stack:load:scale` | gateway → round-robin nginx (`collab-lb`) → one of the two instances |
+
+```bash
+npm run stack:load
+npm run load:collab -- --clients 10,25 --seconds 60 --config direct-1x --url ws://localhost:1234
+npm run load:collab -- --clients 10,25 --seconds 60 --config gateway-1x
+npm run stack:load:scale
+npm run load:collab -- --clients 10,25 --seconds 60 --config direct-2x-redis --url ws://localhost:1234,ws://localhost:1244
+npm run load:collab -- --clients 10,25 --seconds 60 --config gateway-2x-redis --instances 2
+npx tsx e2e/load/collab-alternation.ts --since <start of the 2x runs>   # which instance each socket landed on
+npm run stack:load:down
+```
+
+`infra/docker-compose.load.yml` publishes the collaboration port on loopback, for the direct path only;
+`infra/docker-compose.scale.yml` adds a second instance, turns on the Hocuspocus Redis extension on both, and puts
+`collab-lb` (nginx, one worker, round robin) between the gateway and them. Accounts, tokens and projects always go
+through the gateway; only the sockets change path.
+
+| Config             | N   | Samples   | Lost | p50    | p95    | p99     | max     | p50 / p95 writer's instance | p50 / p95 other instance |
+| ------------------ | --- | --------- | ---- | ------ | ------ | ------- | ------- | --------------------------- | ------------------------ |
+| `direct-1x`        | 10  | 2619/2619 | 0 %  | 3.4 ms | 5.8 ms | 9.9 ms  | 19.8 ms | —                           | —                        |
+| `direct-1x`        | 25  | 7008/7008 | 0 %  | 3.7 ms | 6.0 ms | 7.3 ms  | 9.6 ms  | —                           | —                        |
+| `gateway-1x`       | 10  | 2619/2619 | 0 %  | 4.1 ms | 5.9 ms | 8.4 ms  | 12.1 ms | —                           | —                        |
+| `gateway-1x`       | 25  | 6984/6984 | 0 %  | 4.3 ms | 6.6 ms | 9.5 ms  | 13.5 ms | —                           | —                        |
+| `direct-2x-redis`  | 10  | 2619/2619 | 0 %  | 4.5 ms | 7.7 ms | 10.2 ms | 13.4 ms | 3.0 / 5.0 ms                | 5.2 / 8.4 ms             |
+| `direct-2x-redis`  | 25  | 7008/7008 | 0 %  | 4.5 ms | 7.4 ms | 9.2 ms  | 10.7 ms | 3.2 / 4.8 ms                | 5.5 / 8.1 ms             |
+| `gateway-2x-redis` | 10  | 2619/2619 | 0 %  | 4.6 ms | 6.6 ms | 8.1 ms  | 11.5 ms | 3.5 / 4.8 ms                | 5.2 / 7.2 ms             |
+| `gateway-2x-redis` | 25  | 6984/6984 | 0 %  | 4.9 ms | 7.7 ms | 10.6 ms | 13.7 ms | 3.8 / 5.4 ms                | 6.0 / 8.5 ms             |
+
+Machine: the same as 2026-09-19 (Windows 11 10.0.26200, Node 22.13.0, 16 vCPU, 15 GB RAM, whole stack in Docker
+Desktop on the host). Writer sends 291–292 updates per run; samples = updates × readers.
+
+**Target (PLAN §9.3): p95 < 300 ms — met in every configuration; the highest p95 is 7.7 ms.**
+
+Reading:
+
+- **The gateway** adds about 0.6 ms at p50 with one instance (3.4 → 4.1 ms at 10 clients, 3.7 → 4.3 ms at 25) and
+  under 1 ms at p95. It is one more WebSocket hop on loopback.
+- **Going from 10 to 25 clients** moves p95 by at most 1.1 ms in any configuration, and no update was lost: fanning
+  one update out to 24 readers is not where the system runs out of room.
+- **Two instances** cost the readers on the other instance about 2 ms at p50 and 3 ms at p95 (the update goes
+  instance → Redis pub/sub → instance), while readers on the writer's instance are as fast as with one instance. Every
+  update still reached every reader on both instances.
+- **Socket placement was checked, not assumed.** `collab-latency-20261029-instances.txt` is the output of
+  `collab-alternation.ts`: in all four 2x runs the sockets alternated strictly between the instances (5/5 and 13/12),
+  with the writer on `collab`. In the gateway runs the client cannot see the instance, so the split into "writer's
+  instance" and "other instance" relies on this check. A first gateway-2x attempt was discarded because nginx's health
+  check went through the balancer and advanced the rotation between sockets; the balancer now answers its health check
+  itself.
+- 60 s per run and one run per cell: the max column is one sample and moves between runs (19.8 ms at
+  `direct-1x` n=10 is a single outlier; its p99 is 9.9 ms).
+
+What the 2x configuration is **not**: a deployment. Only the realtime path was scaled. The AI apply, snapshots and
+the disconnect call (`/internal/docs/{id}/disconnect`, used when a member loses access) still go to `collab` alone,
+so a removed member whose socket is on `collab-2` would stay connected; the `collab.project-deleted` queue is shared,
+so only one instance hears about a deleted project. Neither path was exercised by these runs.
+
+Files: `collab-latency-20261029-<time>-<config>-n{10,25}.csv` (8 runs, columns `client,seq,latencyMs,instance`;
+instance 0 is the writer's), `collab-latency-20261029-<config>-summary.csv` (4 files),
+`collab-latency-20261029-instances.txt`.
 
 ## AI job latency
 
