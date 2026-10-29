@@ -21,6 +21,7 @@
     "test:realtime": "npm run test:realtime -w e2e",
     "test:flow": "npm run test:flow -w e2e",
     "load:collab": "npm run load:collab -w e2e --",
+    "load:ai-queue": "npm run load:ai-queue -w e2e --",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "setup:python": "node scripts/setup-python.mjs",

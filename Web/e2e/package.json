@@ -11,7 +11,8 @@
     "test:flow": "playwright test -c playwright.stack.config.ts",
     "load:collab": "tsx load/collab-latency.ts",
     "typecheck": "tsc --noEmit -p tsconfig.json",
-    "load:ai": "tsx load/ai-latency.ts"
+    "load:ai": "tsx load/ai-latency.ts",
+    "load:ai-queue": "tsx load/ai-queue.ts"
   },
   "devDependencies": {
     "@hocuspocus/provider": "^4.7.0",
