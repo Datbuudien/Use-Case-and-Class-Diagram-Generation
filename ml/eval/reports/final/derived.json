@@ -1,0 +1,2063 @@
+{
+ "bootstrap": {
+  "resamples": 10000,
+  "seed": 3407,
+  "interval": [
+   2.5,
+   97.5
+  ]
+ },
+ "runs": {
+  "w10-8b-n500-nf4": {
+   "decodingSeed": null,
+   "ollamaVersion": null,
+   "libraries": {
+    "unsloth": "2026.10.6",
+    "unsloth_zoo": "2026.10.6",
+    "transformers": "5.16.1",
+    "torch": "2.11.0+cu128"
+   },
+   "envCheck": [
+    true
+   ]
+  },
+  "w10-4b-n500-nf4": {
+   "decodingSeed": null,
+   "ollamaVersion": null,
+   "libraries": {
+    "unsloth": "2026.10.6",
+    "unsloth_zoo": "2026.10.6",
+    "transformers": "5.16.1",
+    "torch": "2.11.0+cu128"
+   },
+   "envCheck": [
+    true
+   ]
+  },
+  "w10-8b-all-nf4": {
+   "decodingSeed": null,
+   "ollamaVersion": null
+  },
+  "w10-8b-all-f16": {
+   "decodingSeed": [
+    3407
+   ],
+   "ollamaVersion": [
+    "0.40.6"
+   ]
+  },
+  "w10-8b-all-q4km": {
+   "decodingSeed": [
+    3407
+   ],
+   "ollamaVersion": [
+    "0.40.6"
+   ]
+  },
+  "w10-8b-all-q4km-2stage": {
+   "decodingSeed": [
+    3407
+   ],
+   "ollamaVersion": [
+    "0.40.6"
+   ]
+  },
+  "w10-8b-all-q4km-1stage": {
+   "decodingSeed": [
+    3407
+   ],
+   "ollamaVersion": [
+    "0.40.6"
+   ]
+  },
+  "w10-8b-all-q4km-2stage-r2": {
+   "decodingSeed": [
+    3407
+   ],
+   "ollamaVersion": [
+    "0.40.6"
+   ]
+  },
+  "w10-8b-n500-nf4-s3408": {
+   "decodingSeed": null,
+   "ollamaVersion": null,
+   "libraries": {
+    "unsloth": "2026.10.6",
+    "unsloth_zoo": "2026.10.6",
+    "transformers": "5.16.1",
+    "torch": "2.11.0+cu128"
+   },
+   "envCheck": [
+    true,
+    true
+   ]
+  }
+ },
+ "cells": {
+  "C1-size": {
+   "baseline": "w10-8b-n500-nf4",
+   "treatment": "w10-4b-n500-nf4",
+   "records": 151,
+   "rows": [
+    {
+     "slice": "task=usecase",
+     "metric": "useCases",
+     "ci": [
+      -0.052739,
+      0.040651
+     ]
+    },
+    {
+     "slice": "task=usecase",
+     "metric": "actors",
+     "ci": [
+      -0.08165,
+      0.026543
+     ]
+    },
+    {
+     "slice": "task=usecase",
+     "metric": "useCaseRelationsTyped",
+     "ci": [
+      -0.033476,
+      0.054162
+     ]
+    },
+    {
+     "slice": "task=class",
+     "metric": "classes",
+     "ci": [
+      -0.059381,
+      0.102023
+     ]
+    },
+    {
+     "slice": "task=class",
+     "metric": "attributesTyped",
+     "ci": [
+      -0.061169,
+      0.071029
+     ]
+    },
+    {
+     "slice": "task=class",
+     "metric": "classRelationsTyped",
+     "ci": [
+      -0.091528,
+      0.072701
+     ]
+    },
+    {
+     "slice": "task=edit",
+     "metric": "changes",
+     "ci": [
+      -0.120882,
+      -0.004893
+     ]
+    },
+    {
+     "slice": "task=edit",
+     "metric": "untouchedKept",
+     "ci": [
+      -0.014351,
+      0.000946
+     ]
+    },
+    {
+     "slice": "task=repair",
+     "metric": "changes",
+     "ci": [
+      -0.159558,
+      0.032609
+     ]
+    },
+    {
+     "slice": "overall",
+     "metric": "jsonStrict",
+     "ci": [
+      -0.033113,
+      0.033113
+     ]
+    },
+    {
+     "slice": "overall",
+     "metric": "forbiddenOutput",
+     "ci": [
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "slice": "overall",
+     "metric": "schemaValid",
+     "ci": [
+      -0.033113,
+      0.046358
+     ]
+    },
+    {
+     "slice": "overall",
+     "metric": "lintClean",
+     "ci": [
+      -0.072848,
+      0.046358
+     ]
+    },
+    {
+     "slice": "task=usecase",
+     "metric": "schemaValid",
+     "ci": [
+      0.0,
+      0.068182
+     ]
+    },
+    {
+     "slice": "task=class",
+     "metric": "schemaValid",
+     "ci": [
+      -0.113636,
+      0.113636
+     ]
+    },
+    {
+     "slice": "task=edit",
+     "metric": "schemaValid",
+     "ci": [
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "slice": "task=usecase",
+     "metric": "lintClean",
+     "ci": [
+      0.022727,
+      0.204545
+     ]
+    },
+    {
+     "slice": "task=class",
+     "metric": "lintClean",
+     "ci": [
+      -0.25,
+      0.068182
+     ]
+    },
+    {
+     "slice": "task=edit",
+     "metric": "lintClean",
+     "ci": [
+      -0.121951,
+      0.0
+     ]
+    },
+    {
+     "slice": "task=usecase|language=vi",
+     "metric": "useCases",
+     "ci": [
+      -0.104165,
+      0.109291
+     ]
+    },
+    {
+     "slice": "task=usecase|domain=unseen",
+     "metric": "useCases",
+     "ci": [
+      -0.102136,
+      0.057427
+     ]
+    },
+    {
+     "slice": "task=class|language=vi",
+     "metric": "classes",
+     "ci": [
+      -0.036475,
+      0.13165
+     ]
+    },
+    {
+     "slice": "task=class|domain=unseen",
+     "metric": "classes",
+     "ci": [
+      -0.171768,
+      0.068578
+     ]
+    }
+   ],
+   "sensitivity": [
+    {
+     "label": "edit · changes F1 without line 101",
+     "slice": "task=edit",
+     "metric": "changes",
+     "excluded": [
+      101
+     ],
+     "records": 40,
+     "values": [
+      0.9568627450980391,
+      0.8981132075471698
+     ],
+     "ci": [
+      -0.124538,
+      -0.008888
+     ]
+    },
+    {
+     "label": "class · classes F1 without records cut in either arm",
+     "slice": "task=class",
+     "metric": "classes",
+     "excluded": [
+      24,
+      36,
+      38,
+      42,
+      44,
+      48,
+      56
+     ],
+     "records": 37,
+     "values": [
+      0.8163265306122449,
+      0.8267148014440434
+     ],
+     "ci": [
+      -0.033537,
+      0.055019
+     ]
+    },
+    {
+     "label": "class · attributesTyped F1 without records cut in either arm",
+     "slice": "task=class",
+     "metric": "attributesTyped",
+     "excluded": [
+      24,
+      36,
+      38,
+      42,
+      44,
+      48,
+      56
+     ],
+     "records": 37,
+     "values": [
+      0.6547619047619048,
+      0.6446028513238289
+     ],
+     "ci": [
+      -0.048782,
+      0.032354
+     ]
+    },
+    {
+     "label": "class · classRelationsTyped F1 without records cut in either arm",
+     "slice": "task=class",
+     "metric": "classRelationsTyped",
+     "excluded": [
+      24,
+      36,
+      38,
+      42,
+      44,
+      48,
+      56
+     ],
+     "records": 37,
+     "values": [
+      0.5403111739745402,
+      0.5067064083457526
+     ],
+     "ci": [
+      -0.102806,
+      0.029252
+     ]
+    }
+   ]
+  },
+  "C2-data": {
+   "baseline": "w10-8b-n500-nf4",
+   "treatment": "w10-8b-all-nf4",
+   "records": 151,
+   "rows": [
+    {
+     "slice": "task=usecase",
+     "metric": "useCases",
+     "ci": [
+      -0.026153,
+      0.043351
+     ]
+    },
+    {
+     "slice": "task=usecase",
+     "metric": "actors",
+     "ci": [
+      -0.021713,
+      0.042954
+     ]
+    },
+    {
+     "slice": "task=usecase",
+     "metric": "useCaseRelationsTyped",
+     "ci": [
+      -0.011201,
+      0.056924
+     ]
+    },
+    {
+     "slice": "task=class",
+     "metric": "classes",
+     "ci": [
+      0.000301,
+      0.12974
+     ]
+    },
+    {
+     "slice": "task=class",
+     "metric": "attributesTyped",
+     "ci": [
+      0.004352,
+      0.106034
+     ]
+    },
+    {
+     "slice": "task=class",
+     "metric": "classRelationsTyped",
+     "ci": [
+      0.065909,
+      0.166621
+     ]
+    },
+    {
+     "slice": "task=edit",
+     "metric": "changes",
+     "ci": [
+      -0.018472,
+      0.023045
+     ]
+    },
+    {
+     "slice": "task=edit",
+     "metric": "untouchedKept",
+     "ci": [
+      -0.00068,
+      0.004875
+     ]
+    },
+    {
+     "slice": "task=repair",
+     "metric": "changes",
+     "ci": [
+      -0.038857,
+      0.204366
+     ]
+    },
+    {
+     "slice": "overall",
+     "metric": "jsonStrict",
+     "ci": [
+      -0.006623,
+      0.05298
+     ]
+    },
+    {
+     "slice": "overall",
+     "metric": "forbiddenOutput",
+     "ci": [
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "slice": "overall",
+     "metric": "schemaValid",
+     "ci": [
+      0.0,
+      0.066225
+     ]
+    },
+    {
+     "slice": "overall",
+     "metric": "lintClean",
+     "ci": [
+      -0.039735,
+      0.066225
+     ]
+    },
+    {
+     "slice": "task=usecase",
+     "metric": "schemaValid",
+     "ci": [
+      0.0,
+      0.068182
+     ]
+    },
+    {
+     "slice": "task=class",
+     "metric": "schemaValid",
+     "ci": [
+      0.022727,
+      0.181818
+     ]
+    },
+    {
+     "slice": "task=edit",
+     "metric": "schemaValid",
+     "ci": [
+      -0.073171,
+      0.0
+     ]
+    },
+    {
+     "slice": "task=usecase",
+     "metric": "lintClean",
+     "ci": [
+      0.0,
+      0.204545
+     ]
+    },
+    {
+     "slice": "task=class",
+     "metric": "lintClean",
+     "ci": [
+      -0.136364,
+      0.090909
+     ]
+    },
+    {
+     "slice": "task=edit",
+     "metric": "lintClean",
+     "ci": [
+      -0.121951,
+      0.0
+     ]
+    },
+    {
+     "slice": "task=usecase|language=vi",
+     "metric": "useCases",
+     "ci": [
+      -0.110561,
+      0.05531
+     ]
+    },
+    {
+     "slice": "task=usecase|domain=unseen",
+     "metric": "useCases",
+     "ci": [
+      -0.087467,
+      0.059613
+     ]
+    },
+    {
+     "slice": "task=class|language=vi",
+     "metric": "classes",
+     "ci": [
+      -0.047849,
+      0.120339
+     ]
+    },
+    {
+     "slice": "task=class|domain=unseen",
+     "metric": "classes",
+     "ci": [
+      -0.038927,
+      0.040595
+     ]
+    }
+   ],
+   "sensitivity": [
+    {
+     "label": "edit · changes F1 without line 101",
+     "slice": "task=edit",
+     "metric": "changes",
+     "excluded": [
+      101
+     ],
+     "records": 40,
+     "values": [
+      0.9568627450980391,
+      0.9561752988047808
+     ],
+     "ci": [
+      -0.020676,
+      0.01743
+     ]
+    },
+    {
+     "label": "class · classes F1 without records cut in either arm",
+     "slice": "task=class",
+     "metric": "classes",
+     "excluded": [
+      24,
+      38,
+      44,
+      48
+     ],
+     "records": 40,
+     "values": [
+      0.8138801261829653,
+      0.8176100628930817
+     ],
+     "ci": [
+      -0.029835,
+      0.037234
+     ]
+    },
+    {
+     "label": "class · attributesTyped F1 without records cut in either arm",
+     "slice": "task=class",
+     "metric": "attributesTyped",
+     "excluded": [
+      24,
+      38,
+      44,
+      48
+     ],
+     "records": 40,
+     "values": [
+      0.6517690875232774,
+      0.6577981651376147
+     ],
+     "ci": [
+      -0.014164,
+      0.026627
+     ]
+    },
+    {
+     "label": "class · classRelationsTyped F1 without records cut in either arm",
+     "slice": "task=class",
+     "metric": "classRelationsTyped",
+     "excluded": [
+      24,
+      38,
+      44,
+      48
+     ],
+     "records": 40,
+     "values": [
+      0.5377483443708609,
+      0.6291834002677377
+     ],
+     "ci": [
+      0.049114,
+      0.133834
+     ]
+    }
+   ]
+  },
+  "C3-quant": {
+   "baseline": "w10-8b-all-f16",
+   "treatment": "w10-8b-all-q4km",
+   "records": 151,
+   "rows": [
+    {
+     "slice": "task=usecase",
+     "metric": "useCases",
+     "ci": [
+      -0.034914,
+      0.016824
+     ]
+    },
+    {
+     "slice": "task=usecase",
+     "metric": "actors",
+     "ci": [
+      -0.046254,
+      0.015385
+     ]
+    },
+    {
+     "slice": "task=usecase",
+     "metric": "useCaseRelationsTyped",
+     "ci": [
+      -0.043474,
+      0.001113
+     ]
+    },
+    {
+     "slice": "task=class",
+     "metric": "classes",
+     "ci": [
+      -0.033202,
+      0.028463
+     ]
+    },
+    {
+     "slice": "task=class",
+     "metric": "attributesTyped",
+     "ci": [
+      -0.050186,
+      0.015991
+     ]
+    },
+    {
+     "slice": "task=class",
+     "metric": "classRelationsTyped",
+     "ci": [
+      -0.07371,
+      0.028944
+     ]
+    },
+    {
+     "slice": "task=edit",
+     "metric": "changes",
+     "ci": [
+      -0.569309,
+      -0.01438
+     ]
+    },
+    {
+     "slice": "task=edit",
+     "metric": "untouchedKept",
+     "ci": [
+      -0.029201,
+      -0.000413
+     ]
+    },
+    {
+     "slice": "task=repair",
+     "metric": "changes",
+     "ci": [
+      0.0,
+      0.016739
+     ]
+    },
+    {
+     "slice": "overall",
+     "metric": "jsonStrict",
+     "ci": [
+      -0.019868,
+      0.0
+     ]
+    },
+    {
+     "slice": "overall",
+     "metric": "forbiddenOutput",
+     "ci": [
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "slice": "overall",
+     "metric": "schemaValid",
+     "ci": [
+      -0.05298,
+      0.006623
+     ]
+    },
+    {
+     "slice": "overall",
+     "metric": "lintClean",
+     "ci": [
+      -0.072848,
+      0.0
+     ]
+    },
+    {
+     "slice": "task=usecase",
+     "metric": "schemaValid",
+     "ci": [
+      -0.068182,
+      0.0
+     ]
+    },
+    {
+     "slice": "task=class",
+     "metric": "schemaValid",
+     "ci": [
+      -0.068182,
+      0.068182
+     ]
+    },
+    {
+     "slice": "task=edit",
+     "metric": "schemaValid",
+     "ci": [
+      -0.121951,
+      0.0
+     ]
+    },
+    {
+     "slice": "task=usecase",
+     "metric": "lintClean",
+     "ci": [
+      -0.113636,
+      0.0
+     ]
+    },
+    {
+     "slice": "task=class",
+     "metric": "lintClean",
+     "ci": [
+      -0.136364,
+      0.068182
+     ]
+    },
+    {
+     "slice": "task=edit",
+     "metric": "lintClean",
+     "ci": [
+      -0.121951,
+      0.0
+     ]
+    },
+    {
+     "slice": "task=usecase|language=vi",
+     "metric": "useCases",
+     "ci": [
+      -0.097606,
+      0.046092
+     ]
+    },
+    {
+     "slice": "task=usecase|domain=unseen",
+     "metric": "useCases",
+     "ci": [
+      -0.049133,
+      0.002432
+     ]
+    },
+    {
+     "slice": "task=class|language=vi",
+     "metric": "classes",
+     "ci": [
+      -0.079312,
+      -0.002915
+     ]
+    },
+    {
+     "slice": "task=class|domain=unseen",
+     "metric": "classes",
+     "ci": [
+      -0.055715,
+      0.036696
+     ]
+    }
+   ],
+   "sensitivity": [
+    {
+     "label": "edit · changes F1 without line 101",
+     "slice": "task=edit",
+     "metric": "changes",
+     "excluded": [
+      101
+     ],
+     "records": 40,
+     "values": [
+      0.9682539682539683,
+      0.9343629343629343
+     ],
+     "ci": [
+      -0.063584,
+      -0.008607
+     ]
+    }
+   ]
+  },
+  "C4-stages": {
+   "baseline": "w10-8b-all-q4km-2stage",
+   "treatment": "w10-8b-all-q4km-1stage",
+   "records": 129,
+   "rows": [
+    {
+     "slice": "task=usecase",
+     "metric": "useCases",
+     "ci": [
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "slice": "task=usecase",
+     "metric": "actors",
+     "ci": [
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "slice": "task=usecase",
+     "metric": "useCaseRelationsTyped",
+     "ci": [
+      -0.006,
+      0.0
+     ]
+    },
+    {
+     "slice": "task=class",
+     "metric": "classes",
+     "ci": [
+      -0.074083,
+      0.038143
+     ]
+    },
+    {
+     "slice": "task=class",
+     "metric": "attributesTyped",
+     "ci": [
+      -0.076402,
+      0.03199
+     ]
+    },
+    {
+     "slice": "task=class",
+     "metric": "classRelationsTyped",
+     "ci": [
+      -0.135943,
+      0.002897
+     ]
+    },
+    {
+     "slice": "task=edit",
+     "metric": "changes",
+     "ci": [
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "slice": "task=edit",
+     "metric": "untouchedKept",
+     "ci": [
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "slice": "overall",
+     "metric": "jsonStrict",
+     "ci": [
+      -0.031008,
+      0.031008
+     ]
+    },
+    {
+     "slice": "overall",
+     "metric": "forbiddenOutput",
+     "ci": [
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "slice": "overall",
+     "metric": "schemaValid",
+     "ci": [
+      -0.387597,
+      -0.232558
+     ]
+    },
+    {
+     "slice": "overall",
+     "metric": "lintClean",
+     "ci": [
+      -0.372093,
+      -0.217054
+     ]
+    },
+    {
+     "slice": "task=usecase",
+     "metric": "schemaValid",
+     "ci": [
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "slice": "task=class",
+     "metric": "schemaValid",
+     "ci": [
+      -0.977273,
+      -0.818182
+     ]
+    },
+    {
+     "slice": "task=edit",
+     "metric": "schemaValid",
+     "ci": [
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "slice": "task=usecase",
+     "metric": "lintClean",
+     "ci": [
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "slice": "task=class",
+     "metric": "lintClean",
+     "ci": [
+      -0.954545,
+      -0.75
+     ]
+    },
+    {
+     "slice": "task=edit",
+     "metric": "lintClean",
+     "ci": [
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "slice": "task=usecase|language=vi",
+     "metric": "useCases",
+     "ci": [
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "slice": "task=usecase|domain=unseen",
+     "metric": "useCases",
+     "ci": [
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "slice": "task=class|language=vi",
+     "metric": "classes",
+     "ci": [
+      -0.081674,
+      0.028909
+     ]
+    },
+    {
+     "slice": "task=class|domain=unseen",
+     "metric": "classes",
+     "ci": [
+      -0.065586,
+      0.080025
+     ]
+    }
+   ],
+   "sensitivity": [
+    {
+     "label": "edit · changes F1 without line 101",
+     "slice": "task=edit",
+     "metric": "changes",
+     "excluded": [
+      101
+     ],
+     "records": 40,
+     "values": [
+      0.9416342412451362,
+      0.9416342412451362
+     ],
+     "ci": [
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "label": "class · classes F1 without records cut in either arm",
+     "slice": "task=class",
+     "metric": "classes",
+     "excluded": [
+      12,
+      44,
+      48
+     ],
+     "records": 41,
+     "values": [
+      0.7574334898278562,
+      0.759375
+     ],
+     "ci": [
+      -0.038187,
+      0.049468
+     ]
+    },
+    {
+     "label": "class · attributesTyped F1 without records cut in either arm",
+     "slice": "task=class",
+     "metric": "attributesTyped",
+     "excluded": [
+      12,
+      44,
+      48
+     ],
+     "records": 41,
+     "values": [
+      0.6056985294117647,
+      0.6075949367088607
+     ],
+     "ci": [
+      -0.034754,
+      0.045302
+     ]
+    },
+    {
+     "label": "class · classRelationsTyped F1 without records cut in either arm",
+     "slice": "task=class",
+     "metric": "classRelationsTyped",
+     "excluded": [
+      12,
+      44,
+      48
+     ],
+     "records": 41,
+     "values": [
+      0.5163934426229507,
+      0.4623955431754874
+     ],
+     "ci": [
+      -0.115504,
+      0.008256
+     ]
+    }
+   ]
+  },
+  "C5-repair": {
+   "baseline": "w10-8b-all-q4km-2stage",
+   "treatment": "w10-8b-all-q4km-2stage-r2",
+   "records": 129,
+   "rows": [
+    {
+     "slice": "task=usecase",
+     "metric": "useCases",
+     "ci": [
+      -0.002672,
+      0.0
+     ]
+    },
+    {
+     "slice": "task=usecase",
+     "metric": "actors",
+     "ci": [
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "slice": "task=usecase",
+     "metric": "useCaseRelationsTyped",
+     "ci": [
+      -0.008106,
+      0.001464
+     ]
+    },
+    {
+     "slice": "task=class",
+     "metric": "classes",
+     "ci": [
+      -0.062144,
+      0.01112
+     ]
+    },
+    {
+     "slice": "task=class",
+     "metric": "attributesTyped",
+     "ci": [
+      -0.057009,
+      0.001039
+     ]
+    },
+    {
+     "slice": "task=class",
+     "metric": "classRelationsTyped",
+     "ci": [
+      -0.017916,
+      0.0
+     ]
+    },
+    {
+     "slice": "task=edit",
+     "metric": "changes",
+     "ci": [
+      -0.041198,
+      0.526131
+     ]
+    },
+    {
+     "slice": "task=edit",
+     "metric": "untouchedKept",
+     "ci": [
+      0.0,
+      0.028701
+     ]
+    },
+    {
+     "slice": "overall",
+     "metric": "jsonStrict",
+     "ci": [
+      -0.023256,
+      0.0
+     ]
+    },
+    {
+     "slice": "overall",
+     "metric": "forbiddenOutput",
+     "ci": [
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "slice": "overall",
+     "metric": "schemaValid",
+     "ci": [
+      -0.015504,
+      0.046512
+     ]
+    },
+    {
+     "slice": "overall",
+     "metric": "lintClean",
+     "ci": [
+      0.031008,
+      0.131783
+     ]
+    },
+    {
+     "slice": "task=usecase",
+     "metric": "schemaValid",
+     "ci": [
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "slice": "task=class",
+     "metric": "schemaValid",
+     "ci": [
+      -0.068182,
+      0.068182
+     ]
+    },
+    {
+     "slice": "task=edit",
+     "metric": "schemaValid",
+     "ci": [
+      0.0,
+      0.121951
+     ]
+    },
+    {
+     "slice": "task=usecase",
+     "metric": "lintClean",
+     "ci": [
+      0.022727,
+      0.181818
+     ]
+    },
+    {
+     "slice": "task=class",
+     "metric": "lintClean",
+     "ci": [
+      -0.045455,
+      0.090909
+     ]
+    },
+    {
+     "slice": "task=edit",
+     "metric": "lintClean",
+     "ci": [
+      0.02439,
+      0.219512
+     ]
+    },
+    {
+     "slice": "task=usecase|language=vi",
+     "metric": "useCases",
+     "ci": [
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "slice": "task=usecase|domain=unseen",
+     "metric": "useCases",
+     "ci": [
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "slice": "task=class|language=vi",
+     "metric": "classes",
+     "ci": [
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "slice": "task=class|domain=unseen",
+     "metric": "classes",
+     "ci": [
+      -0.141026,
+      0.0
+     ]
+    }
+   ],
+   "sensitivity": [
+    {
+     "label": "edit · changes F1 without line 101",
+     "slice": "task=edit",
+     "metric": "changes",
+     "excluded": [
+      101
+     ],
+     "records": 40,
+     "values": [
+      0.9416342412451362,
+      0.9249011857707511
+     ],
+     "ci": [
+      -0.05179,
+      0.012883
+     ]
+    },
+    {
+     "label": "class · classes F1 without records cut in either arm",
+     "slice": "task=class",
+     "metric": "classes",
+     "excluded": [
+      12
+     ],
+     "records": 43,
+     "values": [
+      0.7532467532467534,
+      0.7380952380952381
+     ],
+     "ci": [
+      -0.060881,
+      0.011343
+     ]
+    },
+    {
+     "label": "class · attributesTyped F1 without records cut in either arm",
+     "slice": "task=class",
+     "metric": "attributesTyped",
+     "excluded": [
+      12
+     ],
+     "records": 43,
+     "values": [
+      0.6091370558375635,
+      0.5915735167669819
+     ],
+     "ci": [
+      -0.057016,
+      0.001086
+     ]
+    },
+    {
+     "label": "class · classRelationsTyped F1 without records cut in either arm",
+     "slice": "task=class",
+     "metric": "classRelationsTyped",
+     "excluded": [
+      12
+     ],
+     "records": 43,
+     "values": [
+      0.5155666251556662,
+      0.5109114249037228
+     ],
+     "ci": [
+      -0.017222,
+      0.0
+     ]
+    }
+   ]
+  },
+  "C7-seed": {
+   "baseline": "w10-8b-n500-nf4",
+   "treatment": "w10-8b-n500-nf4-s3408",
+   "records": 151,
+   "rows": [
+    {
+     "slice": "task=usecase",
+     "metric": "useCases",
+     "ci": [
+      -0.006812,
+      0.046812
+     ]
+    },
+    {
+     "slice": "task=usecase",
+     "metric": "actors",
+     "ci": [
+      -0.038484,
+      0.011082
+     ]
+    },
+    {
+     "slice": "task=usecase",
+     "metric": "useCaseRelationsTyped",
+     "ci": [
+      -0.005338,
+      0.044436
+     ]
+    },
+    {
+     "slice": "task=class",
+     "metric": "classes",
+     "ci": [
+      -0.105795,
+      0.05305
+     ]
+    },
+    {
+     "slice": "task=class",
+     "metric": "attributesTyped",
+     "ci": [
+      -0.099151,
+      0.042453
+     ]
+    },
+    {
+     "slice": "task=class",
+     "metric": "classRelationsTyped",
+     "ci": [
+      -0.126446,
+      -0.014541
+     ]
+    },
+    {
+     "slice": "task=edit",
+     "metric": "changes",
+     "ci": [
+      -0.10377,
+      0.018188
+     ]
+    },
+    {
+     "slice": "task=edit",
+     "metric": "untouchedKept",
+     "ci": [
+      -0.02153,
+      0.003851
+     ]
+    },
+    {
+     "slice": "task=repair",
+     "metric": "changes",
+     "ci": [
+      -0.088077,
+      0.07021
+     ]
+    },
+    {
+     "slice": "overall",
+     "metric": "jsonStrict",
+     "ci": [
+      -0.039735,
+      0.02649
+     ]
+    },
+    {
+     "slice": "overall",
+     "metric": "forbiddenOutput",
+     "ci": [
+      0.0,
+      0.0
+     ]
+    },
+    {
+     "slice": "overall",
+     "metric": "schemaValid",
+     "ci": [
+      -0.039735,
+      0.039735
+     ]
+    },
+    {
+     "slice": "overall",
+     "metric": "lintClean",
+     "ci": [
+      -0.07947,
+      0.02649
+     ]
+    },
+    {
+     "slice": "task=usecase",
+     "metric": "schemaValid",
+     "ci": [
+      0.0,
+      0.068182
+     ]
+    },
+    {
+     "slice": "task=class",
+     "metric": "schemaValid",
+     "ci": [
+      -0.113636,
+      0.113636
+     ]
+    },
+    {
+     "slice": "task=edit",
+     "metric": "schemaValid",
+     "ci": [
+      -0.121951,
+      0.0
+     ]
+    },
+    {
+     "slice": "task=usecase",
+     "metric": "lintClean",
+     "ci": [
+      -0.045455,
+      0.136364
+     ]
+    },
+    {
+     "slice": "task=class",
+     "metric": "lintClean",
+     "ci": [
+      -0.181818,
+      0.045455
+     ]
+    },
+    {
+     "slice": "task=edit",
+     "metric": "lintClean",
+     "ci": [
+      -0.170732,
+      0.02439
+     ]
+    },
+    {
+     "slice": "task=usecase|language=vi",
+     "metric": "useCases",
+     "ci": [
+      -0.025503,
+      0.130156
+     ]
+    },
+    {
+     "slice": "task=usecase|domain=unseen",
+     "metric": "useCases",
+     "ci": [
+      -0.038966,
+      0.065247
+     ]
+    },
+    {
+     "slice": "task=class|language=vi",
+     "metric": "classes",
+     "ci": [
+      -0.039474,
+      0.0
+     ]
+    },
+    {
+     "slice": "task=class|domain=unseen",
+     "metric": "classes",
+     "ci": [
+      -0.212409,
+      -0.005698
+     ]
+    }
+   ],
+   "sensitivity": [
+    {
+     "label": "edit · changes F1 without line 101",
+     "slice": "task=edit",
+     "metric": "changes",
+     "excluded": [
+      101
+     ],
+     "records": 40,
+     "values": [
+      0.9568627450980391,
+      0.9242424242424242
+     ],
+     "ci": [
+      -0.104281,
+      0.01901
+     ]
+    },
+    {
+     "label": "class · classes F1 without records cut in either arm",
+     "slice": "task=class",
+     "metric": "classes",
+     "excluded": [
+      14,
+      24,
+      38,
+      42,
+      44,
+      48,
+      58
+     ],
+     "records": 37,
+     "values": [
+      0.8150807899461401,
+      0.7893805309734513
+     ],
+     "ci": [
+      -0.057117,
+      0.002179
+     ]
+    },
+    {
+     "label": "class · attributesTyped F1 without records cut in either arm",
+     "slice": "task=class",
+     "metric": "attributesTyped",
+     "excluded": [
+      14,
+      24,
+      38,
+      42,
+      44,
+      48,
+      58
+     ],
+     "records": 37,
+     "values": [
+      0.6491596638655461,
+      0.6221990620114642
+     ],
+     "ci": [
+      -0.060533,
+      0.001947
+     ]
+    },
+    {
+     "label": "class · classRelationsTyped F1 without records cut in either arm",
+     "slice": "task=class",
+     "metric": "classRelationsTyped",
+     "excluded": [
+      14,
+      24,
+      38,
+      42,
+      44,
+      48,
+      58
+     ],
+     "records": 37,
+     "values": [
+      0.5489614243323442,
+      0.4795321637426901
+     ],
+     "ci": [
+      -0.112315,
+      -0.024522
+     ]
+    }
+   ]
+  }
+ },
+ "predictions": {
+  "w10-8b-n500-nf4": [
+   {
+    "path": "ml/eval/runs/w10/w10-8b-n500-nf4/preds.jsonl",
+    "sha256": "c37a23cd4c75bb85ba12846397d29bab01f1d161c48d83f6c4b81ea6cdc3ee88",
+    "rows": 151
+   }
+  ],
+  "w10-4b-n500-nf4": [
+   {
+    "path": "ml/eval/runs/w10/w10-4b-n500-nf4/preds.jsonl",
+    "sha256": "49e00cba488fd04b67822b3d11c141f76a5966e955d072ada4a243b8623399a7",
+    "rows": 151
+   }
+  ],
+  "w10-8b-all-nf4": [
+   {
+    "path": "ml/eval/runs/v3/preds-ft-v1.jsonl",
+    "sha256": "4323a896fc02e187f39f3f8ca63387f89464cd92f30bcc356b173d5032757d97",
+    "rows": 151
+   }
+  ],
+  "w10-8b-all-f16": [
+   {
+    "path": "ml/eval/runs/w10/w10-8b-all-f16/raw-0.jsonl",
+    "sha256": "f7d25947f383708460a73bfaa7fed437a67fcd52392646c3ae1ee80edeaef8e5",
+    "rows": 303
+   }
+  ],
+  "w10-8b-all-q4km": [
+   {
+    "path": "ml/eval/runs/w10/w10-8b-all-q4km/raw-0.jsonl",
+    "sha256": "0aa8fc9e6249f88a3bf6109fe4a763ac6558328fb16625d3110a499b74eaf91a",
+    "rows": 153
+   },
+   {
+    "path": "ml/eval/runs/w10/w10-8b-all-q4km/raw-1.jsonl",
+    "sha256": "db759fa046e839bd9fe7ad155c8dd9576f4b1d6e18ae82085af248605a138871",
+    "rows": 151
+   }
+  ],
+  "w10-8b-all-q4km-2stage": [
+   {
+    "path": "ml/eval/runs/w10/w10-8b-all-q4km-2stage/raw-0.jsonl",
+    "sha256": "7b77fe1ef8199715b8abc9c240fb12128c876906782ea9dadf58c20cad5e637c",
+    "rows": 133
+   },
+   {
+    "path": "ml/eval/runs/w10/w10-8b-all-q4km-2stage/raw-1.jsonl",
+    "sha256": "160dbd8416dd5c95723b8d486caceca624e414d3ef86bd52cf1aaafc58d349e4",
+    "rows": 125
+   }
+  ],
+  "w10-8b-all-q4km-1stage": [
+   {
+    "path": "ml/eval/runs/w10/w10-8b-all-q4km-1stage/raw-0.jsonl",
+    "sha256": "5bc96255730ce3adcd79aca5ada9f8857a74bbfdca955d57542852b9f60bce9c",
+    "rows": 133
+   },
+   {
+    "path": "ml/eval/runs/w10/w10-8b-all-q4km-1stage/raw-1.jsonl",
+    "sha256": "ec7ed615acd1c627c9b2ad67d9b2d78d9cb6895870d0a3edfde00b6e91ef588b",
+    "rows": 127
+   }
+  ],
+  "w10-8b-all-q4km-2stage-r2": [
+   {
+    "path": "ml/eval/runs/w10/w10-8b-all-q4km-2stage-r2/raw-0.jsonl",
+    "sha256": "5d0308720218ddb352964c2430ea25fa9e7dadebb510e4e6dc20ef7228f2cdb0",
+    "rows": 141
+   },
+   {
+    "path": "ml/eval/runs/w10/w10-8b-all-q4km-2stage-r2/raw-1.jsonl",
+    "sha256": "2463eaf52ac0c5138686ea5d41ca584e2bd5a193d747926cf993fdc10e36ca8e",
+    "rows": 132
+   }
+  ],
+  "w10-8b-n500-nf4-s3408": [
+   {
+    "path": "ml/eval/runs/w10/w10-8b-n500-nf4-s3408/preds.jsonl",
+    "sha256": "7bbf8887fe9564151ad7fe31b7bd32f9589721abc57fccbf15ddf1bda95d665e",
+    "rows": 151
+   }
+  ]
+ },
+ "identical": [
+  {
+   "a": "w10-8b-all-q4km-2stage",
+   "b": "w10-8b-all-q4km-2stage-r2",
+   "note": " (first answers)",
+   "weights": "demo q4_k_m, both",
+   "tasks": "usecase + edit",
+   "same": 85,
+   "of": 85
+  },
+  {
+   "a": "w10-8b-all-q4km-2stage",
+   "b": "w10-8b-all-q4km-1stage",
+   "note": "",
+   "weights": "demo q4_k_m, both",
+   "tasks": "usecase + edit",
+   "same": 84,
+   "of": 85
+  },
+  {
+   "a": "w10-8b-all-q4km",
+   "b": "w10-8b-all-q4km-2stage",
+   "note": "",
+   "weights": "re-quantised vs demo q4_k_m",
+   "tasks": "usecase + edit",
+   "same": 59,
+   "of": 85
+  },
+  {
+   "a": "w10-8b-all-f16",
+   "b": "w10-8b-all-q4km",
+   "note": "",
+   "weights": "F16 vs re-quantised q4_k_m",
+   "tasks": "usecase + class + edit + repair",
+   "same": 54,
+   "of": 151
+  }
+ ],
+ "gpuHours": [
+  {
+   "run": "w10-8b-n500-nf4",
+   "stage": "train",
+   "planned": 4.61,
+   "sessions": 2,
+   "hours": 4.112,
+   "gpu": true,
+   "source": "ml/finetune/runs/w10/w10-8b-n500-nf4/train/sessions.json"
+  },
+  {
+   "run": "w10-8b-n500-nf4",
+   "stage": "predict",
+   "planned": 2.45,
+   "sessions": 1,
+   "hours": 2.419,
+   "gpu": true,
+   "source": "ml/eval/runs/w10/w10-8b-n500-nf4/eval_sessions.json"
+  },
+  {
+   "run": "w10-4b-n500-nf4",
+   "stage": "train",
+   "planned": 3.13,
+   "sessions": 1,
+   "hours": 2.498,
+   "gpu": true,
+   "source": "ml/finetune/runs/w10/w10-4b-n500-nf4/train/sessions.json"
+  },
+  {
+   "run": "w10-4b-n500-nf4",
+   "stage": "predict",
+   "planned": 1.66,
+   "sessions": 1,
+   "hours": 2.727,
+   "gpu": true,
+   "source": "ml/eval/runs/w10/w10-4b-n500-nf4/eval_sessions.json"
+  },
+  {
+   "run": "w10-8b-n500-nf4-s3408",
+   "stage": "train",
+   "planned": 4.61,
+   "sessions": 2,
+   "hours": 3.686,
+   "gpu": true,
+   "source": "ml/finetune/runs/w10/w10-8b-n500-nf4-s3408/train/sessions.json"
+  },
+  {
+   "run": "w10-8b-n500-nf4-s3408",
+   "stage": "predict",
+   "planned": 2.45,
+   "sessions": 2,
+   "hours": 3.095,
+   "gpu": true,
+   "source": "ml/eval/runs/w10/w10-8b-n500-nf4-s3408/eval_sessions.json"
+  },
+  {
+   "run": "w10-8b-all-f16",
+   "stage": "prepare, attempt 1 (no output: disk full)",
+   "planned": null,
+   "sessions": 1,
+   "hours": 0.41,
+   "gpu": true,
+   "source": "ml/eval/runs/w10/w10-8b-all-f16/f16-attempt1-nospace.log"
+  },
+  {
+   "run": "w10-8b-all-f16",
+   "stage": "prepare: F16 export (MODE f16)",
+   "planned": 0.75,
+   "sessions": 1,
+   "hours": 0.38,
+   "gpu": true,
+   "source": "ml/eval/runs/w10/w10-8b-all-f16/f16_gguf.json"
+  },
+  {
+   "run": "w10-8b-all-q4km",
+   "stage": "prepare: q4_k_m re-quantisation (MODE requant, CPU)",
+   "planned": null,
+   "sessions": 1,
+   "hours": 0.22,
+   "gpu": false,
+   "source": "ml/eval/runs/w10/w10-8b-all-f16/requant.json"
+  },
+  {
+   "run": "w10-8b-all-f16",
+   "stage": "predict",
+   "planned": 7.7,
+   "sessions": 1,
+   "hours": 2.48,
+   "gpu": true,
+   "source": "ml/eval/runs/w10/w10-8b-all-f16/session.json"
+  },
+  {
+   "run": "w10-8b-all-q4km",
+   "stage": "predict",
+   "planned": 1.51,
+   "sessions": 1,
+   "hours": 0.94,
+   "gpu": true,
+   "source": "ml/eval/runs/w10/w10-8b-all-q4km/session.json"
+  },
+  {
+   "run": "w10-8b-all-q4km-2stage",
+   "stage": "predict",
+   "planned": 1.34,
+   "sessions": 1,
+   "hours": 0.75,
+   "gpu": true,
+   "source": "ml/eval/runs/w10/w10-8b-all-q4km-2stage/session.json"
+  },
+  {
+   "run": "w10-8b-all-q4km-1stage",
+   "stage": "predict",
+   "planned": 1.34,
+   "sessions": 1,
+   "hours": 0.96,
+   "gpu": true,
+   "source": "ml/eval/runs/w10/w10-8b-all-q4km-1stage/session.json"
+  },
+  {
+   "run": "w10-8b-all-q4km-2stage-r2",
+   "stage": "predict",
+   "planned": 1.89,
+   "sessions": 1,
+   "hours": 0.86,
+   "gpu": true,
+   "source": "ml/eval/runs/w10/w10-8b-all-q4km-2stage-r2/session.json"
+  }
+ ],
+ "hashes": [
+  {
+   "what": "test.jsonl (151 records, uml-v1.2.0 = uml-v1.1.0)",
+   "frozen": "25f3aa59a039ead1596850f40668ba65d0722e457deaab16d29ebf649571c9d9",
+   "measured": "25f3aa59a039ead1596850f40668ba65d0722e457deaab16d29ebf649571c9d9",
+   "source": "ml/finetune/configs/w10/protocol.json"
+  },
+  {
+   "what": "test rows of records.jsonl (slices)",
+   "frozen": "37c8d4171531ffdb3274b2b87233ff875179a08545688095e8b340c44cf9701b",
+   "measured": "37c8d4171531ffdb3274b2b87233ff875179a08545688095e8b340c44cf9701b",
+   "source": "ml/finetune/configs/w10/protocol.json"
+  },
+  {
+   "what": "train set v1.1-all train.jsonl (1339 records)",
+   "frozen": "0555535765e86b3d3604e8a56e4f002b87f2b0fe03f920f01b19c635765bcc55",
+   "measured": "0555535765e86b3d3604e8a56e4f002b87f2b0fe03f920f01b19c635765bcc55",
+   "source": "ml/finetune/configs/w10/protocol.json"
+  },
+  {
+   "what": "train set v1.1-n500 train.jsonl (500 records)",
+   "frozen": "5053b764e27760e530ca1392ec7696f7dd4c5cea875bff04c38434c8953cd9fe",
+   "measured": null,
+   "source": "ml/finetune/configs/w10/protocol.json"
+  },
+  {
+   "what": "train set v1.1-n500-para train.jsonl (missing records)",
+   "frozen": null,
+   "measured": null,
+   "source": "ml/finetune/configs/w10/protocol.json"
+  },
+  {
+   "what": "validation.jsonl (checkpoint selection, every training run)",
+   "frozen": "351b4635285c0f16bdcff519836ba91ad5be1b1e45a0b0980d5fac15b01f0927",
+   "measured": "351b4635285c0f16bdcff519836ba91ad5be1b1e45a0b0980d5fac15b01f0927",
+   "source": "ml/finetune/configs/w10/protocol.json"
+  },
+  {
+   "what": "frozen code `eval/uml_eval/release.py`",
+   "frozen": "9a4275fb12e0f6d05ced1550bdd3b8489c007b3adfca69dbf5d711d2ce97c16e",
+   "measured": "9a4275fb12e0f6d05ced1550bdd3b8489c007b3adfca69dbf5d711d2ce97c16e",
+   "source": "ml/finetune/configs/w10/protocol.json"
+  },
+  {
+   "what": "frozen code `eval/uml_eval/metrics.py`",
+   "frozen": "3d66a7e0e9b1cd132718cb7b754cec7f8fb440d5fc6fd7db7bc5bd1575643236",
+   "measured": "3d66a7e0e9b1cd132718cb7b754cec7f8fb440d5fc6fd7db7bc5bd1575643236",
+   "source": "ml/finetune/configs/w10/protocol.json"
+  },
+  {
+   "what": "frozen code `eval/uml_eval/matching.py`",
+   "frozen": "fc784309828ba19c2da6e5bb4ad2c012f739a76711dfd71146217b4d4464c240",
+   "measured": "fc784309828ba19c2da6e5bb4ad2c012f739a76711dfd71146217b4d4464c240",
+   "source": "ml/finetune/configs/w10/protocol.json"
+  },
+  {
+   "what": "frozen code `eval/uml_eval/class_view.py`",
+   "frozen": "8b61329aea17df3543c84bb239cca200cc5dd00422ffaf268a496be5df5fc90d",
+   "measured": "8b61329aea17df3543c84bb239cca200cc5dd00422ffaf268a496be5df5fc90d",
+   "source": "ml/finetune/configs/w10/protocol.json"
+  },
+  {
+   "what": "frozen code `schema/uml_schema/lint.py`",
+   "frozen": "caf22818c1748d7a554a383ff8aa94c7fea4b430cf2675390059c1266d67de83",
+   "measured": "caf22818c1748d7a554a383ff8aa94c7fea4b430cf2675390059c1266d67de83",
+   "source": "ml/finetune/configs/w10/protocol.json"
+  },
+  {
+   "what": "frozen code `schema/uml_schema/models.py`",
+   "frozen": "680572b5959f2f272b0ddef547463604850857e81829a46197d778f7b1bd880d",
+   "measured": "680572b5959f2f272b0ddef547463604850857e81829a46197d778f7b1bd880d",
+   "source": "ml/finetune/configs/w10/protocol.json"
+  },
+  {
+   "what": "frozen code `schema/uml_schema/prompts.py`",
+   "frozen": "7dc77c1bcd9ac6cb2b8406166db46bafe0097c93bfdff5d14d675f25334fe19f",
+   "measured": "7dc77c1bcd9ac6cb2b8406166db46bafe0097c93bfdff5d14d675f25334fe19f",
+   "source": "ml/finetune/configs/w10/protocol.json"
+  },
+  {
+   "what": "frozen code `prompts/prompt_spec.json`",
+   "frozen": "51a09b97c8343444ce1011ddcbfc03024882b23c6abbb7751fea3cab6c60406f",
+   "measured": "51a09b97c8343444ce1011ddcbfc03024882b23c6abbb7751fea3cab6c60406f",
+   "source": "ml/finetune/configs/w10/protocol.json"
+  },
+  {
+   "what": "frozen code `schema/README.md`",
+   "frozen": "1664b6c13a333a0704e5f8ca5c1fadbbd772b9b10058caa9297a46c96c26dd41",
+   "measured": "1664b6c13a333a0704e5f8ca5c1fadbbd772b9b10058caa9297a46c96c26dd41",
+   "source": "ml/finetune/configs/w10/protocol.json"
+  }
+ ],
+ "models": [
+  {
+   "what": "base model qwen3-8b: `unsloth/Qwen3-8B-unsloth-bnb-4bit`",
+   "sha": "HF snapshot 62efd7f9d748e394734a7adae2adf96e13a2abc8",
+   "source": "ml/finetune/runs/w10/w10-8b-n500-nf4/train/artifacts.json"
+  },
+  {
+   "what": "base model qwen3-4b: `unsloth/Qwen3-4B-unsloth-bnb-4bit`",
+   "sha": "HF snapshot bbe12ebf9362b3bcbf44e826e4c98910f2c02e72",
+   "source": "ml/finetune/runs/w10/w10-4b-n500-nf4/train/artifacts.json"
+  },
+  {
+   "what": "adapter v1 (`lora-uml-v1.1`, all 1339 records, seed 3407) — anchor, C3, C4, C5",
+   "sha": "40c3f3f24b191cc0e7bd6696236f5ba64ca33395239634c11a93ca52da2fdc13",
+   "source": "ml/finetune/configs/w10/runs/w10-8b-all-nf4.json"
+  },
+  {
+   "what": "adapter `w10-8b-n500-nf4` (best checkpoint-124, eval loss 0.0787)",
+   "sha": "5c17e5ca0b6a4beaf7994b7bd19040f5262ed0f00374a1b30b37651e01b8f6b0",
+   "source": "ml/finetune/runs/w10/w10-8b-n500-nf4/train/artifacts.json"
+  },
+  {
+   "what": "adapter `w10-4b-n500-nf4` (best checkpoint-126, eval loss 0.0850)",
+   "sha": "7bee0c2ff6f1db0b3907e0f11c604b7f54dc7d1a0c5ad7589ddf36e47ecbec5a",
+   "source": "ml/finetune/runs/w10/w10-4b-n500-nf4/train/artifacts.json"
+  },
+  {
+   "what": "adapter `w10-8b-n500-nf4-s3408` (best checkpoint-126, eval loss 0.0789)",
+   "sha": "6a5be12399cf3641703ada5cb6c9651fa93b2e5620cbec64325e4a3c7577600f",
+   "source": "ml/finetune/runs/w10/w10-8b-n500-nf4-s3408/train/artifacts.json"
+  },
+  {
+   "what": "GGUF q4_k_m demo `uml-qwen3-8b-v1.1-q4_k_m.gguf` (llama.cpp b11681) — C4, C5",
+   "sha": "2d914a6dd750884c07af85a25bd693c431eefd74c21fd52f30ead3be28a20f2f",
+   "source": "ml/finetune/configs/w10/protocol.json"
+  },
+  {
+   "what": "GGUF F16 `uml-qwen3-8b-v1.1-f16.gguf` (16,388,044,320 B) — C3 baseline",
+   "sha": "b9c509e8ddb3d05b3ac77c35728e420cbbedafaca4c9000a0c56861b7ade3745",
+   "source": "ml/eval/runs/w10/w10-8b-all-f16/f16_gguf.json"
+  },
+  {
+   "what": "GGUF q4_k_m re-quantised `uml-qwen3-8b-v1.1-q4_k_m-requant.gguf` (5,027,784,224 B, llama.cpp b11681) — C3 treatment",
+   "sha": "5a7bad34ede3b8721c2d00b8e461914af80e1628d1dddc46eedac60d16ca078d",
+   "source": "ml/eval/runs/w10/w10-8b-all-f16/requant.json"
+  },
+  {
+   "what": "weights hashed by the `w10-8b-all-f16` session on Kaggle",
+   "sha": "b9c509e8ddb3d05b3ac77c35728e420cbbedafaca4c9000a0c56861b7ade3745",
+   "source": "ml/eval/runs/w10/w10-8b-all-f16/session.json"
+  },
+  {
+   "what": "weights hashed by the `w10-8b-all-q4km` session on Kaggle",
+   "sha": "5a7bad34ede3b8721c2d00b8e461914af80e1628d1dddc46eedac60d16ca078d",
+   "source": "ml/eval/runs/w10/w10-8b-all-q4km/session.json"
+  },
+  {
+   "what": "weights hashed by the `w10-8b-all-q4km-2stage` session on Kaggle",
+   "sha": "2d914a6dd750884c07af85a25bd693c431eefd74c21fd52f30ead3be28a20f2f",
+   "source": "ml/eval/runs/w10/w10-8b-all-q4km-2stage/session.json"
+  },
+  {
+   "what": "weights hashed by the `w10-8b-all-q4km-1stage` session on Kaggle",
+   "sha": "2d914a6dd750884c07af85a25bd693c431eefd74c21fd52f30ead3be28a20f2f",
+   "source": "ml/eval/runs/w10/w10-8b-all-q4km-1stage/session.json"
+  },
+  {
+   "what": "weights hashed by the `w10-8b-all-q4km-2stage-r2` session on Kaggle",
+   "sha": "2d914a6dd750884c07af85a25bd693c431eefd74c21fd52f30ead3be28a20f2f",
+   "source": "ml/eval/runs/w10/w10-8b-all-q4km-2stage-r2/session.json"
+  }
+ ]
+}
