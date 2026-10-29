@@ -192,3 +192,117 @@ outcome column (migration 0007), so jobs with only mild lint warnings succeed in
 Files: `2026-10-22-ai-latency-uml-qwen3-8b-v1.1-w8-{calls,jobs}.csv`, `...-v1.2-w8-{calls,jobs}.csv`,
 `2026-10-22-ai-latency-summary.csv` (two earlier v1 runs of that day were discarded: one before the column fix, one
 answered from the cache).
+
+## AI queue: waiting vs model time
+
+What five people asking for a diagram at the same moment experience: of the time a generate takes, how much is
+waiting for a worker and how much is the model answering.
+
+```bash
+npm run stack:up
+npm run model:url -- https://<tunnel>.trycloudflare.com
+docker exec uml-collab-redis-1 sh -c 'redis-cli --scan --pattern "litellm.cache:*" | xargs -r redis-cli del'
+docker compose -f infra/docker-compose.yml --env-file infra/.env up -d --wait --force-recreate litellm
+npm run load:ai-queue -- --label uml-qwen3-8b-v1.1 --config kaggle-t4-tunnel --workers 1
+```
+
+`e2e/load/ai-queue.ts` registers five accounts, each with its own project (the AI service runs one job per project
+at a time), then sends one generate per account at the same moment through the gateway. Each request carries a
+different sample requirement text from `ml/schema/samples` (`sample_001`–`sample_005`), so the cache cannot answer
+one request with the result of another; any cache hit makes the script exit with code 2. The script does not time
+anything itself. Every figure comes from the AI service:
+
+| Column  | Source                                                                         | Meaning                                         |
+| ------- | ------------------------------------------------------------------------------ | ----------------------------------------------- |
+| `queue` | job `startedAt − createdAt` (`GET /api/ai/jobs/{id}`)                          | waiting for a free worker                       |
+| `model` | sum of `latencyMs` of the job's `usage.recorded` events, every attempt         | LiteLLM → Ollama, including repair calls        |
+| `other` | `finishedAt − startedAt − model`                                               | prompt, parsing, schema + lint, snapshot, apply |
+| `total` | `finishedAt − createdAt`, equal to `durationMs` of `ai.job.succeeded`/`failed` | what the user waits                             |
+
+The end of each job is read from the `ai.job.*` events on `uml.events`, not from the progress stream, so a job that
+waits several minutes in the queue does not hold an HTTP stream open. The worker count (`AI_WORKER_CONCURRENCY`,
+default 1) cannot be seen from outside: `--workers` only labels the run, and `mostRunningAtOnce` is measured from the
+jobs' start and end times.
+
+Each run writes:
+
+| File                                  | Contents                                                                      |
+| ------------------------------------- | ----------------------------------------------------------------------------- |
+| `<day>-ai-queue-<label>-n5-jobs.csv`  | one row per job, in the order the workers took them                           |
+| `<day>-ai-queue-<label>-n5-calls.csv` | one row per model call (step, attempt, outcome, tokens, latency)              |
+| `<day>-ai-queue-summary.csv`          | one row per run: queue/model/total p50 and max, queue share, model busy share |
+
+`queueShare` is total queue time ÷ total time over all jobs. `modelBusyShare` is total model time ÷ the time from
+the first request to the last result, so 1 means the model was never idle.
+
+### 2026-10-29 · mock model, 5 s per call (mechanics baseline)
+
+`npm run stack:e2e`: the deterministic mock behind LiteLLM, told to wait 5 s per call (`[mock:slow]` appended to each
+prompt with `--suffix`), 1 worker, LiteLLM cache purged. A generate is two calls (use case, class), so about 10 s of
+"model" per job. This isolates the platform's own share from the model's.
+
+| Order | Queue  | Model  | Other  | Total  |
+| ----- | ------ | ------ | ------ | ------ |
+| 1     | 0.0 s  | 10.3 s | 0.24 s | 10.6 s |
+| 2     | 10.6 s | 10.1 s | 0.20 s | 20.9 s |
+| 3     | 20.9 s | 10.1 s | 0.16 s | 31.2 s |
+| 4     | 31.2 s | 10.1 s | 0.14 s | 41.4 s |
+| 5     | 41.4 s | 10.1 s | 0.14 s | 51.6 s |
+
+- With one worker the jobs run strictly one after another (`mostRunningAtOnce` = 1): job k waits the full run time
+  of the k − 1 before it. Queue p50 is 20.9 s and max 41.4 s, against 10.1 s of model per job: two thirds of what
+  the five users waited together (`queueShare` 0.67) was queue.
+- The platform itself costs 0.14–0.24 s per job (prompt, validation, snapshot, apply), and the model was busy 98 % of
+  the run: the queue is the model's time, passed on in turn, not overhead.
+- The five requests were created within 8 ms of each other. The order the worker took them is not the order they were
+  sent (the POSTs race), so `startOrder` and `slot` are both kept in the CSV.
+
+Files: `2026-10-29-ai-queue-mock-n5-{jobs,calls}.csv`, row `mock` of `2026-10-29-ai-queue-summary.csv`.
+
+### 2026-10-29 · fine-tuned 8B (`uml-qwen3-8b:v1.1`), 1 worker, config `kaggle-t4-tunnel`
+
+Ollama 0.40.13 on one Kaggle T4 (Q4_K_M, model fully in VRAM, loaded before the run so no job pays for loading it),
+reached through a Cloudflare quick tunnel; the rest of the stack on the laptop in Docker with the default
+`AI_WORKER_CONCURRENCY=1`; LiteLLM's Redis cache purged and its container recreated before the run. The five
+generates were sent at 08:51:40 UTC.
+
+| Order | Sample       | Queue   | Model   | Other  | Total   | Calls | Repair rounds |
+| ----- | ------------ | ------- | ------- | ------ | ------- | ----- | ------------- |
+| 1     | `sample_001` | 0.2 s   | 60.6 s  | 0.64 s | 61.5 s  | 2     | 0             |
+| 2     | `sample_005` | 61.5 s  | 154.9 s | 0.34 s | 216.7 s | 3     | 1 (class)     |
+| 3     | `sample_004` | 216.7 s | 68.1 s  | 0.15 s | 284.9 s | 3     | 1 (use case)  |
+| 4     | `sample_003` | 285.0 s | 98.4 s  | 0.18 s | 383.5 s | 2     | 0             |
+| 5     | `sample_002` | 383.5 s | 65.4 s  | 0.11 s | 449.1 s | 2     | 0             |
+
+| Queue p50 | Queue max | Model p50 | Model max | Total p50 | Total max | Queue share | Model busy | Output tokens/s |
+| --------- | --------- | --------- | --------- | --------- | --------- | ----------- | ---------- | --------------- |
+| 216.7 s   | 383.5 s   | 68.1 s    | 154.9 s   | 284.9 s   | 449.1 s   | 0.68        | 1.00       | 29.2            |
+
+All 5 succeeded; 12 model calls, none from the cache, no fallback.
+
+Reading:
+
+- **The queue costs more than the model.** The median user waited 216.7 s for a worker and 68.1 s for the model;
+  over all five, 68 % of the waiting was queue. The last user waited 6.4 minutes before their job started, for 65 s
+  of model work. This is the same proportion as the mock baseline (0.67): it follows from one worker and five equal
+  requests, not from this model.
+- **The model is the bottleneck, not the platform.** The model was answering someone for 100 % of the 7.5-minute
+  run, and the platform's own share was 0.11–0.64 s per job. Each job's queue time is the sum of the run times of the
+  jobs before it.
+- **One slow job holds up everyone behind it.** Job 2 needed a class repair round (three calls, 154.9 s) and alone
+  pushed the three later users back by 2.5 minutes. With one worker, the order of the requests matters as much as
+  their size.
+- **More workers would not shorten this run on this machine.** Speeding it up needs more model throughput (a second
+  GPU or Ollama instance, a faster or smaller model), not more workers on the AI service. This is reasoning, not a
+  measured result. With `AI_WORKER_CONCURRENCY` > 1 against a single Ollama, the waiting would move from the queue
+  into `model` (Ollama queues or shares the GPU itself), and the total would stay set by the GPU's throughput; that
+  configuration was not measured. Even so, the median generate on its own (61–98 s here, 82 s on 2026-10-22) is
+  already over a minute.
+- Model time per job matches the sequential runs of 2026-10-19/22 (call speed 29.2 output tokens/s here, against
+  24–27 then). Being queued does not slow a job down once it runs.
+- One run of five on one laptop and one T4, through a tunnel: the order and the repair rounds are what they happened
+  to be, and a different set of five texts would move the numbers. The structure (queue ≈ the run time of everything
+  before you) does not depend on that.
+
+Files: `2026-10-29-ai-queue-uml-qwen3-8b-v1.1-n5-{jobs,calls}.csv`, row `uml-qwen3-8b-v1.1` of
+`2026-10-29-ai-queue-summary.csv`.

@@ -1,0 +1,11 @@
+startOrder,jobId,step,attempt,outcome,status,model,fallback,cacheHit,tokensIn,tokensOut,latencyMs
+1,500e3ba9-963b-4e08-8a29-d46ec69edfc4,usecase,0,accepted,ok,uml-ollama,false,false,2138,599,5233
+1,500e3ba9-963b-4e08-8a29-d46ec69edfc4,class,0,accepted,ok,uml-ollama,false,false,3112,1825,5054
+2,e2087f85-16fa-43ea-ab3b-5a8088c5db4d,usecase,0,accepted,ok,uml-ollama,false,false,1938,599,5042
+2,e2087f85-16fa-43ea-ab3b-5a8088c5db4d,class,0,accepted,ok,uml-ollama,false,false,2911,1825,5072
+3,9f301ec6-8972-4b55-82f3-7456dc474be7,usecase,0,accepted,ok,uml-ollama,false,false,1923,599,5042
+3,9f301ec6-8972-4b55-82f3-7456dc474be7,class,0,accepted,ok,uml-ollama,false,false,2896,1825,5049
+4,4061b188-493a-4e61-af4e-69b4c3457a4b,usecase,0,accepted,ok,uml-ollama,false,false,1985,599,5030
+4,4061b188-493a-4e61-af4e-69b4c3457a4b,class,0,accepted,ok,uml-ollama,false,false,2959,1825,5046
+5,09f7115e-b10e-47fa-a690-8be184e4a39d,usecase,0,accepted,ok,uml-ollama,false,false,1995,599,5034
+5,09f7115e-b10e-47fa-a690-8be184e4a39d,class,0,accepted,ok,uml-ollama,false,false,2969,1825,5051

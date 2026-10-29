@@ -1,0 +1,3 @@
+startedAt,label,config,workers,concurrent,mostRunningAtOnce,succeeded,queueP50Ms,queueMaxMs,modelP50Ms,modelMaxMs,otherP50Ms,totalP50Ms,totalMaxMs,queueShare,makespanMs,modelBusyShare,cacheHits,fallbackCalls
+2026-10-29T08:29:25.107Z,mock,e2e-mock-5s-per-call,1,5,1,5,20917,41416,10091,10287,162,31170,51639,0.67,51644,0.98,0,0
+2026-10-29T08:51:40.751Z,uml-qwen3-8b-v1.1,kaggle-t4-tunnel,1,5,1,5,216736,383548,68054,154879,179,284936,449054,0.68,449089,1,0,0
