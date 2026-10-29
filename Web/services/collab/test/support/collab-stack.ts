@@ -5,6 +5,7 @@ import * as Y from 'yjs'
 import { loadConfig, type Config } from '../../src/config'
 import { createPool, migrate, type Db } from '../../src/db'
 import { createInternalApi } from '../../src/internal-api'
+import { createPeers, type Peers } from '../../src/peers'
 import { createCollabServer, type CollabServer } from '../../src/server'
 import { FakeAuthServer } from './fake-auth'
 
@@ -58,28 +59,21 @@ export async function startStack(overrides: Partial<NodeJS.ProcessEnv> = {}): Pr
     config,
     server,
     url: `ws://127.0.0.1:${server.address.port}`,
-    internalUrl: `http://127.0.0.1:${portOf(internal)}`,
+    internalUrl: `http://127.0.0.1:${portOf(internal.http)}`,
     internal: (method, path, body, token = INTERNAL_TOKEN) =>
-      fetch(`${stack.internalUrl}${path}`, {
-        method,
-        headers: {
-          ...(token === null ? {} : { 'X-Internal-Token': token }),
-          ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
-        },
-        body: body === undefined ? undefined : JSON.stringify(body),
-      }),
+      callInternal(stack.internalUrl, method, path, body, token),
     async restartServer() {
       server.hocuspocus.flushPendingStores()
-      internal.close()
+      await closeInternal(internal)
       await server.destroy()
       server = await listen({ ...config, PORT: server.address.port }, db)
       internal = await listenInternal(config, db, server)
       stack.server = server
       stack.url = `ws://127.0.0.1:${server.address.port}`
-      stack.internalUrl = `http://127.0.0.1:${portOf(internal)}`
+      stack.internalUrl = `http://127.0.0.1:${portOf(internal.http)}`
     },
     async stop() {
-      internal.close()
+      await closeInternal(internal)
       await server.destroy()
       await db.end()
       await auth.stop()
@@ -95,10 +89,53 @@ const portOf = (http: HttpServer): number => {
   return address.port
 }
 
-async function listenInternal(config: Config, db: Db, server: CollabServer): Promise<HttpServer> {
-  const http = createInternalApi({ config, db, server })
+type Internal = { http: HttpServer; peers: Peers }
+
+async function listenInternal(config: Config, db: Db, server: CollabServer): Promise<Internal> {
+  const peers = await createPeers(server)
+  const http = createInternalApi({ config, db, server, peers })
   await new Promise<void>((ready) => http.listen(0, '127.0.0.1', ready))
-  return http
+  return { http, peers }
+}
+
+async function closeInternal({ http, peers }: Internal): Promise<void> {
+  http.close()
+  await peers.stop()
+}
+
+/** One more server on the database and settings of a stack: the second instance of the scale-out tests. */
+export type CollabInstance = Pick<CollabStack, 'server' | 'url' | 'internal'> & { stop: () => Promise<void> }
+
+export async function startInstance(stack: CollabStack): Promise<CollabInstance> {
+  const server = await listen(stack.config, stack.db)
+  const internal = await listenInternal(stack.config, stack.db, server)
+  const internalUrl = `http://127.0.0.1:${portOf(internal.http)}`
+  return {
+    server,
+    url: `ws://127.0.0.1:${server.address.port}`,
+    internal: (method, path, body, token = INTERNAL_TOKEN) => callInternal(internalUrl, method, path, body, token),
+    async stop() {
+      await closeInternal(internal)
+      await server.destroy()
+    },
+  }
+}
+
+function callInternal(
+  base: string,
+  method: string,
+  path: string,
+  body?: unknown,
+  token: string | null = INTERNAL_TOKEN,
+) {
+  return fetch(`${base}${path}`, {
+    method,
+    headers: {
+      ...(token === null ? {} : { 'X-Internal-Token': token }),
+      ...(body === undefined ? {} : { 'Content-Type': 'application/json' }),
+    },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  })
 }
 
 async function listen(config: Config, db: Db): Promise<CollabServer> {
@@ -125,9 +162,10 @@ export type OpenDocument = {
 
 /** Opens a document the way the browser does, and waits until it has caught up with the server. */
 export async function openDocument(
-  stack: CollabStack,
+  stack: Pick<CollabStack, 'url'>,
   projectId: string,
-  token: string,
+  /** A function is asked again on every re-authentication, as the browser asks the project service for a ticket. */
+  token: string | (() => Promise<string>),
   timeoutMs = 10_000,
 ): Promise<OpenDocument> {
   const doc = new Y.Doc()

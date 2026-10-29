@@ -65,6 +65,26 @@ describe('a project that was deleted', () => {
     client.close()
   })
 
+  /**
+   * Hocuspocus does not unload a document while a write of it is pending, and does not write it either: the write
+   * runs later, on its own, and would put the row of a deleted project back.
+   */
+  it('stays deleted when an edit had not been written yet', async () => {
+    const { projectId, client } = await usedProject()
+    const classDiagram = listDiagrams(client.doc).find((diagram) => diagram.type === 'class')!.id
+    addClassifier(client.doc, classDiagram, { name: 'Late' })
+    await waitFor(() =>
+      stack.server.hocuspocus.debouncer.isDebounced(`onStoreDocument-${projectId}`) ? true : undefined,
+    )
+
+    await handleProjectDeleted({ server: stack.server, db: stack.db }, projectId)
+    await new Promise((settle) => setTimeout(settle, 300))
+
+    expect(await countRows('documents', projectId)).toBe(0)
+    expect(stack.server.hocuspocus.documents.has(projectId)).toBe(false)
+    client.close()
+  })
+
   it('leaves every other project alone, and a second delivery changes nothing', async () => {
     const { projectId, client } = await usedProject()
     const other = await usedProject()

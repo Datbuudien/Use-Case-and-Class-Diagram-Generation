@@ -25,7 +25,7 @@ export const ConfigSchema = z.object({
   COLLAB_AUDIENCE: z.string().min(1).default('uml-collab'),
   /**
    * Turns on the Redis extension, which lets several instances serve the same document. Left unset the service runs
-   * alone, which is the normal case; see the note in docker-compose.yml about sticky routing.
+   * alone, which is the normal case; see the note in docker-compose.yml.
    */
   REDIS_URL: z.string().min(1).optional(),
   /**

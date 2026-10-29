@@ -17,6 +17,7 @@
     "@testcontainers/postgresql": "^12.1.0",
     "@types/pg": "^8.23.1",
     "esbuild": "^0.28.2",
+    "testcontainers": "^12.1.0",
     "vitest": "^5.0.1"
   },
   "dependencies": {

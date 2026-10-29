@@ -4,10 +4,11 @@ Web part of the graduation project **"Collaborative Use Case & Class Diagram des
 manual editing of both diagrams, realtime collaboration, and generation/editing of diagrams from a requirements text by
 a fine-tuned LLM served behind an AI gateway.
 
-> Status: **accounts, projects and the editor** — shared IR package (`@uml/diagram-core`), the browser editor for
-> both diagrams on a local document (lint overlay, JSON/PNG/SVG export), and the first half of the platform behind
-> one gateway: sign-in, sessions, projects, members and share links, with an end-to-end suite that drives it through
-> the gateway. Realtime collaboration, AI generation and the statistics dashboard are added milestone by milestone.
+> Status: **feature complete** — the editor for both diagrams (lint overlay, JSON/PNG/SVG/PlantUML export and
+> import), realtime collaboration with snapshots, sharing by link with owner/editor/viewer roles, AI generation and
+> AI edits through LiteLLM with validation and repair, per-user token quotas and usage dashboards, all behind one
+> gateway, with unit, integration, end-to-end and load tests. To run it on a new machine, start with
+> [Running from a clean clone](#running-from-a-clean-clone).
 
 ## Architecture
 
@@ -23,8 +24,8 @@ a fine-tuned LLM served behind an AI gateway.
                                      │
       ┌──────────────┬──────────────┼───────────────┬───────────────────┐
       ▼              ▼              ▼               ▼                   ▼
-  PostgreSQL       Redis        RabbitMQ          MinIO        LiteLLM (AI gateway)
-  schema/service   cache, quota  usage events     exports      Ollama model · Gemini fallback
+  PostgreSQL       Redis        RabbitMQ       MinIO (optional)  LiteLLM (AI gateway)
+  schema/service   cache, quota  usage events   unused so far     Ollama model · Gemini fallback
 ```
 
 Key design decisions:
@@ -37,28 +38,118 @@ Key design decisions:
 
 ## Repository layout
 
-| Path                    | Contents                                                          | Status                 |
-| ----------------------- | ----------------------------------------------------------------- | ---------------------- |
-| `packages/diagram-core` | IR schema (zod), lint, Yjs document model and commands, ELK       | ✅                     |
-| `infra/`                | Docker Compose stack, Postgres init, LiteLLM config, scripts      | ✅ infrastructure only |
-| `apps/web`              | React + Vite: accounts, project list, editor, usage dashboards    | ✅                     |
-| `services/auth`         | Accounts, sessions, JWT signing and JWKS                          | ✅                     |
-| `services/gateway`      | Spring Cloud Gateway: the single entry point                      | ✅                     |
-| `services/project`      | Projects, members, share links, collaboration tokens              | ✅                     |
-| `services/stats`        | Usage statistics: AI events, daily totals per user and model      | ✅                     |
-| `services/collab`       | Hocuspocus collaboration server (Yjs, one doc per project)        | ✅                     |
-| `services/ai`           | FastAPI AI orchestration                                          | planned                |
-| `e2e/`                  | Playwright: editor, API, realtime and full-flow suites; load test | ✅                     |
+| Path                    | Contents                                                          | Status |
+| ----------------------- | ----------------------------------------------------------------- | ------ |
+| `packages/diagram-core` | IR schema (zod), lint, Yjs document model and commands, ELK       | ✅     |
+| `infra/`                | Docker Compose stack, Postgres init, LiteLLM config, scripts      | ✅     |
+| `apps/web`              | React + Vite: accounts, project list, editor, usage dashboards    | ✅     |
+| `services/auth`         | Accounts, sessions, JWT signing and JWKS                          | ✅     |
+| `services/gateway`      | Spring Cloud Gateway: the single entry point                      | ✅     |
+| `services/project`      | Projects, members, share links, collaboration tokens              | ✅     |
+| `services/stats`        | Usage statistics: AI events, daily totals per user and model      | ✅     |
+| `services/collab`       | Hocuspocus collaboration server (Yjs, one doc per project)        | ✅     |
+| `services/ai`           | FastAPI AI orchestration                                          | ✅     |
+| `e2e/`                  | Playwright: editor, API, realtime and full-flow suites; load test | ✅     |
 
-## Prerequisites
+## Running from a clean clone
+
+These steps were last checked on 2026-10-29 on a machine with nothing cached: an empty Docker engine (no images, no
+build cache, no volumes), a fresh clone, no `infra/.env` and no keys. `npm run stack:up` took about 9 minutes there
+(550 s), almost all of it pulling base images and building the six service images; later runs take under a minute.
+`npm run stack:e2e` on top of it took another 81 s.
+
+### What the machine needs
+
+| Need                    | Details                                                                                          |
+| ----------------------- | ------------------------------------------------------------------------------------------------ |
+| Git                     | to clone; line endings are pinned by `.gitattributes`, so `core.autocrlf` on Windows is fine     |
+| Docker with Compose v2  | Docker Desktop (Windows, macOS) or Docker Engine (Linux); `docker compose`, not `docker-compose` |
+| Node.js **22.13+**, npm | runs the npm scripts; every service is built inside Docker, so no JDK or Python is needed        |
+| Disk, memory            | about 10 GB for images and build cache; the running stack uses about 3 GB of RAM                 |
+| Free ports (127.0.0.1)  | 8080 gateway, 5432 Postgres, 6379 Redis, 5672 + 15672 RabbitMQ, 4000 LiteLLM                     |
+| Network                 | Docker Hub, ghcr.io, Maven Central, the npm registry and PyPI on the first run                   |
+
+The commands below are the same in bash, zsh and PowerShell.
+
+### Steps
+
+```bash
+git clone https://github.com/Datbuudien/Use-Case-and-Class-Diagram-Generation.git
+cd Use-Case-and-Class-Diagram-Generation/Web
+npm run stack:up          # no `npm install` needed for this step
+npm run stack:ps          # ten services, each Up … (healthy)
+```
+
+On its first run `stack:up` creates `infra/.env` with a random secret for every password and key, and an RS256 key
+pair in `infra/secrets/`; both are git-ignored and kept on later runs. It then builds the images and returns once
+every health check passes — or exits non-zero naming the service that failed (`npm run stack:logs` shows why).
+
+The gateway on http://localhost:8080 is the only way in:
+
+```bash
+curl -i http://localhost:8080/api/projects      # 401 with a problem document: up, and asking for a sign-in
+```
+
+To use the app in a browser, either run the dev server against the stack:
+
+```bash
+npm ci                    # once; installs the JavaScript workspaces from the lockfile
+npm run dev -w apps/web   # http://localhost:5173 — proxies /api and /ws to the gateway
+```
+
+or start the production build of the web app with a stand-in model instead:
+
+```bash
+npm run stack:e2e         # http://localhost:5180, AI answered by a deterministic mock model
+```
+
+Register an account on the sign-in page; there are no seeded accounts. Everything except AI generation works with no
+model at all — an AI request then ends as failed with `model-error`. To have a model answer, see
+[AI model](#ai-model).
+
+To stop: `npm run stack:down` (data is kept in Docker volumes); `npm run stack:down -- -v` also deletes the data.
+After `stack:e2e`, stop with `npm run stack:e2e:down`.
+
+### AI model
+
+LiteLLM sends every AI request to the alias `uml-default`, served by an Ollama server named in `infra/.env`:
+`OLLAMA_BASE_URL` (default: Ollama on the host, `http://host.docker.internal:11434`) and `UML_LITELLM_MODEL`. Pick
+one, then run `npm run stack:up` again so LiteLLM reads the change:
+
+- **The base model**, no fine-tuning: install [Ollama](https://ollama.com), `ollama pull qwen3:8b`. This is the
+  default of `UML_LITELLM_MODEL`.
+- **The fine-tuned model**: the GGUF (`uml-qwen3-8b-v1.1-q4_k_m.gguf`, 5 GB, sha256 `2d914a6d…20f2f`) is an output of
+  the training notebook and is not in git. Put it in `infra/ollama/models/`, run `npm run ollama:create` (registers it
+  with the local Ollama; the smoke test after it needs the git-ignored dataset and is skipped without it), then set
+  `UML_LITELLM_MODEL=ollama_chat/uml-qwen3-8b:v1.1`.
+- **A remote Ollama** already serving the model, e.g. the Kaggle notebook behind a tunnel:
+  `npm run model:url -- https://<host>` writes both settings and restarts LiteLLM.
+
+`GEMINI_API_KEY` adds Google Gemini as the fallback behind `uml-default`. `AI_PIPELINE=stub` walks a job through its
+progress stages without calling any model. Jobs run one at a time (`AI_WORKER_CONCURRENCY=1`, one GPU), and each
+account may spend `AI_DAILY_TOKEN_QUOTA` tokens a day (200 000 by default).
+
+### Troubleshooting
+
+- **A port is already in use**: another Postgres, Redis or RabbitMQ on the machine. Stop it, or change the published
+  port in `infra/docker-compose.yml`.
+- **`dependency failed to start: container … is unhealthy`**: `npm run stack:logs` shows the failing service's log.
+- **`AccessDeniedException: /run/secrets/jwt-private.pem`** (Linux, macOS): the keys must be readable by the user the
+  auth container runs as. `stack:up` makes them so; run it again rather than `docker compose up` directly.
+- **MinIO** is not part of the stack: no service uses it, and its images are no longer published (see the comment in
+  `infra/docker-compose.yml`).
+
+## Development
+
+### Prerequisites
 
 - Node.js **22.13+** and npm (22.22+ recommended: some web dependencies declare it)
 - JDK **21+** for the Java services (the Maven wrapper in each service needs no local Maven)
-- Python **3.11+** (only to regenerate IR parity fixtures)
-- Docker Desktop / Docker Engine with Compose v2 (local stack)
+- Python **3.11+** (only to regenerate IR parity fixtures and for the AI service tests)
+- Docker Desktop / Docker Engine with Compose v2 (local stack, Testcontainers)
 - Git Bash or another POSIX shell for `infra/scripts/*.sh` on Windows
 
-## Getting started
+### Getting started
 
 ```bash
 cd Web
@@ -69,7 +160,7 @@ npm run lint && npm run typecheck && npm test
 ### Running the app
 
 ```bash
-npm run stack:up         # the platform: Postgres, Redis, RabbitMQ, auth, project, gateway
+npm run stack:up         # the whole platform behind the gateway on :8080
 npm run dev -w apps/web  # http://localhost:5173
 ```
 
@@ -122,8 +213,11 @@ opened for the first time is given one use case and one class diagram by the ser
 people opening it at the same moment do not create two pairs.
 
 It has no port on the host: the browser reaches it through the gateway at `/ws/collab`. Setting `COLLAB_REDIS_URL`
-turns on the Redis extension so several instances can serve the same document, which then requires the gateway to
-send every socket of a project to the same instance.
+turns on the Redis extension so several instances can serve the same document: updates travel between instances
+through Redis, so a socket may land on any of them and no sticky routing is needed. A disconnect asked of one instance
+is passed on to the others, and every instance binds a queue of its own for `project.deleted`, so each closes its own
+sockets and unloads its own copy. `infra/docker-compose.scale.yml` runs two instances behind a round-robin nginx for
+both the sockets and the internal API.
 
 A second port, `1235`, carries the API the other services call: reading a diagram as IR, writing what the AI
 produced, and managing snapshots. It is not published either, and the gateway answers 404 to every `/internal` path,
@@ -360,12 +454,10 @@ rate limited in Redis: per address where nobody is signed in yet, per account ev
 ```bash
 curl -i http://localhost:8080/api/projects                      # 401, a problem document
 curl -i http://localhost:8080/internal/tokens/collab            # 404, as if it did not exist
-curl -i http://localhost:8080/api/ai/jobs -H "Authorization: Bearer $TOKEN"   # 503 until the AI service exists
 ```
 
-Routes for the AI and statistics services are declared already; until those services run, a call to them says the
-feature is unavailable rather than returning anything invented. `/ws/collab` is forwarded to the collaboration
-server, which authenticates the socket with its own short-lived token.
+A service that is down is answered with 503 and a problem document rather than anything invented. `/ws/collab` is
+forwarded to the collaboration server, which authenticates the socket with its own short-lived token.
 
 ### Local infrastructure
 
@@ -376,14 +468,14 @@ npm run stack:down       # add `-- -v` to also delete volumes
 bash infra/scripts/gen-jwt-keys.sh   # the same RS256 key pair with openssl, if you prefer (infra/secrets/, git-ignored)
 ```
 
-| Service    | Local URL                                                               |
-| ---------- | ----------------------------------------------------------------------- |
-| PostgreSQL | `localhost:5432` (database `uml`, one role + schema per service)        |
-| Redis      | `localhost:6379`                                                        |
-| RabbitMQ   | `localhost:5672`, management UI http://localhost:15672                  |
-| MinIO      | API http://localhost:9000, console http://localhost:9001                |
-| LiteLLM    | http://localhost:4000 (`uml-default` → Ollama, `uml-fallback` → Gemini) |
-| Web app    | http://localhost:5180 — only with `npm run stack:e2e` (see below)       |
+| Service    | Local URL                                                                   |
+| ---------- | --------------------------------------------------------------------------- |
+| PostgreSQL | `localhost:5432` (database `uml`, one role + schema per service)            |
+| Redis      | `localhost:6379`                                                            |
+| RabbitMQ   | `localhost:5672`, management UI http://localhost:15672                      |
+| MinIO      | only with `--profile storage` (unused; see the comment in the compose file) |
+| LiteLLM    | http://localhost:4000 (`uml-default` → Ollama, `uml-fallback` → Gemini)     |
+| Web app    | http://localhost:5180 — only with `npm run stack:e2e` (see below)           |
 
 Ollama is expected on the host (`OLLAMA_BASE_URL=http://host.docker.internal:11434`); alternatively run
 `docker compose -f infra/docker-compose.yml --profile ollama up -d ollama` and point `OLLAMA_BASE_URL` at `http://ollama:11434`.

@@ -6,8 +6,9 @@
 # the row at a time. A socket can therefore land on either instance — no sticky routing is needed for the document to
 # stay correct. The gateway reaches them through `collab-lb`, a round-robin nginx in front of both.
 #
-# Not a deployment: the internal API of the AI service and the project service still points at `collab` alone, and
-# the project-deleted queue and the disconnect call only reach one instance (see Web/docs/measurements/README.md).
+# The internal API goes through `collab-lb` too: any instance answers any call (a disconnect is passed on to the other
+# instance through Redis), and each instance binds a queue of its own for `project.deleted` besides the shared one,
+# so both close their sockets and unload their copy of a deleted project.
 
 x-collab-scaled: &collab-scaled
   REDIS_URL: redis://redis:6379
@@ -82,3 +83,11 @@ services:
     depends_on:
       collab-lb:
         condition: service_healthy
+
+  project:
+    environment:
+      COLLAB_BASE_URL: http://collab-lb:1235
+
+  ai:
+    environment:
+      COLLAB_INTERNAL_URL: http://collab-lb:1235

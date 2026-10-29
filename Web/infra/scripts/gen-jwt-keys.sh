@@ -15,5 +15,8 @@ fi
 
 openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out "$private_key"
 openssl pkey -in "$private_key" -pubout -out "$public_key"
-chmod 600 "$private_key" 2>/dev/null || true
+# Readable by the auth container, which runs as uid 1001 and sees the files through a bind mount with these modes
+# (see infra/scripts/ensure-env.mjs). A local development key only.
+chmod 755 "$secrets_dir" 2>/dev/null || true
+chmod 644 "$private_key" "$public_key" 2>/dev/null || true
 echo "Generated $private_key and $public_key"

@@ -111,10 +111,14 @@ Reading:
 - 60 s per run and one run per cell: the max column is one sample and moves between runs (19.8 ms at
   `direct-1x` n=10 is a single outlier; its p99 is 9.9 ms).
 
-What the 2x configuration is **not**: a deployment. Only the realtime path was scaled. The AI apply, snapshots and
-the disconnect call (`/internal/docs/{id}/disconnect`, used when a member loses access) still go to `collab` alone,
-so a removed member whose socket is on `collab-2` would stay connected; the `collab.project-deleted` queue is shared,
-so only one instance hears about a deleted project. Neither path was exercised by these runs.
+When these runs were taken, only the realtime path was scaled: the AI apply, snapshots and the disconnect call
+(`/internal/docs/{id}/disconnect`, used when a member loses access) went to `collab` alone, so a removed member whose
+socket was on `collab-2` stayed connected, and the shared `collab.project-deleted` queue reached only one instance.
+Both were fixed afterwards (2026-10-29): a disconnect is passed on to the other instances through Redis, every
+instance binds a queue of its own for `project.deleted` besides the shared durable one, and the internal API goes
+through `collab-lb` as well. `services/collab/test/scale-out.test.ts` checks the three paths on two instances with a
+real Redis and RabbitMQ; the latency numbers above are unaffected (none of these paths is on the update path) and
+were not re-measured.
 
 Files: `collab-latency-20261029-<time>-<config>-n{10,25}.csv` (8 runs, columns `client,seq,latencyMs,instance`;
 instance 0 is the writer's), `collab-latency-20261029-<config>-summary.csv` (4 files),

@@ -13,6 +13,7 @@ import { isProjectId } from './auth'
 import type { Config } from './config'
 import type { Db } from './db'
 import { log } from './log'
+import type { Peers } from './peers'
 import { restoreSnapshot, SnapshotNotFound } from './restore'
 import type { CollabServer } from './server'
 import { createSnapshot, listSnapshots } from './snapshots'
@@ -45,7 +46,7 @@ const SnapshotBody = z.strictObject({ userId: UUID, reason: z.literal('manual').
 
 const RestoreBody = z.strictObject({ userId: UUID })
 
-export type InternalApiDeps = { config: Config; db: Db; server: CollabServer }
+export type InternalApiDeps = { config: Config; db: Db; server: CollabServer; peers: Peers }
 
 class HttpError extends Error {
   constructor(
@@ -198,8 +199,9 @@ const ROUTES: Route[] = [
     pattern: /^\/internal\/docs\/([0-9a-f-]{36})\/disconnect$/i,
     handle: async ({ deps, params }) => {
       // Used when someone loses access: their socket is closed and the next one is refused, because the token they
-      // would reconnect with is minted by the project service that just took the access away.
-      deps.server.hocuspocus.closeConnections(params[0]!)
+      // would reconnect with is minted by the project service that just took the access away. The socket may be on
+      // another instance than the one that received this call, so every instance is told.
+      await deps.peers.closeConnections(params[0]!)
       log.info('closed the connections of a document', { projectId: params[0] })
       return undefined
     },
