@@ -1,0 +1,84 @@
+# Two collaboration instances serving the same documents, for the load test only. Always used on top of
+# docker-compose.load.yml (see there for the commands).
+#
+# Both instances run the Redis extension of Hocuspocus: every update and awareness change one of them receives is
+# published to Redis and applied by the other, and storing a document takes a Redis lock so only one instance writes
+# the row at a time. A socket can therefore land on either instance — no sticky routing is needed for the document to
+# stay correct. The gateway reaches them through `collab-lb`, a round-robin nginx in front of both.
+#
+# Not a deployment: the internal API of the AI service and the project service still points at `collab` alone, and
+# the project-deleted queue and the disconnect call only reach one instance (see Web/docs/measurements/README.md).
+
+x-collab-scaled: &collab-scaled
+  REDIS_URL: redis://redis:6379
+
+services:
+  collab:
+    environment:
+      <<: *collab-scaled
+    depends_on:
+      redis:
+        condition: service_healthy
+
+  collab-2:
+    build:
+      context: ..
+      dockerfile: services/collab/Dockerfile
+    restart: unless-stopped
+    environment:
+      <<: *collab-scaled
+      DATABASE_URL: postgresql://collab_svc:${COLLAB_DB_PASSWORD:?set COLLAB_DB_PASSWORD in infra/.env}@postgres:5432/uml
+      JWKS_URL: http://auth:8081/.well-known/jwks.json
+      JWT_ISSUER: ${JWT_ISSUER:-uml-auth}
+      INTERNAL_PORT: '1235'
+      INTERNAL_TOKEN: ${INTERNAL_TOKEN:?set INTERNAL_TOKEN in infra/.env}
+      RABBIT_URL: amqp://${RABBITMQ_USER:?set RABBITMQ_USER in infra/.env}:${RABBITMQ_PASSWORD:?set RABBITMQ_PASSWORD in infra/.env}@rabbitmq:5672
+    ports:
+      # The direct path to the second instance; the first one is published by docker-compose.load.yml.
+      - '127.0.0.1:${LOAD_COLLAB_2_PORT:-1244}:1234'
+    depends_on:
+      postgres:
+        condition: service_healthy
+      auth:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test:
+        [
+          'CMD',
+          'node',
+          '-e',
+          "fetch('http://localhost:1234/health').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))",
+        ]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+      start_period: 20s
+
+  collab-lb:
+    image: nginx:1.30.5-alpine
+    restart: unless-stopped
+    volumes:
+      - ./collab-lb/nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      # nginx resolves both upstream names when it starts and refuses to start if one is missing.
+      collab:
+        condition: service_healthy
+      collab-2:
+        condition: service_healthy
+    healthcheck:
+      # By address: `localhost` in the container is ::1 first and this configuration listens on IPv4 only.
+      test: ['CMD', 'wget', '-q', '-O', '/dev/null', 'http://127.0.0.1:1234/lb-health']
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  gateway:
+    environment:
+      COLLAB_WS_URL: ws://collab-lb:1234
+    depends_on:
+      collab-lb:
+        condition: service_healthy

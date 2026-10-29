@@ -1,0 +1,15 @@
+# The collaboration load test (e2e/load/collab-latency.ts) measures two paths: through the gateway, the way a browser
+# connects, and straight to the collaboration server, to see what the gateway itself adds. The base stack keeps the
+# collaboration server off the host on purpose, so this overlay publishes its WebSocket port — on loopback only, and
+# only while measuring. Its internal API port (1235) stays unpublished.
+#
+#   npm run stack:load                 # base + this file: one collaboration instance
+#   npm run stack:load:scale           # base + this file + docker-compose.scale.yml: two instances sharing Redis
+#   npm run stack:load:down
+#
+# Same compose project as the base stack (see docker-compose.e2e.yml for why).
+
+services:
+  collab:
+    ports:
+      - '127.0.0.1:${LOAD_COLLAB_PORT:-1234}:1234'

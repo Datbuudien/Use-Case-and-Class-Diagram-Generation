@@ -294,9 +294,10 @@ services:
       DATABASE_URL: postgresql://collab_svc:${COLLAB_DB_PASSWORD:?set COLLAB_DB_PASSWORD in infra/.env}@postgres:5432/uml
       JWKS_URL: http://auth:8081/.well-known/jwks.json
       JWT_ISSUER: ${JWT_ISSUER:-uml-auth}
-      # Set REDIS_URL to run more than one instance. The gateway would then have to send every socket of a project to
-      # the same instance (sticky routing) or the two would fight over the same document; left unset, one instance
-      # owns every document and the question does not arise.
+      # Set REDIS_URL to run more than one instance: updates and awareness then travel between instances through Redis
+      # and storing a document takes a Redis lock, so a socket may land on any instance. docker-compose.scale.yml runs
+      # two behind a round-robin balancer for the load test; the internal API, the project-deleted queue and the
+      # disconnect call still assume one instance. Left unset, one instance owns every document.
       REDIS_URL: ${COLLAB_REDIS_URL:-}
       # The internal API (AI apply, snapshots, disconnect) listens on its own port, which is deliberately not
       # published to the host: the only ways in are the Docker network and, for the browser, the gateway — which
