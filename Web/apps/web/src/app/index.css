@@ -206,6 +206,27 @@
   fill: currentColor;
 }
 
+/* Lucide icons are drawn with strokes, while React Flow's own control icons are filled. */
+.uml-canvas .react-flow__controls-button.uml-control-icon svg {
+  fill: none;
+  max-width: 14px;
+  max-height: 14px;
+}
+
+.uml-canvas .react-flow__controls-button.uml-control-active {
+  background: var(--color-brand-500);
+  color: white;
+}
+
+.uml-canvas .react-flow__controls-button.uml-control-danger {
+  color: var(--destructive);
+}
+
+/* With area selection on, the background reads as something to draw a box on, not something to grab. */
+.uml-canvas.uml-select-mode .react-flow__pane:not(.dragging) {
+  cursor: crosshair;
+}
+
 /* A relation thickens and glows under the pointer (React Flow's wide invisible path is what gets hovered). */
 .uml-canvas .react-flow__edge .react-flow__edge-path {
   transition:

@@ -24,6 +24,9 @@ describe('shortcutFor', () => {
     expect(shortcutFor(key({ key: 'Escape' }))).toBe('escape')
     expect(shortcutFor(key({ key: '?', shiftKey: true }))).toBe('help')
     expect(shortcutFor(key({ key: '?', ctrlKey: true }))).toBeNull()
+    expect(shortcutFor(key({ key: 'v' }))).toBe('selectMode')
+    // Ctrl+V stays the browser's paste.
+    expect(shortcutFor(key({ key: 'v', ctrlKey: true }))).toBeNull()
     expect(shortcutFor(key({ key: 'a' }))).toBeNull()
     expect(shortcutFor(key({ key: 'z', ctrlKey: true, altKey: true }))).toBeNull()
     expect(shortcutFor(key({ key: 'd', ctrlKey: true }))).toBeNull()
@@ -71,6 +74,7 @@ describe('useEditorShortcuts', () => {
       selectAll: vi.fn(),
       escape: vi.fn(),
       help: vi.fn(),
+      selectMode: vi.fn(),
     }
     const { unmount } = render(<ShortcutProbe handlers={handlers} />)
     fireEvent.keyDown(screen.getByLabelText('field'), { key: 'Backspace' })

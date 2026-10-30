@@ -349,6 +349,7 @@ export const en: Messages = {
       boxSelect: 'Select an area',
       edgeMenu: 'Open the menu of a relation',
       help: 'Open this list of shortcuts',
+      selectMode: 'Turn area selection on or off (drag on the background to select several elements)',
     },
     keys: {
       undo: 'Ctrl/⌘ + Z',
@@ -360,10 +361,18 @@ export const en: Messages = {
       commit: 'Enter',
       newline: 'Shift + Enter',
       multiSelect: 'Ctrl/⌘ + click',
-      boxSelect: 'Shift + drag on the background',
+      boxSelect: 'Shift + drag on the background (or just drag with area selection on)',
       edgeMenu: 'Right-click a relation',
       help: '?',
+      selectMode: 'V',
     },
+  },
+  canvas: {
+    selectMode: 'Area selection (V)',
+    selectModeOn:
+      'Area selection is on: drag on the background to select several elements, drag the selection to move it. Hold Space or the middle button to pan. (V to turn off)',
+    selectModeOff: 'Turn on area selection: drag on the background to select several elements instead of panning (V)',
+    deleteSelected: (count: number) => `Delete ${count} selected ${count === 1 ? 'item' : 'items'} (Delete)`,
   },
   reveal: {
     dropping: (shown: number, total: number) => `The AI is placing elements on the diagram… ${shown}/${total}`,

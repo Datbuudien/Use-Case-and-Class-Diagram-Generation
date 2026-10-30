@@ -3,9 +3,11 @@ import {
   Background,
   BackgroundVariant,
   ConnectionMode,
+  ControlButton,
   Controls,
   MiniMap,
   ReactFlow,
+  SelectionMode,
   useNodesInitialized,
   useReactFlow,
   ViewportPortal,
@@ -13,10 +15,12 @@ import {
   type Edge,
   type OnSelectionChangeParams,
 } from '@xyflow/react'
+import { SquareDashedMousePointer, Trash2 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState, type DragEvent, type PointerEvent } from 'react'
 import { toast } from 'sonner'
 import { RemoteCursors, useAiHighlight, useCollab, usePeerSelection, usePublishPresence } from '@/features/collab'
 import { messages } from '@/messages'
+import { cn } from '@/shared/lib/utils'
 import { runAction } from '../actions'
 import { EdgeContextMenu, type EdgeMenuState } from '../edges/EdgeContextMenu'
 import { UmlMarkerDefs } from '../edges/UmlMarkerDefs'
@@ -108,6 +112,8 @@ export function DiagramCanvas() {
   const stopEditing = useEditorStore((state) => state.stopEditing)
   const requestCondition = useEditorStore((state) => state.requestCondition)
   const setShortcutsOpen = useEditorStore((state) => state.setShortcutsOpen)
+  const selectMode = useEditorStore((state) => state.selectMode)
+  const setSelectMode = useEditorStore((state) => state.setSelectMode)
   const [menu, setMenu] = useState<EdgeMenuState | null>(null)
 
   const peerSelection = usePeerSelection(provider, diagramId)
@@ -158,12 +164,21 @@ export function DiagramCanvas() {
     [doc, diagramId, tool, requestCondition],
   )
 
-  const onNodeDragStop = useCallback(
-    (_event: unknown, _node: UmlFlowNode, dragged: UmlFlowNode[]) => {
+  const saveDragged = useCallback(
+    (dragged: UmlFlowNode[]) => {
       const layout = Object.fromEntries(dragged.map((node) => [node.id, { x: node.position.x, y: node.position.y }]))
       runAction(() => writeLayout(doc, diagramId, layout))
     },
     [doc, diagramId],
+  )
+  const onNodeDragStop = useCallback(
+    (_event: unknown, _node: UmlFlowNode, dragged: UmlFlowNode[]) => saveDragged(dragged),
+    [saveDragged],
+  )
+  // A box-selected group is moved by its selection rectangle, which reports its own drag rather than a node drag.
+  const onSelectionDragStop = useCallback(
+    (_event: unknown, dragged: UmlFlowNode[]) => saveDragged(dragged),
+    [saveDragged],
   )
 
   const onDragOver = (event: DragEvent) => {
@@ -181,12 +196,14 @@ export function DiagramCanvas() {
   }
 
   const systemKeys = new Set(snapshot.nodes.filter((node) => node.nodeType === 'system').map((node) => node.key))
+  // The boundary is drawn around the use cases, not drawn by hand, so it is never deleted with them.
+  const deletable = [...selection.nodes.filter((key) => !systemKeys.has(key)), ...selection.edges]
+  const removeSelected = () => {
+    if (canEdit && deletable.length > 0) deleteSelection(doc, diagramId, deletable)
+  }
   useEditorShortcuts({
-    delete: () => {
-      if (!canEdit) return
-      const keys = [...selection.nodes.filter((key) => !systemKeys.has(key)), ...selection.edges]
-      deleteSelection(doc, diagramId, keys)
-    },
+    delete: removeSelected,
+    selectMode: () => setSelectMode(!selectMode),
     undo: () => undo.undo(),
     redo: () => undo.redo(),
     selectAll: flow.selectAll,
@@ -219,6 +236,7 @@ export function DiagramCanvas() {
         onConnect={onConnect}
         isValidConnection={isValidConnection}
         onNodeDragStop={onNodeDragStop}
+        onSelectionDragStop={onSelectionDragStop}
         onNodeDoubleClick={(_event, node) => canEdit && startEditing(node.id)}
         onEdgeContextMenu={(event, edge) => {
           event.preventDefault()
@@ -231,12 +249,16 @@ export function DiagramCanvas() {
         nodesConnectable={canEdit}
         elementsSelectable
         selectionKeyCode="Shift"
+        // Area selection: a drag on the background draws the box; the middle and right buttons (and Space) still pan.
+        selectionOnDrag={selectMode}
+        panOnDrag={selectMode ? [1, 2] : true}
+        selectionMode={SelectionMode.Partial}
         multiSelectionKeyCode={['Control', 'Meta']}
         deleteKeyCode={null}
         zoomOnDoubleClick={false}
         minZoom={0.1}
         maxZoom={2}
-        className="uml-canvas"
+        className={cn('uml-canvas', selectMode && 'uml-select-mode')}
         proOptions={{ hideAttribution: true }}
       >
         <ViewportPortal>
@@ -244,7 +266,29 @@ export function DiagramCanvas() {
         </ViewportPortal>
         <RemoteCursors provider={provider} diagramId={diagramId} />
         <Background variant={BackgroundVariant.Lines} gap={40} color="var(--uml-grid)" />
-        <Controls showInteractive={false} position="bottom-left" />
+        <Controls showInteractive={false} position="bottom-left">
+          <ControlButton
+            className={cn('uml-control-icon', selectMode && 'uml-control-active')}
+            aria-label={messages.canvas.selectMode}
+            aria-pressed={selectMode}
+            title={selectMode ? messages.canvas.selectModeOn : messages.canvas.selectModeOff}
+            data-testid="toggle-select-mode"
+            onClick={() => setSelectMode(!selectMode)}
+          >
+            <SquareDashedMousePointer />
+          </ControlButton>
+          {canEdit && deletable.length > 0 && (
+            <ControlButton
+              className="uml-control-icon uml-control-danger"
+              aria-label={messages.canvas.deleteSelected(deletable.length)}
+              title={messages.canvas.deleteSelected(deletable.length)}
+              data-testid="delete-selected"
+              onClick={removeSelected}
+            >
+              <Trash2 />
+            </ControlButton>
+          )}
+        </Controls>
         <MiniMap
           pannable
           zoomable

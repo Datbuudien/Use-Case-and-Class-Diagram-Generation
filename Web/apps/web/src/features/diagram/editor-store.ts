@@ -31,6 +31,8 @@ type EditorState = {
   aiPanelOpen: boolean
   /** The getting-started guide over an empty diagram was closed; it stays closed until the page is reloaded. */
   tutorialDismissed: boolean
+  /** Dragging on the empty canvas draws a selection box instead of moving the view. */
+  selectMode: boolean
   setActiveDiagram: (diagramId: string | null) => void
   setTool: (tool: RelationTool) => void
   startEditing: (key: string) => void
@@ -40,6 +42,7 @@ type EditorState = {
   setShortcutsOpen: (open: boolean) => void
   setAiPanelOpen: (open: boolean) => void
   setTutorialDismissed: (dismissed: boolean) => void
+  setSelectMode: (selectMode: boolean) => void
 }
 
 export const useEditorStore = create<EditorState>()((set) => ({
@@ -51,6 +54,7 @@ export const useEditorStore = create<EditorState>()((set) => ({
   shortcutsOpen: false,
   aiPanelOpen: false,
   tutorialDismissed: false,
+  selectMode: false,
   setActiveDiagram: (diagramId) =>
     set((state) =>
       state.activeDiagramId === diagramId
@@ -70,4 +74,5 @@ export const useEditorStore = create<EditorState>()((set) => ({
   setShortcutsOpen: (shortcutsOpen) => set({ shortcutsOpen }),
   setAiPanelOpen: (aiPanelOpen) => set({ aiPanelOpen }),
   setTutorialDismissed: (tutorialDismissed) => set({ tutorialDismissed }),
+  setSelectMode: (selectMode) => set({ selectMode }),
 }))

@@ -89,6 +89,7 @@ describe('DiagramEditor', () => {
       conditionRequest: null,
       shortcutsOpen: false,
       tutorialDismissed: false,
+      selectMode: false,
     }),
   )
 
@@ -300,6 +301,29 @@ describe('DiagramEditor', () => {
 
     await userEvent.click(screen.getByTestId('palette-actor'))
     expect(screen.queryByTestId('empty-diagram')).toBeNull()
+  })
+
+  it('toggles area selection from the canvas controls and deletes a selected group in one go', async () => {
+    const { captured } = renderEditor()
+    await screen.findAllByRole('tab')
+    const doc = captured.state!.doc
+    const usecaseId = listDiagrams(doc)[0]!.id
+    const elements = () => readDiagramSnapshot(doc, usecaseId).nodes.filter((node) => node.nodeType !== 'system')
+
+    const toggle = screen.getByTestId('toggle-select-mode')
+    expect(toggle).toHaveAttribute('aria-pressed', 'false')
+    await userEvent.click(toggle)
+    expect(toggle).toHaveAttribute('aria-pressed', 'true')
+    fireEvent.keyDown(document.body, { key: 'v' })
+    expect(toggle).toHaveAttribute('aria-pressed', 'false')
+
+    expect(screen.queryByTestId('delete-selected')).toBeNull()
+    await userEvent.click(screen.getByTestId('palette-actor'))
+    await userEvent.click(screen.getByTestId('palette-usecase'))
+    act(() => useEditorStore.getState().setSelection({ nodes: elements().map((node) => node.key), edges: [] }))
+
+    await userEvent.click(screen.getByRole('button', { name: messages.canvas.deleteSelected(2) }))
+    expect(elements()).toHaveLength(0)
   })
 
   it('closes the getting-started guide with its X and brings it back on request', async () => {

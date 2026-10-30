@@ -339,6 +339,7 @@ export const vi = {
       boxSelect: 'Chọn theo vùng',
       edgeMenu: 'Mở menu của một quan hệ',
       help: 'Mở bảng phím tắt này',
+      selectMode: 'Bật/tắt chế độ chọn vùng (kéo trên nền để bôi đen nhiều phần tử)',
     },
     keys: {
       undo: 'Ctrl/⌘ + Z',
@@ -350,10 +351,18 @@ export const vi = {
       commit: 'Enter',
       newline: 'Shift + Enter',
       multiSelect: 'Ctrl/⌘ + nháy chuột',
-      boxSelect: 'Shift + kéo chuột trên nền',
+      boxSelect: 'Shift + kéo chuột trên nền (hoặc kéo khi bật chế độ chọn vùng)',
       edgeMenu: 'Chuột phải trên quan hệ',
       help: '?',
+      selectMode: 'V',
     },
+  },
+  canvas: {
+    selectMode: 'Chế độ chọn vùng (V)',
+    selectModeOn:
+      'Đang bật chọn vùng: kéo trên nền để bôi đen nhiều phần tử, kéo cụm đã chọn để di chuyển. Giữ Space hoặc chuột giữa để kéo màn hình. (V để tắt)',
+    selectModeOff: 'Bật chọn vùng: kéo trên nền để bôi đen nhiều phần tử thay vì kéo màn hình (V)',
+    deleteSelected: (count: number) => `Xoá ${count} mục đã chọn (Delete)`,
   },
   reveal: {
     dropping: (shown: number, total: number) => `AI đang đặt phần tử lên sơ đồ… ${shown}/${total}`,
