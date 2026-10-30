@@ -140,6 +140,37 @@ py -m uml_eval.goldenuml_v1 notebook [--check]  # ml/finetune/kaggle_goldenuml_v
 py -m uml_eval.goldenuml_v1 report [--check | --snapshots-only] [--fresh]
 ```
 
+## Reference model through agy (AI-W3.3b)
+
+`uml_eval/reference_agy.py` runs a commercial model on the 151 test records next to base 0/2-shot and v1; the
+readable result is `reports/reference-agy.md`, rendered from the snapshot `reports/reference-agy/scores.json`. There is
+no API key: the model is the data pipeline's worker (`gemini-3.8-flash-high`, effort `high`) called through agy, the
+Antigravity CLI, in print mode.
+
+- **Prompt:** the stored `messages[:-1]` of `test.jsonl`, unchanged. agy has no system role, so system and user
+  content go in one user turn (`system + "\n\n" + user`) as a stream-json event on stdin.
+- **One attempt, no repair:** the first answer agy returns is final. Calls without an answer are retried: quota or rate
+  limit parks the run (`park.json`, exit 75; `--wait` sleeps until agy's announced reset) and never counts against a
+  record; other failures count, and after 3 the record is written as unanswered and scored as not answered.
+- **Process tree:** a timeout kills agy's whole process tree (`taskkill /T`), as killing cmd.exe alone leaves agy
+  holding the pipes. agy can also stay alive after writing its `result` event (seen while it self-updated); the
+  result is complete, so the tree is killed 30 s later and the answer kept, flagged `killedAfterResult`.
+- **Isolation:** a new empty workspace per call under `%TEMP%`, `--sandbox`, no global rules, MCP servers or plugins
+  (`env` checks them). agy's built-in agent tools cannot be switched off, so every step type is recorded.
+- **Trace:** `runs/reference-agy/<model>/` (git-ignored) keeps every call, agy's raw stdout and one answer row per
+  record with the sha256 of the stored messages, of the stdin bytes and of the raw stdout; `report` re-checks them.
+- **Caveat:** the reference model also wrote the training data and the synthetic test sources (student vs teacher);
+  the `golden` domain is the independent comparison. The stored prompts do not spell out the IR's id patterns
+  (`a1`, `uc1`, `c1`…) or type grammar (`String`, `List<X>`), so the report splits schema failures by cause and puts
+  attribute F1 by name next to typed attribute F1.
+
+```
+py -m uml_eval.reference_agy env                     # isolation checks, no model call
+py -m uml_eval.reference_agy run --wait [--jobs N]   # resumable
+py -m uml_eval.reference_agy status
+py -m uml_eval.reference_agy report [--check | --snapshots-only]
+```
+
 ## Commands
 
 ```
