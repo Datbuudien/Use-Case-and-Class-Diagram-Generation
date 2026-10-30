@@ -116,7 +116,7 @@ describe('the AI panel', () => {
     fakeApi(session)
     setup({ playground: true })
     expect(screen.getByTestId('ai-panel')).toHaveTextContent(messages.ai.projectOnly)
-    expect(screen.queryByTestId('ai-generate')).toBeNull()
+    expect(screen.queryByTestId('ai-send')).toBeNull()
   })
 
   it('lets a viewer read the activity but run nothing', async () => {
@@ -124,20 +124,51 @@ describe('the AI panel', () => {
     const { doc } = setup({ role: 'viewer' })
     writeBatch(doc, 'b1', 'u-other', 'j1', CHANGES)
     expect(screen.getByTestId('ai-panel')).toHaveTextContent(messages.ai.viewerHint)
-    expect(screen.queryByTestId('ai-generate-form')).toBeNull()
+    expect(screen.queryByTestId('ai-composer')).toBeNull()
     expect(await screen.findAllByTestId('ai-change')).toHaveLength(3)
     expect(screen.queryByTestId('ai-undo')).toBeNull()
     // A viewer cannot start a job, so their quota is not the panel's business.
     expect(screen.queryByTestId('quota-banner')).toBeNull()
   })
 
-  it('offers only the few-shot examples and fills the requirements from one', async () => {
+  it('greets an empty conversation with only the few-shot examples, and fills the composer from one', async () => {
     fakeApi(session)
     const { user } = setup()
-    const select = screen.getByTestId('ai-examples')
-    expect(within(select).getAllByRole('option')).toHaveLength(FEW_SHOT_EXAMPLES.length + 1)
-    await user.selectOptions(select, FEW_SHOT_EXAMPLES[0]!.id)
-    expect(screen.getByTestId('ai-prompt')).toHaveValue(FEW_SHOT_EXAMPLES[0]!.requirements)
+    const examples = await screen.findAllByTestId('ai-example')
+    expect(examples).toHaveLength(FEW_SHOT_EXAMPLES.length)
+    await user.click(examples[0]!)
+    expect(screen.getByTestId('ai-input')).toHaveValue(FEW_SHOT_EXAMPLES[0]!.requirements)
+    expect(screen.getByTestId('ai-composer')).toHaveAttribute('data-task', 'generate')
+  })
+
+  it('generates into an empty diagram and edits one that has content, unless the user picks', async () => {
+    fakeApi(session)
+    const { user } = setup({ content: true })
+    expect(screen.getByTestId('ai-composer')).toHaveAttribute('data-task', 'edit')
+    expect(screen.getByTestId('ai-context')).toHaveTextContent(messages.ai.chat.contextEdit('Use Case', 1))
+    await user.click(screen.getByTestId('ai-mode-generate'))
+    expect(screen.getByTestId('ai-composer')).toHaveAttribute('data-task', 'generate')
+    expect(screen.getByTestId('ai-mode-generate')).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('sends with Enter, breaks the line with Shift+Enter, and shows the request as a message', async () => {
+    let request: { prompt?: string } = {}
+    fakeApi({
+      ...session,
+      'POST /api/ai/jobs': ({ body }) => {
+        request = body as typeof request
+        return json({ jobId: 'j6' }, 202)
+      },
+      'GET /api/ai/jobs/j6/events': () => sse({ stage: 'queued' }, { stage: 'done', snapshotId: 's', changeSet: [] }),
+    })
+    const { user } = setup()
+    const input = screen.getByTestId('ai-input')
+    await user.type(input, 'Thư viện{Shift>}{Enter}{/Shift}mượn sách{Enter}')
+
+    await waitFor(() => expect(screen.getByTestId('ai-progress')).toHaveAttribute('data-status', 'succeeded'))
+    expect(request.prompt).toBe('Thư viện\nmượn sách')
+    expect(input).toHaveValue('')
+    expect(screen.getByTestId('ai-user-message')).toHaveTextContent('Thư viện mượn sách')
   })
 
   it('generates into the existing diagrams, follows the progress, and opens the result', async () => {
@@ -162,8 +193,8 @@ describe('the AI panel', () => {
     const { user, usecase, onShowDiagram } = setup()
     await waitFor(() => expect(api.calledWith(HISTORY)).toBe(1))
 
-    await user.type(screen.getByTestId('ai-prompt'), 'Hệ thống thư viện cho thành viên mượn sách')
-    await user.click(screen.getByTestId('ai-generate'))
+    await user.type(screen.getByTestId('ai-input'), 'Hệ thống thư viện cho thành viên mượn sách')
+    await user.click(screen.getByTestId('ai-send'))
 
     await waitFor(() => expect(screen.getByTestId('ai-progress')).toHaveAttribute('data-status', 'succeeded'))
     expect(request).toEqual({
@@ -176,7 +207,7 @@ describe('the AI panel', () => {
       diagramIds: { usecase },
     })
     expect(onShowDiagram).toHaveBeenCalledWith(usecase)
-    expect(screen.getByTestId('ai-progress')).toHaveTextContent(messages.ai.stages.done)
+    expect(screen.getByTestId('ai-progress')).toHaveTextContent(messages.ai.chat.doneSummary(3))
     expect(screen.getByTestId('ai-warnings')).toHaveTextContent(messages.ai.warningsCount(1))
     // The history is asked again once the job exists and once it is over.
     await waitFor(() => expect(api.calledWith(HISTORY)).toBeGreaterThanOrEqual(2))
@@ -185,8 +216,9 @@ describe('the AI panel', () => {
   it('asks before replacing a diagram that has content', async () => {
     const api = fakeApi({ ...session, 'POST /api/ai/jobs': () => problem(409, 'job-in-progress') })
     const { user } = setup({ content: true })
-    await user.type(screen.getByTestId('ai-prompt'), 'Library')
-    await user.click(screen.getByTestId('ai-generate'))
+    await user.click(screen.getByTestId('ai-mode-generate'))
+    await user.type(screen.getByTestId('ai-input'), 'Library')
+    await user.click(screen.getByTestId('ai-send'))
     expect(screen.getByTestId('ai-confirm-replace')).toBeInTheDocument()
     expect(api.calledWith('POST /api/ai/jobs')).toBe(0)
 
@@ -211,9 +243,9 @@ describe('the AI panel', () => {
     const { user, doc } = setup()
     const before = listDiagrams(doc).length
 
-    await user.type(screen.getByTestId('ai-prompt'), 'Library')
+    await user.type(screen.getByTestId('ai-input'), 'Library')
     await user.click(screen.getByTestId('ai-placement-new-tabs'))
-    await user.click(screen.getByTestId('ai-generate'))
+    await user.click(screen.getByTestId('ai-send'))
 
     expect(await screen.findByTestId('ai-problem')).toHaveTextContent(messages.ai.errors['lint-unrecoverable'])
     expect(screen.getByTestId('ai-progress')).toHaveTextContent(messages.ai.lintErrorsCount(2))
@@ -235,8 +267,8 @@ describe('the AI panel', () => {
         ),
     })
     const { user } = setup()
-    await user.type(screen.getByTestId('ai-prompt'), 'Library')
-    await user.click(screen.getByTestId('ai-generate'))
+    await user.type(screen.getByTestId('ai-input'), 'Library')
+    await user.click(screen.getByTestId('ai-send'))
     expect(await screen.findByTestId('ai-problem')).toHaveTextContent(messages.ai.errors['quota-exceeded'])
     expect(screen.getByTestId('ai-problem')).toHaveTextContent(/Hạn mức được làm mới lúc/)
   })
@@ -255,8 +287,8 @@ describe('the AI panel', () => {
     expect(await screen.findByTestId('quota-banner')).toHaveAttribute('data-level', 'ok')
     expect(screen.getByTestId('quota-banner')).toHaveTextContent('150.000 / 200.000 token')
 
-    await user.type(screen.getByTestId('ai-prompt'), 'Library')
-    await user.click(screen.getByTestId('ai-generate'))
+    await user.type(screen.getByTestId('ai-input'), 'Library')
+    await user.click(screen.getByTestId('ai-send'))
 
     expect(await screen.findByTestId('ai-problem')).toHaveTextContent(messages.ai.errors['quota-exceeded'])
     const banner = await screen.findByRole('alert')
@@ -273,9 +305,9 @@ describe('the AI panel', () => {
     })
     const { user } = setup()
     await screen.findByTestId('quota-banner')
-    await user.type(screen.getByTestId('ai-prompt'), 'Library')
+    await user.type(screen.getByTestId('ai-input'), 'Library')
     await user.click(screen.getByTestId('ai-placement-new-tabs'))
-    await user.click(screen.getByTestId('ai-generate'))
+    await user.click(screen.getByTestId('ai-send'))
 
     await waitFor(() => expect(screen.getByTestId('ai-progress')).toHaveAttribute('data-status', 'succeeded'))
     await waitFor(() => expect(api.calledWith('GET /api/stats/me/quota')).toBe(2))
@@ -292,9 +324,9 @@ describe('the AI panel', () => {
       'GET /api/ai/jobs/j3/events': () => sse({ stage: 'queued' }, { stage: 'done', snapshotId: 's3', changeSet: [] }),
     })
     const { user, usecase } = setup()
-    await user.click(screen.getByTestId('ai-tab-edit'))
-    await user.type(screen.getByTestId('ai-instruction'), 'Thêm actor Thủ thư')
-    await user.click(screen.getByTestId('ai-edit'))
+    await user.click(screen.getByTestId('ai-mode-edit'))
+    await user.type(screen.getByTestId('ai-input'), 'Thêm actor Thủ thư')
+    await user.click(screen.getByTestId('ai-send'))
 
     await waitFor(() => expect(screen.getByTestId('ai-progress')).toHaveAttribute('data-status', 'succeeded'))
     expect(request).toEqual({
@@ -314,9 +346,9 @@ describe('the AI panel', () => {
         sse({ stage: 'queued' }, { stage: 'failed', error: { code: 'no-change', message: 'x' } }),
     })
     const { user } = setup()
-    await user.click(screen.getByTestId('ai-tab-edit'))
-    await user.type(screen.getByTestId('ai-instruction'), 'Thêm actor Quản trị viên')
-    await user.click(screen.getByTestId('ai-edit'))
+    await user.click(screen.getByTestId('ai-mode-edit'))
+    await user.type(screen.getByTestId('ai-input'), 'Thêm actor Quản trị viên')
+    await user.click(screen.getByTestId('ai-send'))
 
     expect(await screen.findByTestId('ai-problem')).toHaveTextContent(messages.ai.errors['no-change'])
   })
@@ -353,8 +385,8 @@ describe('the AI panel', () => {
       },
     })
     const { user } = setup()
-    await user.type(screen.getByTestId('ai-prompt'), 'Library')
-    await user.click(screen.getByTestId('ai-generate'))
+    await user.type(screen.getByTestId('ai-input'), 'Library')
+    await user.click(screen.getByTestId('ai-send'))
     await user.click(await screen.findByTestId('ai-cancel'))
 
     await waitFor(() => expect(screen.getByTestId('ai-progress')).toHaveAttribute('data-status', 'cancelled'))
@@ -367,12 +399,14 @@ describe('the AI panel', () => {
     writeBatch(doc, 'b-old', 'u-other', 'j0', CHANGES.slice(0, 1), new Date(Date.now() - 60_000))
     writeBatch(doc, 'b-new', ME.id, 'j1', CHANGES)
 
+    // Oldest first, as a chat reads; neither job is in the user's history, so both are notes.
     const batches = await screen.findAllByTestId('ai-batch')
-    expect(batches.map((batch) => batch.getAttribute('data-job-id'))).toEqual(['j1', 'j0'])
-    await waitFor(() => expect(batches[0]).toHaveTextContent(messages.ai.you))
-    expect(batches[1]).toHaveTextContent(messages.ai.member('u-other'))
+    expect(batches.map((batch) => batch.getAttribute('data-job-id'))).toEqual(['j0', 'j1'])
+    const notes = screen.getAllByTestId('ai-note')
+    await waitFor(() => expect(notes[1]).toHaveTextContent(messages.ai.you))
+    expect(notes[0]).toHaveTextContent(messages.ai.member('u-other'))
 
-    const rows = within(batches[0]!).getAllByTestId('ai-change')
+    const rows = within(batches[1]!).getAllByTestId('ai-change')
     expect(rows.map((row) => row.textContent)).toEqual([
       'Đã thêm actor Thủ thư',
       'Đã cập nhật use case Mượn sách',
@@ -382,7 +416,77 @@ describe('the AI panel', () => {
       CHANGES.map((change) => [change.op, change.kind, change.ref]),
     )
     // Only the newest run can be undone.
-    expect(within(batches[1]!).queryByTestId('ai-undo')).toBeNull()
+    expect(within(batches[0]!).queryByTestId('ai-undo')).toBeNull()
+    expect(within(batches[1]!).getByTestId('ai-undo')).toBeInTheDocument()
+  })
+
+  it('tells the user’s own jobs as turns: their request, then the answer and its details', async () => {
+    const job = (id: string, status: string, prompt: string, minutesAgo: number) => ({
+      id,
+      projectId: PROJECT_ID,
+      task: 'edit',
+      status,
+      stage: status === 'succeeded' ? 'done' : 'failed',
+      prompt,
+      createdAt: new Date(Date.now() - minutesAgo * 60_000).toISOString(),
+      finishedAt: null,
+    })
+    const api = fakeApi({
+      ...session,
+      [HISTORY]: () =>
+        json({
+          items: [job('j2', 'failed', 'Xoá use case Gia hạn', 1), job('j1', 'succeeded', 'Thêm actor Thủ thư', 5)],
+          page: 0,
+          size: 10,
+          total: 2,
+        }),
+      'GET /api/ai/jobs/j1': () =>
+        json({
+          id: 'j1',
+          projectId: PROJECT_ID,
+          task: 'edit',
+          status: 'succeeded',
+          stage: 'done',
+          modelAlias: 'uml-local',
+          changeSet: CHANGES,
+          warnings: [],
+          error: null,
+          steps: [],
+          createdAt: '2026-10-30T03:00:00Z',
+          startedAt: null,
+          finishedAt: null,
+        }),
+    })
+    const { doc, user } = setup()
+    writeBatch(doc, 'b1', ME.id, 'j1', CHANGES, new Date(Date.now() - 4 * 60_000))
+
+    const turns = await screen.findAllByTestId('ai-turn')
+    expect(turns.map((turn) => turn.getAttribute('data-job-id'))).toEqual(['j1', 'j2'])
+    expect(within(turns[0]!).getByTestId('ai-user-message')).toHaveTextContent('Thêm actor Thủ thư')
+    expect(within(turns[0]!).getAllByTestId('ai-change')).toHaveLength(3)
+    expect(turns[1]).toHaveTextContent(messages.ai.history.statuses.failed)
+    // The batch belongs to a turn, so it is not told again as a note.
+    expect(screen.queryByTestId('ai-note')).toBeNull()
+
+    await user.click(within(turns[0]!).getByTestId('ai-job-toggle'))
+    await waitFor(() => expect(api.calledWith('GET /api/ai/jobs/j1')).toBe(1))
+  })
+
+  it('puts a request that failed back into the composer', async () => {
+    fakeApi({
+      ...session,
+      'POST /api/ai/jobs': () => json({ jobId: 'j7' }, 202),
+      'GET /api/ai/jobs/j7/events': () =>
+        sse({ stage: 'queued' }, { stage: 'failed', error: { code: 'model-error', message: 'x' } }),
+    })
+    const { user } = setup()
+    await user.type(screen.getByTestId('ai-input'), 'Library')
+    await user.click(screen.getByTestId('ai-send'))
+
+    expect(await screen.findByTestId('ai-problem')).toHaveTextContent(messages.ai.errors['model-error'])
+    expect(screen.getByTestId('ai-input')).toHaveValue('')
+    await user.click(screen.getByTestId('ai-retry'))
+    expect(screen.getByTestId('ai-input')).toHaveValue('Library')
   })
 
   it('undoes the AI by restoring the snapshot taken just before it', async () => {
@@ -445,9 +549,9 @@ describe('the AI panel', () => {
     })
     const { user, doc, unmount } = setup()
     const before = listDiagrams(doc).length
-    await user.type(screen.getByTestId('ai-prompt'), 'Library')
+    await user.type(screen.getByTestId('ai-input'), 'Library')
     await user.click(screen.getByTestId('ai-placement-new-tabs'))
-    await user.click(screen.getByTestId('ai-generate'))
+    await user.click(screen.getByTestId('ai-send'))
     await waitFor(() => expect(screen.getByTestId('ai-progress')).toHaveAttribute('data-stage', 'queued'))
     expect(listDiagrams(doc)).toHaveLength(before + 2)
 

@@ -91,10 +91,10 @@ test('usage page, an administrator lowers the limit, the AI panel and the platfo
 
   await test.step('a new run is refused by the platform, with the time the quota starts over', async () => {
     const panel = await openAiPanel(page)
-    await panel.getByTestId('ai-tab-generate').click()
-    await panel.getByTestId('ai-prompt').fill('A cinema sells tickets online.')
+    await panel.getByTestId('ai-mode-generate').click()
+    await panel.getByTestId('ai-input').fill('A cinema sells tickets online.')
     const refused = page.waitForResponse((r) => r.request().method() === 'POST' && r.url().endsWith('/api/ai/jobs'))
-    await panel.getByTestId('ai-generate').click()
+    await panel.getByTestId('ai-send').click()
     // The project already holds both diagrams, so the panel first asks before replacing them.
     await panel.getByTestId('ai-confirm-replace-yes').click()
 

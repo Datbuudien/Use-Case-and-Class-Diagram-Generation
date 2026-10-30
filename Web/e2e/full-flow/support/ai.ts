@@ -71,10 +71,10 @@ async function run(page: Page, submit: () => Promise<void>): Promise<AiRun> {
 
 export async function generate(page: Page, requirements: string): Promise<AiRun> {
   const panel = await openAiPanel(page)
-  await panel.getByTestId('ai-tab-generate').click()
-  await panel.getByTestId('ai-prompt').fill(requirements)
+  await panel.getByTestId('ai-mode-generate').click()
+  await panel.getByTestId('ai-input').fill(requirements)
   return run(page, async () => {
-    await panel.getByTestId('ai-generate').click()
+    await panel.getByTestId('ai-send').click()
     const confirm = panel.getByTestId('ai-confirm-replace-yes')
     if (await confirm.isVisible().catch(() => false)) await confirm.click()
   })
@@ -82,9 +82,9 @@ export async function generate(page: Page, requirements: string): Promise<AiRun>
 
 export async function edit(page: Page, instruction: string): Promise<AiRun> {
   const panel = await openAiPanel(page)
-  await panel.getByTestId('ai-tab-edit').click()
-  await panel.getByTestId('ai-instruction').fill(instruction)
-  return run(page, () => panel.getByTestId('ai-edit').click())
+  await panel.getByTestId('ai-mode-edit').click()
+  await panel.getByTestId('ai-input').fill(instruction)
+  return run(page, () => panel.getByTestId('ai-send').click())
 }
 
 /** The rows of one AI batch in the activity list, expanded: [op, kind, ref, text] each. */
