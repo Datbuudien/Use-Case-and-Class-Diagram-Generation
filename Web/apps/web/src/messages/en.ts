@@ -315,12 +315,12 @@ export const en: Messages = {
       usecase: [
         'Click or drag an Actor or Use case from the Elements panel on the left onto this area.',
         'Drag from the dot on the edge of one element to another to create a relation (association, include, extend).',
-        'Select an element to edit its name, description and constraints in the Properties panel on the right.',
+        'Select an element to edit its name, description and constraints in the Properties panel on the left, below Elements.',
       ],
       class: [
         'Click or drag a Class, Interface or Enum from the Elements panel on the left onto this area.',
         'Drag from the dot on the edge of one class to another to create a relation; remember multiplicities on associations.',
-        'Select a class to add attributes, methods and constraints in the Properties panel on the right.',
+        'Select a class to add attributes, methods and constraints in the Properties panel on the left, below Elements.',
       ],
     },
     onboardingImport: 'Or click Import in the toolbar to open an existing diagram file.',

@@ -303,12 +303,12 @@ export const vi = {
       usecase: [
         'Bấm hoặc kéo Actor và Use case từ bảng Phần tử bên trái vào khung này.',
         'Kéo từ chấm tròn ở cạnh một phần tử sang phần tử khác để tạo quan hệ (association, include, extend).',
-        'Chọn một phần tử để sửa tên, mô tả và ràng buộc ở bảng Thuộc tính bên phải.',
+        'Chọn một phần tử để sửa tên, mô tả và ràng buộc ở bảng Thuộc tính bên trái, dưới Phần tử.',
       ],
       class: [
         'Bấm hoặc kéo Class, Interface, Enum từ bảng Phần tử bên trái vào khung này.',
         'Kéo từ chấm tròn ở cạnh một class sang class khác để tạo quan hệ; nhớ điền multiplicity cho association.',
-        'Chọn một class để thêm attribute, method và ràng buộc ở bảng Thuộc tính bên phải.',
+        'Chọn một class để thêm attribute, method và ràng buộc ở bảng Thuộc tính bên trái, dưới Phần tử.',
       ],
     },
     onboardingImport: 'Hoặc bấm Nhập trên thanh công cụ để mở file sơ đồ có sẵn.',
