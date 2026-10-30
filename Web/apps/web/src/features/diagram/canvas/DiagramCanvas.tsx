@@ -23,7 +23,11 @@ import { UmlMarkerDefs } from '../edges/UmlMarkerDefs'
 import { useEditorStore } from '../editor-store'
 import { deleteSelection } from '../element-actions'
 import { addPaletteNode, isPaletteKind, PALETTE_MIME } from '../palette/palette-items'
+import { stageEdges, stageNodes } from '../reveal/reveal-plan'
+import { RevealPrompt } from '../reveal/RevealPrompt'
+import { useAiReveal } from '../reveal/use-ai-reveal'
 import { useEditorShortcuts } from '../shortcuts/use-editor-shortcuts'
+import { useAutoLayout } from '../use-auto-layout'
 import { connectNodes, planConnection, type ConnectionPlan } from './connection'
 import { decorateEdges, decorateNodes } from './decorate'
 import { useDiagramContext } from './diagram-context'
@@ -60,12 +64,18 @@ const AI_FIT_MS = 650
  * would otherwise land wherever the old elements were, often off-screen; the camera glides there once per batch, after
  * the new nodes are measured, and never again while the same marks are shown.
  */
-function FitOnAiBatch({ touched }: { touched: ReadonlySet<string> }) {
+function FitOnAiBatch({ touched, staging }: { touched: ReadonlySet<string>; staging: boolean }) {
   const initialized = useNodesInitialized()
   const { fitView, getNodes } = useReactFlow()
   const [seen, setSeen] = useState<ReadonlySet<string>>(touched)
   const fresh = touched !== seen && touched.size > 0
   useEffect(() => {
+    // A generation from this tab is being staged (reveal/): the pile sits in the middle of the view and the staging
+    // fits the view itself once the elements have landed.
+    if (staging && fresh) {
+      const frame = requestAnimationFrame(() => setSeen(touched))
+      return () => cancelAnimationFrame(frame)
+    }
     // The batch record and the new elements may reach this tab in either order: until the elements are on the canvas
     // and measured there is nothing to fit (a batch about another diagram simply never gets here).
     if (!fresh || !initialized || !getNodes().some((node) => touched.has(node.id))) return
@@ -74,7 +84,7 @@ function FitOnAiBatch({ touched }: { touched: ReadonlySet<string> }) {
       setSeen(touched)
     })
     return () => cancelAnimationFrame(frame)
-  }, [fresh, initialized, touched, fitView, getNodes])
+  }, [fresh, staging, initialized, touched, fitView, getNodes])
   return null
 }
 
@@ -104,9 +114,24 @@ export function DiagramCanvas() {
   const aiTouched = useAiHighlight()
   const selectedKeys = useMemo(() => [...selection.nodes, ...selection.edges], [selection])
   const { publishCursor } = usePublishPresence(provider, diagramId, selectedKeys)
-  const decoration = useMemo(() => ({ peerSelection, aiTouched }), [peerSelection, aiTouched])
-  const nodes = useMemo(() => decorateNodes(flow.nodes, decoration), [flow.nodes, decoration])
-  const edges = useMemo(() => decorateEdges(flow.edges, decoration), [flow.edges, decoration])
+  const reveal = useAiReveal(diagramId, flow.nodes)
+  const { quiet } = reveal
+  const decoration = useMemo(
+    () => ({
+      peerSelection,
+      aiTouched: quiet.size === 0 ? aiTouched : new Set([...aiTouched].filter((key) => !quiet.has(key))),
+    }),
+    [peerSelection, aiTouched, quiet],
+  )
+  const layout = useAutoLayout(diagramId)
+  const nodes = useMemo(
+    () => stageNodes(decorateNodes(flow.nodes, decoration), reveal.view),
+    [flow.nodes, decoration, reveal.view],
+  )
+  const edges = useMemo(
+    () => stageEdges(decorateEdges(flow.edges, decoration), reveal.view),
+    [flow.edges, decoration, reveal.view],
+  )
 
   const onPointerMove = useCallback(
     (event: PointerEvent) => publishCursor(screenToFlowPosition({ x: event.clientX, y: event.clientY })),
@@ -227,10 +252,16 @@ export function DiagramCanvas() {
           nodeColor={(node) => (aiTouched.has(node.id) ? 'var(--uml-ai-highlight)' : 'var(--uml-node-border)')}
         />
         <FitOnOpen hasContent={!flow.isEmpty} />
-        <FitOnAiBatch touched={aiTouched} />
+        <FitOnAiBatch touched={aiTouched} staging={reveal.view !== null} />
       </ReactFlow>
       <EdgeContextMenu state={menu} onClose={() => setMenu(null)} />
-      {flow.isEmpty && <EmptyDiagramHint type={snapshot.type} canEdit={canEdit} />}
+      <RevealPrompt
+        view={reveal.view}
+        arranging={layout.busy}
+        onArrange={() => void layout.run()}
+        onKeep={reveal.keepAiLayout}
+      />
+      {flow.isEmpty && reveal.view === null && <EmptyDiagramHint type={snapshot.type} canEdit={canEdit} />}
     </div>
   )
 }

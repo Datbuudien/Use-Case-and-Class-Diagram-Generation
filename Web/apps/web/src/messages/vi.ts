@@ -344,6 +344,13 @@ export const messages = {
       help: '?',
     },
   },
+  reveal: {
+    dropping: (shown: number, total: number) => `AI đang đặt phần tử lên sơ đồ… ${shown}/${total}`,
+    droppingHint: 'Các phần tử được xếp tạm ở giữa màn hình.',
+    readyTitle: (total: number) => `AI đã tạo ${total} phần tử`,
+    readyHint: 'Bấm Tự động sắp xếp để bày chúng ra thành sơ đồ, hoặc giữ nguyên bố cục AI đề xuất.',
+    keep: 'Giữ bố cục AI',
+  },
   palette: {
     title: 'Phần tử',
     hint: 'Kéo vào sơ đồ hoặc bấm để thêm.',

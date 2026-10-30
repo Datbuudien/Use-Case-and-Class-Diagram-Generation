@@ -377,6 +377,55 @@
   --uml-collab-stroke: var(--uml-edge-stroke);
 }
 
+/*
+ * Staging of a generated diagram (features/diagram/reveal). Elements wait unseen (still measured), drop one by one
+ * onto a pile in the middle of the view, slightly turned like thrown cards, then fly to their places one after
+ * another — the wrapper's position transform is what moves, each with its own delay — and the relations are drawn
+ * last. The durations match reveal-plan.ts (MOVE_MS).
+ */
+.react-flow__node.uml-reveal-waiting {
+  visibility: hidden;
+}
+
+.react-flow__node.uml-reveal-dropped > * {
+  transform: rotate(var(--uml-pile-tilt, 0deg));
+  box-shadow: 0 6px 18px rgb(15 23 42 / 14%);
+  animation: uml-drop 0.42s cubic-bezier(0.34, 1.4, 0.64, 1) both;
+}
+
+.react-flow__node.uml-reveal-arranging {
+  transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1) var(--uml-reveal-delay, 0ms);
+}
+
+.react-flow__node.uml-reveal-arranging > * {
+  transform: none;
+  transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1) var(--uml-reveal-delay, 0ms);
+}
+
+.react-flow__node.uml-reveal-fade {
+  animation: uml-fade-in 0.6s ease-out both;
+}
+
+.react-flow__edge.uml-reveal-edge .react-flow__edge-path:not(.uml-edge-dashed) {
+  stroke-dasharray: 3000;
+  animation: uml-edge-draw 0.9s ease-out both;
+}
+
+.react-flow__edge.uml-reveal-edge .react-flow__edge-path.uml-edge-dashed {
+  animation: uml-fade-in 0.6s ease-out both;
+}
+
+@keyframes uml-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-56px) scale(1.15) rotate(0deg);
+  }
+  to {
+    opacity: 1;
+    transform: rotate(var(--uml-pile-tilt, 0deg));
+  }
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;

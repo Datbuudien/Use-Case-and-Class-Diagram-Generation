@@ -19,6 +19,7 @@ import { DiagramTabs } from './DiagramTabs'
 import { DiagramToolbar } from './DiagramToolbar'
 import { DiagramWorkspace } from './DiagramWorkspace'
 import { useEditorStore } from './editor-store'
+import { useRevealStore } from './reveal/reveal-store'
 import { ShortcutsDialog } from './shortcuts/ShortcutsDialog'
 
 export type DiagramEditorProps = {
@@ -40,6 +41,7 @@ export function DiagramEditor({ title, projectId, projectName }: DiagramEditorPr
   const active = diagrams.find((diagram) => diagram.id === chosenId) ?? diagrams[0]
   const aiPanelOpen = useEditorStore((state) => state.aiPanelOpen)
   const setAiPanelOpen = useEditorStore((state) => state.setAiPanelOpen)
+  const requestReveal = useRevealStore((state) => state.request)
 
   const select = (diagramId: string) => {
     // A tab switch closes the current undo step so it never merges with edits made in another diagram.
@@ -94,6 +96,10 @@ export function DiagramEditor({ title, projectId, projectName }: DiagramEditorPr
               projectId={projectId}
               activeDiagram={active}
               onShowDiagram={select}
+              onGenerated={({ jobId, diagramIds }) => {
+                // The staging is all motion; somebody who asked the system for less of it gets the diagram as is.
+                if (!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) requestReveal(diagramIds, jobId)
+              }}
               onClose={() => setAiPanelOpen(false)}
             />
           </div>

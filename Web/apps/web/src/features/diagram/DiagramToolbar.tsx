@@ -1,17 +1,13 @@
 import type { DiagramInfo } from '@uml/diagram-core'
-import { useReactFlow } from '@xyflow/react'
 import { Keyboard, LayoutGrid, Loader2, Redo2, Sparkles, Undo2 } from 'lucide-react'
-import { useState } from 'react'
-import { toast } from 'sonner'
 import { useCollab, useUndoState } from '@/features/collab'
 import { ExportMenu, ImportButton, type ImportResult } from '@/features/export'
 import { SnapshotsDialog } from '@/features/snapshots'
 import { messages } from '@/messages/vi'
 import { cn } from '@/shared/lib/utils'
 import { Button } from '@/shared/ui/button'
-import { autoLayout, type MeasuredSizes } from './auto-layout'
-import type { UmlFlowNode } from './canvas/flow-types'
 import { useEditorStore } from './editor-store'
+import { useAutoLayout } from './use-auto-layout'
 
 /** A cluster of related actions, set off from its neighbours like a segmented control. */
 const GROUP = 'bg-muted/60 flex items-center gap-0.5 rounded-lg border p-0.5'
@@ -27,36 +23,15 @@ export type DiagramToolbarProps = {
 
 export function DiagramToolbar({ activeDiagram, onImported, projectId, projectName }: DiagramToolbarProps) {
   const activeDiagramId = activeDiagram?.id
-  const { doc, undo, role } = useCollab()
+  const { undo, role } = useCollab()
   const { canUndo, canRedo } = useUndoState(undo)
   // A viewer must not write even locally: the server drops the update and only acknowledges what it applied, so a
   // rejected change would leave this tab reporting unsynced work forever (KI-033).
   const canEdit = role !== 'viewer'
-  const { getNodes } = useReactFlow<UmlFlowNode>()
   const openShortcuts = useEditorStore((state) => state.setShortcutsOpen)
   const aiPanelOpen = useEditorStore((state) => state.aiPanelOpen)
   const setAiPanelOpen = useEditorStore((state) => state.setAiPanelOpen)
-  const [busy, setBusy] = useState(false)
-
-  const handleAutoLayout = async () => {
-    if (!activeDiagramId) return
-    const measured: MeasuredSizes = new Map(
-      getNodes().flatMap((node) =>
-        node.measured?.width && node.measured.height
-          ? [[node.id, { w: node.measured.width, h: node.measured.height }] as const]
-          : [],
-      ),
-    )
-    setBusy(true)
-    try {
-      await autoLayout(doc, activeDiagramId, measured)
-    } catch (error) {
-      toast.error(messages.diagram.layoutFailed)
-      console.error(error)
-    } finally {
-      setBusy(false)
-    }
-  }
+  const layout = useAutoLayout(activeDiagramId)
 
   return (
     <div className="flex flex-wrap items-center gap-2" role="toolbar">
@@ -65,11 +40,11 @@ export function DiagramToolbar({ activeDiagram, onImported, projectId, projectNa
         <Button
           variant="ghost"
           size="sm"
-          disabled={busy || !canEdit || !activeDiagramId}
+          disabled={layout.busy || !canEdit || !activeDiagramId}
           title={messages.diagram.autoLayoutHint}
-          onClick={() => void handleAutoLayout()}
+          onClick={() => void layout.run()}
         >
-          {busy ? <Loader2 className="animate-spin" /> : <LayoutGrid />} {messages.diagram.autoLayout}
+          {layout.busy ? <Loader2 className="animate-spin" /> : <LayoutGrid />} {messages.diagram.autoLayout}
         </Button>
       </div>
       <div className={GROUP}>

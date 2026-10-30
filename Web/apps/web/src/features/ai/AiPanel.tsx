@@ -35,6 +35,8 @@ export type AiPanelProps = {
   activeDiagram?: DiagramInfo
   /** Opens a diagram tab, e.g. the one a generation wrote into. */
   onShowDiagram: (diagramId: string) => void
+  /** A generation started here has been written into these diagrams (the editor stages them on the canvas). */
+  onGenerated?: (generated: { jobId: string; diagramIds: string[] }) => void
   onClose: () => void
   /**
    * Closed is hidden, not unmounted: a job keeps its progress stream — and the tabs made for it — while the panel is
@@ -43,7 +45,7 @@ export type AiPanelProps = {
   open?: boolean
 }
 
-export function AiPanel({ projectId, activeDiagram, onShowDiagram, onClose, open = true }: AiPanelProps) {
+export function AiPanel({ projectId, activeDiagram, onShowDiagram, onGenerated, onClose, open = true }: AiPanelProps) {
   return (
     <aside
       aria-label={messages.ai.title}
@@ -63,7 +65,12 @@ export function AiPanel({ projectId, activeDiagram, onShowDiagram, onClose, open
         </Button>
       </div>
       {projectId ? (
-        <ProjectAi projectId={projectId} activeDiagram={activeDiagram} onShowDiagram={onShowDiagram} />
+        <ProjectAi
+          projectId={projectId}
+          activeDiagram={activeDiagram}
+          onShowDiagram={onShowDiagram}
+          onGenerated={onGenerated}
+        />
       ) : (
         <p className="text-muted-foreground text-xs">{messages.ai.projectOnly}</p>
       )}
@@ -73,7 +80,7 @@ export function AiPanel({ projectId, activeDiagram, onShowDiagram, onClose, open
 
 type ProjectAiProps = Omit<AiPanelProps, 'onClose' | 'projectId' | 'open'> & { projectId: string }
 
-function ProjectAi({ projectId, activeDiagram, onShowDiagram }: ProjectAiProps) {
+function ProjectAi({ projectId, activeDiagram, onShowDiagram, onGenerated }: ProjectAiProps) {
   const { doc, role } = useCollab()
   const canEdit = role !== 'viewer'
   const session = useSession()
@@ -133,6 +140,7 @@ function ProjectAi({ projectId, activeDiagram, onShowDiagram }: ProjectAiProps) 
               busy={busy}
               start={job.start}
               onShowDiagram={onShowDiagram}
+              onGenerated={onGenerated}
             />
           </TabsContent>
           <TabsContent value="edit">
@@ -209,9 +217,8 @@ function GenerateForm({
   busy,
   start,
   onShowDiagram,
-}: FormProps & {
-  onShowDiagram: (diagramId: string) => void
-}) {
+  onGenerated,
+}: FormProps & Pick<AiPanelProps, 'onShowDiagram' | 'onGenerated'>) {
   const { doc } = useCollab()
   const id = useId()
   const [prompt, setPrompt] = useState('')
@@ -243,6 +250,11 @@ function GenerateForm({
       ...(Object.keys(plan.diagramIds).length > 0 ? { diagramIds: plan.diagramIds } : {}),
     })
     if (result.status === 'succeeded') {
+      const written = new Set([
+        ...Object.values(plan.diagramIds),
+        ...result.changeSet.map((change) => change.diagramId),
+      ])
+      if (result.jobId) onGenerated?.({ jobId: result.jobId, diagramIds: [...written] })
       const shown = plan.diagramIds.usecase ?? plan.diagramIds.class ?? result.changeSet[0]?.diagramId
       if (shown) onShowDiagram(shown)
     } else if (result.final) {
