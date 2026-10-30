@@ -7,7 +7,7 @@ import {
 } from '@uml/diagram-core'
 import { Plus, Trash2 } from 'lucide-react'
 import { useState } from 'react'
-import { messages } from '@/messages/vi'
+import { messages } from '@/messages'
 import { Button } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/input'
 import { runAction } from '../actions'

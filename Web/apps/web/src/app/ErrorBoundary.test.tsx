@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { messages } from '@/messages/vi'
+import { messages } from '@/messages'
 import { ErrorBoundary } from './ErrorBoundary'
 
 /** React writes the caught error to the console itself; the test has its own assertions for it. */

@@ -1,6 +1,6 @@
 import type { NodeProps } from '@xyflow/react'
 import { memo } from 'react'
-import { messages } from '@/messages/vi'
+import { messages } from '@/messages'
 import { cn } from '@/shared/lib/utils'
 import type { ActorFlowNode } from '../canvas/flow-types'
 import { useElementProblems } from '../lint/lint-context'

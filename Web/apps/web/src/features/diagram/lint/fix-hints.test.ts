@@ -1,6 +1,6 @@
 import { lintDiagram, type LintError } from '@uml/diagram-core'
 import { describe, expect, it } from 'vitest'
-import { messages } from '@/messages/vi'
+import { messages } from '@/messages'
 import { fixHintFor } from './fix-hints'
 
 /**

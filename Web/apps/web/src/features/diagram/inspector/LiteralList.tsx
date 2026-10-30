@@ -1,6 +1,6 @@
 import { addLiteral, deleteLiteral, moveLiteral, renameLiteral } from '@uml/diagram-core'
 import { Plus } from 'lucide-react'
-import { messages } from '@/messages/vi'
+import { messages } from '@/messages'
 import { runAction } from '../actions'
 import { useDiagramContext } from '../canvas/diagram-context'
 import { namingHint } from '../naming-hints'

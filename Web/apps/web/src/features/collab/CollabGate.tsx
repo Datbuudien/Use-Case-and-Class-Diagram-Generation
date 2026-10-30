@@ -1,6 +1,6 @@
 import { Loader2 } from 'lucide-react'
 import { Link } from 'react-router'
-import { messages } from '@/messages/vi'
+import { messages } from '@/messages'
 import { Button } from '@/shared/ui/button'
 import { useCollab } from './use-collab'
 

@@ -1,6 +1,6 @@
 import type { LintError } from '@uml/diagram-core'
 import type { CSSProperties } from 'react'
-import { messages } from '@/messages/vi'
+import { messages } from '@/messages'
 import { cn } from '@/shared/lib/utils'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/ui/tooltip'
 

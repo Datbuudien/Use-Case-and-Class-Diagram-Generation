@@ -2,7 +2,7 @@ import { getAiBatches, type YRecord } from '@uml/diagram-core'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { toast } from 'sonner'
 import type * as Y from 'yjs'
-import { messages } from '@/messages/vi'
+import { messages } from '@/messages'
 import { AiHighlightContext, HIGHLIGHT_MS, NO_HIGHLIGHT } from './ai-highlight-context'
 import { isFresh, readBatch, type AiBatch } from './ai-batches'
 

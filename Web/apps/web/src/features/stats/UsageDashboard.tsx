@@ -1,7 +1,7 @@
 import { Copy } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
-import { messages } from '@/messages/vi'
+import { messages } from '@/messages'
 import { errorMessage } from '@/shared/api/error-message'
 import { copyText } from '@/shared/lib/clipboard'
 import { formatInteger } from '@/shared/lib/format-number'

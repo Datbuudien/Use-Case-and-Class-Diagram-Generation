@@ -1,5 +1,5 @@
 import { Monitor, Moon, Sun } from 'lucide-react'
-import { messages } from '@/messages/vi'
+import { messages } from '@/messages'
 import { useColorScheme } from '@/shared/lib/use-color-scheme'
 import { Button } from './button'
 

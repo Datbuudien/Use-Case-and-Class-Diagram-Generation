@@ -3,7 +3,7 @@ import { Keyboard, LayoutGrid, Loader2, Redo2, Sparkles, Undo2 } from 'lucide-re
 import { useCollab, useUndoState } from '@/features/collab'
 import { ExportMenu, ImportButton, type ImportResult } from '@/features/export'
 import { SnapshotsDialog } from '@/features/snapshots'
-import { messages } from '@/messages/vi'
+import { messages } from '@/messages'
 import { cn } from '@/shared/lib/utils'
 import { Button } from '@/shared/ui/button'
 import { useEditorStore } from './editor-store'
@@ -69,13 +69,12 @@ export function DiagramToolbar({ activeDiagram, onImported, projectId, projectNa
         {/* Reading the keyboard map changes nothing, so it stays open to a viewer. */}
         <Button
           variant="ghost"
-          size="icon-sm"
-          aria-label={messages.shortcuts.open}
-          title={messages.shortcuts.open}
+          size="sm"
+          title={`${messages.shortcuts.open} (?)`}
           data-testid="open-shortcuts"
           onClick={() => openShortcuts(true)}
         >
-          <Keyboard />
+          <Keyboard /> {messages.shortcuts.open}
         </Button>
       </div>
       <div className={GROUP}>

@@ -13,7 +13,7 @@ import {
   useProjects,
   type Project,
 } from '@/features/projects'
-import { messages } from '@/messages/vi'
+import { messages } from '@/messages'
 import { errorMessage } from '@/shared/api/error-message'
 import { Button } from '@/shared/ui/button'
 

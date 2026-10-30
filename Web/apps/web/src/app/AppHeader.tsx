@@ -2,8 +2,9 @@ import { cn } from 'cn'
 import { LogOut } from 'lucide-react'
 import { NavLink } from 'react-router'
 import { isAdmin, useSession, useSignOut } from '@/features/auth'
-import { messages } from '@/messages/vi'
+import { messages } from '@/messages'
 import { Button } from '@/shared/ui/button'
+import { LanguageToggle } from '@/shared/ui/language-toggle'
 import { ThemeToggle } from '@/shared/ui/theme-toggle'
 import { BrandMark } from '@/shared/ui/brand-mark'
 
@@ -50,6 +51,7 @@ export function AppHeader() {
           </nav>
         </div>
         <div className="flex items-center gap-2">
+          <LanguageToggle />
           <ThemeToggle />
           {name && (
             <span className="flex items-center gap-2 text-sm">

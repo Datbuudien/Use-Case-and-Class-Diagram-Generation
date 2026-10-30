@@ -1,5 +1,5 @@
 import { Trash2 } from 'lucide-react'
-import { messages } from '@/messages/vi'
+import { messages } from '@/messages'
 import { Button } from '@/shared/ui/button'
 import { useDiagramContext } from '../canvas/diagram-context'
 import { useEditorStore } from '../editor-store'

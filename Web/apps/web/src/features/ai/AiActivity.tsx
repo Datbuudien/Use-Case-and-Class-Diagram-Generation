@@ -1,7 +1,7 @@
 import { RotateCcw } from 'lucide-react'
 import { useState } from 'react'
 import type { AiBatch } from '@/features/collab'
-import { messages } from '@/messages/vi'
+import { messages } from '@/messages'
 import { formatTime } from '@/shared/lib/format-date'
 import { Button } from '@/shared/ui/button'
 import { changeMessage } from './change-messages'

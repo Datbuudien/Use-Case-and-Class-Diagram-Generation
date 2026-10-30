@@ -1,6 +1,6 @@
 import { screen, within } from '@testing-library/react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { messages } from '@/messages/vi'
+import { messages } from '@/messages'
 import { fakeApi, json, type Route } from '@/test/fake-api'
 import { renderRoutes } from '@/test/render'
 import { AdminPage } from './AdminPage'

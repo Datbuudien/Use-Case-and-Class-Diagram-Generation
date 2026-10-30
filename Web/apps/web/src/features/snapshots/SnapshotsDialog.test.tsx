@@ -5,7 +5,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import * as Y from 'yjs'
 import { CollabContext, type CollabRole, type CollabState } from '@/features/collab'
-import { messages } from '@/messages/vi'
+import { messages } from '@/messages'
 import { fakeApi, json, problem } from '@/test/fake-api'
 import { SnapshotsDialog } from './SnapshotsDialog'
 

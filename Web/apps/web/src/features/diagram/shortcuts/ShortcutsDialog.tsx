@@ -1,4 +1,4 @@
-import { messages } from '@/messages/vi'
+import { messages } from '@/messages'
 import { Button } from '@/shared/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/shared/ui/dialog'
 import { useEditorStore } from '../editor-store'

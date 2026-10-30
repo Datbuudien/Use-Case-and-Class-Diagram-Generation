@@ -1,7 +1,8 @@
 // What one AI job did, read from what the AI service stored about it: its model calls (one row each, with outcome,
 // lint errors, tokens, latency and whether LiteLLM fell back) and the change set the collaboration service computed
 // on apply. Every sentence here is built from those records; nothing the model wrote is ever shown as a summary.
-import { messages } from '@/messages/vi'
+import { messages } from '@/messages'
+import { localeTag } from '@/shared/lib/locale'
 import type { Change, JobDetail, JobStep, LintIssue } from './api'
 import { changeMessage } from './change-messages'
 
@@ -99,8 +100,8 @@ export function changeSummary(counts: ChangeCounts): string | null {
   return parts.length === 0 ? null : messages.ai.history.changeSummary(parts)
 }
 
-const integer = new Intl.NumberFormat('vi-VN')
-const seconds = new Intl.NumberFormat('vi-VN', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+const integer = new Intl.NumberFormat(localeTag)
+const seconds = new Intl.NumberFormat(localeTag, { minimumFractionDigits: 1, maximumFractionDigits: 1 })
 
 export const formatCount = (value: number): string => integer.format(value)
 

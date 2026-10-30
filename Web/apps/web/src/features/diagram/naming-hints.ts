@@ -1,6 +1,6 @@
 // Naming conventions checked by lint, shown as warnings while typing. Only a blank name blocks a change.
 import { CAMEL, PASCAL, UPPER } from '@uml/diagram-core'
-import { messages } from '@/messages/vi'
+import { messages } from '@/messages'
 
 export type NameRole = 'classifier' | 'attribute' | 'staticAttribute' | 'method' | 'param' | 'literal' | 'free'
 

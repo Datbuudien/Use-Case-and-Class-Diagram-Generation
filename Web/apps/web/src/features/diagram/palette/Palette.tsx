@@ -1,7 +1,7 @@
 import { useReactFlow, useStoreApi } from '@xyflow/react'
 import { Circle, ListOrdered, PersonStanding, Square, SquareDashed, type LucideIcon } from 'lucide-react'
 import { useCollab } from '@/features/collab'
-import { messages } from '@/messages/vi'
+import { messages } from '@/messages'
 import { Label } from '@/shared/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/shared/ui/select'
 import { runAction } from '../actions'

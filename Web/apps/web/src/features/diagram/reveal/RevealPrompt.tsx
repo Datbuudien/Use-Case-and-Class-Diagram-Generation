@@ -1,5 +1,5 @@
 import { LayoutGrid, Loader2, Sparkles } from 'lucide-react'
-import { messages } from '@/messages/vi'
+import { messages } from '@/messages'
 import { Button } from '@/shared/ui/button'
 import type { RevealView } from './reveal-plan'
 

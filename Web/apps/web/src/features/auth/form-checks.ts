@@ -1,6 +1,6 @@
 // What the sign-in and sign-up forms check before calling the server, so a typo is pointed at on its own field
 // instead of coming back as one sentence for the whole form. The server still checks everything again.
-import { messages } from '@/messages/vi'
+import { messages } from '@/messages'
 
 export const PASSWORD_MIN_LENGTH = 8
 

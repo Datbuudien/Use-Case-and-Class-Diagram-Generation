@@ -1,6 +1,7 @@
-// Every user-facing string of the web app. Keep keys stable so an English file can be added next to it.
+// Every user-facing string of the web app, in Vietnamese (the default language). en.ts mirrors it key for key; the
+// rest of the app reads whichever of the two is chosen through messages/index.ts.
 // Field labels in the inspector are the IR schema field names on purpose (they are not translated).
-export const messages = {
+export const vi = {
   app: {
     title: 'UML Collab',
     loading: 'Đang tải…',
@@ -10,6 +11,11 @@ export const messages = {
     close: 'Đóng',
     closeDialog: 'Đóng hộp thoại',
     tagline: 'Thiết kế Use Case & Class Diagram cùng nhau, có AI hỗ trợ',
+  },
+  language: {
+    label: 'Ngôn ngữ',
+    switchTo: 'Switch to English',
+    names: { vi: 'Tiếng Việt', en: 'English' },
   },
   theme: {
     system: 'Giao diện: theo hệ thống (bấm để đổi)',
@@ -298,7 +304,12 @@ export const messages = {
       ],
     },
     onboardingImport: 'Hoặc bấm Nhập trên thanh công cụ để mở file sơ đồ có sẵn.',
-    onboardingShortcuts: 'Xem phím tắt',
+    onboardingIntro: 'Ba bước để có sơ đồ đầu tiên:',
+    onboardingStart: 'Bắt đầu vẽ',
+    onboardingClose: 'Đóng hướng dẫn',
+    onboardingAi: 'Muốn AI vẽ giúp? Bấm nút AI ở góc trên bên phải và mô tả hệ thống của bạn.',
+    emptyCanvas: 'Sơ đồ đang trống.',
+    onboardingReopen: 'Xem hướng dẫn',
     autoLayout: 'Tự động sắp xếp',
     undo: 'Hoàn tác',
     redo: 'Làm lại',
@@ -309,7 +320,7 @@ export const messages = {
     layoutFailed: 'Không sắp xếp được sơ đồ.',
   },
   shortcuts: {
-    open: 'Phím tắt',
+    open: 'Xem phím tắt',
     title: 'Phím tắt của editor',
     description: 'Phím tắt chỉ chạy khi con trỏ không nằm trong ô nhập, hộp thoại hay menu.',
     keyColumn: 'Phím',
@@ -479,7 +490,7 @@ export const messages = {
   lint: {
     title: 'Vấn đề',
     summary: (count: number) => (count === 0 ? 'Không có vấn đề' : `Vấn đề (${count})`),
-    empty: 'Sơ đồ đang hợp lệ theo bộ luật của dữ liệu huấn luyện.',
+    empty: 'Sơ đồ hợp lệ, không có lỗi nào cần sửa.',
     badge: (count: number) => `${count} vấn đề`,
     collapse: 'Thu gọn danh sách vấn đề',
     expand: 'Mở danh sách vấn đề',
@@ -707,3 +718,14 @@ export const messages = {
     'invalid-diagram': 'Sơ đồ chưa hoàn chỉnh. Sửa các lỗi trong bảng Vấn đề rồi xuất lại.',
   },
 } as const
+
+/** The shape every language has to fill: the same keys and arguments, any wording. */
+type Widen<T> = T extends string
+  ? string
+  : T extends (...args: infer A) => infer R
+    ? (...args: A) => Widen<R>
+    : T extends readonly (infer U)[]
+      ? readonly Widen<U>[]
+      : { readonly [K in keyof T]: Widen<T[K]> }
+
+export type Messages = Widen<typeof vi>

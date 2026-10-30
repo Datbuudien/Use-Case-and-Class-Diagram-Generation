@@ -1,7 +1,7 @@
 import { changeRelationType, connect } from '@uml/diagram-core'
 import { useState, type FormEvent } from 'react'
 import { useCollab } from '@/features/collab'
-import { messages } from '@/messages/vi'
+import { messages } from '@/messages'
 import { Button } from '@/shared/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/shared/ui/dialog'
 import { Input } from '@/shared/ui/input'

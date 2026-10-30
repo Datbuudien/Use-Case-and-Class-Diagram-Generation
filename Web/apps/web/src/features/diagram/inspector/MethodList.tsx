@@ -10,7 +10,7 @@ import {
   type ParamSnapshot,
 } from '@uml/diagram-core'
 import { Plus, Trash2 } from 'lucide-react'
-import { messages } from '@/messages/vi'
+import { messages } from '@/messages'
 import { runAction } from '../actions'
 import { useDiagramContext } from '../canvas/diagram-context'
 import { namingHint } from '../naming-hints'

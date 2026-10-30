@@ -1,7 +1,7 @@
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { messages } from '@/messages/vi'
+import { messages } from '@/messages'
 import { useEditorStore } from '../editor-store'
 import { ShortcutsDialog } from './ShortcutsDialog'
 import { SHORTCUT_ROWS } from './shortcuts'

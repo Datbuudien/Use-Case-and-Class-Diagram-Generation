@@ -1,7 +1,7 @@
 import { Copy, Link2 } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { toast } from 'sonner'
-import { messages } from '@/messages/vi'
+import { messages } from '@/messages'
 import { errorMessage } from '@/shared/api/error-message'
 import { copyText } from '@/shared/lib/clipboard'
 import { formatDateTime } from '@/shared/lib/format-date'

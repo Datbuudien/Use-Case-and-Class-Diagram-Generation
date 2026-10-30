@@ -1,6 +1,6 @@
 import { Pencil } from 'lucide-react'
 import { shortAccount } from '@/features/projects'
-import { messages } from '@/messages/vi'
+import { messages } from '@/messages'
 import { formatInteger, NO_VALUE } from '@/shared/lib/format-number'
 import { Button } from '@/shared/ui/button'
 import type { TopUserRow } from './chart-data'

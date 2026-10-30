@@ -1,6 +1,6 @@
 import { Eye, Wifi, WifiOff } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { messages } from '@/messages/vi'
+import { messages } from '@/messages'
 import { cn } from '@/shared/lib/utils'
 import type { CollabState } from './collab-context'
 

@@ -16,7 +16,7 @@ import {
 import { useCallback, useEffect, useMemo, useState, type DragEvent, type PointerEvent } from 'react'
 import { toast } from 'sonner'
 import { RemoteCursors, useAiHighlight, useCollab, usePeerSelection, usePublishPresence } from '@/features/collab'
-import { messages } from '@/messages/vi'
+import { messages } from '@/messages'
 import { runAction } from '../actions'
 import { EdgeContextMenu, type EdgeMenuState } from '../edges/EdgeContextMenu'
 import { UmlMarkerDefs } from '../edges/UmlMarkerDefs'

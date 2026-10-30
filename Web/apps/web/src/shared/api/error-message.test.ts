@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { messages } from '@/messages/vi'
+import { messages } from '@/messages'
 import { errorMessage } from './error-message'
 import { ApiError } from './problem'
 

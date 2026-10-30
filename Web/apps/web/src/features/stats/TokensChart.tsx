@@ -1,5 +1,5 @@
 import { Bar, BarChart, CartesianGrid, Legend, Tooltip, XAxis, YAxis } from 'recharts'
-import { messages } from '@/messages/vi'
+import { messages } from '@/messages'
 import { formatCompact, formatInteger } from '@/shared/lib/format-number'
 import type { TokenDay } from './chart-data'
 import { tableClass } from './helpers'

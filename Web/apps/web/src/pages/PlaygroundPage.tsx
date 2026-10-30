@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import { CollabProvider, useCollab } from '@/features/collab'
 import { DiagramEditor, ensureDefaultDiagrams } from '@/features/diagram'
-import { messages } from '@/messages/vi'
+import { messages } from '@/messages'
 
 function PlaygroundEditor() {
   const { doc } = useCollab()

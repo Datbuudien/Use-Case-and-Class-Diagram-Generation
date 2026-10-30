@@ -1,6 +1,6 @@
 import { renameNode } from '@uml/diagram-core'
 import { useRef, useState } from 'react'
-import { messages } from '@/messages/vi'
+import { messages } from '@/messages'
 import { cn } from '@/shared/lib/utils'
 import { runAction } from '../actions'
 import { useDiagramContext } from '../canvas/diagram-context'

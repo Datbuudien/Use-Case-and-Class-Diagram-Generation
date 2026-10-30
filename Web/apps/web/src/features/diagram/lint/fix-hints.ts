@@ -4,7 +4,7 @@
 // this file only says how the editor fixes each of them. Two rules fire for more than one reason and the fix differs
 // per reason, so they are told apart by the error the linter produced, never by re-implementing the rule.
 import type { LintError } from '@uml/diagram-core'
-import { messages } from '@/messages/vi'
+import { messages } from '@/messages'
 
 type HintKey = keyof typeof messages.lint.hints
 

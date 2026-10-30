@@ -6,7 +6,7 @@ import { Button } from '@/shared/ui/button'
 import { XIcon } from 'lucide-react'
 // The only hand-made change to this generated primitive: its two labels are read by users (one of them only by a
 // screen reader), so they come from the messages file like every other string.
-import { messages } from '@/messages/vi'
+import { messages } from '@/messages'
 
 function Dialog({ ...props }: React.ComponentProps<typeof DialogPrimitive.Root>) {
   return <DialogPrimitive.Root data-slot="dialog" {...props} />

@@ -3,7 +3,7 @@ import { render, screen } from '@testing-library/react'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { describe, expect, it } from 'vitest'
 import * as Y from 'yjs'
-import { messages } from '@/messages/vi'
+import { messages } from '@/messages'
 import { CollabContext, type CollabState } from './collab-context'
 import { CollabGate } from './CollabGate'
 

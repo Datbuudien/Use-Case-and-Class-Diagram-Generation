@@ -1,6 +1,6 @@
 import { Link } from 'react-router'
 import { useProjects } from '@/features/projects'
-import { messages } from '@/messages/vi'
+import { messages } from '@/messages'
 import { formatDateTime } from '@/shared/lib/format-date'
 import { useMyJobs } from './queries'
 

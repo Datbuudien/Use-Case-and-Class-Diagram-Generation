@@ -1,6 +1,6 @@
 import { ChevronDown, ChevronUp, Lightbulb, Trash2 } from 'lucide-react'
 import { useState } from 'react'
-import { messages } from '@/messages/vi'
+import { messages } from '@/messages'
 import { cn } from '@/shared/lib/utils'
 import { Button } from '@/shared/ui/button'
 import { useDiagramContext } from '../canvas/diagram-context'

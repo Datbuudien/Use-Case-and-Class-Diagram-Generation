@@ -1,6 +1,6 @@
 import { ChevronDown, ChevronRight } from 'lucide-react'
 import { useState } from 'react'
-import { messages } from '@/messages/vi'
+import { messages } from '@/messages'
 import { formatTime } from '@/shared/lib/format-date'
 import { Button } from '@/shared/ui/button'
 import { JobDetailsLoader } from './JobDetails'

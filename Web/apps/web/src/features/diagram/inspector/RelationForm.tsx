@@ -8,7 +8,7 @@ import {
   type RelationType,
 } from '@uml/diagram-core'
 import { ArrowLeftRight, Trash2 } from 'lucide-react'
-import { messages } from '@/messages/vi'
+import { messages } from '@/messages'
 import { Button } from '@/shared/ui/button'
 import { runAction } from '../actions'
 import { useDiagramContext } from '../canvas/diagram-context'

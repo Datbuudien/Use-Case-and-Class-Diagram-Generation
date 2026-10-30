@@ -1,5 +1,5 @@
 import { Loader2 } from 'lucide-react'
-import { messages } from '@/messages/vi'
+import { messages } from '@/messages'
 
 /** Whole-page wait: a lazy route, or a page whose first request has not answered yet. */
 export function RouteLoading() {

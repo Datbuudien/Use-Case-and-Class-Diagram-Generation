@@ -3,7 +3,7 @@
 // tabs" creates empty diagrams first and names them in the request, so the old ones stay as they were.
 import { createDiagram, deleteDiagram, findDiagram, listDiagrams, readDiagramSnapshot } from '@uml/diagram-core'
 import type * as Y from 'yjs'
-import { messages } from '@/messages/vi'
+import { messages } from '@/messages'
 import type { DiagramKind } from './api'
 
 export type Placement = 'replace' | 'new-tabs'

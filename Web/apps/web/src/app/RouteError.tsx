@@ -1,5 +1,5 @@
 import { isRouteErrorResponse, Link, useRouteError } from 'react-router'
-import { messages } from '@/messages/vi'
+import { messages } from '@/messages'
 
 export function RouteError() {
   const error = useRouteError()

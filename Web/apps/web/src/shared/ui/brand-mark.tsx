@@ -1,6 +1,6 @@
 import { Workflow } from 'lucide-react'
 import { cn } from '@/shared/lib/utils'
-import { messages } from '@/messages/vi'
+import { messages } from '@/messages'
 
 /** The product name with its mark, as it appears in every header and on the sign-in pages. */
 export function BrandMark({ className, size = 'sm' }: { className?: string; size?: 'sm' | 'lg' }) {

@@ -2,7 +2,7 @@ import { createUndoManager, exportDiagram, lintDiagram, listDiagrams, readDiagra
 import { describe, expect, it } from 'vitest'
 import * as Y from 'yjs'
 import { ensureDefaultDiagrams } from '@/features/diagram'
-import { messages } from '@/messages/vi'
+import { messages } from '@/messages'
 import { sampleFile } from '@/test/diagram-fixtures'
 import { applyImport, ImportError, planImport } from './import-file'
 import { buildProjectFile } from './project-file'

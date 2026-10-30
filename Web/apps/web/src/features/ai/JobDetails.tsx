@@ -1,6 +1,6 @@
 import { Loader2 } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { messages } from '@/messages/vi'
+import { messages } from '@/messages'
 import type { JobDetail, LintIssue } from './api'
 import { changeSummary, digestJob, formatCount, formatLatency } from './job-details'
 import { useJobDetail } from './queries'

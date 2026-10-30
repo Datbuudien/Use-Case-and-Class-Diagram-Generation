@@ -1,4 +1,4 @@
-import { messages } from '@/messages/vi'
+import { messages } from '@/messages'
 import { ApiError } from './problem'
 
 const known = messages.errors as Record<string, string | undefined>

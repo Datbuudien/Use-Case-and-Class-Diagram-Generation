@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 import { BrandMark } from '@/shared/ui/brand-mark'
-import { messages } from '@/messages/vi'
+import { messages } from '@/messages'
+import { LanguageToggle } from '@/shared/ui/language-toggle'
 import { ThemeToggle } from '@/shared/ui/theme-toggle'
 
 /** The frame the sign-in and sign-up forms share. */
@@ -28,7 +29,8 @@ export function AuthLayout({
           backgroundSize: '40px 40px',
         }}
       />
-      <div className="absolute top-4 right-4">
+      <div className="absolute top-4 right-4 flex items-center gap-1">
+        <LanguageToggle />
         <ThemeToggle />
       </div>
       <div className="relative flex flex-col items-center gap-2 text-center">

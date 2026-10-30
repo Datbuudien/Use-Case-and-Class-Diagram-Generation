@@ -11,7 +11,7 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import * as Y from 'yjs'
-import { messages } from '@/messages/vi'
+import { messages } from '@/messages'
 import { DiagramContext } from '../canvas/diagram-context'
 import { ConstraintList } from './ConstraintList'
 

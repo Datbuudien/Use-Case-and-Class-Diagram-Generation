@@ -8,7 +8,7 @@ import {
 } from '@uml/diagram-core'
 import { toast } from 'sonner'
 import type * as Y from 'yjs'
-import { messages } from '@/messages/vi'
+import { messages } from '@/messages'
 import { runAction } from './actions'
 import type { ConditionRequest } from './editor-store'
 

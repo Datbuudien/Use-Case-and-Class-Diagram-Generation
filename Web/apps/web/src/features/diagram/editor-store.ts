@@ -29,6 +29,8 @@ type EditorState = {
   shortcutsOpen: boolean
   /** The AI panel beside the canvas. */
   aiPanelOpen: boolean
+  /** The getting-started guide over an empty diagram was closed; it stays closed until the page is reloaded. */
+  tutorialDismissed: boolean
   setActiveDiagram: (diagramId: string | null) => void
   setTool: (tool: RelationTool) => void
   startEditing: (key: string) => void
@@ -37,6 +39,7 @@ type EditorState = {
   requestCondition: (request: ConditionRequest | null) => void
   setShortcutsOpen: (open: boolean) => void
   setAiPanelOpen: (open: boolean) => void
+  setTutorialDismissed: (dismissed: boolean) => void
 }
 
 export const useEditorStore = create<EditorState>()((set) => ({
@@ -47,6 +50,7 @@ export const useEditorStore = create<EditorState>()((set) => ({
   conditionRequest: null,
   shortcutsOpen: false,
   aiPanelOpen: false,
+  tutorialDismissed: false,
   setActiveDiagram: (diagramId) =>
     set((state) =>
       state.activeDiagramId === diagramId
@@ -65,4 +69,5 @@ export const useEditorStore = create<EditorState>()((set) => ({
   requestCondition: (request) => set({ conditionRequest: request }),
   setShortcutsOpen: (shortcutsOpen) => set({ shortcutsOpen }),
   setAiPanelOpen: (aiPanelOpen) => set({ aiPanelOpen }),
+  setTutorialDismissed: (tutorialDismissed) => set({ tutorialDismissed }),
 }))

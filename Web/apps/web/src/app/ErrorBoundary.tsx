@@ -2,7 +2,7 @@
 // element for a route that fails to load; this one is for a subtree that throws while rendering, and it keeps
 // everything around it — the tabs, the toolbar, the connection to the document — alive.
 import { Component, type ErrorInfo, type ReactNode } from 'react'
-import { messages } from '@/messages/vi'
+import { messages } from '@/messages'
 import { Button } from '@/shared/ui/button'
 
 export type ErrorBoundaryProps = {

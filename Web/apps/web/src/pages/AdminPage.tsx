@@ -2,7 +2,7 @@ import { Suspense } from 'react'
 import { AppHeader } from '@/app/AppHeader'
 import { isAdmin, useSession } from '@/features/auth'
 import { AdminDashboard } from '@/features/stats'
-import { messages } from '@/messages/vi'
+import { messages } from '@/messages'
 
 /**
  * Platform-wide AI usage and per-user quota limits. The page only checks the role to avoid a screen of 403s; the

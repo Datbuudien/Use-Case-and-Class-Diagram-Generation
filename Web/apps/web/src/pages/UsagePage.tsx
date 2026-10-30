@@ -3,7 +3,7 @@ import { AppHeader } from '@/app/AppHeader'
 import { RecentJobs } from '@/features/ai'
 import { useSession } from '@/features/auth'
 import { UsageDashboard } from '@/features/stats'
-import { messages } from '@/messages/vi'
+import { messages } from '@/messages'
 
 /** The signed-in user's AI usage: quota today, tokens per day and their jobs across projects (F8). */
 export function UsagePage() {

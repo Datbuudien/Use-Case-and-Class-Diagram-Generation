@@ -1,6 +1,6 @@
 import { render, screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import { messages } from '@/messages/vi'
+import { messages } from '@/messages'
 import { change, job, lint } from '@/test/ai-jobs'
 import { JobDetails } from './JobDetails'
 

@@ -19,7 +19,7 @@ import {
 } from '@uml/diagram-core'
 import * as Y from 'yjs'
 import { z } from 'zod'
-import { messages } from '@/messages/vi'
+import { messages } from '@/messages'
 import { ProjectFile, PROJECT_FILE_FORMAT, PROJECT_FILE_VERSION, type ParsedProjectFile } from './project-file'
 
 /** Nothing of the scratch document is kept, but its writes must not look like the user's (they are never undone). */

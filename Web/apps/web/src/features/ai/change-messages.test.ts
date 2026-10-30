@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { ChangeSchema } from '@/features/collab'
-import { messages } from '@/messages/vi'
+import { messages } from '@/messages'
 import { changeMessage } from './change-messages'
 
 describe('change messages', () => {

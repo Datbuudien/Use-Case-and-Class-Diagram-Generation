@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { messages } from '@/messages/vi'
+import { messages } from '@/messages'
 import { errorMessage } from '@/shared/api/error-message'
 import { formatInteger, formatPercent, formatSeconds, NO_VALUE } from '@/shared/lib/format-number'
 import { kpis, lastDays, latencyByModel, topUserRows, type Kpis } from './chart-data'

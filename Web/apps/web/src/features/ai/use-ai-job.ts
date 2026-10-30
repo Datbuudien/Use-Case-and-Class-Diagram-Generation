@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
-import { messages } from '@/messages/vi'
+import { messages } from '@/messages'
 import { errorMessage } from '@/shared/api/error-message'
 import { ApiError } from '@/shared/api/problem'
 import { formatTime } from '@/shared/lib/format-date'

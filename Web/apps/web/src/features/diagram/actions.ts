@@ -1,6 +1,6 @@
 import { DiagramError } from '@uml/diagram-core'
 import { toast } from 'sonner'
-import { messages } from '@/messages/vi'
+import { messages } from '@/messages'
 
 export const errorMessage = (error: unknown): string =>
   error instanceof DiagramError ? messages.errors[error.code] : messages.app.unexpectedError

@@ -7,7 +7,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import * as Y from 'yjs'
 import { CollabProvider, useCollab, type CollabState } from '@/features/collab'
 import { applyImport, planImport } from '@/features/export'
-import { messages } from '@/messages/vi'
+import { messages } from '@/messages'
 import { TooltipProvider } from '@/shared/ui/tooltip'
 import { danglingEdgeDoc } from '@/test/diagram-fixtures'
 import { DiagramEditor, type DiagramEditorProps } from './DiagramEditor'
@@ -88,6 +88,7 @@ describe('DiagramEditor', () => {
       selection: { nodes: [], edges: [] },
       conditionRequest: null,
       shortcutsOpen: false,
+      tutorialDismissed: false,
     }),
   )
 
@@ -299,6 +300,19 @@ describe('DiagramEditor', () => {
 
     await userEvent.click(screen.getByTestId('palette-actor'))
     expect(screen.queryByTestId('empty-diagram')).toBeNull()
+  })
+
+  it('closes the getting-started guide with its X and brings it back on request', async () => {
+    renderEditor()
+    await screen.findAllByRole('tab')
+
+    expect(screen.getByRole('dialog', { name: messages.diagram.onboardingTitle })).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: messages.diagram.onboardingClose }))
+    expect(screen.queryByRole('dialog', { name: messages.diagram.onboardingTitle })).toBeNull()
+    expect(screen.getByTestId('empty-diagram')).toHaveTextContent(messages.diagram.emptyCanvas)
+
+    await userEvent.click(screen.getByTestId('reopen-tutorial'))
+    expect(screen.getByRole('dialog', { name: messages.diagram.onboardingTitle })).toBeInTheDocument()
   })
 
   it('opens and hides the AI panel from the toolbar; the playground has no AI', async () => {

@@ -1,4 +1,4 @@
-import { messages } from '@/messages/vi'
+import { messages } from '@/messages'
 import { uniquePeople, type Peer } from './presence'
 
 /** Beyond this many people the row shows a count instead of growing. */

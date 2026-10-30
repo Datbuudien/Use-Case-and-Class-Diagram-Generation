@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { messages } from '@/messages/vi'
+import { messages } from '@/messages'
 import { Button } from '@/shared/ui/button'
 import { RANGE_OPTIONS, type RangeDays } from './helpers'
 

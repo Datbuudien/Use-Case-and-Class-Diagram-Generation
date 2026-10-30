@@ -1,5 +1,5 @@
 import { DiagramError, relationTypesBetween, reverseEdge, type RelationType } from '@uml/diagram-core'
-import { messages } from '@/messages/vi'
+import { messages } from '@/messages'
 import {
   DropdownMenu,
   DropdownMenuContent,

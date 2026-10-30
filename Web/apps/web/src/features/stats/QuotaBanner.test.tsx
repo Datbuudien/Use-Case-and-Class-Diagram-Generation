@@ -1,6 +1,6 @@
 import { screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { messages } from '@/messages/vi'
+import { messages } from '@/messages'
 import { fakeApi, json, problem } from '@/test/fake-api'
 import { renderWithProviders } from '@/test/render'
 import { QuotaBanner } from './QuotaBanner'

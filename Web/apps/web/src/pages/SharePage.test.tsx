@@ -1,6 +1,6 @@
 import { screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { messages } from '@/messages/vi'
+import { messages } from '@/messages'
 import { fakeApi, json, problem } from '@/test/fake-api'
 import { renderRoutes } from '@/test/render'
 import { SharePage } from './SharePage'

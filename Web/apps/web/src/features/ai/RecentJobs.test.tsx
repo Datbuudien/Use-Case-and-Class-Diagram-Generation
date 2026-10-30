@@ -1,6 +1,6 @@
 import { screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { messages } from '@/messages/vi'
+import { messages } from '@/messages'
 import { fakeApi, json } from '@/test/fake-api'
 import { renderWithProviders } from '@/test/render'
 import { RecentJobs } from './RecentJobs'

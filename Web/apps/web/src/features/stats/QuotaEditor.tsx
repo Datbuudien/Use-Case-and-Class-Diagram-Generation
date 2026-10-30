@@ -1,7 +1,7 @@
 import { useId, useState } from 'react'
 import { toast } from 'sonner'
 import { shortAccount } from '@/features/projects'
-import { messages } from '@/messages/vi'
+import { messages } from '@/messages'
 import { errorMessage } from '@/shared/api/error-message'
 import { formatInteger } from '@/shared/lib/format-number'
 import { Button } from '@/shared/ui/button'

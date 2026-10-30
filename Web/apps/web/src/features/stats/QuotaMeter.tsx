@@ -1,6 +1,6 @@
 import { cn } from 'cn'
 import { AlertTriangle, Ban } from 'lucide-react'
-import { messages } from '@/messages/vi'
+import { messages } from '@/messages'
 import { formatInteger } from '@/shared/lib/format-number'
 import { formatTime } from '@/shared/lib/format-date'
 import type { QuotaGauge, QuotaLevel } from './chart-data'

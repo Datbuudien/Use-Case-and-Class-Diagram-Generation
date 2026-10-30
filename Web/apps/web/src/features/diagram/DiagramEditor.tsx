@@ -11,7 +11,7 @@ import {
   useDiagramList,
 } from '@/features/collab'
 import { AiPanel } from '@/features/ai'
-import { messages } from '@/messages/vi'
+import { messages } from '@/messages'
 import { Button } from '@/shared/ui/button'
 import { ThemeToggle } from '@/shared/ui/theme-toggle'
 import { ConditionDialog } from './ConditionDialog'

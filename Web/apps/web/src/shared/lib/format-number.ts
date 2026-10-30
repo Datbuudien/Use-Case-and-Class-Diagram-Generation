@@ -1,10 +1,12 @@
+import { localeTag } from './locale'
+
 // One formatter per kind of number, built once: Intl formatters are slow to build and drift between screens.
-const integer = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 0 })
-const compact = new Intl.NumberFormat('vi-VN', { notation: 'compact', maximumFractionDigits: 1 })
-const percent = new Intl.NumberFormat('vi-VN', { style: 'percent', maximumFractionDigits: 1 })
-const seconds = new Intl.NumberFormat('vi-VN', { minimumFractionDigits: 1, maximumFractionDigits: 1 })
-const subSecond = new Intl.NumberFormat('vi-VN', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-const secondsTick = new Intl.NumberFormat('vi-VN', { maximumSignificantDigits: 3 })
+const integer = new Intl.NumberFormat(localeTag, { maximumFractionDigits: 0 })
+const compact = new Intl.NumberFormat(localeTag, { notation: 'compact', maximumFractionDigits: 1 })
+const percent = new Intl.NumberFormat(localeTag, { style: 'percent', maximumFractionDigits: 1 })
+const seconds = new Intl.NumberFormat(localeTag, { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+const subSecond = new Intl.NumberFormat(localeTag, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+const secondsTick = new Intl.NumberFormat(localeTag, { maximumSignificantDigits: 3 })
 
 /** Shown for a figure that does not exist, e.g. a rate over zero calls — never a misleading 0. */
 export const NO_VALUE = '—'

@@ -3,7 +3,7 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, RouterProvider } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { messages } from '@/messages/vi'
+import { messages } from '@/messages'
 import { resetAccessTokenForTests } from '@/shared/api/access-token'
 import { fakeApi, json, problem } from '@/test/fake-api'
 import { routes } from './router'
@@ -197,5 +197,6 @@ describe('the application shell', () => {
     expect(await screen.findByText(messages.collab.opening, {}, { timeout: 10_000 })).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/p/p1')
     expect(screen.queryByRole('toolbar')).not.toBeInTheDocument()
-  })
+    // The wait above can take most of its 10 s on a busy run, so the test needs more than the default 5 s itself.
+  }, 15_000)
 })

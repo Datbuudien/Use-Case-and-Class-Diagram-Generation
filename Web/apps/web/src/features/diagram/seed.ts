@@ -1,6 +1,6 @@
 import { createDiagram, listDiagrams } from '@uml/diagram-core'
 import type * as Y from 'yjs'
-import { messages } from '@/messages/vi'
+import { messages } from '@/messages'
 
 /** Not LOCAL_ORIGIN: the default tabs are not an undoable user action. */
 export const SEED_ORIGIN = 'seed'

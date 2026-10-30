@@ -1,6 +1,6 @@
 import type { DiagramInfo } from '@uml/diagram-core'
 import { Boxes, Users } from 'lucide-react'
-import { messages } from '@/messages/vi'
+import { messages } from '@/messages'
 import { Tabs, TabsList, TabsTrigger } from '@/shared/ui/tabs'
 
 export type DiagramTabsProps = {
