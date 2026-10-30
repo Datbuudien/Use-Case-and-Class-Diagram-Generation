@@ -117,6 +117,8 @@ export function AiComposer({
     submit(false)
   }
 
+  const placeholder =
+    task === 'generate' ? chat.placeholderGenerate : chat.placeholderEdit[activeDiagram?.type ?? 'usecase']
   const context =
     task === 'edit'
       ? activeDiagram
@@ -172,9 +174,9 @@ export function AiComposer({
           rows={1}
           value={text}
           disabled={busy}
-          aria-label={task === 'generate' ? chat.placeholderGenerate : chat.placeholderEdit}
+          aria-label={placeholder}
           aria-invalid={tooLong}
-          placeholder={task === 'generate' ? chat.placeholderGenerate : chat.placeholderEdit}
+          placeholder={placeholder}
           data-testid="ai-input"
           className="placeholder:text-muted-foreground field-sizing-content max-h-40 min-h-9 w-full resize-none bg-transparent px-1.5 py-1 text-xs leading-relaxed outline-none disabled:opacity-60"
           onChange={(event) => {

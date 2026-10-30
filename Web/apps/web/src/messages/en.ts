@@ -136,7 +136,10 @@ export const en: Messages = {
       modeGenerate: 'Generate',
       modeEdit: 'Edit diagram',
       placeholderGenerate: 'Describe the system to design…',
-      placeholderEdit: 'What should change? For example: add a Librarian actor who manages the catalogue',
+      placeholderEdit: {
+        usecase: 'What should change? For example: add a Librarian actor who manages the catalogue',
+        class: 'What should change? For example: add a Fine class with amount and paidAt, linked to Loan',
+      },
       placementReplace: 'Replace current',
       placementNewTabs: 'New tabs',
       send: 'Send',

@@ -131,7 +131,10 @@ export const vi = {
       modeGenerate: 'Sinh mới',
       modeEdit: 'Sửa sơ đồ',
       placeholderGenerate: 'Mô tả hệ thống cần thiết kế…',
-      placeholderEdit: 'Muốn sửa gì? Ví dụ: thêm actor Thủ thư quản lý danh mục sách',
+      placeholderEdit: {
+        usecase: 'Muốn sửa gì? Ví dụ: thêm actor Thủ thư quản lý danh mục sách',
+        class: 'Muốn sửa gì? Ví dụ: thêm class Fine có amount và paidAt, liên kết với Loan',
+      },
       placementReplace: 'Thay sơ đồ hiện có',
       placementNewTabs: 'Tab mới',
       send: 'Gửi',

@@ -12,7 +12,7 @@ import { Palette } from './palette/Palette'
 
 export type DiagramWorkspaceProps = { doc: Y.Doc; diagramId: string }
 
-/** Palette, canvas, problems and inspector of one diagram, sharing a single snapshot of the document. */
+/** Palette and inspector, canvas and problems of one diagram, sharing a single snapshot of the document. */
 export function DiagramWorkspace({ doc, diagramId }: DiagramWorkspaceProps) {
   const snapshot = useDiagramSnapshot(doc, diagramId)
   const lint = useDiagramLint(snapshot)
@@ -31,14 +31,15 @@ export function DiagramWorkspace({ doc, diagramId }: DiagramWorkspaceProps) {
             reset key only matters if that ever changes. */}
         <ErrorBoundary resetKey={diagramId}>
           <div className="flex min-h-0 flex-1">
-            <div className="bg-card flex w-56 shrink-0 flex-col border-r">
+            {/* Palette and inspector share one column, so the canvas keeps its width beside the AI panel. */}
+            <div className="bg-card flex w-72 shrink-0 flex-col overflow-y-auto border-r">
               <Palette />
+              <Inspector />
             </div>
             <div className="flex min-h-0 min-w-0 flex-1 flex-col">
               <DiagramCanvas />
               <ProblemsPanel />
             </div>
-            <Inspector />
           </div>
         </ErrorBoundary>
       </LintContext.Provider>

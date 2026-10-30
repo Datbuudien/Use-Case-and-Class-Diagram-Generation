@@ -50,35 +50,37 @@ export function Palette() {
   }
 
   return (
-    <aside aria-label={messages.palette.title} className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto p-3">
+    <aside aria-label={messages.palette.title} className="flex shrink-0 flex-col gap-4 p-3">
       <div className="flex flex-col gap-2">
         <h2 className="text-muted-foreground text-[11px] font-semibold tracking-wider uppercase">
           {messages.palette.title}
         </h2>
         <p className="text-[11px] text-muted-foreground">{messages.palette.hint}</p>
-        {PALETTE_ITEMS[snapshot.type].map((kind) => {
-          const Icon = ICONS[kind]
-          return (
-            <button
-              key={kind}
-              type="button"
-              draggable={canEdit}
-              disabled={!canEdit}
-              data-testid={`palette-${kind}`}
-              onDragStart={(event) => {
-                event.dataTransfer.setData(PALETTE_MIME, kind)
-                event.dataTransfer.effectAllowed = 'copy'
-              }}
-              onClick={() => addInView(kind)}
-              className="group/item bg-background hover:border-brand-300 hover:bg-accent/50 dark:hover:border-brand-700 flex cursor-grab items-center gap-2.5 rounded-lg border px-2 py-1.5 text-left text-xs font-medium shadow-xs transition-all duration-150 hover:-translate-y-px hover:shadow-sm active:cursor-grabbing disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0"
-            >
-              <span className="bg-accent text-accent-foreground grid size-7 place-items-center rounded-md transition-colors group-hover/item:bg-brand-500 group-hover/item:text-white">
-                <Icon className="size-4" aria-hidden="true" />
-              </span>
-              {messages.palette.items[kind]}
-            </button>
-          )
-        })}
+        <div className="grid grid-cols-2 gap-1.5">
+          {PALETTE_ITEMS[snapshot.type].map((kind) => {
+            const Icon = ICONS[kind]
+            return (
+              <button
+                key={kind}
+                type="button"
+                draggable={canEdit}
+                disabled={!canEdit}
+                data-testid={`palette-${kind}`}
+                onDragStart={(event) => {
+                  event.dataTransfer.setData(PALETTE_MIME, kind)
+                  event.dataTransfer.effectAllowed = 'copy'
+                }}
+                onClick={() => addInView(kind)}
+                className="group/item bg-background hover:border-brand-300 hover:bg-accent/50 dark:hover:border-brand-700 flex cursor-grab items-center gap-2.5 rounded-lg border px-2 py-1.5 text-left text-xs font-medium shadow-xs transition-all duration-150 hover:-translate-y-px hover:shadow-sm active:cursor-grabbing disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:translate-y-0"
+              >
+                <span className="bg-accent text-accent-foreground grid size-7 place-items-center rounded-md transition-colors group-hover/item:bg-brand-500 group-hover/item:text-white">
+                  <Icon className="size-4" aria-hidden="true" />
+                </span>
+                {messages.palette.items[kind]}
+              </button>
+            )
+          })}
+        </div>
       </div>
       <div className="flex flex-col gap-2">
         <Label
