@@ -1,8 +1,8 @@
 import { MARKER } from './edge-style'
 
-const stroke = { stroke: 'var(--foreground)', strokeWidth: 1.5 }
-const hollow = { ...stroke, fill: 'var(--background)' }
-const filled = { ...stroke, fill: 'var(--foreground)' }
+const stroke = { stroke: 'var(--uml-edge-stroke)', strokeWidth: 1.5, strokeLinejoin: 'round' } as const
+const hollow = { ...stroke, fill: 'var(--uml-canvas-bg)' }
+const filled = { ...stroke, fill: 'var(--uml-edge-stroke)' }
 
 /**
  * Marker definitions, rendered inside ViewportPortal so image export (which clones the viewport) keeps them.

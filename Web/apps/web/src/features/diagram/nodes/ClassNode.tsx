@@ -7,11 +7,11 @@ import { useElementProblems } from '../lint/lint-context'
 import { LintBadge } from '../lint/LintBadge'
 import { ConnectionHandles } from './ConnectionHandles'
 import { InlineName } from './InlineName'
-import { lintState, nodeFrame } from './node-frame'
+import { lintState, NODE_SURFACE, nodeFrame } from './node-frame'
 
 function Compartment({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <ul aria-label={label} className="min-h-3 border-t border-foreground px-2 py-1">
+    <ul aria-label={label} className="min-h-3 border-t border-[var(--uml-node-border)] px-2.5 py-1.5">
       {children}
     </ul>
   )
@@ -36,16 +36,17 @@ export const ClassNode = memo(function ClassNode({ id, data, selected, isConnect
       data-testid="node-classifier"
       data-lint={lintState(problems)}
       className={cn(
-        'group min-w-40 rounded-sm border border-foreground bg-background font-mono text-[11px] leading-4',
+        'group min-w-44 rounded-lg font-mono text-[11px] leading-[1.15rem]',
+        NODE_SURFACE,
         nodeFrame(selected, problems),
       )}
     >
-      <div className="px-2 py-1 text-center">
+      <div className="rounded-t-lg bg-[var(--uml-node-header)] px-3 py-1.5 text-center">
         {stereotype && <div className="text-[10px] text-muted-foreground">{stereotype}</div>}
         <div
           data-testid="class-name"
           className={cn(
-            'font-sans text-xs font-semibold',
+            'font-sans text-[13px] font-semibold',
             classifier.isAbstract && classifier.kind === 'class' && 'italic',
           )}
         >

@@ -28,7 +28,7 @@ export function EmptyDiagramHint({ type, canEdit }: { type: DiagramType; canEdit
       data-testid="empty-diagram"
       className="export-exclude pointer-events-none absolute inset-x-0 top-1/4 flex justify-center px-6"
     >
-      <div className="bg-background/80 flex max-w-md flex-col gap-2 rounded-lg border border-dashed p-4 text-sm">
+      <div className="bg-card/90 border-brand-200 dark:border-brand-800 flex max-w-md flex-col gap-2 rounded-xl border border-dashed p-5 text-sm shadow-sm backdrop-blur-sm">
         <h2 className="font-semibold">{messages.diagram.onboardingTitle}</h2>
         <ol className="flex list-decimal flex-col gap-1.5 pl-4 text-xs text-muted-foreground">
           {messages.diagram.onboardingSteps[type].map((step) => (

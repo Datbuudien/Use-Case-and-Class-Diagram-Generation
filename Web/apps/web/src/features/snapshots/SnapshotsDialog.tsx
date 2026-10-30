@@ -51,7 +51,7 @@ export function SnapshotsDialog({ projectId }: { projectId: string }) {
       }}
     >
       <DialogTrigger asChild>
-        <Button variant="outline" size="sm" data-testid="snapshots-open">
+        <Button variant="ghost" size="sm" data-testid="snapshots-open">
           <History /> {messages.snapshots.menu}
         </Button>
       </DialogTrigger>

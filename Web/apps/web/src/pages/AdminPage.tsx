@@ -13,8 +13,8 @@ export function AdminPage() {
   return (
     <div className="min-h-svh">
       <AppHeader />
-      <main className="mx-auto grid max-w-5xl gap-4 p-6">
-        <h1 className="text-xl font-semibold">{messages.stats.admin.title}</h1>
+      <main className="mx-auto grid max-w-6xl gap-6 px-4 py-8 sm:px-6">
+        <h1 className="text-2xl font-semibold tracking-tight">{messages.stats.admin.title}</h1>
         {isAdmin(session.data) ? (
           <Suspense fallback={<p className="text-muted-foreground text-sm">{messages.app.loading}</p>}>
             <AdminDashboard currentUserId={session.data?.id ?? ''} />

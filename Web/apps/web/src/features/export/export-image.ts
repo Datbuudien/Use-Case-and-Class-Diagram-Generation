@@ -12,9 +12,9 @@ const EXCLUDED_CLASSES = ['export-exclude', 'react-flow__handle', 'react-flow__n
 const keep = (element: HTMLElement) => !EXCLUDED_CLASSES.some((name) => element.classList?.contains(name))
 
 /**
- * Renders the diagram area `bounds` (flow coordinates of every node, not only the visible part) at zoom 1 on the
- * page background. While capturing, the root gets `data-exporting` so selection and lint marks are styled away
- * (index.css).
+ * Renders the diagram area `bounds` (flow coordinates of every node, not only the visible part) at zoom 1 on a white
+ * background. While capturing, the root gets `data-exporting` so selection and lint marks are styled away and the
+ * diagram takes the light palette, whatever mode the page is in (index.css).
  */
 export async function renderDiagramImage(root: HTMLElement, bounds: Rect, format: ImageFormat) {
   const viewport = root.querySelector<HTMLElement>('.react-flow__viewport')
@@ -24,7 +24,7 @@ export async function renderDiagramImage(root: HTMLElement, bounds: Rect, format
   const options = {
     width,
     height,
-    backgroundColor: getComputedStyle(document.body).backgroundColor,
+    backgroundColor: getComputedStyle(document.documentElement).getPropertyValue('--uml-export-bg').trim() || '#ffffff',
     pixelRatio: format === 'png' ? 2 : 1,
     // System fonts only: nothing to embed, and no stylesheet fetches.
     skipFonts: true,

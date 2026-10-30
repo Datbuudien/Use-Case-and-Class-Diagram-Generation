@@ -84,7 +84,7 @@ export function ProblemsPanel() {
       aria-label={messages.lint.title}
       data-testid="problems-panel"
       data-count={problems.length}
-      className="flex max-h-52 shrink-0 flex-col border-t text-xs"
+      className="bg-card flex max-h-52 shrink-0 flex-col border-t text-xs"
     >
       <div className="flex items-center justify-between gap-3 px-3 py-1.5">
         <h2 className={cn('font-semibold', problems.length > 0 && 'text-destructive')}>

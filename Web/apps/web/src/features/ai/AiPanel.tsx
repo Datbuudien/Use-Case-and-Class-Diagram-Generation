@@ -49,11 +49,13 @@ export function AiPanel({ projectId, activeDiagram, onShowDiagram, onClose, open
       aria-label={messages.ai.title}
       data-testid="ai-panel"
       hidden={!open}
-      className="flex w-80 shrink-0 flex-col gap-3 overflow-y-auto border-l p-3 [&[hidden]]:hidden"
+      className="bg-card animate-in fade-in slide-in-from-right-8 my-2 mr-2 flex w-[22rem] shrink-0 flex-col gap-3 overflow-y-auto rounded-tl-[30px] rounded-tr-xl rounded-br-xl rounded-bl-xl border p-4 shadow-xl shadow-slate-900/10 duration-300 ease-[cubic-bezier(0.4,0,0.2,1)] [&[hidden]]:hidden"
     >
-      <div className="flex items-center justify-between gap-2">
-        <h2 className="flex items-center gap-1.5 text-sm font-semibold">
-          <Sparkles className="size-4" aria-hidden />
+      <div className="-mx-4 -mt-4 flex items-center justify-between gap-2 rounded-tl-[30px] rounded-tr-xl border-b bg-gradient-to-r from-brand-500/10 to-transparent px-4 py-3">
+        <h2 className="flex items-center gap-2 text-sm font-semibold">
+          <span className="from-brand-500 to-brand-700 grid size-7 place-items-center rounded-full bg-gradient-to-br text-white shadow-sm">
+            <Sparkles className="size-3.5" aria-hidden />
+          </span>
           {messages.ai.title}
         </h2>
         <Button variant="ghost" size="icon-sm" aria-label={messages.ai.closePanel} onClick={onClose}>

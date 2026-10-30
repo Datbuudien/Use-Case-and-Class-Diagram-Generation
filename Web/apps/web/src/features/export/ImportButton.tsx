@@ -86,7 +86,7 @@ export function ImportButton({ onImported }: ImportButtonProps) {
         onChange={(event) => void handleFile(event)}
       />
       <Button
-        variant="outline"
+        variant="ghost"
         size="sm"
         disabled={busy || !canEdit}
         title={canEdit ? messages.import.hint : messages.collab.viewerHint}

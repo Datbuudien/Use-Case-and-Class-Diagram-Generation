@@ -1,5 +1,6 @@
 import { BaseEdge, EdgeLabelRenderer, useInternalNode, type EdgeProps, type InternalNode } from '@xyflow/react'
 import { memo } from 'react'
+import { cn } from '@/shared/lib/utils'
 import { edgeGeometry, endLabelPoint, type EdgeEnd, type Point } from '../canvas/geometry'
 import type { UmlFlowEdge, UmlFlowNode } from '../canvas/flow-types'
 import { useElementProblems } from '../lint/lint-context'
@@ -20,7 +21,7 @@ function Label({ at, text, testId }: { at: Point; text: string; testId: string }
   return (
     <div
       data-testid={testId}
-      className="nodrag nopan pointer-events-none absolute rounded bg-background/85 px-1 text-[11px] leading-4 whitespace-nowrap text-foreground"
+      className="nodrag nopan pointer-events-none absolute rounded-md bg-[var(--uml-edge-label-bg)] px-1.5 text-[11px] leading-4 whitespace-nowrap text-foreground"
       style={{ transform: `translate(-50%, -50%) translate(${at.x}px, ${at.y}px)` }}
     >
       {text}
@@ -41,7 +42,7 @@ const BADGE_LIFT = 18
 const strokeOf = (peerColor: string | undefined, aiTouched: boolean | undefined, hasProblems: boolean): string => {
   if (peerColor !== undefined) return `var(--uml-collab-stroke, ${peerColor})`
   if (aiTouched === true) return 'var(--uml-collab-stroke, var(--uml-ai-highlight))'
-  return hasProblems ? 'var(--uml-edge-lint-stroke)' : 'var(--foreground)'
+  return hasProblems ? 'var(--uml-edge-lint-stroke)' : 'var(--uml-edge-stroke)'
 }
 
 /** Floating UML edge: ends on the node outlines, UML markers, stereotype/label/condition and multiplicities. */
@@ -64,12 +65,16 @@ export const UmlEdge = memo(function UmlEdge({ id, source, target, data, selecte
         markerStart={style.markerStart && `url(#${style.markerStart})`}
         markerEnd={style.markerEnd && `url(#${style.markerEnd})`}
         data-lint={problems.length > 0 ? 'error' : undefined}
+        // Lets the stylesheet draw a relation the AI has just written along its path (index.css).
+        className={cn(data.aiTouched && 'uml-ai-touched', style.dashed && 'uml-edge-dashed') || undefined}
         // Lint and selection go through variables that an image export resets (see index.css). The collaboration
         // marks come through `data` because this edge draws its own stroke (see canvas/decorate.ts).
         style={{
           stroke: strokeOf(data.peerColor, data.aiTouched, problems.length > 0),
           strokeWidth:
-            selected || data.peerColor !== undefined || data.aiTouched ? 'var(--uml-edge-selected-width)' : 1.25,
+            selected || data.peerColor !== undefined || data.aiTouched
+              ? 'var(--uml-edge-selected-width)'
+              : 'var(--uml-edge-width)',
           strokeDasharray: style.dashed ? '6 4' : undefined,
         }}
       />

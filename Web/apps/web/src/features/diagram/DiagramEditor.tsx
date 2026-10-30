@@ -1,5 +1,5 @@
 import { ReactFlowProvider } from '@xyflow/react'
-import { ArrowLeft } from 'lucide-react'
+import { ArrowLeft, Workflow } from 'lucide-react'
 import { Link } from 'react-router'
 import {
   AiHighlightProvider,
@@ -13,6 +13,7 @@ import {
 import { AiPanel } from '@/features/ai'
 import { messages } from '@/messages/vi'
 import { Button } from '@/shared/ui/button'
+import { ThemeToggle } from '@/shared/ui/theme-toggle'
 import { ConditionDialog } from './ConditionDialog'
 import { DiagramTabs } from './DiagramTabs'
 import { DiagramToolbar } from './DiagramToolbar'
@@ -50,7 +51,7 @@ export function DiagramEditor({ title, projectId, projectName }: DiagramEditorPr
     <ReactFlowProvider>
       <AiHighlightProvider doc={doc}>
         <div className="bg-background text-foreground flex h-svh flex-col">
-          <header className="flex flex-wrap items-center justify-between gap-2 border-b px-3 py-2">
+          <header className="bg-card relative z-10 flex flex-wrap items-center justify-between gap-2 border-b px-3 py-2 shadow-[0_1px_3px_rgb(15_23_42/0.04)]">
             <div className="flex min-w-0 items-center gap-3">
               {/* Only for a project: the playground is reached by its own address and has no dashboard behind it. */}
               {projectId && (
@@ -60,12 +61,23 @@ export function DiagramEditor({ title, projectId, projectName }: DiagramEditorPr
                   </Link>
                 </Button>
               )}
-              {title && <h1 className="truncate text-sm font-semibold">{title}</h1>}
+              {title && (
+                <h1 className="flex min-w-0 items-center gap-2 text-sm font-semibold">
+                  <span
+                    aria-hidden
+                    className="from-brand-500 to-brand-800 grid size-6 shrink-0 place-items-center rounded-md bg-gradient-to-br text-white"
+                  >
+                    <Workflow className="size-3.5" />
+                  </span>
+                  <span className="truncate">{title}</span>
+                </h1>
+              )}
               <DiagramTabs diagrams={diagrams} activeId={active?.id} onSelect={select} />
             </div>
             <div className="flex flex-wrap items-center gap-3">
               <PresenceAvatars peers={people} />
               <CollabStatusBadge state={collab} />
+              <ThemeToggle />
               <DiagramToolbar
                 activeDiagram={active}
                 projectId={projectId}

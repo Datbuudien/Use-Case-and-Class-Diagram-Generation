@@ -86,9 +86,11 @@ export function Inspector() {
     <aside
       aria-label={messages.inspector.title}
       data-testid="inspector"
-      className="flex w-80 shrink-0 flex-col gap-3 overflow-y-auto border-l p-3"
+      className="bg-card flex w-80 shrink-0 flex-col gap-3 overflow-y-auto border-l p-3"
     >
-      <h2 className="text-xs font-semibold">{messages.inspector.title}</h2>
+      <h2 className="text-muted-foreground text-[11px] font-semibold tracking-wider uppercase">
+        {messages.inspector.title}
+      </h2>
       <Suggestions snapshot={snapshot} />
       <fieldset disabled={!canEdit} className="flex min-w-0 flex-col gap-3">
         <SelectedElement />

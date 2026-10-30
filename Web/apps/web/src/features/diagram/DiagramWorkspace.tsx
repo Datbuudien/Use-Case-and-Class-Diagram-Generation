@@ -31,7 +31,7 @@ export function DiagramWorkspace({ doc, diagramId }: DiagramWorkspaceProps) {
             reset key only matters if that ever changes. */}
         <ErrorBoundary resetKey={diagramId}>
           <div className="flex min-h-0 flex-1">
-            <div className="flex w-52 shrink-0 flex-col border-r">
+            <div className="bg-card flex w-56 shrink-0 flex-col border-r">
               <Palette />
             </div>
             <div className="flex min-h-0 min-w-0 flex-1 flex-col">

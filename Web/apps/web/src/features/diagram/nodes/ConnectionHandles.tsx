@@ -3,7 +3,12 @@ import { cn } from '@/shared/lib/utils'
 
 const SIDES = [Position.Top, Position.Right, Position.Bottom, Position.Left] as const
 
-const handleStyle = { width: 10, height: 10, background: 'var(--background)', border: '1.5px solid var(--foreground)' }
+const handleStyle = {
+  width: 10,
+  height: 10,
+  background: 'var(--uml-node-bg)',
+  border: '2px solid var(--uml-edge-stroke)',
+}
 
 /**
  * Four connection points shown on hover (connection mode is loose, so any point can start or end a relation).

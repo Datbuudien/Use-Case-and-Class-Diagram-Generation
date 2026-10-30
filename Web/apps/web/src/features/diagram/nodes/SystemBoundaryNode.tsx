@@ -18,11 +18,11 @@ export const SystemBoundaryNode = memo(function SystemBoundaryNode({ id, data, s
       data-testid="node-system"
       data-lint={lintState(problems)}
       className={cn(
-        'pointer-events-none size-full rounded-md border border-foreground/70 bg-muted/20 px-3 py-2',
+        'pointer-events-none size-full rounded-xl border-[1.5px] border-[var(--uml-boundary-border)] bg-[var(--uml-boundary-bg)] px-3 py-2',
         nodeFrame(selected, problems),
       )}
     >
-      <span className="pointer-events-auto inline-block cursor-pointer text-xs font-semibold">
+      <span className="pointer-events-auto inline-block cursor-pointer rounded-md bg-[var(--uml-node-header)] px-2 py-0.5 text-xs font-semibold">
         <InlineName nodeKey={id} value={data.name} role="free" />
       </span>
       <LintBadge problems={problems} className="-top-2 -right-2" />

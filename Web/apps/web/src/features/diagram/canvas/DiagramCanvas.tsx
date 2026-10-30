@@ -1,6 +1,7 @@
 import { writeLayout } from '@uml/diagram-core'
 import {
   Background,
+  BackgroundVariant,
   ConnectionMode,
   Controls,
   MiniMap,
@@ -33,8 +34,8 @@ import { useDiagramFlow } from './use-diagram-flow'
 
 /**
  * Fits the view once, when a diagram that already has content is opened (the workspace remounts per diagram, so
- * opening a sample fits too). Adding elements never moves the view. Deferred by a frame so the canvas container
- * and the system boundary (placed from measured use cases) have their final size.
+ * opening a sample fits too). Adding elements by hand never moves the view. Deferred by a frame so the canvas
+ * container and the system boundary (placed from measured use cases) have their final size.
  */
 function FitOnOpen({ hasContent }: { hasContent: boolean }) {
   const initialized = useNodesInitialized()
@@ -48,6 +49,32 @@ function FitOnOpen({ hasContent }: { hasContent: boolean }) {
     })
     return () => cancelAnimationFrame(frame)
   }, [pending, initialized, fitView])
+  return null
+}
+
+/** How long the camera takes to glide onto a diagram the AI has just written. */
+const AI_FIT_MS = 650
+
+/**
+ * Brings what the AI has just written into view. A generation that replaces the open diagram (or fills an empty one)
+ * would otherwise land wherever the old elements were, often off-screen; the camera glides there once per batch, after
+ * the new nodes are measured, and never again while the same marks are shown.
+ */
+function FitOnAiBatch({ touched }: { touched: ReadonlySet<string> }) {
+  const initialized = useNodesInitialized()
+  const { fitView, getNodes } = useReactFlow()
+  const [seen, setSeen] = useState<ReadonlySet<string>>(touched)
+  const fresh = touched !== seen && touched.size > 0
+  useEffect(() => {
+    // The batch record and the new elements may reach this tab in either order: until the elements are on the canvas
+    // and measured there is nothing to fit (a batch about another diagram simply never gets here).
+    if (!fresh || !initialized || !getNodes().some((node) => touched.has(node.id))) return
+    const frame = requestAnimationFrame(() => {
+      void fitView({ padding: 0.12, maxZoom: 1, duration: AI_FIT_MS })
+      setSeen(touched)
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [fresh, initialized, touched, fitView, getNodes])
   return null
 }
 
@@ -148,7 +175,7 @@ export function DiagramCanvas() {
 
   return (
     <div
-      className="relative min-h-0 min-w-0 flex-1"
+      className="relative min-h-0 min-w-0 flex-1 bg-[var(--uml-canvas-bg)]"
       data-testid="diagram-canvas"
       data-diagram-type={snapshot.type}
       onDragOver={onDragOver}
@@ -184,15 +211,23 @@ export function DiagramCanvas() {
         zoomOnDoubleClick={false}
         minZoom={0.1}
         maxZoom={2}
+        className="uml-canvas"
+        proOptions={{ hideAttribution: true }}
       >
         <ViewportPortal>
           <UmlMarkerDefs />
         </ViewportPortal>
         <RemoteCursors provider={provider} diagramId={diagramId} />
-        <Background />
-        <Controls showInteractive={false} />
-        <MiniMap pannable zoomable />
+        <Background variant={BackgroundVariant.Lines} gap={40} color="var(--uml-grid)" />
+        <Controls showInteractive={false} position="bottom-left" />
+        <MiniMap
+          pannable
+          zoomable
+          nodeBorderRadius={6}
+          nodeColor={(node) => (aiTouched.has(node.id) ? 'var(--uml-ai-highlight)' : 'var(--uml-node-border)')}
+        />
         <FitOnOpen hasContent={!flow.isEmpty} />
+        <FitOnAiBatch touched={aiTouched} />
       </ReactFlow>
       <EdgeContextMenu state={menu} onClose={() => setMenu(null)} />
       {flow.isEmpty && <EmptyDiagramHint type={snapshot.type} canEdit={canEdit} />}

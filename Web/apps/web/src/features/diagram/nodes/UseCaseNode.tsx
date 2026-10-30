@@ -7,7 +7,7 @@ import { useElementProblems } from '../lint/lint-context'
 import { LintBadge } from '../lint/LintBadge'
 import { ConnectionHandles } from './ConnectionHandles'
 import { InlineName } from './InlineName'
-import { lintState, nodeFrame } from './node-frame'
+import { lintState, NODE_SURFACE, nodeFrame } from './node-frame'
 
 export const UseCaseNode = memo(function UseCaseNode({
   id,
@@ -24,7 +24,8 @@ export const UseCaseNode = memo(function UseCaseNode({
             data-testid="node-usecase"
             data-lint={lintState(problems)}
             className={cn(
-              'group flex min-h-16 max-w-64 min-w-36 items-center justify-center rounded-[50%] border border-foreground bg-background px-6 py-4 text-center text-xs font-medium',
+              'group flex min-h-16 max-w-64 min-w-36 items-center justify-center rounded-[50%] px-6 py-4 text-center text-xs font-medium',
+              NODE_SURFACE,
               nodeFrame(selected, problems),
             )}
           >

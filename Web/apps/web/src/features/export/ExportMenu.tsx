@@ -85,7 +85,7 @@ export function ExportMenu({ diagram, projectName, projectId }: ExportMenuProps)
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="outline" size="sm" disabled={!diagram || busy} data-testid="export-menu">
+        <Button variant="ghost" size="sm" disabled={!diagram || busy} data-testid="export-menu">
           <Download /> {messages.export.menu}
         </Button>
       </DropdownMenuTrigger>
