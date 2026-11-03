@@ -17,7 +17,7 @@ import { anchorAt, edgeGeometry, endLabelPoint, outlineOf, type EdgeEnd, type Po
 import type { UmlFlowEdge, UmlFlowNode } from '../canvas/flow-types'
 import { useElementProblems } from '../lint/lint-context'
 import { LintBadge } from '../lint/LintBadge'
-import { edgeStyle } from './edge-style'
+import { edgeStroke, edgeStyle } from './edge-style'
 
 const endOf = (node: InternalNode<UmlFlowNode>, anchor: number | undefined): EdgeEnd => ({
   box: {
@@ -113,19 +113,6 @@ function Label({ at, text, testId }: { at: Point; text: string; testId: string }
 const BADGE_LIFT = 18
 
 /**
- * A peer's selection colour wins over the AI mark, which wins over the lint red: the collaboration marks say what is
- * happening right now, while the lint colour is also in the problems panel.
- *
- * <p>Both go through `--uml-collab-stroke`, which is only defined while an image is being captured: an exported
- * diagram must not show who was clicking at the time (index.css, KI-024).
- */
-const strokeOf = (peerColor: string | undefined, aiTouched: boolean | undefined, hasProblems: boolean): string => {
-  if (peerColor !== undefined) return `var(--uml-collab-stroke, ${peerColor})`
-  if (aiTouched === true) return 'var(--uml-collab-stroke, var(--uml-ai-highlight))'
-  return hasProblems ? 'var(--uml-edge-lint-stroke)' : 'var(--uml-edge-stroke)'
-}
-
-/**
  * UML edge: ends on the node outlines — floating, or pinned on an anchor the user chose — with UML markers,
  * stereotype/label/condition and multiplicities. A selected edge shows a grip on each end to move its anchor.
  */
@@ -184,11 +171,12 @@ export const UmlEdge = memo(function UmlEdge({ id, source, target, data, selecte
         // Lint and selection go through variables that an image export resets (see index.css). The collaboration
         // marks come through `data` because this edge draws its own stroke (see canvas/decorate.ts).
         style={{
-          stroke: strokeOf(data.peerColor, data.aiTouched, problems.length > 0),
-          strokeWidth:
-            selected || data.peerColor !== undefined || data.aiTouched
-              ? 'var(--uml-edge-selected-width)'
-              : 'var(--uml-edge-width)',
+          ...edgeStroke({
+            selected: selected === true,
+            peerColor: data.peerColor,
+            aiTouched: data.aiTouched,
+            hasProblems: problems.length > 0,
+          }),
           strokeDasharray: style.dashed ? '6 4' : undefined,
         }}
       />

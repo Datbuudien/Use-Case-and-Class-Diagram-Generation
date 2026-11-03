@@ -155,7 +155,17 @@
   --uml-edge-width: 1.6px;
   --uml-edge-lint-stroke: var(--destructive);
   --uml-edge-selected-width: 2.6px;
-  --uml-ai-highlight: #2196f3;
+  /*
+   * What the user has selected: a darker blue than the relations, at least 3:1 against the canvas (WCAG 1.4.11),
+   * with a halo so a thin outline still reads at a glance. The AI mark is violet so the two never look alike.
+   */
+  --uml-selection: #1565c0;
+  --uml-selection-width: 2.5px;
+  --uml-selection-halo: rgb(21 101 192 / 16%);
+  --uml-selection-glow: rgb(21 101 192 / 30%);
+  --uml-selection-edge-width: 3.2px;
+  --uml-selection-area-bg: rgb(21 101 192 / 8%);
+  --uml-ai-highlight: #7c3aed;
   --uml-export-bg: #ffffff;
 }
 
@@ -172,7 +182,12 @@
   --uml-boundary-border: #4a5568;
   --uml-edge-hover: #64b5f6;
   --uml-edge-label-bg: rgb(20 23 32 / 88%);
-  --uml-ai-highlight: #42a5f5;
+  /* On the dark canvas the brand blue sinks into the relations: selection turns pale and glows more. */
+  --uml-selection: #90caf9;
+  --uml-selection-halo: rgb(144 202 249 / 20%);
+  --uml-selection-glow: rgb(144 202 249 / 45%);
+  --uml-selection-area-bg: rgb(144 202 249 / 10%);
+  --uml-ai-highlight: #a78bfa;
 }
 
 .react-flow.uml-canvas {
@@ -186,8 +201,27 @@
   --xy-minimap-background-color: var(--card);
   --xy-minimap-mask-background-color: color-mix(in oklch, var(--foreground) 8%, transparent);
   --xy-minimap-node-background-color: var(--uml-node-border);
-  --xy-selection-background-color: color-mix(in oklch, var(--uml-edge-stroke) 10%, transparent);
-  --xy-selection-border: 1px dashed var(--uml-edge-stroke);
+  --xy-selection-background-color: var(--uml-selection-area-bg);
+  --xy-selection-border: 1.5px dashed var(--uml-selection);
+}
+
+/*
+ * A selected node (node-frame.ts): a solid outline off the box plus a halo and a soft glow. The lint ring is a
+ * Tailwind ring, also a box-shadow, so it is kept in front. Unlayered, so it wins over the hover shadow utility; an
+ * image export removes it with the other frame marks.
+ */
+.uml-frame.uml-selected {
+  outline: var(--uml-selection-width) solid var(--uml-selection);
+  outline-offset: 2px;
+  box-shadow:
+    var(--tw-ring-shadow, 0 0 #0000),
+    0 0 0 6px var(--uml-selection-halo),
+    0 0 18px 2px var(--uml-selection-glow);
+}
+
+/* A selected relation: the stroke and width come from UmlEdge (edge-style.ts); the glow from here. */
+.uml-canvas .react-flow__edge.selected .react-flow__edge-path {
+  filter: drop-shadow(0 0 3px var(--uml-selection-glow));
 }
 
 .uml-canvas .react-flow__attribution {
@@ -247,6 +281,7 @@
 .react-flow[data-exporting='true'] {
   --uml-edge-lint-stroke: var(--uml-edge-stroke);
   --uml-edge-selected-width: var(--uml-edge-width);
+  --uml-selection-edge-width: var(--uml-edge-width);
 }
 
 .react-flow[data-exporting='true'] .react-flow__viewport {
@@ -263,6 +298,8 @@
   --uml-boundary-border: #90a4c0;
   --uml-edge-stroke: rgb(76 144 221);
   --uml-edge-label-bg: rgb(255 255 255 / 90%);
+  /* A selected relation is drawn like any other. */
+  --uml-selection: var(--uml-edge-stroke);
 }
 
 /* A use case outside a boundary frame sized by hand (canvas/to-flow.ts): a warning of the editor, not of the diagram. */
@@ -272,14 +309,18 @@
 }
 
 .react-flow[data-exporting='true'] .uml-frame,
+.react-flow[data-exporting='true'] .uml-frame.uml-selected,
 .react-flow[data-exporting='true'] .uml-outside-frame,
 .react-flow[data-exporting='true'] .react-flow__node {
   outline: none;
   box-shadow: none;
+  /* The capture starts right after the marks are styled away: a running shadow transition would still show the glow. */
+  transition: none;
 }
 
 .react-flow[data-exporting='true'] .react-flow__edge .react-flow__edge-path {
   filter: none;
+  transition: none;
 }
 
 /*

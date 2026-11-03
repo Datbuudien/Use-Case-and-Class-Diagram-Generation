@@ -36,3 +36,33 @@ const CLASS_STYLES: Record<string, EdgeStyle> = {
 
 export const edgeStyle = (diagram: DiagramType, relation: RelationType): EdgeStyle =>
   (diagram === 'usecase' ? USE_CASE_STYLES : CLASS_STYLES)[relation] ?? { dashed: false }
+
+export type EdgeMarks = {
+  /** Selected by this user. */
+  selected: boolean
+  /** Colour of a peer who has it selected. */
+  peerColor?: string
+  /** Written by a recent AI batch. */
+  aiTouched?: boolean
+  hasProblems: boolean
+}
+
+/**
+ * Stroke colour and width of a relation. The user's own selection wins: it is what the next command acts on. Then a
+ * peer's selection colour, then the AI mark, then the lint red: the collaboration marks say what is happening right
+ * now, while the lint colour is also in the problems panel.
+ *
+ * <p>Everything goes through variables an image export resets (index.css, KI-024): `--uml-selection` and the widths
+ * fall back to the plain relation, and `--uml-collab-stroke` is only defined while capturing, so an exported diagram
+ * never shows who was clicking at the time.
+ */
+export const edgeStroke = ({ selected, peerColor, aiTouched, hasProblems }: EdgeMarks) => {
+  if (selected) return { stroke: 'var(--uml-selection)', strokeWidth: 'var(--uml-selection-edge-width)' }
+  const marked = { strokeWidth: 'var(--uml-edge-selected-width)' }
+  if (peerColor !== undefined) return { ...marked, stroke: `var(--uml-collab-stroke, ${peerColor})` }
+  if (aiTouched === true) return { ...marked, stroke: 'var(--uml-collab-stroke, var(--uml-ai-highlight))' }
+  return {
+    stroke: hasProblems ? 'var(--uml-edge-lint-stroke)' : 'var(--uml-edge-stroke)',
+    strokeWidth: 'var(--uml-edge-width)',
+  }
+}

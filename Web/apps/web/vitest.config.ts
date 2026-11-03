@@ -8,7 +8,8 @@ export default mergeConfig(
       environment: 'jsdom',
       include: ['src/**/*.test.{ts,tsx}'],
       setupFiles: ['./src/test/setup.ts'],
-      css: false,
+      // Stylesheets are not applied in jsdom; a test that reads one as text (`?raw`) still gets its content.
+      css: { include: [/\.css\?raw$/] },
     },
   }),
 )
