@@ -36,7 +36,11 @@ function ConditionForm({ request, onDone }: { request: ConditionRequest; onDone:
     if (isBlank(condition)) return
     runAction(() =>
       request.kind === 'connect'
-        ? connect(doc, request.diagramId, request.source, request.target, { type: 'extend', condition })
+        ? connect(doc, request.diagramId, request.source, request.target, {
+            type: 'extend',
+            condition,
+            ...request.anchors,
+          })
         : changeRelationType(doc, request.diagramId, request.edgeKey, 'extend', { condition }),
     )
     onDone()

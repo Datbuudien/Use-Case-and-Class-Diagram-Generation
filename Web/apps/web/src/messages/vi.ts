@@ -372,6 +372,18 @@ export const vi = {
     selectModeOff: 'Bật chọn vùng: kéo trên nền để bôi đen nhiều phần tử thay vì kéo màn hình (V)',
     deleteSelected: (count: number) => `Xoá ${count} mục đã chọn (Delete)`,
   },
+  systemFrame: {
+    fit: 'Vừa khít use case',
+    custom: 'Kích thước tự chọn',
+    toCustom: 'Khung đang tự vừa khít các use case. Bấm để giữ kích thước hiện tại và tự kéo các góc để đổi.',
+    toFit: 'Khung đang dùng kích thước tự chọn. Bấm để khung tự vừa khít các use case.',
+    outside: (count: number) => `${count} use case nằm ngoài khung`,
+    outsideHint: 'Use case này nằm ngoài khung hệ thống',
+  },
+  edgeEnd: {
+    from: 'Kéo để đổi điểm nối ở đầu nguồn',
+    to: 'Kéo để đổi điểm nối ở đầu đích',
+  },
   reveal: {
     dropping: (shown: number, total: number) => `AI đang đặt phần tử lên sơ đồ… ${shown}/${total}`,
     droppingHint: 'Các phần tử được xếp tạm ở giữa màn hình.',
@@ -412,6 +424,7 @@ export const vi = {
   edgeMenu: {
     changeType: 'Đổi loại quan hệ',
     reverse: 'Đảo chiều',
+    unpin: 'Tự động (bỏ ghim điểm nối)',
     delete: 'Xoá quan hệ',
   },
   condition: {

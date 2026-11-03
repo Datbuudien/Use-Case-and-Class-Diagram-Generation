@@ -206,7 +206,11 @@ export function deleteElements(doc: Y.Doc, diagramId: string, keys: readonly str
         target.nodes.delete(key)
         target.layout.delete(key)
       }
-      for (const key of edgeKeys) target.edges.delete(key)
+      for (const key of edgeKeys) {
+        target.edges.delete(key)
+        // Where the relation was pinned (commands/anchors.ts).
+        target.layout.delete(key)
+      }
       for (const key of constraintKeys) target.constraints.delete(key)
       return [...nodeKeys, ...edgeKeys, ...constraintKeys]
     }

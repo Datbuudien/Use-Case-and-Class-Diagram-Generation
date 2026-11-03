@@ -1,5 +1,6 @@
 import type { RelationType } from '@uml/diagram-core'
 import { create } from 'zustand'
+import type { NewEdgeAnchors } from './canvas/connection'
 
 /** Relation created when connecting two nodes: a fixed type, or the first type the rules allow. */
 export type RelationTool = RelationType | 'auto'
@@ -8,7 +9,7 @@ export type Selection = { nodes: readonly string[]; edges: readonly string[] }
 
 /** A pending extend relation waiting for its condition. */
 export type ConditionRequest =
-  | { kind: 'connect'; diagramId: string; source: string; target: string }
+  | { kind: 'connect'; diagramId: string; source: string; target: string; anchors?: NewEdgeAnchors }
   | { kind: 'change'; diagramId: string; edgeKey: string }
 
 const EMPTY_SELECTION: Selection = { nodes: [], edges: [] }

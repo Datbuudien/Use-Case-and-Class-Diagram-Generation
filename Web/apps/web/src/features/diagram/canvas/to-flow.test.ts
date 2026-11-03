@@ -26,6 +26,7 @@ const snapshot: DiagramSnapshot = {
     u1: { x: 200, y: 50, w: 160, h: 64 },
     u2: { x: 200, y: 200, w: 180, h: 64 },
   },
+  anchors: {},
 }
 
 describe('snapshot → React Flow', () => {
@@ -101,5 +102,63 @@ describe('snapshot → React Flow', () => {
     expect(merged[3]).toMatchObject({ measured: { width: 300, height: 80 }, selected: true })
     const same = placeBoundary(merged, snapshot)
     expect(placeBoundary(same, snapshot)[0]).toBe(same[0])
+  })
+
+  it('passes the anchors of pinned edges to the edge data', () => {
+    const edges = toFlowEdges({ ...snapshot, anchors: { e1: { from: 0.375 }, e3: { from: 0.1, to: 0.6 } } })
+    expect(edges[0]?.data).toMatchObject({ fromAnchor: 0.375 })
+    expect(edges[0]?.data).not.toHaveProperty('toAnchor')
+    expect(edges[1]?.data).not.toHaveProperty('fromAnchor')
+    expect(edges[2]?.data).toMatchObject({ fromAnchor: 0.1, toAnchor: 0.6 })
+  })
+})
+
+describe('custom boundary frame', () => {
+  const custom: DiagramSnapshot = { ...snapshot, layout: { ...snapshot.layout, sys: { x: 150, y: 0, w: 300, h: 200 } } }
+  const outsideFlags = (nodes: readonly UmlFlowNode[]) =>
+    nodes.flatMap((node) => (node.type === 'usecase' ? [[node.id, node.data.outsideFrame ?? false]] : []))
+
+  it('sits on the stored frame, never on the use cases, and flags those not inside it', () => {
+    const placed = placeBoundary(toFlowNodes(custom), custom)
+    expect(placed[0]).toMatchObject({ position: { x: 150, y: 0 }, width: 300, height: 200 })
+    expect(placed[0]?.data).toMatchObject({ custom: true, outside: 1 })
+    // u1 (200,50 160×64) is inside; u2 (200,200) hangs below the frame.
+    expect(outsideFlags(placed)).toEqual([
+      ['u1', false],
+      ['u2', true],
+    ])
+  })
+
+  it('flags nothing while the frame fits the use cases', () => {
+    const placed = placeBoundary(toFlowNodes(snapshot), snapshot)
+    expect(placed[0]?.data).toMatchObject({ custom: false, outside: 0 })
+    expect(outsideFlags(placed)).toEqual([
+      ['u1', false],
+      ['u2', false],
+    ])
+  })
+
+  it('follows the local box while it is being resized, then the document', () => {
+    const resizing = toFlowNodes(snapshot, true).map((node) =>
+      node.id === 'sys' ? { ...node, position: { x: 0, y: 0 }, width: 900, height: 900, resizing: true } : node,
+    ) as UmlFlowNode[]
+    const live = placeBoundary(resizing, snapshot)
+    expect(live[0]).toMatchObject({ position: { x: 0, y: 0 }, width: 900, height: 900 })
+    // A resize is a custom frame already: what falls outside it is flagged at once.
+    expect(live[0]?.data).toMatchObject({ custom: true, outside: 0 })
+    // A document update in the middle of the resize does not make the frame jump back.
+    expect(mergeNodes(resizing, toFlowNodes(custom, true))[0]).toMatchObject({
+      resizing: true,
+      position: { x: 0, y: 0 },
+    })
+
+    const ended = live.map((node) => ({ ...node, resizing: false })) as UmlFlowNode[]
+    const done = placeBoundary(mergeNodes(ended, toFlowNodes(custom, true)), custom)
+    expect(done[0]).toMatchObject({ position: { x: 150, y: 0 }, width: 300, height: 200 })
+  })
+
+  it('keeps node identity when nothing changed', () => {
+    const once = placeBoundary(toFlowNodes(custom), custom)
+    placeBoundary(once, custom).forEach((node, index) => expect(node).toBe(once[index]))
   })
 })

@@ -11,7 +11,8 @@ import {
 } from '@uml/diagram-core'
 import { describe, expect, it } from 'vitest'
 import * as Y from 'yjs'
-import { connectNodes, planConnection } from './connection'
+import { connectNodes, dropAnchors, nodeUnder, planConnection, type DropCandidate } from './connection'
+import { SIDE_ANCHORS } from './geometry'
 
 function useCaseDoc() {
   const doc = new Y.Doc()
@@ -104,5 +105,40 @@ describe('connectNodes', () => {
     const outcome = connectNodes(doc, id, keys.enum![0], keys.interface![0], 'inheritance')
     expect(outcome).toEqual({ status: 'rejected', plan: { ok: false, reason: 'tool-not-allowed' } })
     expect(readDiagramSnapshot(doc, id).edges).toEqual([])
+  })
+})
+
+describe('drawing a relation by hand', () => {
+  const book: DropCandidate = { key: 'book', box: { x: 0, y: 0, w: 100, h: 50 }, outline: 'rect' }
+  const shelf: DropCandidate = { key: 'shelf', box: { x: 60, y: 20, w: 100, h: 50 }, outline: 'rect' }
+
+  it('lands on the top-most node under the pointer, a little outside it included, never on its own node', () => {
+    expect(nodeUnder([book, shelf], { x: 80, y: 30 }, 'none')?.key).toBe('shelf')
+    expect(nodeUnder([book, shelf], { x: 80, y: 30 }, 'shelf')?.key).toBe('book')
+    expect(nodeUnder([book, shelf], { x: -6, y: 10 }, 'shelf')?.key).toBe('book')
+    expect(nodeUnder([book, shelf], { x: 500, y: 500 }, 'none')).toBeUndefined()
+  })
+
+  it('pins the start on its handle side and the end where it was dropped near the outline', () => {
+    expect(dropAnchors('bottom', book, { x: 100, y: 25 })).toEqual({
+      fromAnchor: SIDE_ANCHORS.bottom,
+      toAnchor: SIDE_ANCHORS.right,
+    })
+  })
+
+  it('leaves the end floating for a drop deep inside the node', () => {
+    expect(dropAnchors('top', book, { x: 55, y: 27 })).toEqual({ fromAnchor: SIDE_ANCHORS.top })
+    expect(dropAnchors(null, book, { x: 50, y: 25 })).toEqual({})
+  })
+
+  it('creates the relation with both anchors on the nodes they were chosen on', () => {
+    const { doc, id, keys } = useCaseDoc()
+    const actor = keys.actor![0]
+    const useCase = keys.usecase![0]
+    // Drawn from the use case: the stored association still goes actor → use case, each anchor stays on its node.
+    const outcome = connectNodes(doc, id, useCase, actor, 'auto', { fromAnchor: 0.375, toAnchor: 0.875 })
+    expect(outcome.status).toBe('created')
+    const created = outcome.status === 'created' ? outcome.edgeKey : ''
+    expect(readDiagramSnapshot(doc, id).anchors[created]).toEqual({ from: 0.875, to: 0.375 })
   })
 })

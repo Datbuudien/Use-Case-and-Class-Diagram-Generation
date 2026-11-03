@@ -5,7 +5,10 @@ import {
   exportDiagram,
   listDiagrams,
   readDiagramSnapshot,
+  boundaryFrame,
   renameDiagram,
+  replaceAnchors,
+  setBoundaryFrame,
   writeLayout,
   type DiagramType,
 } from '@uml/diagram-core'
@@ -78,7 +81,13 @@ export async function restoreSnapshot(
           idToKey: exported.idToKey,
           origin: RESTORE_ORIGIN,
         })
-        writeLayout(document, diagramId, readDiagramSnapshot(previous, diagram.id).layout, RESTORE_ORIGIN)
+        // Layout comes back too: positions, where relations were pinned and a boundary sized by hand.
+        const before = readDiagramSnapshot(previous, diagram.id)
+        writeLayout(document, diagramId, before.layout, RESTORE_ORIGIN)
+        replaceAnchors(document, diagramId, before.anchors, RESTORE_ORIGIN)
+        if (diagram.type === 'usecase') {
+          setBoundaryFrame(document, diagramId, boundaryFrame(before) ?? null, RESTORE_ORIGIN)
+        }
         restored.push({ diagramId, type: diagram.type, name: diagram.name })
       }
 

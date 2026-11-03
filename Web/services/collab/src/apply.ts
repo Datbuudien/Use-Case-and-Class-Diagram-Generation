@@ -11,7 +11,7 @@ import {
   listDiagrams,
   lintDiagram,
   readString,
-  writeLayout,
+  writeAutoLayout,
   type ApplyHighlight,
   type ApplyMode,
   type DiagramType,
@@ -224,7 +224,8 @@ export async function applyDiagrams(
       layouts.forEach((layout, index) => {
         const keys = Object.keys(layout)
         if (keys.length === 0) return
-        writeLayout(document, targets[index]!.diagramId, layout, AI_ORIGIN)
+        // Only nodes that had no position are placed; a pinned relation touching one of them loses its anchors.
+        writeAutoLayout(document, targets[index]!.diagramId, layout, AI_ORIGIN)
         applied[index]!.layoutKeys = keys
       })
       batchId = recordBatch(document, request, applied, changeSet, batchTtlMs)

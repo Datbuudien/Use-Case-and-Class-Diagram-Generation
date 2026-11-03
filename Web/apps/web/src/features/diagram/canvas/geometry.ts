@@ -9,6 +9,9 @@ export const PARALLEL_GAP = 16
 /** Space between the use cases and the system boundary. */
 export const BOUNDARY_PADDING = 32
 
+/** Use cases are ellipses; every other node meets its edges on its bounding box. */
+export const outlineOf = (nodeType: string | undefined): Outline => (nodeType === 'usecase' ? 'ellipse' : 'rect')
+
 export const centerOf = (box: Box): Point => ({ x: box.x + box.w / 2, y: box.y + box.h / 2 })
 
 /** Point where the ray from the centre of `box` towards `toward` leaves its outline. */
@@ -26,7 +29,82 @@ export function outlinePoint(box: Box, outline: Outline, toward: Point): Point {
   return { x: center.x + dx * scale, y: center.y + dy * scale }
 }
 
-export type EdgeEnd = { box: Box; outline: Outline }
+/**
+ * Anchors: a place on a node outline as a fraction `t` ∈ [0, 1) of it, clockwise from the top-left corner. A rectangle
+ * gives each side a quarter whatever its length, and an ellipse is walked by its parametric angle, so an anchor stays at
+ * the same relative place when the node moves or is resized. Side centres are 0.125 (top), 0.375 (right), 0.625
+ * (bottom) and 0.875 (left) on both outlines.
+ */
+export const SIDE_ANCHORS = { top: 0.125, right: 0.375, bottom: 0.625, left: 0.875 } as const
+
+const wrap = (t: number): number => ((t % 1) + 1) % 1
+
+export function anchorPoint(box: Box, outline: Outline, t: number): Point {
+  const at = wrap(t)
+  if (outline === 'ellipse') {
+    const angle = 2 * Math.PI * (at - SIDE_ANCHORS.right)
+    const center = centerOf(box)
+    return { x: center.x + (box.w / 2) * Math.cos(angle), y: center.y + (box.h / 2) * Math.sin(angle) }
+  }
+  const side = Math.min(3, Math.floor(at * 4))
+  const f = at * 4 - side
+  switch (side) {
+    case 0:
+      return { x: box.x + f * box.w, y: box.y }
+    case 1:
+      return { x: box.x + box.w, y: box.y + f * box.h }
+    case 2:
+      return { x: box.x + box.w - f * box.w, y: box.y + box.h }
+    default:
+      return { x: box.x, y: box.y + box.h - f * box.h }
+  }
+}
+
+const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value))
+
+/** Anchor of the outline place nearest to `point` (on a rectangle) or in its direction (on an ellipse). */
+export function anchorAt(box: Box, outline: Outline, point: Point): number {
+  if (box.w <= 0 || box.h <= 0) return SIDE_ANCHORS.top
+  if (outline === 'ellipse') {
+    const center = centerOf(box)
+    const u = (point.x - center.x) / (box.w / 2)
+    const v = (point.y - center.y) / (box.h / 2)
+    if (u === 0 && v === 0) return SIDE_ANCHORS.top
+    return wrap(Math.atan2(v, u) / (2 * Math.PI) + SIDE_ANCHORS.right)
+  }
+  const x = clamp(point.x, box.x, box.x + box.w)
+  const y = clamp(point.y, box.y, box.y + box.h)
+  const distances = [y - box.y, box.x + box.w - x, box.y + box.h - y, x - box.x]
+  const side = distances.indexOf(Math.min(...distances))
+  const along = [(x - box.x) / box.w, (y - box.y) / box.h, (box.x + box.w - x) / box.w, (box.y + box.h - y) / box.h]
+  return wrap((side + (along[side] as number)) / 4)
+}
+
+/**
+ * How far `point` is from the centre of the node, in node units: 0 at the centre, 1 on the outline, more outside.
+ * A drop deep inside a node (below DROP_PIN_DEPTH) leaves that end floating instead of pinning it.
+ */
+export function outlineDepth(box: Box, outline: Outline, point: Point): number {
+  if (box.w <= 0 || box.h <= 0) return 0
+  const center = centerOf(box)
+  const u = Math.abs(point.x - center.x) / (box.w / 2)
+  const v = Math.abs(point.y - center.y) / (box.h / 2)
+  return outline === 'ellipse' ? Math.hypot(u, v) : Math.max(u, v)
+}
+
+export const DROP_PIN_DEPTH = 0.5
+
+export const contains = (box: Box, point: Point, margin = 0): boolean =>
+  point.x >= box.x - margin &&
+  point.x <= box.x + box.w + margin &&
+  point.y >= box.y - margin &&
+  point.y <= box.y + box.h + margin
+
+/** An end of an edge; with an anchor it is pinned there, otherwise it floats towards the other end. */
+export type EdgeEnd = { box: Box; outline: Outline; anchor?: number }
+
+const pinnedPoint = (end: EdgeEnd): Point | undefined =>
+  end.anchor === undefined ? undefined : anchorPoint(end.box, end.outline, end.anchor)
 
 export type EdgeGeometry = {
   path: string
@@ -41,13 +119,16 @@ export type EdgeGeometry = {
 /**
  * Straight edge between outlines, or a quadratic curve when several edges join the same pair of nodes.
  * `offsetIndex` is the signed position of this edge in its group, relative to the pair's canonical direction.
+ * A pinned end sits on its anchor; a floating end meets its outline towards the other end (its anchor, or its centre).
  */
 export function edgeGeometry(source: EdgeEnd, target: EdgeEnd, offsetIndex: number): EdgeGeometry {
-  const from = centerOf(source.box)
-  const to = centerOf(target.box)
+  const sourcePin = pinnedPoint(source)
+  const targetPin = pinnedPoint(target)
+  const from = sourcePin ?? centerOf(source.box)
+  const to = targetPin ?? centerOf(target.box)
   if (offsetIndex === 0) {
-    const start = outlinePoint(source.box, source.outline, to)
-    const end = outlinePoint(target.box, target.outline, from)
+    const start = sourcePin ?? outlinePoint(source.box, source.outline, to)
+    const end = targetPin ?? outlinePoint(target.box, target.outline, from)
     return {
       path: `M ${start.x},${start.y} L ${end.x},${end.y}`,
       source: start,
@@ -62,8 +143,8 @@ export function edgeGeometry(source: EdgeEnd, target: EdgeEnd, offsetIndex: numb
   // A quadratic curve peaks halfway to its control point: double the offset to separate edges by PARALLEL_GAP.
   const bend = 2 * offsetIndex * PARALLEL_GAP
   const control = { x: (from.x + to.x) / 2 + normal.x * bend, y: (from.y + to.y) / 2 + normal.y * bend }
-  const start = outlinePoint(source.box, source.outline, control)
-  const end = outlinePoint(target.box, target.outline, control)
+  const start = sourcePin ?? outlinePoint(source.box, source.outline, control)
+  const end = targetPin ?? outlinePoint(target.box, target.outline, control)
   return {
     path: `M ${start.x},${start.y} Q ${control.x},${control.y} ${end.x},${end.y}`,
     source: start,
@@ -84,6 +165,13 @@ export function endLabelPoint(end: Point, toward: Point, along = 18, across = 10
 
 /** Signed offsets for `count` parallel edges: 0 alone, ±0.5 for two, -1/0/1 for three… */
 export const parallelOffset = (index: number, count: number): number => index - (count - 1) / 2
+
+/** Whether `inner` lies entirely inside `outer` (a use case inside a custom boundary frame). */
+export const isInside = (inner: Box, outer: Box): boolean =>
+  inner.x >= outer.x &&
+  inner.y >= outer.y &&
+  inner.x + inner.w <= outer.x + outer.w &&
+  inner.y + inner.h <= outer.y + outer.h
 
 /** Bounding box of the use cases plus padding, or `fallback` when there are none. */
 export function boundaryBox(boxes: readonly Box[], fallback: Box, padding = BOUNDARY_PADDING): Box {

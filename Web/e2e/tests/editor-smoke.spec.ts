@@ -26,6 +26,8 @@ test('opens sample_007, adds an inheritance and exports lint-clean IR', async ({
   const consoleProblems: string[] = []
   page.on('pageerror', (error) => consoleProblems.push(error.message))
   page.on('console', (message) => {
+    // React Flow's development build warns once that the attribution is hidden (proOptions); it is not a problem.
+    if (message.text().startsWith('React Flow: It seems like you are hiding the attribution')) return
     if (message.type() === 'error' || message.type() === 'warning') consoleProblems.push(message.text())
   })
 
@@ -94,4 +96,98 @@ test('opens sample_007, adds an inheritance and exports lint-clean IR', async ({
   })
 
   expect(consoleProblems).toEqual([])
+})
+
+/** What is read of a React Flow node wrapper in the page (this project has no DOM types: tsconfig lib is ES only). */
+type NodeWrapper = { offsetWidth: number; offsetHeight: number; style: { transform: string } }
+
+/** Flow coordinates of a node (React Flow places it with a translate) and its unscaled size. */
+const flowBox = (node: Locator) =>
+  node.evaluate((element) => {
+    const wrapper = element.closest('.react-flow__node') as unknown as NodeWrapper
+    const [x, y] = (wrapper.style.transform.match(/-?[\d.]+/g) ?? []).map(Number)
+    return { x: x ?? 0, y: y ?? 0, w: wrapper.offsetWidth, h: wrapper.offsetHeight }
+  })
+
+/** Last point of an edge path (`M x,y L x,y` or `M x,y Q cx,cy x,y`), in flow coordinates. */
+const pathEnd = async (edge: Locator) => {
+  const d = (await edge.locator('path.react-flow__edge-path').getAttribute('d')) ?? ''
+  const numbers = (d.match(/-?[\d.]+/g) ?? []).map(Number)
+  return { x: numbers.at(-2) ?? Number.NaN, y: numbers.at(-1) ?? Number.NaN }
+}
+
+/** Drags with intermediate moves: React Flow only starts a drag after the pointer has travelled (KI-023). */
+async function dragBy(page: Page, from: { x: number; y: number }, dx: number, dy: number) {
+  await page.mouse.move(from.x, from.y)
+  await page.mouse.down()
+  for (let step = 1; step <= 10; step += 1) await page.mouse.move(from.x + (dx * step) / 10, from.y + (dy * step) / 10)
+  await page.mouse.up()
+}
+
+test('a relation keeps the anchor it was dropped on when its node moves', async ({ page }) => {
+  await page.goto('/playground')
+  await page.locator('[role="tab"][data-diagram-type="class"]').click()
+  const canvas = page.getByTestId('diagram-canvas')
+  await page.getByTestId('palette-class').click()
+  await page.getByTestId('palette-class').click()
+  const source = classNode(canvas, 'Class1')
+  const target = classNode(canvas, 'Class2')
+  await expect(target).toBeVisible()
+
+  await page.locator('#relation-tool').click()
+  await page.getByRole('option', { name: 'inheritance', exact: true }).click()
+
+  // Dropped on the body of the target, a few pixels inside its top side, two thirds along it: no handle is there.
+  const handle = source.locator('.react-flow__handle-bottom.source')
+  const box = (await target.boundingBox())!
+  const drop = { x: box.x + box.width * (2 / 3), y: box.y + 4 }
+  await handle.hover()
+  await page.mouse.down()
+  for (let step = 1; step <= 10; step += 1) {
+    const start = (await handle.boundingBox())!
+    await page.mouse.move(start.x + (drop.x - start.x) * (step / 10), start.y + (drop.y - start.y) * (step / 10))
+  }
+  await page.mouse.up()
+  const edge = canvas.locator('.react-flow__edge')
+  await expect(edge).toHaveCount(1)
+
+  const relative = async () => {
+    const node = await flowBox(target)
+    const end = await pathEnd(edge)
+    return { u: (end.x - node.x) / node.w, v: (end.y - node.y) / node.h }
+  }
+  const before = await relative()
+  // On the top side, about where it was dropped — not in the middle, where a floating edge would aim.
+  expect(before.v).toBeCloseTo(0, 1)
+  expect(before.u).toBeGreaterThan(0.55)
+
+  const header = (await target.getByTestId('class-name').boundingBox())!
+  await dragBy(page, { x: header.x + header.width / 2, y: header.y + header.height / 2 }, 260, 180)
+  const after = await relative()
+  expect(after.u).toBeCloseTo(before.u, 2)
+  expect(after.v).toBeCloseTo(before.v, 2)
+
+  await test.step('dragging the end grip slides the anchor along the outline, and it stays there', async () => {
+    await edge.click()
+    const grip = page.getByTestId('edge-grip-to')
+    const at = (await grip.boundingBox())!
+    const node = (await target.boundingBox())!
+    // Towards the left end of the same side.
+    await dragBy(page, { x: at.x + at.width / 2, y: at.y + at.height / 2 }, node.x + 10 - (at.x + at.width / 2), 0)
+    const moved = await relative()
+    expect(moved.v).toBeCloseTo(0, 1)
+    expect(moved.u).toBeLessThan(0.2)
+    await page
+      .getByTestId('diagram-canvas')
+      .locator('.react-flow__pane')
+      .click({ position: { x: 5, y: 5 } })
+    const kept = await relative()
+    expect(kept.u).toBeCloseTo(moved.u, 2)
+  })
+
+  await test.step('"Automatic" lets the relation float again', async () => {
+    await edge.click({ button: 'right' })
+    await page.getByTestId('edge-unpin').click()
+    await expect.poll(async () => (await relative()).u).not.toBeCloseTo(before.u, 2)
+  })
 })

@@ -13,6 +13,7 @@ import {
   ViewportPortal,
   type Connection,
   type Edge,
+  type FinalConnectionState,
   type OnSelectionChangeParams,
 } from '@xyflow/react'
 import { SquareDashedMousePointer, Trash2 } from 'lucide-react'
@@ -32,10 +33,18 @@ import { RevealPrompt } from '../reveal/RevealPrompt'
 import { useAiReveal } from '../reveal/use-ai-reveal'
 import { useEditorShortcuts } from '../shortcuts/use-editor-shortcuts'
 import { useAutoLayout } from '../use-auto-layout'
-import { connectNodes, planConnection, type ConnectionPlan } from './connection'
+import {
+  connectNodes,
+  dropAnchors,
+  nodeUnder,
+  planConnection,
+  type ConnectionPlan,
+  type DropCandidate,
+} from './connection'
 import { decorateEdges, decorateNodes } from './decorate'
 import { useDiagramContext } from './diagram-context'
 import { EmptyDiagramHint } from './EmptyDiagramHint'
+import { outlineOf } from './geometry'
 import type { UmlFlowNode } from './flow-types'
 import { edgeTypes, nodeTypes } from './registry'
 import { useDiagramFlow } from './use-diagram-flow'
@@ -99,10 +108,31 @@ const rejectionMessage = (plan: Extract<ConnectionPlan, { ok: false }>, tool: st
       ? messages.connection.toolNotAllowed(tool)
       : messages.connection.notAllowed
 
+/** Where a mouse or touch gesture ended, in screen coordinates. */
+const clientPoint = (event: MouseEvent | TouchEvent) => {
+  const touch = 'changedTouches' in event ? event.changedTouches[0] : undefined
+  const source = touch ?? (event as MouseEvent)
+  return { x: source.clientX, y: source.clientY }
+}
+
+/** Nodes a relation can be dropped on, in drawing order; the boundary is not one of them. */
+const dropCandidates = (nodes: readonly UmlFlowNode[]): DropCandidate[] =>
+  nodes.flatMap((node) =>
+    node.type === 'system' || !node.measured?.width || !node.measured.height
+      ? []
+      : [
+          {
+            key: node.id,
+            box: { x: node.position.x, y: node.position.y, w: node.measured.width, h: node.measured.height },
+            outline: outlineOf(node.type),
+          },
+        ],
+  )
+
 export function DiagramCanvas() {
   const { doc, diagramId, snapshot, canEdit } = useDiagramContext()
   const { undo, provider } = useCollab()
-  const { screenToFlowPosition } = useReactFlow<UmlFlowNode>()
+  const { screenToFlowPosition, getNodes } = useReactFlow<UmlFlowNode>()
   const flow = useDiagramFlow(snapshot, canEdit)
   const tool = useEditorStore((state) => state.tool)
   const selection = useEditorStore((state) => state.selection)
@@ -155,13 +185,26 @@ export function DiagramCanvas() {
     [doc, diagramId, tool],
   )
 
-  const onConnect = useCallback(
-    ({ source, target }: Connection) => {
-      const outcome = runAction(() => connectNodes(doc, diagramId, source, target, tool))
-      if (outcome?.status === 'needs-condition') requestCondition({ kind: 'connect', diagramId, source, target })
+  // Every relation drawn by hand is created here rather than in onConnect, which only fires on a handle: a drop
+  // anywhere on a node's body connects too, and the drop point decides where the relation is pinned.
+  const onConnectEnd = useCallback(
+    (event: MouseEvent | TouchEvent, state: FinalConnectionState) => {
+      const source = state.fromNode?.id
+      if (!canEdit || !source) return
+      const point = screenToFlowPosition(clientPoint(event))
+      const candidates = dropCandidates(getNodes())
+      const target =
+        nodeUnder(candidates, point, source) ?? candidates.find((candidate) => candidate.key === state.toNode?.id)
+      // Released on nothing, or back on its own node: nothing was meant, as with a drop on the background.
+      if (!target || target.key === source) return
+      const anchors = dropAnchors(state.fromHandle?.position, target, point)
+      const outcome = runAction(() => connectNodes(doc, diagramId, source, target.key, tool, anchors))
+      if (outcome?.status === 'needs-condition') {
+        requestCondition({ kind: 'connect', diagramId, source, target: target.key, anchors })
+      }
       if (outcome?.status === 'rejected') toast.error(rejectionMessage(outcome.plan, tool))
     },
-    [doc, diagramId, tool, requestCondition],
+    [canEdit, doc, diagramId, tool, requestCondition, screenToFlowPosition, getNodes],
   )
 
   const saveDragged = useCallback(
@@ -233,7 +276,7 @@ export function DiagramCanvas() {
         onNodesChange={flow.onNodesChange}
         onEdgesChange={flow.onEdgesChange}
         onSelectionChange={onSelectionChange}
-        onConnect={onConnect}
+        onConnectEnd={onConnectEnd}
         isValidConnection={isValidConnection}
         onNodeDragStop={onNodeDragStop}
         onSelectionDragStop={onSelectionDragStop}
@@ -244,7 +287,7 @@ export function DiagramCanvas() {
         }}
         onPaneClick={() => setMenu(null)}
         connectionMode={ConnectionMode.Loose}
-        connectionRadius={30}
+        connectionRadius={48}
         nodesDraggable={canEdit}
         nodesConnectable={canEdit}
         elementsSelectable

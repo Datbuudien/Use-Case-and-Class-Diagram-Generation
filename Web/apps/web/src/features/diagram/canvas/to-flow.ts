@@ -1,6 +1,6 @@
 // Document snapshot → React Flow elements. Keys of the document are the ids of nodes and edges.
-import type { DiagramSnapshot, NodeSnapshot } from '@uml/diagram-core'
-import { boundaryBox, parallelOffset, type Box } from './geometry'
+import { boundaryFrame, type DiagramSnapshot, type NodeSnapshot } from '@uml/diagram-core'
+import { boundaryBox, isInside, parallelOffset, type Box } from './geometry'
 import type { UmlFlowEdge, UmlFlowNode } from './flow-types'
 
 /** Where nodes without stored layout are placed until a layout is written. */
@@ -21,11 +21,11 @@ function toFlowNode(node: NodeSnapshot, index: number, snapshot: DiagramSnapshot
     case 'usecase':
       return { ...base, type: 'usecase', data: { name: node.name, description: node.description } }
     case 'system':
-      // Follows the use cases: selectable (to rename it) but never dragged or connected.
+      // Follows the use cases unless sized by hand: selectable (to rename or resize it), never dragged or connected.
       return {
         ...base,
         type: 'system',
-        data: { name: node.name },
+        data: { name: node.name, custom: boundaryFrame(snapshot) !== undefined, outside: 0 },
         draggable: false,
         connectable: false,
         zIndex: -1,
@@ -54,6 +54,7 @@ export function toFlowEdges(snapshot: DiagramSnapshot): UmlFlowEdge[] {
     const group = groups.get(pairOf(edge.from, edge.to)) ?? [edge.key]
     // Offsets are measured along the pair's canonical direction, so reversed edges bend to their own side.
     const canonical = edge.from < edge.to ? 1 : -1
+    const anchors = snapshot.anchors[edge.key]
     return {
       id: edge.key,
       source: edge.from,
@@ -68,6 +69,8 @@ export function toFlowEdges(snapshot: DiagramSnapshot): UmlFlowEdge[] {
         fromMultiplicity: edge.fromMultiplicity,
         toMultiplicity: edge.toMultiplicity,
         offset: canonical * parallelOffset(group.indexOf(edge.key), group.length),
+        ...(anchors?.from === undefined ? {} : { fromAnchor: anchors.from }),
+        ...(anchors?.to === undefined ? {} : { toAnchor: anchors.to }),
       },
     }
   })
@@ -81,23 +84,45 @@ const boxOf = (node: UmlFlowNode, fallback: { w: number; h: number }): Box => ({
 })
 
 /**
- * Places the system boundary around the use cases (measured sizes when known, otherwise the stored layout size).
+ * Places the system boundary around the use cases (measured sizes when known, otherwise the stored layout size), or on
+ * the frame the user sized by hand; it is never moved automatically then, and the use cases that are not entirely
+ * inside it are flagged. A boundary being resized here keeps its local box until the new size is written.
  * The boundary is an ordinary node behind the others — never a parent — so use cases keep absolute coordinates.
  */
 export function placeBoundary(nodes: readonly UmlFlowNode[], snapshot: DiagramSnapshot): UmlFlowNode[] {
-  const useCaseBoxes = nodes
-    .filter((node) => node.type === 'usecase')
-    .map((node) => {
-      const stored = snapshot.layout[node.id]
-      return boxOf(node, { w: stored?.w ?? USE_CASE_FALLBACK.w, h: stored?.h ?? USE_CASE_FALLBACK.h })
-    })
-  const box = boundaryBox(useCaseBoxes, EMPTY_BOUNDARY)
-  return nodes.map((node) => {
-    if (node.type !== 'system') return node
+  const useCaseBox = (node: UmlFlowNode): Box => {
+    const stored = snapshot.layout[node.id]
+    return boxOf(node, { w: stored?.w ?? USE_CASE_FALLBACK.w, h: stored?.h ?? USE_CASE_FALLBACK.h })
+  }
+  const frame = boundaryFrame(snapshot)
+  const box = frame ?? boundaryBox(nodes.filter((node) => node.type === 'usecase').map(useCaseBox), EMPTY_BOUNDARY)
+  const placed = nodes.map((node) => {
+    if (node.type !== 'system' || node.resizing) return node
     const unchanged =
       node.position.x === box.x && node.position.y === box.y && node.width === box.w && node.height === box.h
     return unchanged ? node : { ...node, position: { x: box.x, y: box.y }, width: box.w, height: box.h }
   })
+
+  const system = placed.find((node) => node.type === 'system')
+  const custom = frame !== undefined || system?.resizing === true
+  const systemBox = system && {
+    x: system.position.x,
+    y: system.position.y,
+    w: system.width ?? 0,
+    h: system.height ?? 0,
+  }
+  let outside = 0
+  const flagged = placed.map((node) => {
+    if (node.type !== 'usecase') return node
+    const outsideFrame = custom && systemBox !== undefined && !isInside(useCaseBox(node), systemBox)
+    if (outsideFrame) outside += 1
+    return (node.data.outsideFrame ?? false) === outsideFrame ? node : { ...node, data: { ...node.data, outsideFrame } }
+  })
+  return flagged.map((node) =>
+    node.type !== 'system' || (node.data.custom === custom && node.data.outside === outside)
+      ? node
+      : { ...node, data: { ...node.data, custom, outside } },
+  )
 }
 
 /**
@@ -111,8 +136,9 @@ export function mergeNodes(previous: readonly UmlFlowNode[], next: readonly UmlF
     if (!old) return node
     return {
       ...node,
-      position: old.dragging ? old.position : node.position,
+      position: old.dragging || old.resizing ? old.position : node.position,
       dragging: old.dragging,
+      resizing: old.resizing,
       measured: old.measured,
       selected: old.selected,
       width: old.width,

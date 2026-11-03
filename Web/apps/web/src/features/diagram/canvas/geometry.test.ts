@@ -1,5 +1,18 @@
 import { describe, expect, it } from 'vitest'
-import { boundaryBox, edgeGeometry, endLabelPoint, outlinePoint, parallelOffset, PARALLEL_GAP } from './geometry'
+import {
+  anchorAt,
+  anchorPoint,
+  boundaryBox,
+  edgeGeometry,
+  endLabelPoint,
+  isInside,
+  outlineDepth,
+  outlinePoint,
+  parallelOffset,
+  PARALLEL_GAP,
+  SIDE_ANCHORS,
+  type Box,
+} from './geometry'
 
 const box = { x: 0, y: 0, w: 100, h: 50 }
 
@@ -61,5 +74,87 @@ describe('system boundary', () => {
       ),
     ).toEqual({ x: 68, y: 18, w: 284, h: 278 })
     expect(boundaryBox([], fallback)).toBe(fallback)
+  })
+
+  it('tells whether a use case lies inside a frame', () => {
+    expect(isInside({ x: 10, y: 10, w: 20, h: 20 }, { x: 0, y: 0, w: 100, h: 50 })).toBe(true)
+    expect(isInside({ x: 90, y: 10, w: 20, h: 20 }, { x: 0, y: 0, w: 100, h: 50 })).toBe(false)
+  })
+})
+
+describe('anchors', () => {
+  const rect: Box = { x: 0, y: 0, w: 100, h: 50 }
+
+  it('puts the side centres and corners of a rectangle where they belong', () => {
+    expect(anchorPoint(rect, 'rect', SIDE_ANCHORS.top)).toEqual({ x: 50, y: 0 })
+    expect(anchorPoint(rect, 'rect', SIDE_ANCHORS.right)).toEqual({ x: 100, y: 25 })
+    expect(anchorPoint(rect, 'rect', SIDE_ANCHORS.bottom)).toEqual({ x: 50, y: 50 })
+    expect(anchorPoint(rect, 'rect', SIDE_ANCHORS.left)).toEqual({ x: 0, y: 25 })
+    expect(anchorPoint(rect, 'rect', 0)).toEqual({ x: 0, y: 0 })
+    expect(anchorPoint(rect, 'rect', 0.5)).toEqual({ x: 100, y: 50 })
+    expect(anchorPoint(rect, 'rect', 1.125)).toEqual({ x: 50, y: 0 })
+  })
+
+  it('puts the side centres of an ellipse on its axes', () => {
+    const point = (t: number) => anchorPoint(rect, 'ellipse', t)
+    expect(point(SIDE_ANCHORS.top).x).toBeCloseTo(50)
+    expect(point(SIDE_ANCHORS.top).y).toBeCloseTo(0)
+    expect(point(SIDE_ANCHORS.right).x).toBeCloseTo(100)
+    expect(point(SIDE_ANCHORS.bottom).y).toBeCloseTo(50)
+    expect(point(SIDE_ANCHORS.left).x).toBeCloseTo(0)
+  })
+
+  it('maps a point of the outline back to its anchor on both outlines', () => {
+    for (const outline of ['rect', 'ellipse'] as const) {
+      for (const t of [0.01, 0.1, 0.2, 0.3, 0.45, 0.55, 0.7, 0.8, 0.95]) {
+        expect(anchorAt(rect, outline, anchorPoint(rect, outline, t))).toBeCloseTo(t, 6)
+      }
+    }
+  })
+
+  it('snaps a point near a rectangle to its nearest side', () => {
+    expect(anchorAt(rect, 'rect', { x: 95, y: 30 })).toBeCloseTo((1 + 30 / 50) / 4)
+    expect(anchorAt(rect, 'rect', { x: 140, y: 25 })).toBeCloseTo(SIDE_ANCHORS.right)
+    expect(anchorAt(rect, 'rect', { x: 50, y: -20 })).toBeCloseTo(SIDE_ANCHORS.top)
+  })
+
+  it('stays at the same relative place when the node moves or is resized', () => {
+    const t = anchorAt(rect, 'rect', { x: 100, y: 10 })
+    const shifted = anchorPoint({ x: 500, y: 300, w: 100, h: 50 }, 'rect', t)
+    expect([shifted.x, shifted.y]).toEqual([600, expect.closeTo(310)])
+    const resized = anchorPoint({ x: 0, y: 0, w: 200, h: 200 }, 'rect', t)
+    expect([resized.x, resized.y]).toEqual([200, expect.closeTo(40)])
+    const u = anchorAt(rect, 'ellipse', { x: 50, y: 50 })
+    const moved = anchorPoint({ x: 1000, y: 0, w: 300, h: 80 }, 'ellipse', u)
+    expect(moved.x).toBeCloseTo(1150)
+    expect(moved.y).toBeCloseTo(80)
+  })
+
+  it('measures how deep a point is inside a node', () => {
+    expect(outlineDepth(rect, 'rect', { x: 50, y: 25 })).toBe(0)
+    expect(outlineDepth(rect, 'rect', { x: 100, y: 25 })).toBe(1)
+    expect(outlineDepth(rect, 'ellipse', { x: 75, y: 25 })).toBeCloseTo(0.5)
+  })
+
+  it('pins the ends that have an anchor and lets the others float towards them', () => {
+    const left = { box: { x: 0, y: 0, w: 100, h: 50 }, outline: 'rect' as const }
+    const right = { box: { x: 300, y: 0, w: 100, h: 50 }, outline: 'rect' as const }
+    const pinned = edgeGeometry({ ...left, anchor: SIDE_ANCHORS.bottom }, { ...right, anchor: SIDE_ANCHORS.top }, 0)
+    expect(pinned.source).toEqual({ x: 50, y: 50 })
+    expect(pinned.target).toEqual({ x: 350, y: 0 })
+    const half = edgeGeometry(left, { ...right, anchor: SIDE_ANCHORS.top }, 0)
+    expect(half.target).toEqual({ x: 350, y: 0 })
+    // The floating source aims at the pinned point, not at the target's centre.
+    expect(half.source).toEqual(outlinePoint(left.box, 'rect', { x: 350, y: 0 }))
+  })
+
+  it('keeps parallel pinned edges apart and on their anchors', () => {
+    const left = { box: { x: 0, y: 0, w: 100, h: 50 }, outline: 'rect' as const, anchor: SIDE_ANCHORS.right }
+    const right = { box: { x: 300, y: 0, w: 100, h: 50 }, outline: 'rect' as const, anchor: SIDE_ANCHORS.left }
+    const a = edgeGeometry(left, right, -0.5)
+    const b = edgeGeometry(left, right, 0.5)
+    expect(a.source).toEqual({ x: 100, y: 25 })
+    expect(b.target).toEqual({ x: 300, y: 25 })
+    expect(Math.abs(a.label.y - b.label.y)).toBeCloseTo(PARALLEL_GAP)
   })
 })

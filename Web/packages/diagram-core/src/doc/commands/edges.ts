@@ -24,6 +24,7 @@ import { DiagramError } from '../errors'
 import { newKey } from '../keys'
 import { lowerFirst, uniqueWithSuffix } from '../naming'
 import type { RelationType } from '../snapshot'
+import { writeAnchors } from './anchors'
 import {
   endpointKind,
   memberCollection,
@@ -46,6 +47,9 @@ export type ConnectOptions = {
   label?: string
   fromMultiplicity?: string
   toMultiplicity?: string
+  /** Where the new relation is pinned on the outline of `fromKey` / `toKey` (commands/anchors.ts); floating if unset. */
+  fromAnchor?: number
+  toAnchor?: number
 }
 
 type Direction = { from: string; to: string; fromKind: EndpointKind; toKind: EndpointKind; swapped: boolean }
@@ -219,6 +223,12 @@ export function connect(
       }
       if (label) edge.set('label', label)
       shapeEdge(target, edge, rule, direction, condition, key)
+      // Anchors are kept per node, so a direction swapped by the rule needs no swapping here.
+      if (options.fromAnchor !== undefined || options.toAnchor !== undefined) {
+        const anchorOf = (node: string) =>
+          node === fromKey ? options.fromAnchor : node === toKey ? options.toAnchor : undefined
+        writeAnchors(target, key, { from: anchorOf(direction.from), to: anchorOf(direction.to) })
+      }
       return key
     }
   })
@@ -256,6 +266,7 @@ export function changeRelationType(
         )
         if (duplicate) {
           target.edges.delete(edgeKey)
+          target.layout.delete(edgeKey)
           return duplicate[0]
         }
       }

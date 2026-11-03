@@ -1,4 +1,4 @@
-import { DiagramError, relationTypesBetween, reverseEdge, type RelationType } from '@uml/diagram-core'
+import { DiagramError, relationTypesBetween, reverseEdge, unpinEdge, type RelationType } from '@uml/diagram-core'
 import { messages } from '@/messages'
 import {
   DropdownMenu,
@@ -28,13 +28,14 @@ function legalTypes(...args: Parameters<typeof relationTypesBetween>): RelationT
   }
 }
 
-/** Right-click menu of a relation: change its type (legal types only), reverse it, delete it. */
+/** Right-click menu of a relation: change its type (legal types only), reverse it, unpin its ends, delete it. */
 export function EdgeContextMenu({ state, onClose }: EdgeContextMenuProps) {
   const { doc, diagramId, snapshot } = useDiagramContext()
   const requestCondition = useEditorStore((store) => store.requestCondition)
   const edge = state ? snapshot.edges.find((candidate) => candidate.key === state.edgeKey) : undefined
   if (!state || !edge) return null
   const types = legalTypes(doc, diagramId, edge.from, edge.to)
+  const pinned = snapshot.anchors[edge.key] !== undefined
 
   return (
     <DropdownMenu open onOpenChange={(open) => !open && onClose()}>
@@ -56,6 +57,13 @@ export function EdgeContextMenu({ state, onClose }: EdgeContextMenuProps) {
         <DropdownMenuSeparator />
         <DropdownMenuItem onSelect={() => runAction(() => reverseEdge(doc, diagramId, edge.key))}>
           {messages.edgeMenu.reverse}
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          disabled={!pinned}
+          data-testid="edge-unpin"
+          onSelect={() => runAction(() => unpinEdge(doc, diagramId, edge.key))}
+        >
+          {messages.edgeMenu.unpin}
         </DropdownMenuItem>
         <DropdownMenuItem variant="destructive" onSelect={() => deleteSelection(doc, diagramId, [edge.key])}>
           {messages.edgeMenu.delete}

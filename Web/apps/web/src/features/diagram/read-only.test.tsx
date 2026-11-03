@@ -7,9 +7,10 @@ import {
   createUndoManager,
   initDoc,
   listDiagrams,
+  boundaryFrame,
   readDiagramSnapshot,
 } from '@uml/diagram-core'
-import { act, render, screen, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it } from 'vitest'
 import * as Y from 'yjs'
@@ -139,5 +140,38 @@ describe('an editor', () => {
         .getAllByRole('button')
         .some((item) => !item.hasAttribute('disabled')),
     ).toBe(true)
+  })
+})
+
+/** Opens the use case diagram and selects its system boundary, the way a person does: a click on its title. */
+function selectBoundary(doc: Y.Doc) {
+  const usecase = listDiagrams(doc).find((diagram) => diagram.type === 'usecase')!
+  act(() => useEditorStore.getState().setActiveDiagram(usecase.id))
+  // A plain click: user-event's mousedown reaches d3-zoom on the pane, which needs a real window (jsdom has none).
+  fireEvent.click(within(screen.getByTestId('node-system')).getByTestId('node-name'))
+  return usecase.id
+}
+
+describe('the system boundary', () => {
+  it('cannot be resized or switched to a custom size by a viewer', async () => {
+    const { doc } = renderEditorAs('viewer')
+    selectBoundary(doc)
+    expect(screen.queryByTestId('boundary-mode')).toBeNull()
+    expect(document.querySelector('.react-flow__resize-control')).toBeNull()
+  })
+
+  it('switches between fitting the use cases and a custom size for an editor', async () => {
+    const { doc } = renderEditorAs('editor')
+    const diagramId = selectBoundary(doc)
+    const mode = await screen.findByTestId('boundary-mode')
+    expect(screen.getByTestId('node-system')).toHaveAttribute('data-mode', 'fit')
+    expect(document.querySelector('.react-flow__resize-control')).not.toBeNull()
+
+    fireEvent.click(mode)
+    expect(boundaryFrame(readDiagramSnapshot(doc, diagramId))).toBeDefined()
+    expect(screen.getByTestId('node-system')).toHaveAttribute('data-mode', 'custom')
+
+    fireEvent.click(screen.getByTestId('boundary-mode'))
+    expect(boundaryFrame(readDiagramSnapshot(doc, diagramId))).toBeUndefined()
   })
 })

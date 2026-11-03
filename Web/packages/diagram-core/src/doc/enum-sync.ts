@@ -57,12 +57,18 @@ export function reconcileEnumDependencies(parts: DiagramParts): void {
     if (readString(edge, 'type') !== 'dependency' || !kindByKey.has(from)) continue
     if (kindByKey.get(to) !== 'enum') {
       // A derived edge loses its reason to exist when its target stops being an enum.
-      if (key.startsWith('dep:')) parts.edges.delete(key)
+      if (key.startsWith('dep:')) {
+        parts.edges.delete(key)
+        parts.layout.delete(key)
+      }
       continue
     }
     const pair = dependencyKey(from, to)
     if (required.has(pair) && !present.has(pair)) present.add(pair)
-    else parts.edges.delete(key)
+    else {
+      parts.edges.delete(key)
+      parts.layout.delete(key)
+    }
   }
 
   const positions: string[] = []

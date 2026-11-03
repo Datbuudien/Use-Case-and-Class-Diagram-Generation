@@ -1,6 +1,15 @@
 // The internal API end to end: a real server, a real Postgres and a browser client open on the document, because
 // what matters about an apply is not only what ends up in the database but that the people editing see it.
-import { getAiBatches, listDiagrams, readDiagramSnapshot, type DiagramInfo } from '@uml/diagram-core'
+import {
+  boundaryFrame,
+  getAiBatches,
+  listDiagrams,
+  readDiagramSnapshot,
+  setBoundaryFrame,
+  setEdgeAnchors,
+  unpinEdge,
+  type DiagramInfo,
+} from '@uml/diagram-core'
 import { randomUUID } from 'node:crypto'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import type * as Y from 'yjs'
@@ -314,6 +323,43 @@ describe('snapshots', () => {
     const { snapshots } = (await listed.json()) as { snapshots: { reason: string }[] }
     // Newest first: the restore, the apply that moved on, the snapshot asked for, and the first apply.
     expect(snapshots.map((snapshot) => snapshot.reason)).toEqual(['before_restore', 'before_ai', 'manual', 'before_ai'])
+    client.close()
+  })
+
+  it('puts back where relations were pinned and the size given to the boundary', async () => {
+    const { projectId, client, diagrams } = await openProject()
+    const usecase = diagramOf(diagrams, 'usecase')
+    const first = (await (
+      await apply(projectId, [{ type: 'usecase', diagramId: usecase, ir: libraryIr, mode: 'replace' }])
+    ).json()) as ApplyResponse
+    const edge = first.diagrams[0]!.idToKey.r1!
+    await waitFor(() => (readDiagramSnapshot(client.doc, usecase).edges.length === 1 ? true : undefined))
+    // A second editor proves each change has gone through the server before the next request.
+    const other = await openDocument(stack, projectId, await stack.auth.token({ projectId, role: 'owner' }))
+    const seenByOther = (check: (snapshot: ReturnType<typeof readDiagramSnapshot>) => boolean) =>
+      waitFor(() => {
+        const found = listDiagrams(other.doc).some((diagram) => diagram.id === usecase)
+        return found && check(readDiagramSnapshot(other.doc, usecase)) ? true : undefined
+      })
+    setEdgeAnchors(client.doc, usecase, edge, { from: 0.375, to: 0.875 })
+    setBoundaryFrame(client.doc, usecase, { x: 0, y: 0, w: 600, h: 400 })
+    await seenByOther((snapshot) => snapshot.anchors[edge] !== undefined && boundaryFrame(snapshot) !== undefined)
+
+    const taken = await stack.internal('POST', `/internal/docs/${projectId}/snapshots`, { userId: randomUUID() })
+    const { id: manualId } = (await taken.json()) as { id: string }
+    unpinEdge(client.doc, usecase, edge)
+    setBoundaryFrame(client.doc, usecase, null)
+    await seenByOther((snapshot) => snapshot.anchors[edge] === undefined && boundaryFrame(snapshot) === undefined)
+
+    await stack.internal('POST', `/internal/docs/${projectId}/snapshots/${manualId}/restore`, { userId: randomUUID() })
+
+    const { value: restored } = await waitFor(() => {
+      const snapshot = readDiagramSnapshot(client.doc, usecase)
+      return snapshot.anchors[edge] ? snapshot : undefined
+    })
+    expect(restored.anchors[edge]).toEqual({ from: 0.375, to: 0.875 })
+    expect(boundaryFrame(restored)).toEqual({ x: 0, y: 0, w: 600, h: 400 })
+    other.close()
     client.close()
   })
 

@@ -87,3 +87,49 @@ test('a viewer sees the diagram as it changes but cannot change it', async ({ br
     await expect(ownerPage.getByTestId('diagram-canvas').getByTestId('node-actor')).toHaveCount(1)
   })
 })
+
+test('a boundary resized by one editor has the same custom frame for the other', async ({ browser }) => {
+  const owner = await signUp(browser, 'Chủ dự án')
+  const guest = await signUp(browser, 'Cộng tác viên')
+  const projectId = await createProject(owner, 'Khung hệ thống')
+  await redeemShareLink(guest, await createShareLink(owner, projectId, 'editor'), 'editor')
+  const ownerPage = await openEditor(owner, projectId)
+  const guestPage = await openEditor(guest, projectId)
+  for (const page of [ownerPage, guestPage]) await page.locator('[role="tab"][data-diagram-type="usecase"]').click()
+
+  await addNamedNode(ownerPage, 'usecase', 'Mượn sách')
+  await expect(namedNode(guestPage, 'usecase', 'Mượn sách')).toBeVisible({ timeout: 5_000 })
+  const frameWidth = (page: typeof ownerPage) =>
+    page
+      .getByTestId('node-system')
+      // Unscaled width of the React Flow node wrapper (no DOM types here: the e2e tsconfig is ES only).
+      .evaluate((element) => (element.closest('.react-flow__node') as unknown as { offsetWidth: number }).offsetWidth)
+  const fitted = await frameWidth(guestPage)
+
+  await test.step('the owner drags a corner of the frame', async () => {
+    await ownerPage.getByTestId('node-system').getByTestId('node-name').click()
+    const corner = ownerPage.locator('.react-flow__resize-control.handle.bottom.right')
+    const box = (await corner.boundingBox())!
+    await ownerPage.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
+    await ownerPage.mouse.down()
+    for (let step = 1; step <= 10; step += 1) {
+      await ownerPage.mouse.move(box.x + box.width / 2 + 20 * step, box.y + box.height / 2 + 12 * step)
+    }
+    await ownerPage.mouse.up()
+    await expect(ownerPage.getByTestId('node-system')).toHaveAttribute('data-mode', 'custom')
+  })
+
+  await test.step('the guest gets the same custom size, and the use case is not flagged', async () => {
+    await expect(guestPage.getByTestId('node-system')).toHaveAttribute('data-mode', 'custom', { timeout: 5_000 })
+    await expect.poll(() => frameWidth(guestPage)).toBe(await frameWidth(ownerPage))
+    expect(await frameWidth(guestPage)).toBeGreaterThan(fitted + 100)
+    await expect(guestPage.getByTestId('usecase-outside-frame')).toHaveCount(0)
+  })
+
+  await test.step('back to fitting the use cases, for both of them', async () => {
+    await guestPage.getByTestId('node-system').getByTestId('node-name').click()
+    await guestPage.getByTestId('boundary-mode').click()
+    await expect(ownerPage.getByTestId('node-system')).toHaveAttribute('data-mode', 'fit', { timeout: 5_000 })
+    await expect.poll(() => frameWidth(ownerPage)).toBe(fitted)
+  })
+})

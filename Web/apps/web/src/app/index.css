@@ -265,7 +265,14 @@
   --uml-edge-label-bg: rgb(255 255 255 / 90%);
 }
 
+/* A use case outside a boundary frame sized by hand (canvas/to-flow.ts): a warning of the editor, not of the diagram. */
+.uml-outside-frame {
+  outline: 2px dashed #f59e0b;
+  outline-offset: 3px;
+}
+
 .react-flow[data-exporting='true'] .uml-frame,
+.react-flow[data-exporting='true'] .uml-outside-frame,
 .react-flow[data-exporting='true'] .react-flow__node {
   outline: none;
   box-shadow: none;

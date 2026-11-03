@@ -384,6 +384,18 @@ export const en: Messages = {
     selectModeOff: 'Turn on area selection: drag on the background to select several elements instead of panning (V)',
     deleteSelected: (count: number) => `Delete ${count} selected ${count === 1 ? 'item' : 'items'} (Delete)`,
   },
+  systemFrame: {
+    fit: 'Fit to use cases',
+    custom: 'Custom size',
+    toCustom: 'The frame fits the use cases. Click to keep its current size and drag its corners to change it.',
+    toFit: 'The frame has a custom size. Click to make it fit the use cases again.',
+    outside: (count: number) => `${count} use ${count === 1 ? 'case is' : 'cases are'} outside the frame`,
+    outsideHint: 'This use case is outside the system frame',
+  },
+  edgeEnd: {
+    from: 'Drag to move where the relation leaves its source',
+    to: 'Drag to move where the relation meets its target',
+  },
   reveal: {
     dropping: (shown: number, total: number) => `The AI is placing elements on the diagram… ${shown}/${total}`,
     droppingHint: 'The elements are stacked in the middle of the screen for now.',
@@ -424,6 +436,7 @@ export const en: Messages = {
   edgeMenu: {
     changeType: 'Change relation kind',
     reverse: 'Reverse direction',
+    unpin: 'Automatic (unpin the ends)',
     delete: 'Delete relation',
   },
   condition: {

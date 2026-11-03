@@ -93,6 +93,9 @@ export type ConstraintSnapshot = {
 
 export type LayoutEntry = { x: number; y: number; w?: number; h?: number }
 
+/** Where a relation is pinned on the outline of its `from` / `to` node (commands/anchors.ts); absent = floating. */
+export type EdgeAnchors = { from?: number; to?: number }
+
 export type DiagramSnapshot = {
   id: string
   type: DiagramType
@@ -102,6 +105,8 @@ export type DiagramSnapshot = {
   edges: EdgeSnapshot[]
   constraints: ConstraintSnapshot[]
   layout: Record<string, LayoutEntry>
+  /** Edge key → anchors, only for edges pinned at one end at least. Layout data: never part of the IR. */
+  anchors: Record<string, EdgeAnchors>
 }
 
 const oneOf = <T extends string>(values: readonly T[], value: string | undefined): T | undefined =>
@@ -236,13 +241,25 @@ export function snapshotOf(parts: DiagramParts): DiagramSnapshot {
     const h = readNumber(entry, 'h')
     layout[key] = { x, y, ...(w === undefined ? {} : { w }), ...(h === undefined ? {} : { h }) }
   })
+  const edges = readCollection(parts.edges, (edge, key) => readEdge(edge, key, parts.type))
+  const anchors: Record<string, EdgeAnchors> = {}
+  for (const edge of edges) {
+    const entry = parts.layout.get(edge.key)
+    if (!entry) continue
+    // Anchors are stored per node: one whose node is no longer an end of the edge is not read.
+    const from = readNumber(entry, edge.from)
+    const to = readNumber(entry, edge.to)
+    if (from !== undefined || to !== undefined) {
+      anchors[edge.key] = { ...(from === undefined ? {} : { from }), ...(to === undefined ? {} : { to }) }
+    }
+  }
   return {
     id: parts.id,
     type: parts.type,
     name: readString(parts.meta, 'name') ?? '',
     pos: readString(parts.meta, 'pos') ?? '',
     nodes: readCollection(parts.nodes, readNode),
-    edges: readCollection(parts.edges, (edge, key) => readEdge(edge, key, parts.type)),
+    edges,
     constraints: readCollection(parts.constraints, (constraint, key) => {
       const target = readString(constraint, 'target')
       const category = oneOf(CONSTRAINT_CATEGORIES, readString(constraint, 'category'))
@@ -251,7 +268,17 @@ export function snapshotOf(parts: DiagramParts): DiagramSnapshot {
       return { key, pos: readString(constraint, 'pos') ?? '', target, category, text }
     }),
     layout,
+    anchors,
   }
+}
+
+/** The size a user gave the system boundary, or undefined when it fits the use cases (commands/anchors.ts). */
+export function boundaryFrame(snapshot: DiagramSnapshot): { x: number; y: number; w: number; h: number } | undefined {
+  const system = snapshot.nodes.find((node) => node.nodeType === 'system')
+  const entry = system && snapshot.layout[system.key]
+  return entry?.w !== undefined && entry.h !== undefined
+    ? { x: entry.x, y: entry.y, w: entry.w, h: entry.h }
+    : undefined
 }
 
 export const readDiagramSnapshot = (doc: Y.Doc, diagramId: string): DiagramSnapshot =>

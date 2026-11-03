@@ -1,5 +1,7 @@
 import type { NodeProps } from '@xyflow/react'
+import { TriangleAlert } from 'lucide-react'
 import { memo } from 'react'
+import { messages } from '@/messages'
 import { cn } from '@/shared/lib/utils'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/shared/ui/tooltip'
 import type { UseCaseFlowNode } from '../canvas/flow-types'
@@ -23,10 +25,12 @@ export const UseCaseNode = memo(function UseCaseNode({
           <div
             data-testid="node-usecase"
             data-lint={lintState(problems)}
+            data-outside-frame={data.outsideFrame || undefined}
             className={cn(
               'group flex min-h-16 max-w-64 min-w-36 items-center justify-center rounded-[50%] px-6 py-4 text-center text-xs font-medium',
               NODE_SURFACE,
               nodeFrame(selected, problems),
+              data.outsideFrame && 'uml-outside-frame',
             )}
           >
             <InlineName nodeKey={id} value={data.name} role="free" />
@@ -37,6 +41,17 @@ export const UseCaseNode = memo(function UseCaseNode({
       </Tooltip>
       {/* Outside the description tooltip trigger, so hovering the badge shows only the problems. */}
       <LintBadge problems={problems} className="-top-2 -right-2" />
+      {data.outsideFrame && (
+        <span
+          role="img"
+          aria-label={messages.systemFrame.outsideHint}
+          title={messages.systemFrame.outsideHint}
+          data-testid="usecase-outside-frame"
+          className="export-exclude absolute -top-2 -left-2 grid size-5 place-items-center rounded-full bg-amber-400 text-amber-950 shadow"
+        >
+          <TriangleAlert className="size-3" />
+        </span>
+      )}
     </>
   )
 })
