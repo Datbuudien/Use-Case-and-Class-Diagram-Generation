@@ -331,7 +331,6 @@ type ChangeListProps = {
 
 function ChangeList({ batch, changes, onUndo, undoing }: ChangeListProps) {
   const [expanded, setExpanded] = useState(false)
-  const [confirming, setConfirming] = useState(false)
   if (changes.length === 0 && !onUndo) return null
   const shown = expanded ? changes : changes.slice(0, VISIBLE_CHANGES)
   const hidden = changes.length - shown.length
@@ -375,38 +374,17 @@ function ChangeList({ batch, changes, onUndo, undoing }: ChangeListProps) {
       )}
       {onUndo && (
         <div className="flex flex-wrap items-center gap-2">
-          {confirming ? (
-            <>
-              <p>{messages.ai.undoConfirm}</p>
-              <Button
-                size="sm"
-                variant="destructive"
-                className="h-7 text-xs"
-                disabled={undoing}
-                data-testid="ai-undo-confirm"
-                onClick={() => {
-                  setConfirming(false)
-                  onUndo()
-                }}
-              >
-                {messages.ai.undo}
-              </Button>
-              <Button size="sm" variant="ghost" className="h-7 text-xs" onClick={() => setConfirming(false)}>
-                {messages.ai.cancel}
-              </Button>
-            </>
-          ) : (
-            <Button
-              size="sm"
-              variant="outline"
-              className="h-7 text-xs"
-              disabled={undoing}
-              data-testid="ai-undo"
-              onClick={() => setConfirming(true)}
-            >
-              <RotateCcw /> {messages.ai.undo}
-            </Button>
-          )}
+          {/* The question (save the current state first?) is asked by the panel, as for every restore. */}
+          <Button
+            size="sm"
+            variant="outline"
+            className="h-7 text-xs"
+            disabled={undoing}
+            data-testid="ai-undo"
+            onClick={onUndo}
+          >
+            <RotateCcw /> {messages.ai.undo}
+          </Button>
         </div>
       )}
     </div>

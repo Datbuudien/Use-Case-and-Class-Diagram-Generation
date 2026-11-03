@@ -129,10 +129,12 @@ test('generate both diagrams, edit them with the AI, see it all from a second br
     await bothSee(last)
 
     const panel = await openAiPanel(owner.page)
-    const newest = panel.getByTestId('ai-batch').first()
+    // The thread reads top to bottom, oldest first: the newest batch is the last one.
+    const newest = panel.getByTestId('ai-batch').last()
     await expect(newest).toHaveAttribute('data-job-id', last.jobId)
     await newest.getByTestId('ai-undo').click()
-    await newest.getByTestId('ai-undo-confirm').click()
+    // Like any restore, undoing asks whether to keep the current state first; this run keeps nothing.
+    await owner.page.getByTestId('restore-choice-discard').click()
 
     for (const person of [owner, guest] as Person[]) {
       await openTab(person.page, CLASS_TAB)

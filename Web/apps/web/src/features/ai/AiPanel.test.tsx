@@ -489,38 +489,45 @@ describe('the AI panel', () => {
     expect(screen.getByTestId('ai-input')).toHaveValue('Library')
   })
 
-  it('undoes the AI by restoring the snapshot taken just before it', async () => {
+  it('undoes the AI by restoring the snapshot taken just before it, after asking whether to keep the result', async () => {
+    const bodies: unknown[] = []
+    const automatic = (id: string, minute: number, jobId: string) => ({
+      id,
+      reason: 'before_ai',
+      label: null,
+      note: null,
+      parentId: null,
+      head: false,
+      createdBy: null,
+      createdAt: `2026-09-19T03:${minute}:00Z`,
+      updatedAt: `2026-09-19T03:${minute}:00Z`,
+      jobId,
+      diagrams: [],
+    })
+    const restore = `POST /api/projects/${PROJECT_ID}/snapshots/s-j1/restore`
     const api = fakeApi({
       ...session,
       [`GET /api/projects/${PROJECT_ID}/snapshots`]: () =>
-        json([
-          {
-            id: 's-other',
-            reason: 'before_ai',
-            createdBy: null,
-            createdAt: '2026-09-19T03:00:00Z',
-            jobId: 'j0',
-            diagrams: [],
-          },
-          {
-            id: 's-j1',
-            reason: 'before_ai',
-            createdBy: null,
-            createdAt: '2026-09-19T03:20:00Z',
-            jobId: 'j1',
-            diagrams: [],
-          },
-        ]),
-      [`POST /api/projects/${PROJECT_ID}/snapshots/s-j1/restore`]: () =>
-        json({ snapshotId: 's-back', restoredFrom: 's-j1', diagrams: [] }),
+        json([automatic('s-other', 10, 'j0'), automatic('s-j1', 20, 'j1')]),
+      [restore]: ({ body }) => {
+        bodies.push(body)
+        return json({ savedSnapshotId: 's-kept', restoredFrom: 's-j1', diagrams: [] })
+      },
     })
     const { doc, user } = setup()
     writeBatch(doc, 'b1', 'u-other', 'j1', CHANGES)
 
     await user.click(await screen.findByTestId('ai-undo'))
-    await user.click(screen.getByTestId('ai-undo-confirm'))
+    // The same question as any restore; cancelling it restores nothing.
+    await user.click(await screen.findByTestId('restore-choice-cancel'))
+    expect(api.calledWith(restore)).toBe(0)
 
-    await waitFor(() => expect(api.calledWith(`POST /api/projects/${PROJECT_ID}/snapshots/s-j1/restore`)).toBe(1))
+    await user.click(screen.getByTestId('ai-undo'))
+    const name = await screen.findByTestId('restore-save-name')
+    await user.clear(name)
+    await user.type(name, 'Kết quả AI{Enter}')
+
+    await waitFor(() => expect(bodies).toEqual([{ save: { label: 'Kết quả AI', note: null } }]))
   })
 
   it('folds a long change set', async () => {

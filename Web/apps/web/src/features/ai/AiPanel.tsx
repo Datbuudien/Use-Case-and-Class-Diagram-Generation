@@ -5,7 +5,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { useSession } from '@/features/auth'
 import { useAiBatches, useCollab, useDiagramSnapshot, type AiBatch } from '@/features/collab'
-import { listSnapshots, useRestoreSnapshot } from '@/features/snapshots'
+import { listSnapshots, RestoreChoiceDialog, useRestoreSnapshot, type SnapshotText } from '@/features/snapshots'
 import { QuotaBanner } from '@/features/stats'
 import { messages } from '@/messages'
 import { errorMessage } from '@/shared/api/error-message'
@@ -130,6 +130,10 @@ function ProjectAi({ projectId, activeDiagram, onShowDiagram, onGenerated }: Pro
     if (element && pinned.current) element.scrollTop = element.scrollHeight
   }, [items])
 
+  // Undoing an AI turn is a restore of the snapshot taken just before it, so it asks the same question as any other
+  // restore: keep the current state (the AI's result and whatever came after) or not.
+  const [undoTarget, setUndoTarget] = useState<string | null>(null)
+
   const undo = async (batch: AiBatch) => {
     try {
       const before = (await listSnapshots(projectId)).find(
@@ -139,7 +143,16 @@ function ProjectAi({ projectId, activeDiagram, onShowDiagram, onGenerated }: Pro
         toast.error(messages.ai.undoUnavailable)
         return
       }
-      await restore.mutateAsync(before.id)
+      setUndoTarget(before.id)
+    } catch (error) {
+      toast.error(errorMessage(error))
+    }
+  }
+
+  const undoTo = async (snapshotId: string, save: SnapshotText | null) => {
+    try {
+      await restore.mutateAsync({ snapshotId, save })
+      setUndoTarget(null)
       toast.success(messages.ai.undone)
     } catch (error) {
       toast.error(errorMessage(error))
@@ -268,6 +281,14 @@ function ProjectAi({ projectId, activeDiagram, onShowDiagram, onGenerated }: Pro
           <p className="text-muted-foreground text-xs">{messages.ai.viewerHint}</p>
         )}
       </div>
+      <RestoreChoiceDialog
+        open={undoTarget !== null}
+        title={messages.ai.undoTitle}
+        description={messages.ai.undoConfirm}
+        busy={restore.isPending}
+        onChoose={(save) => undoTarget !== null && void undoTo(undoTarget, save)}
+        onCancel={() => setUndoTarget(null)}
+      />
     </>
   )
 }

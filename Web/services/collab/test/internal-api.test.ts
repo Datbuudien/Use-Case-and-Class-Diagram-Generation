@@ -288,7 +288,10 @@ describe('snapshots', () => {
     ).json()) as ApplyResponse
     await waitFor(() => (readDiagramSnapshot(client.doc, classDiagram).nodes.length === 1 ? true : undefined))
 
-    const taken = await stack.internal('POST', `/internal/docs/${projectId}/snapshots`, { userId: randomUUID() })
+    const taken = await stack.internal('POST', `/internal/docs/${projectId}/snapshots`, {
+      userId: randomUUID(),
+      label: 'Bản A',
+    })
     const { id: manualId } = (await taken.json()) as { id: string; reason: string }
 
     // Someone (or the AI) moves on, then the snapshot is restored.
@@ -306,11 +309,17 @@ describe('snapshots', () => {
 
     const restored = await stack.internal('POST', `/internal/docs/${projectId}/snapshots/${manualId}/restore`, {
       userId: randomUUID(),
+      save: null,
     })
-    const body = (await restored.json()) as { snapshotId: string; restoredFrom: string; diagrams: unknown[] }
+    const body = (await restored.json()) as {
+      savedSnapshotId: string | null
+      restoredFrom: string
+      diagrams: unknown[]
+    }
 
     expect(restored.status).toBe(200)
     expect(body.restoredFrom).toBe(manualId)
+    expect(body.savedSnapshotId).toBeNull()
 
     // The editor that was open all along sees the document as it was, not a second copy merged on top.
     const { value: nodes } = await waitFor(() => {
@@ -321,8 +330,9 @@ describe('snapshots', () => {
 
     const listed = await stack.internal('GET', `/internal/docs/${projectId}/snapshots`)
     const { snapshots } = (await listed.json()) as { snapshots: { reason: string }[] }
-    // Newest first: the restore, the apply that moved on, the snapshot asked for, and the first apply.
-    expect(snapshots.map((snapshot) => snapshot.reason)).toEqual(['before_restore', 'before_ai', 'manual', 'before_ai'])
+    // Newest first: the apply that moved on, the snapshot asked for, and the first apply. Nothing was kept of the
+    // replaced state, because the restore was told not to.
+    expect(snapshots.map((snapshot) => snapshot.reason)).toEqual(['before_ai', 'manual', 'before_ai'])
     client.close()
   })
 
@@ -345,13 +355,19 @@ describe('snapshots', () => {
     setBoundaryFrame(client.doc, usecase, { x: 0, y: 0, w: 600, h: 400 })
     await seenByOther((snapshot) => snapshot.anchors[edge] !== undefined && boundaryFrame(snapshot) !== undefined)
 
-    const taken = await stack.internal('POST', `/internal/docs/${projectId}/snapshots`, { userId: randomUUID() })
+    const taken = await stack.internal('POST', `/internal/docs/${projectId}/snapshots`, {
+      userId: randomUUID(),
+      label: 'Bản A',
+    })
     const { id: manualId } = (await taken.json()) as { id: string }
     unpinEdge(client.doc, usecase, edge)
     setBoundaryFrame(client.doc, usecase, null)
     await seenByOther((snapshot) => snapshot.anchors[edge] === undefined && boundaryFrame(snapshot) === undefined)
 
-    await stack.internal('POST', `/internal/docs/${projectId}/snapshots/${manualId}/restore`, { userId: randomUUID() })
+    await stack.internal('POST', `/internal/docs/${projectId}/snapshots/${manualId}/restore`, {
+      userId: randomUUID(),
+      save: null,
+    })
 
     const { value: restored } = await waitFor(() => {
       const snapshot = readDiagramSnapshot(client.doc, usecase)
@@ -368,6 +384,7 @@ describe('snapshots', () => {
 
     const response = await stack.internal('POST', `/internal/docs/${projectId}/snapshots/${randomUUID()}/restore`, {
       userId: randomUUID(),
+      save: null,
     })
 
     expect(response.status).toBe(404)

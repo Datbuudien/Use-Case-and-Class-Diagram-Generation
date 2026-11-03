@@ -10,8 +10,11 @@ import com.umlcollab.project.domain.ShareLink;
 import com.umlcollab.project.infra.auth.AuthTokenClient.CollabToken;
 import com.umlcollab.project.infra.collab.CollabClient.RestoreResult;
 import com.umlcollab.project.infra.collab.CollabClient.RestoredDiagram;
+import com.umlcollab.project.infra.collab.CollabClient.SnapshotDetail;
 import com.umlcollab.project.infra.collab.CollabClient.SnapshotDiagram;
 import com.umlcollab.project.infra.collab.CollabClient.SnapshotSummary;
+import com.umlcollab.project.infra.collab.CollabClient.SnapshotText;
+import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
@@ -19,6 +22,7 @@ import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 import java.util.function.Function;
+import tools.jackson.databind.JsonNode;
 
 /**
  * Request and response bodies. Roles travel in lower case (owner, editor, viewer), the same spelling the web app
@@ -133,14 +137,79 @@ public final class ProjectDtos {
 	public record SnapshotResponse(
 			UUID id,
 			String reason,
+			String label,
+			String note,
+			UUID parentId,
+			boolean head,
 			UUID createdBy,
 			Instant createdAt,
+			Instant updatedAt,
 			UUID jobId,
 			List<SnapshotDiagramResponse> diagrams) {
 
 		public static SnapshotResponse of(SnapshotSummary snapshot) {
-			return new SnapshotResponse(snapshot.id(), snapshot.reason(), snapshot.createdBy(), snapshot.createdAt(),
-					snapshot.jobId(), mapDiagrams(snapshot.diagrams(), SnapshotDiagramResponse::of));
+			return new SnapshotResponse(snapshot.id(), snapshot.reason(), snapshot.label(), snapshot.note(),
+					snapshot.parentId(), snapshot.head(), snapshot.createdBy(), snapshot.createdAt(),
+					snapshot.updatedAt(), snapshot.jobId(), mapDiagrams(snapshot.diagrams(), SnapshotDiagramResponse::of));
+		}
+	}
+
+	/** A snapshot with the IR of its diagrams, for a preview before restoring it. */
+	public record SnapshotDetailResponse(
+			UUID id,
+			String reason,
+			String label,
+			String note,
+			UUID parentId,
+			boolean head,
+			UUID createdBy,
+			Instant createdAt,
+			Instant updatedAt,
+			UUID jobId,
+			List<SnapshotDiagramResponse> diagrams,
+			JsonNode ir) {
+
+		public static SnapshotDetailResponse of(SnapshotDetail snapshot) {
+			return new SnapshotDetailResponse(snapshot.id(), snapshot.reason(), snapshot.label(), snapshot.note(),
+					snapshot.parentId(), snapshot.head(), snapshot.createdBy(), snapshot.createdAt(),
+					snapshot.updatedAt(), snapshot.jobId(), mapDiagrams(snapshot.diagrams(), SnapshotDiagramResponse::of),
+					snapshot.ir());
+		}
+	}
+
+	/** Maximum length of the name of a snapshot; the collaboration service holds the same limit in its schema. */
+	public static final int SNAPSHOT_LABEL_MAX = 80;
+
+	public static final int SNAPSHOT_NOTE_MAX = 500;
+
+	/** A name and an optional note, for a new snapshot or for renaming one. */
+	public record SnapshotTextRequest(
+			@NotBlank @Size(max = SNAPSHOT_LABEL_MAX) String label,
+			@Size(max = SNAPSHOT_NOTE_MAX) String note) {
+
+		public SnapshotText text() {
+			return new SnapshotText(label.strip(), note);
+		}
+	}
+
+	/** Overwriting may keep the name the snapshot has: a missing or blank label leaves it as it is. */
+	public record OverwriteSnapshotRequest(
+			@Size(max = SNAPSHOT_LABEL_MAX) String label,
+			@Size(max = SNAPSHOT_NOTE_MAX) String note) {
+
+		public SnapshotText text() {
+			return new SnapshotText(label == null || label.isBlank() ? null : label.strip(), note);
+		}
+	}
+
+	/**
+	 * `save` is the name to keep the replaced state under, or null to keep nothing. The body itself is required, so a
+	 * caller cannot restore without having asked the question.
+	 */
+	public record RestoreSnapshotRequest(@Valid SnapshotTextRequest save) {
+
+		public SnapshotText saveText() {
+			return save == null ? null : save.text();
 		}
 	}
 
@@ -152,11 +221,14 @@ public final class ProjectDtos {
 		}
 	}
 
-	/** `snapshotId` is the snapshot taken of the state that was replaced, so a restore can itself be undone. */
-	public record RestoreSnapshotResponse(UUID snapshotId, UUID restoredFrom, List<RestoredDiagramResponse> diagrams) {
+	/** `savedSnapshotId` is the snapshot of the replaced state, or null when the person chose not to keep it. */
+	public record RestoreSnapshotResponse(
+			UUID savedSnapshotId,
+			UUID restoredFrom,
+			List<RestoredDiagramResponse> diagrams) {
 
 		public static RestoreSnapshotResponse of(RestoreResult result) {
-			return new RestoreSnapshotResponse(result.snapshotId(), result.restoredFrom(),
+			return new RestoreSnapshotResponse(result.savedSnapshotId(), result.restoredFrom(),
 					mapDiagrams(result.diagrams(), RestoredDiagramResponse::of));
 		}
 	}

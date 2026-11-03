@@ -23,6 +23,9 @@ public final class FakeCollabServer {
 	/** A snapshot this server always has, so a list has something in it without a document being written first. */
 	public static final UUID EXISTING_SNAPSHOT = UUID.fromString("11111111-2222-3333-4444-555555555555");
 
+	/** The newest manual snapshot of the list, the only one an overwrite is accepted for. */
+	public static final UUID LATEST_MANUAL = UUID.fromString("66666666-7777-8888-9999-aaaaaaaaaaaa");
+
 	private static final JsonMapper JSON = JsonMapper.builder().build();
 	private static final FakeCollabServer INSTANCE = new FakeCollabServer();
 
@@ -82,7 +85,8 @@ public final class FakeCollabServer {
 		String method = exchange.getRequestMethod();
 		String internalToken = exchange.getRequestHeaders().getFirst("X-Internal-Token");
 		String body = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
-		calls.add(new Call(method, path, internalToken, body.isBlank() ? null : JSON.readTree(body)));
+		Call call = new Call(method, path, internalToken, body.isBlank() ? null : JSON.readTree(body));
+		calls.add(call);
 
 		if (!reachable) {
 			respond(exchange, 503, "{\"code\":\"unavailable\"}");
@@ -97,40 +101,86 @@ public final class FakeCollabServer {
 			return;
 		}
 		if (path.contains("/snapshots/") && path.endsWith("/restore")) {
-			restore(exchange, path);
+			restore(exchange, path, call.body());
+			return;
+		}
+		if (path.contains("/snapshots/") && path.endsWith("/rename")) {
+			respond(exchange, 200, snapshot(EXISTING_SNAPSHOT, "before_ai"));
+			return;
+		}
+		if (path.contains("/snapshots/") && path.endsWith("/overwrite")) {
+			overwrite(exchange, path);
+			return;
+		}
+		if (path.contains("/snapshots/")) {
+			UUID snapshotId = UUID.fromString(path.substring(path.lastIndexOf('/') + 1));
+			if (!snapshotExists) {
+				respond(exchange, 404, "{\"code\":\"not-found\"}");
+				return;
+			}
+			respond(exchange, "GET".equals(method) ? 200 : 404, "GET".equals(method) ? detail(snapshotId) : "{}");
 			return;
 		}
 		if (path.endsWith("/snapshots")) {
-			respond(exchange, 200, "GET".equals(method) ? list() : snapshot(EXISTING_SNAPSHOT, "manual"));
+			respond(exchange, 200, "GET".equals(method) ? list() : snapshot(LATEST_MANUAL, "manual"));
 			return;
 		}
 		respond(exchange, 404, "{\"code\":\"not-found\"}");
 	}
 
-	private void restore(HttpExchange exchange, String path) throws IOException {
+	/** Like the collaboration service: `save` must be present, and a null one keeps nothing of the replaced state. */
+	private void restore(HttpExchange exchange, String path, JsonNode body) throws IOException {
 		if (!snapshotExists) {
 			respond(exchange, 404, "{\"code\":\"not-found\"}");
 			return;
 		}
+		if (body == null || !body.has("save")) {
+			respond(exchange, 400, "{\"code\":\"invalid-request\"}");
+			return;
+		}
 		String snapshotId = path.substring(path.indexOf("/snapshots/") + "/snapshots/".length(),
 				path.lastIndexOf("/restore"));
+		String saved = body.get("save").isNull() ? "null" : "\"" + UUID.randomUUID() + "\"";
 		respond(exchange, 200, """
-				{"snapshotId":"%s","restoredFrom":"%s",\
+				{"savedSnapshotId":%s,"restoredFrom":"%s",\
 				"diagrams":[{"diagramId":"d-1","type":"usecase","name":"Use Case"}]}"""
-				.formatted(UUID.randomUUID(), snapshotId));
+				.formatted(saved, snapshotId));
+	}
+
+	/** Only {@link #LATEST_MANUAL} may be overwritten; the snapshot of the list is a before_ai one. */
+	private static void overwrite(HttpExchange exchange, String path) throws IOException {
+		if (path.contains(LATEST_MANUAL.toString())) {
+			respond(exchange, 200, snapshot(LATEST_MANUAL, "manual"));
+			return;
+		}
+		respond(exchange, 409, """
+				{"code":"snapshot-not-overwritable","message":"a before_ai snapshot is never overwritten"}""");
 	}
 
 	private static String list() {
-		return "{\"snapshots\":[%s]}".formatted(snapshot(EXISTING_SNAPSHOT, "before_ai"));
+		return "{\"snapshots\":[%s,%s]}".formatted(snapshot(LATEST_MANUAL, "manual"),
+				snapshot(EXISTING_SNAPSHOT, "before_ai"));
+	}
+
+	private static String detail(UUID id) {
+		String summary = snapshot(id, "before_ai");
+		return summary.substring(0, summary.length() - 1) + """
+				,"ir":{"schemaVersion":"1.2","exportedAt":"2026-09-19T08:30:00.000Z",\
+				"diagrams":[{"id":"d-2","type":"class","name":"Class","idToKey":{},\
+				"ir":{"schemaVersion":"1.2","classes":[],"relations":[],"constraints":[]}}]}}""";
 	}
 
 	/** The shape the collaboration service answers with, including the fields that may be null. */
 	private static String snapshot(UUID id, String reason) {
+		boolean manual = "manual".equals(reason);
 		return """
-				{"id":"%s","reason":"%s","createdBy":"%s","createdAt":"2026-09-19T08:30:00.000Z","jobId":null,\
-				"diagrams":[{"id":"d-1","type":"usecase","name":"Use Case"},\
+				{"id":"%s","reason":"%s","label":%s,"note":null,"parentId":%s,"head":%s,\
+				"createdBy":"%s","createdAt":"2026-09-19T08:30:00.000Z","updatedAt":"2026-09-19T08:30:00.000Z",\
+				"jobId":null,"diagrams":[{"id":"d-1","type":"usecase","name":"Use Case"},\
 				{"id":"d-2","type":"class","name":"Class"}]}"""
-				.formatted(id, reason, UUID.nameUUIDFromBytes(reason.getBytes(StandardCharsets.UTF_8)));
+				.formatted(id, reason, manual ? "\"Bản A\"" : "null",
+						manual ? "\"" + EXISTING_SNAPSHOT + "\"" : "null", manual,
+						UUID.nameUUIDFromBytes(reason.getBytes(StandardCharsets.UTF_8)));
 	}
 
 	private static void respond(HttpExchange exchange, int status, String body) throws IOException {

@@ -7,6 +7,7 @@
 import { timingSafeEqual } from 'node:crypto'
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http'
 import { DiagramError, exportDiagram, listDiagrams, type DiagramType } from '@uml/diagram-core'
+import type * as Y from 'yjs'
 import { z } from 'zod'
 import { applyDiagrams, IrRejected, TOLERATED_LINT_CODES, type ApplyRequest } from './apply'
 import { isProjectId } from './auth'
@@ -14,9 +15,19 @@ import type { Config } from './config'
 import type { Db } from './db'
 import { log } from './log'
 import type { Peers } from './peers'
-import { restoreSnapshot, SnapshotNotFound } from './restore'
+import { restoreSnapshot } from './restore'
 import type { CollabServer } from './server'
-import { createSnapshot, listSnapshots } from './snapshots'
+import {
+  createSnapshot,
+  LABEL_MAX,
+  listSnapshots,
+  loadSnapshot,
+  NOTE_MAX,
+  overwriteSnapshot,
+  renameSnapshot,
+  SnapshotConflict,
+  SnapshotNotFound,
+} from './snapshots'
 
 const UUID = z.string().refine(isProjectId, { error: 'not a uuid' })
 
@@ -42,9 +53,28 @@ export const ApplyBody = z.strictObject({
     .max(2),
 })
 
-const SnapshotBody = z.strictObject({ userId: UUID, reason: z.literal('manual').default('manual') })
+const Label = z.string().trim().min(1).max(LABEL_MAX)
+const Note = z.string().trim().max(NOTE_MAX).nullable()
 
-const RestoreBody = z.strictObject({ userId: UUID })
+/** A name is required whenever a person saves; the note is optional, and leaving it out keeps the one there is. */
+const SnapshotText = z.strictObject({ label: Label, note: Note.optional() })
+
+export const CreateSnapshotBody = z.strictObject({ userId: UUID, label: Label, note: Note.optional() })
+
+/** Overwriting may keep the name and note the snapshot already has. */
+export const OverwriteSnapshotBody = z.strictObject({
+  userId: UUID,
+  label: Label.nullable().optional(),
+  note: Note.optional(),
+})
+
+export const RenameSnapshotBody = z.strictObject({ userId: UUID, label: Label, note: Note.optional() })
+
+/**
+ * `save` must be there, as an object or as null: the person was asked whether to keep the state being replaced, and
+ * a caller that forgot to ask must not get a default either way.
+ */
+export const RestoreBody = z.strictObject({ userId: UUID, save: SnapshotText.nullable() })
 
 export type InternalApiDeps = { config: Config; db: Db; server: CollabServer; peers: Peers }
 
@@ -144,6 +174,22 @@ async function readIr(deps: InternalApiDeps, projectId: string, url: URL) {
   }
 }
 
+/** Runs `work` on the live document of a project — what people see now, not the copy last written to Postgres. */
+async function withLiveDocument<T>(
+  deps: InternalApiDeps,
+  projectId: string,
+  userId: string,
+  work: (doc: Y.Doc) => Promise<T>,
+): Promise<T> {
+  const connection = await deps.server.hocuspocus.openDirectConnection(projectId, { userId, projectId, role: 'editor' })
+  try {
+    if (!connection.document) throw notFound()
+    return await work(connection.document)
+  } finally {
+    await connection.disconnect()
+  }
+}
+
 const ROUTES: Route[] = [
   {
     method: 'GET',
@@ -171,27 +217,48 @@ const ROUTES: Route[] = [
     method: 'POST',
     pattern: /^\/internal\/docs\/([0-9a-f-]{36})\/snapshots$/i,
     handle: async ({ deps, params, body }) => {
-      const { userId, reason } = parse(SnapshotBody, await body())
-      const projectId = params[0]!
-      const connection = await deps.server.hocuspocus.openDirectConnection(projectId, {
-        userId,
-        projectId,
-        role: 'editor',
-      })
-      try {
-        if (!connection.document) throw notFound()
-        return await createSnapshot(deps.db, projectId, connection.document, { reason, userId })
-      } finally {
-        await connection.disconnect()
-      }
+      const { userId, label, note } = parse(CreateSnapshotBody, await body())
+      return withLiveDocument(deps, params[0]!, userId, (doc) =>
+        createSnapshot(deps.db, params[0]!, doc, { reason: 'manual', userId, label, note }),
+      )
+    },
+  },
+  {
+    method: 'GET',
+    pattern: /^\/internal\/docs\/([0-9a-f-]{36})\/snapshots\/([0-9a-f-]{36})$/i,
+    handle: async ({ deps, params }) => {
+      // The IR is what a person previews before restoring; the Yjs state never leaves this service.
+      const snapshot = await loadSnapshot(deps.db, params[0]!, params[1]!)
+      if (!snapshot) throw new SnapshotNotFound(params[1]!)
+      const { state: _state, ...detail } = snapshot
+      return detail
+    },
+  },
+  {
+    // POST rather than PATCH: the project service calls with java.net.HttpURLConnection, which cannot send PATCH.
+    method: 'POST',
+    pattern: /^\/internal\/docs\/([0-9a-f-]{36})\/snapshots\/([0-9a-f-]{36})\/rename$/i,
+    handle: async ({ deps, params, body }) => {
+      const { label, note } = parse(RenameSnapshotBody, await body())
+      return renameSnapshot(deps.db, params[0]!, params[1]!, { label, note })
+    },
+  },
+  {
+    method: 'POST',
+    pattern: /^\/internal\/docs\/([0-9a-f-]{36})\/snapshots\/([0-9a-f-]{36})\/overwrite$/i,
+    handle: async ({ deps, params, body }) => {
+      const { userId, label, note } = parse(OverwriteSnapshotBody, await body())
+      return withLiveDocument(deps, params[0]!, userId, (doc) =>
+        overwriteSnapshot(deps.db, params[0]!, params[1]!, doc, { label, note }),
+      )
     },
   },
   {
     method: 'POST',
     pattern: /^\/internal\/docs\/([0-9a-f-]{36})\/snapshots\/([0-9a-f-]{36})\/restore$/i,
     handle: async ({ deps, params, body }) => {
-      const { userId } = parse(RestoreBody, await body())
-      return restoreSnapshot({ server: deps.server, db: deps.db }, params[0]!, params[1]!, userId)
+      const { userId, save } = parse(RestoreBody, await body())
+      return restoreSnapshot({ server: deps.server, db: deps.db }, params[0]!, params[1]!, userId, save)
     },
   },
   {
@@ -214,6 +281,7 @@ function statusOf(error: unknown): HttpError {
     return new HttpError(422, 'invalid-ir', 'the diagrams did not pass the lint', error.problems)
   }
   if (error instanceof SnapshotNotFound) return new HttpError(404, 'not-found', error.message)
+  if (error instanceof SnapshotConflict) return new HttpError(409, error.code, error.message)
   if (error instanceof DiagramError) {
     const status = error.code === 'diagram-not-found' ? 404 : 400
     return new HttpError(status, error.code, error.message)

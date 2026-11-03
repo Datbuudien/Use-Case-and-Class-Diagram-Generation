@@ -3,7 +3,9 @@ package com.umlcollab.project.application;
 import com.umlcollab.project.domain.ProjectAction;
 import com.umlcollab.project.infra.collab.CollabClient;
 import com.umlcollab.project.infra.collab.CollabClient.RestoreResult;
+import com.umlcollab.project.infra.collab.CollabClient.SnapshotDetail;
 import com.umlcollab.project.infra.collab.CollabClient.SnapshotSummary;
+import com.umlcollab.project.infra.collab.CollabClient.SnapshotText;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
@@ -33,14 +35,34 @@ public class SnapshotService {
 		return collab.listSnapshots(projectId);
 	}
 
-	public SnapshotSummary create(UUID projectId, UUID userId) {
-		access.require(projectId, userId, ProjectAction.MANAGE_SNAPSHOTS);
-		return collab.createSnapshot(projectId, userId);
+	/** The IR a snapshot holds, for a preview: whoever may see the list may look inside one. */
+	public SnapshotDetail get(UUID projectId, UUID snapshotId, UUID userId) {
+		access.require(projectId, userId, ProjectAction.READ);
+		return collab.getSnapshot(projectId, snapshotId);
 	}
 
-	/** Writes the old state onto the live document, so everyone with the project open sees the rollback happen. */
-	public RestoreResult restore(UUID projectId, UUID snapshotId, UUID userId) {
+	public SnapshotSummary create(UUID projectId, UUID userId, SnapshotText text) {
 		access.require(projectId, userId, ProjectAction.MANAGE_SNAPSHOTS);
-		return collab.restoreSnapshot(projectId, snapshotId, userId);
+		return collab.createSnapshot(projectId, userId, text);
+	}
+
+	/** Only the newest manual snapshot; the collaboration service holds the rule, because it holds the snapshots. */
+	public SnapshotSummary overwrite(UUID projectId, UUID snapshotId, UUID userId, SnapshotText text) {
+		access.require(projectId, userId, ProjectAction.MANAGE_SNAPSHOTS);
+		return collab.overwriteSnapshot(projectId, snapshotId, userId, text);
+	}
+
+	public SnapshotSummary rename(UUID projectId, UUID snapshotId, UUID userId, SnapshotText text) {
+		access.require(projectId, userId, ProjectAction.MANAGE_SNAPSHOTS);
+		return collab.renameSnapshot(projectId, snapshotId, userId, text);
+	}
+
+	/**
+	 * Writes the old state onto the live document, so everyone with the project open sees the rollback happen. The
+	 * state being replaced is kept only when the person asked for it: `save` is null when they chose not to.
+	 */
+	public RestoreResult restore(UUID projectId, UUID snapshotId, UUID userId, SnapshotText save) {
+		access.require(projectId, userId, ProjectAction.MANAGE_SNAPSHOTS);
+		return collab.restoreSnapshot(projectId, snapshotId, userId, save);
 	}
 }

@@ -1,3 +1,11 @@
 export { SnapshotsDialog } from './SnapshotsDialog'
-export { listSnapshots, createSnapshot, restoreSnapshot, type Snapshot, type SnapshotReason } from './api'
-export { useCreateSnapshot, useRestoreSnapshot, useSnapshots } from './queries'
+export { RestoreChoiceDialog } from './RestoreChoice'
+export {
+  listSnapshots,
+  createSnapshot,
+  restoreSnapshot,
+  type Snapshot,
+  type SnapshotReason,
+  type SnapshotText,
+} from './api'
+export { useSaveSnapshot, useRestoreSnapshot, useSnapshots } from './queries'

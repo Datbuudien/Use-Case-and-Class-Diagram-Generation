@@ -1,5 +1,6 @@
 package com.umlcollab.project.api;
 
+import com.umlcollab.project.domain.ProjectExceptions.ConflictException;
 import com.umlcollab.project.domain.ProjectExceptions.ForbiddenException;
 import com.umlcollab.project.domain.ProjectExceptions.InvalidRequestException;
 import com.umlcollab.project.domain.ProjectExceptions.NotFoundException;
@@ -35,6 +36,11 @@ class ApiExceptionHandler {
 		return problem(HttpStatus.FORBIDDEN, "forbidden", e.getMessage());
 	}
 
+	@ExceptionHandler(ConflictException.class)
+	ProblemDetail conflict(ConflictException e) {
+		return problem(HttpStatus.CONFLICT, e.code(), e.getMessage());
+	}
+
 	@ExceptionHandler(InvalidRequestException.class)
 	ProblemDetail invalidRequest(InvalidRequestException e) {
 		return problem(HttpStatus.BAD_REQUEST, "invalid-request", e.getMessage());
@@ -62,7 +68,7 @@ class ApiExceptionHandler {
 	 * the row that the other request wrote.
 	 */
 	@ExceptionHandler(DataIntegrityViolationException.class)
-	ProblemDetail conflict(DataIntegrityViolationException e) {
+	ProblemDetail raceLost(DataIntegrityViolationException e) {
 		log.warn("A concurrent write lost the race", e);
 		return problem(HttpStatus.CONFLICT, "conflict", "The project was changed at the same time; try again");
 	}

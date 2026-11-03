@@ -31,7 +31,7 @@ async function usedProject() {
     return found.length === 2 ? found : undefined
   })
   addClassifier(client.doc, diagrams.find((diagram) => diagram.type === 'class')!.id, { name: 'Book' })
-  await stack.internal('POST', `/internal/docs/${projectId}/snapshots`, { userId: randomUUID() })
+  await stack.internal('POST', `/internal/docs/${projectId}/snapshots`, { userId: randomUUID(), label: 'Bản lưu' })
   await waitFor(async () => ((await countRows('documents', projectId)) === 1 ? true : undefined))
   return { projectId, client }
 }

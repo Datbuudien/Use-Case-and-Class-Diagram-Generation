@@ -17,20 +17,13 @@ import { RESTORE_ORIGIN } from './document'
 import { layoutMissingNodes } from './layout'
 import { log } from './log'
 import type { CollabServer } from './server'
-import { createSnapshot, documentOf, loadSnapshot } from './snapshots'
+import { createSnapshot, documentOf, loadSnapshot, markHead, SnapshotNotFound, type SnapshotText } from './snapshots'
 
 export type RestoreResponse = {
-  /** The snapshot taken of the state that was replaced, so a restore is itself undoable. */
-  snapshotId: string
+  /** The snapshot of the state that was replaced, when the person chose to keep it; null when they chose not to. */
+  savedSnapshotId: string | null
   restoredFrom: string
   diagrams: { diagramId: string; type: DiagramType; name: string }[]
-}
-
-export class SnapshotNotFound extends Error {
-  constructor(snapshotId: string) {
-    super(`snapshot ${snapshotId} does not belong to this project`)
-    this.name = 'SnapshotNotFound'
-  }
 }
 
 /**
@@ -40,12 +33,17 @@ export class SnapshotNotFound extends Error {
  *
  * <p>Elements keep the keys they had, because the mapping from the snapshot's own export is what the apply is given,
  * so layout and members survive a round trip.
+ *
+ * <p>The state being replaced is saved only when the person asked for it (`save`): a restore no longer leaves a
+ * snapshot behind on its own. Afterwards the document stands on the restored snapshot, so the next one taken is its
+ * child — a restore followed by more work is a branch of the tree.
  */
 export async function restoreSnapshot(
   deps: { server: CollabServer; db: Db },
   projectId: string,
   snapshotId: string,
   userId: string,
+  save: SnapshotText | null,
 ): Promise<RestoreResponse> {
   const snapshot = await loadSnapshot(deps.db, projectId, snapshotId)
   if (!snapshot) throw new SnapshotNotFound(snapshotId)
@@ -62,7 +60,9 @@ export async function restoreSnapshot(
 
     const wanted = listDiagrams(previous)
     const restored: RestoreResponse['diagrams'] = []
-    const taken = await createSnapshot(deps.db, projectId, live, { reason: 'before_restore', userId })
+    const saved = save
+      ? await createSnapshot(deps.db, projectId, live, { reason: 'before_restore', userId, ...save })
+      : null
 
     await connection.transact((document) => {
       const present = new Map(listDiagrams(document).map((diagram) => [diagram.id, diagram]))
@@ -106,8 +106,16 @@ export async function restoreSnapshot(
       })
     })
 
-    log.info('restored snapshot', { projectId, snapshotId, userId, diagrams: restored.length, replaced: taken.id })
-    return { snapshotId: taken.id, restoredFrom: snapshotId, diagrams: restored }
+    await markHead(deps.db, projectId, snapshotId)
+
+    log.info('restored snapshot', {
+      projectId,
+      snapshotId,
+      userId,
+      diagrams: restored.length,
+      saved: saved?.id ?? null,
+    })
+    return { savedSnapshotId: saved?.id ?? null, restoredFrom: snapshotId, diagrams: restored }
   } finally {
     previous.destroy()
     await connection.disconnect()
