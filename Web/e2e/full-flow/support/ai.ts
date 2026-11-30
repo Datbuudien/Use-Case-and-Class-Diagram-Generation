@@ -51,7 +51,7 @@ export type AiRun = { jobId: string; changeSet: Change[] }
  * Runs one AI job from the panel and returns what the service reported at the end. The change set is read from the
  * very progress stream the panel reads (the `done` event), so the test compares the interface with its own source.
  */
-async function run(page: Page, submit: () => Promise<void>): Promise<AiRun> {
+export async function runJob(page: Page, submit: () => Promise<void>): Promise<AiRun> {
   const created = page.waitForResponse((r) => r.request().method() === 'POST' && r.url().endsWith('/api/ai/jobs'))
   const stream = page.waitForResponse((r) => /\/api\/ai\/jobs\/[^/]+\/events$/.test(r.url()))
   await submit()
@@ -69,12 +69,17 @@ async function run(page: Page, submit: () => Promise<void>): Promise<AiRun> {
   return { jobId, changeSet: done!.changeSet ?? [] }
 }
 
+/**
+ * Generates from `requirements` as they are. A short text would first go through the requirements writer (questions,
+ * then a draft — see writer.spec.ts); this takes the panel's "generate directly" link instead.
+ */
 export async function generate(page: Page, requirements: string): Promise<AiRun> {
   const panel = await openAiPanel(page)
   await panel.getByTestId('ai-mode-generate').click()
   await panel.getByTestId('ai-input').fill(requirements)
-  return run(page, async () => {
-    await panel.getByTestId('ai-send').click()
+  return runJob(page, async () => {
+    const direct = panel.getByTestId('ai-direct')
+    await ((await direct.isVisible()) ? direct : panel.getByTestId('ai-send')).click()
     const confirm = panel.getByTestId('ai-confirm-replace-yes')
     if (await confirm.isVisible().catch(() => false)) await confirm.click()
   })
@@ -84,7 +89,7 @@ export async function edit(page: Page, instruction: string): Promise<AiRun> {
   const panel = await openAiPanel(page)
   await panel.getByTestId('ai-mode-edit').click()
   await panel.getByTestId('ai-input').fill(instruction)
-  return run(page, () => panel.getByTestId('ai-send').click())
+  return runJob(page, () => panel.getByTestId('ai-send').click())
 }
 
 /** The rows of one AI batch in the activity list, expanded: [op, kind, ref, text] each. */

@@ -164,6 +164,34 @@ export const en: Messages = {
       memberRan: (who: string, time: string) => `${who} ran the AI · ${time}`,
       showAll: 'Show more',
     },
+    writer: {
+      shortHint:
+        'Short request: the AI asks a few questions, then writes full requirements for you to review before generating.',
+      direct: 'Generate directly, no rewrite',
+      clarifying: 'Checking what the request leaves out…',
+      questionsTitle: 'A few questions so the diagrams fit what you mean',
+      questionsHint: 'Pick a suggestion or answer in your own words; any question can stay blank.',
+      otherAnswer: 'Another answer…',
+      answerLabel: (question: string) => `Answer: ${question}`,
+      continue: 'Continue',
+      skipQuestions: 'Skip the questions',
+      drafting: 'Writing the requirements…',
+      proposalTitle: 'Proposed requirements',
+      words: (count: number) => `${count} ${count === 1 ? 'word' : 'words'}`,
+      ready: (count: number) => `The requirements are ready (${count} ${count === 1 ? 'word' : 'words'}).`,
+      lengthWarning:
+        'The length is unlike what the model is used to (about 150–350 words); read it over before generating.',
+      use: 'Generate from this text',
+      edit: 'Edit',
+      original: 'Use my original request',
+      stop: 'Stop writing the requirements',
+      stopped: 'Stopped. Your original request is back in the input.',
+      failed: 'The requirements could not be written. Your original request is back in the input.',
+      streamLost: 'The connection dropped while the requirements were being written.',
+      errors: {
+        'invalid-output': 'The AI did not write the requirements as text. Try again or generate directly.',
+      },
+    },
     history: {
       tasks: { generate: 'Generate', edit: 'Edit' },
       statuses: {

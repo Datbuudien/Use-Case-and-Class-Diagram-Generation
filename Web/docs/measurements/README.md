@@ -382,3 +382,54 @@ answer arrives with the tags removed and the thinking left in the text.
 
 **Kaggle T4 x2, real models**: not run yet. Paste the warm-up lines of the notebook and the output of
 `smoke-writer.mjs` here, with the date and the Ollama version the notebook prints.
+
+## Short requests: direct vs writer (A) vs clarify + writer (A+B)
+
+Does rewriting a short request into full requirements before generation help the fine-tuned model? Twenty requests
+of 4–20 words (10 vi, 10 en, domains outside the dataset), each generated three ways: the request as it is
+(`direct`), the writer's draft accepted unchanged (`writer`, A), and the draft written after the writer's questions
+were answered from a fixed sheet (`clarify-writer`, A+B). Everything — requests, answer sheets, the answer rule,
+metrics and the wording of the conclusions — was fixed before any run in
+[`2026-11-30-short-requests-protocol.md`](2026-11-30-short-requests-protocol.md); the domains are checked in
+[`2026-11-30-short-requests-novelty.md`](2026-11-30-short-requests-novelty.md) (dataset not in git, so the report is the
+record). The scripts are in `e2e/eval/short-requests/`.
+
+### Steps
+
+Kaggle: the two-model server of the section above (GPU T4 x2, both warm-up lines on different GPUs). Then, in `Web/`:
+
+```bash
+npm run stack:up
+npm run model:url -- https://<random>.trycloudflare.com
+node infra/scripts/smoke-writer.mjs                               # must PASS before the run
+npm run eval:short -w e2e -- --label uml-qwen3-8b-v1.1 --config kaggle-t4x2-tunnel
+npm run eval:short:summary -w e2e -- --label uml-qwen3-8b-v1.1 --day <day the run started>
+```
+
+The run takes about two hours (60 generations plus 40 writer calls, one at a time). It purges LiteLLM's cache before
+each arm (the Redis keys and a recreated container), raises the run account's daily token limit, and appends every
+finished run to the CSVs, so after a dropped tunnel the same command with `--day <same day>` continues where it
+stopped (restart the notebook, `model:url` again first). A run that fails for the infrastructure is repeated once on
+its own. Exit code 2 means a model call came from the cache: the arms are then not independent — purge and run
+the affected arm again under a new label.
+
+Optional blinded rating (protocol §8): `npm run eval:short:blind -w e2e -- --label … --day …` builds
+`<day>-short-requests-<label>-blind/` (give only this folder to the rater; the key stays beside it); after the sheet
+is filled, `npm run eval:short:score -w e2e -- --label … --day …`.
+
+| File                                      | Contents                                                                                            |
+| ----------------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `<day>-short-requests-<label>-jobs.csv`   | one row per request and arm: outcome, first-attempt checks, repair rounds, element counts, times    |
+| `<day>-short-requests-<label>-writer.csv` | questions, the answers sent, the draft text, writer times and tokens                                |
+| `<day>-short-requests-<label>-calls.csv`  | every model call (writer and fine-tuned): step, attempt, outcome, model, cache hit, tokens, latency |
+| `<day>-short-requests-<label>-diagrams/`  | PlantUML of every generated diagram                                                                 |
+| `<day>-short-requests-<label>-summary.*`  | per-arm table and paired comparisons; every number of the results below                             |
+
+The pipeline was checked end to end on the e2e stack with the mock models (3 requests × 3 arms, resumed after an
+interruption, summary, blind sheet and scoring) on 2026-11-30; those mock outputs are not kept, they carry no
+information about the models.
+
+### Results
+
+**Kaggle T4 x2, real models**: not run yet. Paste the per-arm table and the paired comparisons of
+`<day>-short-requests-<label>-summary.md` here, with the date, the Ollama version and any deviation from the protocol.

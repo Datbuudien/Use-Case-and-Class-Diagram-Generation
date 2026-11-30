@@ -50,6 +50,20 @@ class Settings(BaseSettings):
     )
     # Same generation budget as the Ollama Modelfile (num_predict).
     max_tokens: int = 6_144
+
+    # Requirements writer (W14): the base Qwen3-8B behind the LiteLLM alias `uml-writer`, which asks clarifying
+    # questions about a short request and drafts full requirements from it. Never the fine-tuned model.
+    writer_alias: str = Field(default="uml-writer", validation_alias=AliasChoices("AI_WRITER_ALIAS", "writer_alias"))
+    # Whole call, LiteLLM's retry and fallback included. Clarify is a short JSON answer; a draft is 150 to 350 words.
+    writer_clarify_timeout_s: float = Field(
+        default=60, gt=0, validation_alias=AliasChoices("AI_WRITER_CLARIFY_TIMEOUT_S", "writer_clarify_timeout_s")
+    )
+    writer_draft_timeout_s: float = Field(
+        default=180, gt=0, validation_alias=AliasChoices("AI_WRITER_DRAFT_TIMEOUT_S", "writer_draft_timeout_s")
+    )
+    writer_clarify_max_tokens: int = Field(default=512, gt=0)
+    # 350 Vietnamese words are about 700 Qwen tokens; the margin lets a slightly long draft finish its sentence.
+    writer_draft_max_tokens: int = Field(default=1_536, gt=0)
     # Repair rounds after the first attempt (PLAN §9.2 ablation: 0 turns the loop off).
     max_repair_rounds: int = Field(
         default=2, ge=0, le=5, validation_alias=AliasChoices("AI_MAX_REPAIR_ROUNDS", "max_repair_rounds")

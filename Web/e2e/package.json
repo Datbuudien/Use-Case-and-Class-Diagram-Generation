@@ -12,7 +12,13 @@
     "load:collab": "tsx load/collab-latency.ts",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "load:ai": "tsx load/ai-latency.ts",
-    "load:ai-queue": "tsx load/ai-queue.ts"
+    "load:ai-queue": "tsx load/ai-queue.ts",
+    "eval:short": "tsx eval/short-requests/run.ts",
+    "eval:short:novelty": "tsx eval/short-requests/check-novelty.ts",
+    "eval:short:summary": "tsx eval/short-requests/summarize.ts",
+    "eval:short:blind": "tsx eval/short-requests/blind.ts",
+    "eval:short:score": "tsx eval/short-requests/score-blind.ts",
+    "test:eval": "tsx --test eval/short-requests/lib.test.ts"
   },
   "devDependencies": {
     "@hocuspocus/provider": "^4.7.0",

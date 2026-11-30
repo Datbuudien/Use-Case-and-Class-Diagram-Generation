@@ -6,9 +6,10 @@ import logging
 from datetime import UTC, datetime
 from uuid import UUID
 
+from app.api.guards import clean_prompt, require_editor, require_quota
 from app.api.problems import ApiProblem, validation
 from app.auth.jwks import Principal
-from app.clients.project import ProjectClient, ProjectRole, ProjectUnavailable
+from app.clients.project import ProjectClient
 from app.contract import PROMPT_VERSION
 from app.db.models import JobRow
 from app.db.repository import ActiveJobExists, JobRepository, NewJob
@@ -31,7 +32,7 @@ from app.domain.job import (
 from app.jobs.runner import CancelOutcome, JobRunner
 from app.pipeline.base import JobInput
 from app.settings import Settings
-from app.usage.quota import Quota, QuotaExceeded
+from app.usage.quota import Quota
 
 log = logging.getLogger(__name__)
 
@@ -136,15 +137,12 @@ class JobService:
         self._quota = quota
 
     async def create(self, principal: Principal, request: CreateJobRequest) -> UUID:
-        try:
-            prompt = prompt_text.clean(request.prompt, self._settings.max_prompt_chars)
-        except prompt_text.PromptRejected as error:
-            raise validation("prompt", str(error)) from error
+        prompt = clean_prompt(request.prompt, self._settings.max_prompt_chars)
         targets = _targets(request)
         if request.requirements is not None and request.task is not JobTask.EDIT:
             raise validation("requirements", "requirements is only used by edit; a generate uses its prompt")
-        await self._require_editor(request.project_id, principal.user_id)
-        await self._require_quota(principal.user_id)
+        await require_editor(self._projects, request.project_id, principal.user_id)
+        await require_quota(self._quota, principal.user_id)
         requirements, source = await self._requirements(request, prompt)
 
         stored = prompt_text.for_storage(prompt, store_raw=self._settings.store_raw_prompt)
@@ -240,37 +238,9 @@ class JobService:
         if request.task is not JobTask.EDIT:
             return prompt, RequirementsSource.PROMPT
         if request.requirements is not None:
-            try:
-                text = prompt_text.clean(request.requirements, self._settings.max_prompt_chars)
-            except prompt_text.PromptRejected as error:
-                raise validation("requirements", str(error)) from error
+            text = clean_prompt(request.requirements, self._settings.max_prompt_chars, "requirements")
             return text, RequirementsSource.REQUEST
         previous = await self._repo.latest_generate_prompt(request.project_id)
         if previous:
             return previous, RequirementsSource.PREVIOUS_JOB
         return prompt, RequirementsSource.INSTRUCTION
-
-    async def _require_quota(self, user_id: UUID) -> None:
-        try:
-            await self._quota.ensure(user_id)
-        except QuotaExceeded as error:
-            status = error.status
-            raise ApiProblem(
-                429,
-                "quota-exceeded",
-                "The daily AI token quota is used up; it resets at midnight",
-                headers={"Retry-After": str(status.retry_after_s)},
-                used=status.used,
-                limit=status.limit,
-                resetsAt=status.resets_at.isoformat(),
-            ) from error
-
-    async def _require_editor(self, project_id: UUID, user_id: UUID) -> None:
-        try:
-            role = await self._projects.role(project_id, user_id)
-        except ProjectUnavailable as error:
-            raise ApiProblem(503, "service-unavailable", "Project permissions cannot be checked right now") from error
-        if role is None:
-            raise ApiProblem(404, "not-found", "No such project")
-        if role < ProjectRole.EDITOR:
-            raise ApiProblem(403, "forbidden", "Viewers cannot run AI on this project")

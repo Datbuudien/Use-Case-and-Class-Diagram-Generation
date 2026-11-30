@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query'
 import type { DiagramInfo } from '@uml/diagram-core'
 import { Sparkles, X } from 'lucide-react'
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { useSession } from '@/features/auth'
 import { useAiBatches, useCollab, useDiagramSnapshot, type AiBatch } from '@/features/collab'
@@ -14,10 +14,22 @@ import { Button } from '@/shared/ui/button'
 import { AiComposer } from './AiComposer'
 import { AiThread } from './AiThread'
 import type { DiagramKind } from './api'
-import { removeUnusedTabs, type GeneratePlan } from './generate-plan'
+import {
+  chosenTargets,
+  planNewTabs,
+  planReplace,
+  removeUnusedTabs,
+  type GeneratePlan,
+  type GenerateTargets,
+  type Placement,
+} from './generate-plan'
 import { useMyProjectJobs } from './queries'
+import { RequirementsWriter } from './RequirementsWriter'
+import type { WriterLanguage } from './requirements-api'
 import { buildThread, type PendingTurn, type Task, type Turn } from './thread'
 import { useAiJob } from './use-ai-job'
+import { useRequirementsWriter } from './use-requirements-writer'
+import { isShortRequest } from './writer-routing'
 
 export { MAX_PROMPT_CHARS } from './AiComposer'
 
@@ -97,6 +109,22 @@ function ProjectAi({ projectId, activeDiagram, onShowDiagram, onGenerated }: Pro
   const [text, setText] = useState('')
   const [language, setLanguage] = useState<'vi' | 'en' | null>(null)
   const [chosenTask, setChosenTask] = useState<Task | null>(null)
+  const [targets, setTargets] = useState<GenerateTargets>({ usecase: true, class: true })
+  const [placement, setPlacement] = useState<Placement>('replace')
+  // A generation waiting for the user to accept that it replaces diagrams with content.
+  const [confirm, setConfirm] = useState<{ prompt: string; language: WriterLanguage } | null>(null)
+  // The composer holds a draft the user chose to edit: it goes straight to generation, whatever its length.
+  const [fromDraft, setFromDraft] = useState(false)
+  const [focusRequest, setFocusRequest] = useState(0)
+
+  const giveBack = useCallback((original: string) => {
+    setText((current) => (current === '' ? original : current))
+  }, [])
+  const settled = useCallback(() => {
+    void queryClient.invalidateQueries({ queryKey: queryKeys.myQuota })
+  }, [queryClient])
+  const writer = useRequirementsWriter({ projectId, onGiveBack: giveBack, onSettled: settled })
+  const writing = writer.session.phase !== 'idle'
 
   const snapshot = useDiagramSnapshot(doc, activeDiagram?.id ?? '')
   const elements = snapshot ? snapshot.nodes.filter((node) => node.nodeType !== 'system').length : 0
@@ -128,7 +156,7 @@ function ProjectAi({ projectId, activeDiagram, onShowDiagram, onGenerated }: Pro
   useLayoutEffect(() => {
     const element = scroller.current
     if (element && pinned.current) element.scrollTop = element.scrollHeight
-  }, [items])
+  }, [items, writer.session])
 
   // Undoing an AI turn is a restore of the snapshot taken just before it, so it asks the same question as any other
   // restore: keep the current state (the AI's result and whatever came after) or not.
@@ -159,21 +187,28 @@ function ProjectAi({ projectId, activeDiagram, onShowDiagram, onGenerated }: Pro
     }
   }
 
-  const send = (next: PendingTurn) => {
-    setPending(next)
+  const clearComposer = () => {
     setText('')
     setLanguage(null)
+    setFromDraft(false)
+    setConfirm(null)
     pinned.current = true
   }
 
-  const generate = async (prompt: string, targets: DiagramKind[], plan: GeneratePlan) => {
+  const send = (next: PendingTurn) => {
+    writer.reset()
+    setPending(next)
+    clearComposer()
+  }
+
+  const generate = async (prompt: string, kinds: DiagramKind[], plan: GeneratePlan, lang: WriterLanguage) => {
     send({ task: 'generate', prompt, at: Date.now() })
     const result = await job.start({
       projectId,
       task: 'generate',
       prompt,
-      language: language ?? languageOf(prompt),
-      targets,
+      language: lang,
+      targets: kinds,
       ...(Object.keys(plan.diagramIds).length > 0 ? { diagramIds: plan.diagramIds } : {}),
     })
     if (result.status === 'succeeded') {
@@ -195,10 +230,48 @@ function ProjectAi({ projectId, activeDiagram, onShowDiagram, onGenerated }: Pro
     await job.start({ projectId, task: 'edit', prompt, language: languageOf(prompt), diagramId: diagram.id })
   }
 
+  /** Generates `prompt` into the chosen diagrams — after asking, when that replaces diagrams with content. */
+  const requestGenerate = (prompt: string, lang: WriterLanguage, confirmed = false) => {
+    const kinds = chosenTargets(targets)
+    let plan: GeneratePlan
+    if (placement === 'replace') {
+      plan = planReplace(doc, kinds, activeDiagram?.id)
+      if (plan.overwrites.length > 0 && !confirmed) {
+        setConfirm({ prompt, language: lang })
+        return
+      }
+    } else {
+      plan = planNewTabs(doc, kinds)
+    }
+    void generate(prompt, kinds, plan, lang)
+  }
+
+  /** Sent in generate mode: a short request is rewritten first, unless it is a draft the user edited. */
+  const submitGenerate = (prompt: string) => {
+    const lang = language ?? languageOf(prompt)
+    if (!isShortRequest(prompt) || fromDraft) {
+      requestGenerate(prompt, lang)
+      return
+    }
+    clearComposer()
+    void writer.start(prompt, lang)
+  }
+
+  const editDraft = (draft: string) => {
+    writer.reset()
+    setText(draft)
+    setLanguage(writer.session.language)
+    setFromDraft(true)
+    setChosenTask('generate')
+    setFocusRequest((count) => count + 1)
+  }
+
   const retry = (turn: Turn) => {
     setText(turn.prompt)
     setChosenTask(turn.task)
   }
+
+  const jobCancellable = busy && job.run.jobId !== null && job.run.stage !== 'applying'
 
   const older = jobs.data && jobs.data.total > jobs.data.items.length && size < MAX_HISTORY
 
@@ -233,29 +306,42 @@ function ProjectAi({ projectId, activeDiagram, onShowDiagram, onGenerated }: Pro
             {chat.older}
           </Button>
         )}
-        {jobs.isPending && items.length === 0 ? (
+        {jobs.isPending && items.length === 0 && !writing ? (
           <p className="text-muted-foreground pt-6 text-center text-xs">{chat.loading}</p>
         ) : (
           <>
             {jobs.isError && <p className="text-destructive text-center text-[11px]">{chat.loadFailed}</p>}
-            <AiThread
-              items={items}
-              currentUserId={session.data?.id ?? null}
-              newestBatchId={batches[0]?.id ?? null}
-              canUndo={canEdit && !busy}
-              undoing={restore.isPending}
-              onUndo={(batch) => void undo(batch)}
-              onRetry={retry}
-              onExample={
-                canEdit && !busy
-                  ? (example) => {
-                      setText(example.requirements)
-                      setLanguage(example.language)
-                      setChosenTask('generate')
-                    }
-                  : undefined
-              }
-            />
+            {(items.length > 0 || !writing) && (
+              <AiThread
+                items={items}
+                currentUserId={session.data?.id ?? null}
+                newestBatchId={batches[0]?.id ?? null}
+                canUndo={canEdit && !busy}
+                undoing={restore.isPending}
+                onUndo={(batch) => void undo(batch)}
+                onRetry={retry}
+                onExample={
+                  canEdit && !busy
+                    ? (example) => {
+                        setText(example.requirements)
+                        setLanguage(example.language)
+                        setChosenTask('generate')
+                      }
+                    : undefined
+                }
+              />
+            )}
+            {writing && (
+              <RequirementsWriter
+                session={writer.session}
+                canAct={!busy}
+                onAnswer={(answers) => void writer.answer(answers)}
+                onSkipQuestions={() => void writer.answer([])}
+                onDirect={() => requestGenerate(writer.session.original, writer.session.language)}
+                onUseDraft={(draft) => requestGenerate(draft, writer.session.language)}
+                onEditDraft={editDraft}
+              />
+            )}
           </>
         )}
       </div>
@@ -266,16 +352,28 @@ function ProjectAi({ projectId, activeDiagram, onShowDiagram, onGenerated }: Pro
             onTextChange={(value) => {
               setText(value)
               setLanguage(null)
+              if (value.trim() === '') setFromDraft(false)
             }}
             task={task}
             onTaskChange={setChosenTask}
             activeDiagram={activeDiagram}
             elementCount={elementCount}
-            busy={busy}
-            cancellable={busy && job.run.jobId !== null && job.run.stage !== 'applying'}
-            onCancel={() => void job.cancel()}
-            onGenerate={(prompt, targets, plan) => void generate(prompt, targets, plan)}
+            busy={busy || writer.busy}
+            cancellable={writer.busy || jobCancellable}
+            onCancel={writer.busy ? writer.stop : () => void job.cancel()}
+            stopLabel={writer.busy ? messages.ai.writer.stop : undefined}
+            targets={targets}
+            onTargetsChange={setTargets}
+            placement={placement}
+            onPlacementChange={setPlacement}
+            confirming={confirm !== null}
+            onConfirm={() => confirm && requestGenerate(confirm.prompt, confirm.language, true)}
+            onDismissConfirm={() => setConfirm(null)}
+            viaWriter={isShortRequest(text) && !fromDraft}
+            onGenerate={submitGenerate}
+            onGenerateDirect={(prompt) => requestGenerate(prompt, language ?? languageOf(prompt))}
             onEdit={(prompt, diagram) => void edit(prompt, diagram)}
+            focusRequest={focusRequest}
           />
         ) : (
           <p className="text-muted-foreground text-xs">{messages.ai.viewerHint}</p>

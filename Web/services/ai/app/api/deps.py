@@ -15,6 +15,7 @@ from app.clients.project import ProjectClient
 from app.jobs.bus import EventBus
 from app.jobs.service import JobService
 from app.settings import Settings
+from app.writer.service import WriterService
 
 log = logging.getLogger(__name__)
 
@@ -29,6 +30,7 @@ class Services:
     verifier: JwksVerifier
     projects: ProjectClient
     collab: CollabClient
+    writer: WriterService
 
 
 def services(request: Request) -> Services:

@@ -1,0 +1,29 @@
+{
+  "datasetVersion": "uml-v1.1.0",
+  "promptVersion": "1.2.0",
+  "selection": "train split, task usecase; sections '<Actor> Workflow(s):' (vi 'Quy trình của ...:') of '* ' bullets ending with 'Business Rules:' (vi 'Quy tắc nghiệp vụ'); the closest to 250 words per language",
+  "examples": [
+    {
+      "language": "en",
+      "split": "train",
+      "task": "usecase",
+      "sourceId": "source_a1d0a798920776d3304d",
+      "line": 501,
+      "promptSha256": "41af03b32a09a09cf04a8c2431e37f6df6cd49b14e9a6f9a1c203a54a879c55c",
+      "textSha256": "01f82c3f078a56ea3cbff032f3a668185baf0bb5f00909b8d624a12773414b29",
+      "words": 251,
+      "text": "Candidate Recruitment and Hiring Pipeline Requirements:\n\nCandidate Workflows:\n* Candidate Registration: Candidates register personal contact details including full name, email, and phone number.\n* Job Application: Candidates submit applications with a resume URL for open job postings.\n* Offer Response: Candidates accept or decline a pending job offer issued by the hiring team.\n\nRecruiter Workflows:\n* Job Posting Management: Recruiters create job postings with title, description, and salary range (minSalary and maxSalary), publish them from DRAFT to OPEN, and close them when filled.\n* Application Screening: Recruiters screen submitted applications, moving qualified profiles to SCREENED or rejecting unsuitable candidates.\n* Interview Coordination: Recruiters schedule interview rounds for screened applicants, linking candidate applications to interview sessions.\n* Offer Extension: Recruiters issue formal job offers with offered salary and issue date to top-performing candidates.\n\nInterviewer Workflows:\n* Interview Evaluation: Interviewers conduct scheduled interviews, mark them COMPLETED, and record an interview evaluation containing a score from 1 to 5, feedback comments, and a recommendation (STRONG_HIRE, HIRE, or NO_HIRE).\n\nBusiness Rules:\n* Job postings require minSalary to be less than or equal to maxSalary; publishing requires DRAFT status while closing requires OPEN status.\n* Advancing an application to the interview stage requires status SCREENED and updates it to INTERVIEWING.\n* Completing an interview requires SCHEDULED status and updates it to COMPLETED.\n* Evaluation scores must strictly range between 1 and 5 inclusive.\n* Responding to an offer requires PENDING status; accepting an offer sets offer status to ACCEPTED, while declining sets offer status to DECLINED."
+    },
+    {
+      "language": "vi",
+      "split": "train",
+      "task": "usecase",
+      "sourceId": "source_0ccb4db68ce0e7fa24e0",
+      "line": 41,
+      "promptSha256": "e61131e0b9a6018cfb0e5af89ba391098ff2b8425645fca461f06e2302608f27",
+      "textSha256": "dba45beceda8810ab100c4ce38e7c46c0af1ff35505681bf62045a2ab034faf0",
+      "words": 227,
+      "text": "Quy trình của Người vận hành (Plant Operator Workflow):\n* Người vận hành có tên, email và số điện thoại để giám sát hệ thống nhà máy.\n* Người vận hành theo dõi các chỉ số đo từ xa gồm nhiệt độ temperature, độ rung vibration và thời điểm ghi nhận recordedAt từ thiết bị cảm biến.\n* Người vận hành tiếp nhận cảnh báo đang ở trạng thái TRIGGERED, chuyển trạng thái cảnh báo thành ACKNOWLEDGED.\n\nQuy trình của Kỹ thuật viên (Technician Workflow):\n* Kỹ thuật viên bảo trì có tên, số điện thoại và mã chứng chỉ certificationCode.\n* Kỹ thuật viên kiểm tra thiết bị cảm biến có tên thiết bị deviceName, số sê-ri serialNumber, vị trí location và trạng thái kết nối isOnline.\n* Kỹ thuật viên xử lý cảnh báo đang ở trạng thái ACKNOWLEDGED, chuyển trạng thái cảnh báo thành RESOLVED.\n\nQuy tắc nghiệp vụ (Business Rules):\n* Thiết bị cảm biến ghi nhận nhiều chỉ số đo từ xa theo chu kỳ.\n* Mỗi sự cố cảnh báo có mức độ nghiêm trọng severityLevel, thời điểm phát sinh triggeredAt và trạng thái chuyển đổi qua: TRIGGERED, ACKNOWLEDGED, và RESOLVED.\n* Chỉ cảnh báo ở trạng thái TRIGGERED mới có thể được tiếp nhận.\n* Chỉ cảnh báo ở trạng thái ACKNOWLEDGED mới có thể được xử lý hoàn tất."
+    }
+  ]
+}

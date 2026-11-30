@@ -62,7 +62,8 @@ export function nextQuotaReset(now = Date.now()): string {
   return new Date(midnight).toISOString()
 }
 
-function requestProblem(error: unknown): string {
+/** A refused request in a sentence; for the quota, with the time it starts over. */
+export function requestProblem(error: unknown): string {
   if (error instanceof ApiError && error.code === 'quota-exceeded') {
     // The gateway refuses before the AI service and says when only in Retry-After; the reset time is known anyway.
     const resetsAt = error.problem?.resetsAt ?? nextQuotaReset()

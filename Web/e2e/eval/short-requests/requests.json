@@ -1,0 +1,246 @@
+{
+  "protocol": "2026-11-30-short-requests-protocol.md",
+  "note": "Fixed before any run. 20 short requests (10 en, 10 vi, 4-20 words), each in a domain outside the test split and the samples; one answer sheet per request for arm A+B; domain terms for the novelty check. Do not edit after a run: run.ts checks this file's SHA-256 against the protocol.",
+  "requests": [
+    {
+      "id": "r01",
+      "language": "en",
+      "text": "Build a system for a car wash where customers book washes.",
+      "domain": "car wash booking (vehicle care service)",
+      "terms": ["car wash", "carwash", "rửa xe"],
+      "answers": {
+        "actors": "Customers, the wash staff, and the shop manager who sets the wash packages and prices",
+        "functions": "Customers book a time slot and choose a package; staff check the car in and mark the wash finished; customers pay at the counter",
+        "rules": "One car per time slot; a booking can be cancelled up to two hours before; packages are basic, full and premium"
+      }
+    },
+    {
+      "id": "r02",
+      "language": "en",
+      "text": "I need diagrams for a hair salon booking app.",
+      "domain": "hair salon appointments (beauty service)",
+      "terms": ["salon", "hairdress", "hair stylist", "haircut", "barber", "cắt tóc", "tiệm tóc"],
+      "answers": {
+        "actors": "Clients, stylists, and a receptionist",
+        "functions": "Clients book an appointment with a stylist for a service; the receptionist confirms it and records the payment; stylists see their schedule",
+        "rules": "A stylist cannot have two appointments at the same time; each service has a duration and a price; after three no-shows a client can no longer book online"
+      }
+    },
+    {
+      "id": "r03",
+      "language": "en",
+      "text": "Make a system for renting photo studio rooms by the hour.",
+      "domain": "photo studio room rental (creative space rental)",
+      "terms": ["photo studio", "photography studio", "photographer", "studio ảnh"],
+      "answers": {
+        "actors": "Photographers who rent rooms, and the studio owner",
+        "functions": "Photographers reserve a room for some hours and add equipment such as lights; the owner approves the reservation and records the deposit",
+        "rules": "Rooms are rented by the hour; equipment can only be added to a confirmed reservation; a deposit of 30 percent is required"
+      }
+    },
+    {
+      "id": "r04",
+      "language": "en",
+      "text": "Case management for a small law firm.",
+      "domain": "law firm case management (legal service)",
+      "terms": ["law firm", "lawyer", "attorney", "paralegal", "legal case", "luật sư", "văn phòng luật", "vụ án"],
+      "answers": {
+        "actors": "Lawyers, paralegals, clients, and a managing partner",
+        "functions": "Open a case for a client, assign lawyers, log hearings and deadlines, upload documents, and record billable hours",
+        "rules": "A case is open, in court, settled or closed; only the assigned lawyers can edit a case; billable hours need a description"
+      }
+    },
+    {
+      "id": "r05",
+      "language": "en",
+      "text": "Software for a choir to organise members, rehearsals and performances.",
+      "domain": "choir organisation (amateur music group)",
+      "terms": ["choir", "rehears", "chorister", "hợp xướng", "ca đoàn"],
+      "answers": {
+        "actors": "Singers, the conductor, and a secretary",
+        "functions": "The secretary registers singers by voice part; the conductor schedules rehearsals and performances; singers confirm whether they attend",
+        "rules": "Every singer has one voice part: soprano, alto, tenor or bass; a singer who misses three rehearsals in a row is not scheduled for the next performance"
+      }
+    },
+    {
+      "id": "r06",
+      "language": "en",
+      "text": "A recipe sharing website for home cooks.",
+      "domain": "recipe sharing community (user content)",
+      "terms": ["recipe shar", "cooking recipe", "home cook", "cookbook", "công thức nấu", "nấu ăn"],
+      "answers": {
+        "actors": "Home cooks who post recipes, readers, and moderators",
+        "functions": "Cooks publish recipes with ingredients and steps; readers rate and comment; moderators hide reported recipes",
+        "rules": "A rating is 1 to 5 stars, one per reader per recipe; a recipe needs at least one ingredient and one step; a recipe reported three times is hidden until reviewed"
+      }
+    },
+    {
+      "id": "r07",
+      "language": "en",
+      "text": "System for a translation agency handling client orders and translators.",
+      "domain": "translation agency orders (language service)",
+      "terms": ["translation agency", "translator", "dịch thuật", "biên dịch", "phiên dịch"],
+      "answers": {
+        "actors": "Clients, translators, and project managers",
+        "functions": "Clients submit documents with a source language, a target language and a deadline; a project manager assigns a translator and a reviewer; the client receives an invoice",
+        "rules": "A translator only gets language pairs they are certified for; the reviewer must be a different person; the price is per word"
+      }
+    },
+    {
+      "id": "r08",
+      "language": "en",
+      "text": "Create diagrams for a tailor shop taking custom clothing orders.",
+      "domain": "tailor shop custom orders (garment craft)",
+      "terms": ["tailor", "seamstress", "bespoke", "tiệm may", "thợ may", "may đo"],
+      "answers": {
+        "actors": "Customers, tailors, and the shop owner",
+        "functions": "The shop records a customer's measurements, takes an order for a garment with fabric and style, schedules fittings, and records the payment",
+        "rules": "An order needs a 50 percent deposit; an order goes from measured to cut, fitting, finished and collected; each order has at least one fitting"
+      }
+    },
+    {
+      "id": "r09",
+      "language": "en",
+      "text": "Recording studio session booking.",
+      "domain": "recording studio sessions (music production)",
+      "terms": ["recording studio", "sound engineer", "recording session", "phòng thu âm", "thu âm"],
+      "answers": {
+        "actors": "Musicians or bands, sound engineers, and the studio manager",
+        "functions": "Musicians book a session in a studio room with an engineer; the engineer logs the hours and the tracks recorded; the manager invoices the session",
+        "rules": "Sessions are booked in blocks of two hours; an engineer works one session at a time; a cancellation less than 24 hours before is charged"
+      }
+    },
+    {
+      "id": "r10",
+      "language": "en",
+      "text": "An app to register runners for a city marathon.",
+      "domain": "marathon registration (sports event)",
+      "terms": ["marathon", "runner", "race bib", "bib number", "giải chạy", "chạy bộ"],
+      "answers": {
+        "actors": "Runners, race organisers, and staff at the start line",
+        "functions": "Runners register for a distance and pay the fee; organisers assign bib numbers and start waves; finish times are recorded",
+        "rules": "Distances are 5 km, 10 km, half and full marathon; registration for a distance closes when it is full; runners under 18 can only take the 5 km"
+      }
+    },
+    {
+      "id": "r11",
+      "language": "vi",
+      "text": "tạo cho tôi sơ đồ tiệm sửa xe máy",
+      "domain": "tiệm sửa xe máy (dịch vụ sửa chữa phương tiện)",
+      "terms": ["sửa xe", "motorbike repair", "motorcycle repair"],
+      "answers": {
+        "actors": "Khách hàng, thợ sửa xe và chủ tiệm",
+        "functions": "Tiếp nhận xe và ghi tình trạng, thợ báo giá từng hạng mục sửa, khách đồng ý thì sửa, thanh toán khi nhận xe",
+        "rules": "Chỉ sửa khi khách đã đồng ý báo giá; phụ tùng thay thế bảo hành 3 tháng; phiếu sửa có trạng thái tiếp nhận, đang sửa, xong, đã giao"
+      }
+    },
+    {
+      "id": "r12",
+      "language": "vi",
+      "text": "hệ thống đặt máy giặt cho tiệm giặt tự phục vụ",
+      "domain": "tiệm giặt tự phục vụ (đặt máy theo giờ)",
+      "terms": ["giặt", "máy sấy", "laundromat", "laundry", "washing machine"],
+      "answers": {
+        "actors": "Khách hàng và nhân viên tiệm",
+        "functions": "Khách đặt máy giặt hoặc máy sấy theo khung giờ, nạp tiền vào tài khoản, nhân viên báo máy hỏng",
+        "rules": "Mỗi lượt giặt 45 phút; đến trễ 10 phút thì mất lượt đặt; máy đang hỏng thì không đặt được"
+      }
+    },
+    {
+      "id": "r13",
+      "language": "vi",
+      "text": "quản lý ký gửi và bán tranh cho một phòng tranh",
+      "domain": "phòng tranh nhận ký gửi (nghệ thuật)",
+      "terms": ["phòng tranh", "bức tranh", "ký gửi tranh", "họa sĩ", "art gallery", "artwork", "art consignment"],
+      "answers": {
+        "actors": "Họa sĩ ký gửi tranh, khách mua và nhân viên phòng tranh",
+        "functions": "Họa sĩ ký gửi tranh kèm giá bán, phòng tranh trưng bày, khách mua tranh, phòng tranh trả tiền cho họa sĩ sau khi trừ hoa hồng",
+        "rules": "Hoa hồng 30 phần trăm; tranh ký gửi tối đa 6 tháng rồi trả lại họa sĩ; mỗi bức tranh chỉ bán một lần"
+      }
+    },
+    {
+      "id": "r14",
+      "language": "vi",
+      "text": "làm sơ đồ cho dịch vụ tổ chức tiệc cưới",
+      "domain": "dịch vụ tổ chức tiệc cưới (sự kiện)",
+      "terms": ["tiệc cưới", "đám cưới", "cô dâu", "chú rể", "wedding", "bride", "groom"],
+      "answers": {
+        "actors": "Cô dâu chú rể, nhân viên tư vấn và nhà cung cấp như nhà hàng, ban nhạc",
+        "functions": "Tư vấn chọn gói tiệc, đặt ngày và nhà hàng, thêm dịch vụ hoa, nhạc, chụp ảnh, thanh toán theo đợt",
+        "rules": "Đặt cọc 30 phần trăm khi ký hợp đồng; huỷ trước 30 ngày được hoàn một nửa tiền cọc; một nhà hàng chỉ nhận một tiệc mỗi buổi"
+      }
+    },
+    {
+      "id": "r15",
+      "language": "vi",
+      "text": "cửa hàng cho thuê trang phục biểu diễn",
+      "domain": "cho thuê trang phục biểu diễn (dịch vụ cho thuê đồ)",
+      "terms": ["trang phục biểu diễn", "thuê trang phục", "đồ diễn", "costume"],
+      "answers": {
+        "actors": "Khách thuê như đoàn văn nghệ, trường học và nhân viên cửa hàng",
+        "functions": "Khách chọn trang phục theo cỡ và số lượng, đặt ngày thuê và ngày trả, đặt cọc, cửa hàng kiểm tra khi nhận lại",
+        "rules": "Trả muộn tính phí theo ngày; trang phục hư hỏng phải bồi thường; một bộ không cho hai khách thuê trùng ngày"
+      }
+    },
+    {
+      "id": "r16",
+      "language": "vi",
+      "text": "ứng dụng đặt thợ sửa điện nước tại nhà",
+      "domain": "đặt thợ sửa điện nước tại nhà (dịch vụ gia đình)",
+      "terms": ["điện nước", "thợ sửa", "thợ điện", "plumber", "electrician", "handyman"],
+      "answers": {
+        "actors": "Khách hàng, thợ sửa và quản trị viên",
+        "functions": "Khách đặt lịch kèm mô tả sự cố, hệ thống giao cho thợ gần nhất, thợ báo giá và hoàn thành, khách đánh giá thợ",
+        "rules": "Thợ chỉ nhận việc thuộc chuyên môn điện hoặc nước; khách đánh giá từ 1 đến 5 sao sau khi xong; thợ có điểm trung bình dưới 3 sao bị tạm khoá"
+      }
+    },
+    {
+      "id": "r17",
+      "language": "vi",
+      "text": "hệ thống tổ chức cuộc thi ảnh trực tuyến",
+      "domain": "cuộc thi ảnh trực tuyến (cuộc thi sáng tạo)",
+      "terms": ["cuộc thi ảnh", "thí sinh", "giám khảo", "nhiếp ảnh", "photo contest", "contestant"],
+      "answers": {
+        "actors": "Thí sinh, giám khảo và ban tổ chức",
+        "functions": "Ban tổ chức tạo cuộc thi với chủ đề và hạn nộp, thí sinh nộp ảnh, giám khảo chấm điểm, ban tổ chức công bố giải",
+        "rules": "Mỗi thí sinh nộp tối đa 3 ảnh mỗi cuộc thi; điểm từ 1 đến 10; giám khảo không chấm ảnh của người thân"
+      }
+    },
+    {
+      "id": "r18",
+      "language": "vi",
+      "text": "xưởng gốm nhận làm gốm theo đơn đặt hàng riêng",
+      "domain": "xưởng gốm nhận đơn riêng (thủ công)",
+      "terms": ["gốm", "lò nung", "pottery", "ceramic", "kiln"],
+      "answers": {
+        "actors": "Khách đặt hàng, thợ gốm và quản lý xưởng",
+        "functions": "Khách gửi yêu cầu mẫu, kích thước, số lượng; xưởng báo giá và hẹn ngày giao; thợ cập nhật tiến độ nặn, nung, tráng men",
+        "rules": "Đơn trên 50 sản phẩm phải đặt cọc 40 phần trăm; sản phẩm lỗi khi nung được làm lại miễn phí; đơn có trạng thái báo giá, đang làm, hoàn thành, đã giao"
+      }
+    },
+    {
+      "id": "r19",
+      "language": "vi",
+      "text": "quản lý cho thuê gian hàng ở hội chợ",
+      "domain": "cho thuê gian hàng hội chợ (sự kiện triển lãm)",
+      "terms": ["hội chợ", "triển lãm", "trade fair", "expo\\b", "exhibition"],
+      "answers": {
+        "actors": "Doanh nghiệp thuê gian hàng, ban tổ chức hội chợ và khách tham quan",
+        "functions": "Ban tổ chức tạo hội chợ và sơ đồ gian hàng, doanh nghiệp đăng ký thuê gian, thanh toán, khách đăng ký vé tham quan",
+        "rules": "Mỗi gian chỉ cho một doanh nghiệp thuê; thanh toán đủ trước 7 ngày nếu không gian được trả lại; gian góc giá cao hơn 20 phần trăm"
+      }
+    },
+    {
+      "id": "r20",
+      "language": "vi",
+      "text": "tạo sơ đồ cho dịch vụ trông trẻ theo giờ",
+      "domain": "dịch vụ trông trẻ theo giờ (chăm sóc trẻ tại nhà)",
+      "terms": ["trông trẻ", "giữ trẻ", "bảo mẫu", "babysit", "nanny", "childcare", "child care"],
+      "answers": {
+        "actors": "Phụ huynh, người trông trẻ và quản trị viên",
+        "functions": "Phụ huynh đặt người trông trẻ theo ngày giờ, ghi thông tin trẻ, người trông trẻ nhận ca, phụ huynh thanh toán và đánh giá",
+        "rules": "Người trông trẻ phải được xác minh lý lịch; một ca tối thiểu 2 giờ; một người trông tối đa 3 trẻ một ca"
+      }
+    }
+  ]
+}

@@ -107,10 +107,12 @@ function Welcome({ onExample }: { onExample?: (example: FewShotExample) => void 
 /** Requirements run to pages; past this a request is folded to a few lines until asked for. */
 export const FOLDED_PROMPT_CHARS = 280
 
-function UserBubble({ turn }: { turn: Turn }) {
+export type UserBubbleProps = { prompt: string; task: Turn['task']; at: number }
+
+export function UserBubble({ prompt, task, at }: UserBubbleProps) {
   const [expanded, setExpanded] = useState(false)
-  const Icon = turn.task === 'generate' ? Sparkles : Pencil
-  const long = turn.prompt.length > FOLDED_PROMPT_CHARS
+  const Icon = task === 'generate' ? Sparkles : Pencil
+  const long = prompt.length > FOLDED_PROMPT_CHARS
   return (
     <div className="flex flex-col items-end gap-1">
       <div className="bg-brand-500 flex max-w-[85%] flex-col items-start gap-1 rounded-2xl rounded-br-md px-3 py-2 text-white shadow-sm">
@@ -118,7 +120,7 @@ function UserBubble({ turn }: { turn: Turn }) {
           className={cn('text-xs leading-relaxed break-words whitespace-pre-wrap', long && !expanded && 'line-clamp-5')}
           data-testid="ai-user-message"
         >
-          {turn.prompt}
+          {prompt}
         </p>
         {long && (
           <button
@@ -134,13 +136,13 @@ function UserBubble({ turn }: { turn: Turn }) {
       </div>
       <span className="text-muted-foreground flex items-center gap-1 text-[10px]">
         <Icon className="size-3" aria-hidden />
-        {messages.ai.history.tasks[turn.task]} · {formatTime(turn.at)}
+        {messages.ai.history.tasks[task]} · {formatTime(at)}
       </span>
     </div>
   )
 }
 
-function AssistantBubble({ children, testId }: { children: ReactNode; testId?: string }) {
+export function AssistantBubble({ children, testId }: { children: ReactNode; testId?: string }) {
   return (
     <div className="flex items-start gap-2" data-testid={testId}>
       <span
@@ -156,7 +158,7 @@ function AssistantBubble({ children, testId }: { children: ReactNode; testId?: s
   )
 }
 
-function TypingDots() {
+export function TypingDots() {
   return (
     <span className="flex gap-0.5" aria-hidden>
       {[0, 150, 300].map((delay) => (
@@ -270,7 +272,7 @@ function TurnEntry({
 
   return (
     <li className="flex flex-col gap-2" data-testid="ai-turn" data-job-id={turn.jobId ?? ''}>
-      <UserBubble turn={turn} />
+      <UserBubble prompt={turn.prompt} task={turn.task} at={turn.at} />
       <AssistantBubble>
         {turn.live ? (
           <LiveAnswer run={turn.live} changes={changes} onRetry={() => onRetry(turn)} />

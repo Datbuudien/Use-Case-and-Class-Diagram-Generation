@@ -17,6 +17,7 @@ from app.api import problems
 from app.api.deps import Services
 from app.api.export import router as export_router
 from app.api.jobs import router as jobs_router
+from app.api.requirements import router as requirements_router
 from app.auth.jwks import JwksVerifier
 from app.clients.collab import CollabClient
 from app.clients.litellm import LiteLLMClient
@@ -35,6 +36,8 @@ from app.settings import Settings, get_settings
 from app.usage.events import Events, NoEvents, RabbitEvents
 from app.usage.meter import Meter, Prices
 from app.usage.quota import Quota
+from app.writer.prompts import WRITER_PROMPT_VERSION, few_shots
+from app.writer.service import WriterService
 
 log = logging.getLogger("app")
 
@@ -64,6 +67,34 @@ def _build_pipeline(settings: Settings, http: httpx.AsyncClient, collab: CollabC
         autofix=settings.autofix,
         max_output_bytes=settings.max_output_bytes,
         meter=meter,
+    )
+
+
+def _build_writer(
+    settings: Settings, http: httpx.AsyncClient, projects: ProjectClient, quota: Quota, meter: Meter
+) -> WriterService:
+    """The requirements writer always calls its model, whatever AI_PIPELINE says: the e2e stack answers it with the
+    mock behind LiteLLM. Same client code as the fine-tuned model's (thinking off per request, KI-099)."""
+
+    api_key = settings.litellm_api_key.get_secret_value() if settings.litellm_api_key else None
+
+    def client(timeout_s: float, max_tokens: int) -> LiteLLMClient:
+        return LiteLLMClient(
+            http,
+            base_url=settings.litellm_base_url,
+            api_key=api_key,
+            alias=settings.writer_alias,
+            timeout_s=timeout_s,
+            max_tokens=max_tokens,
+        )
+
+    return WriterService(
+        projects=projects,
+        quota=quota,
+        meter=meter,
+        clarify_llm=client(settings.writer_clarify_timeout_s, settings.writer_clarify_max_tokens),
+        draft_llm=client(settings.writer_draft_timeout_s, settings.writer_draft_max_tokens),
+        max_prompt_chars=settings.max_prompt_chars,
     )
 
 
@@ -130,16 +161,22 @@ def create_app(
             verifier=verifier,
             projects=projects,
             collab=collab,
+            writer=_build_writer(s, http, projects, quota, meter),
         )
         app.state.engine = db
         await runner.start()
+        examples = few_shots()  # a tampered example stops the start-up here, not the first draft
         log.info(
-            "AI service ready: prompt version %s, IR schema %s, pipeline %s, model alias %s, %d worker(s)",
+            "AI service ready: prompt version %s, IR schema %s, pipeline %s, model alias %s, %d worker(s); "
+            "writer %s, prompt %s, examples %s",
             PROMPT_VERSION,
             SCHEMA_VERSION,
             s.pipeline,
             s.model_alias,
             s.worker_concurrency,
+            s.writer_alias,
+            WRITER_PROMPT_VERSION,
+            ",".join(f"{e.language}:{e.source_id}" for e in examples.values()),
         )
         try:
             yield
@@ -156,6 +193,7 @@ def create_app(
     app = FastAPI(title="UML AI service", version="0.1.0", lifespan=lifespan)
     problems.install(app)
     app.include_router(jobs_router)
+    app.include_router(requirements_router)
     app.include_router(export_router)
 
     @app.get("/health", include_in_schema=False)

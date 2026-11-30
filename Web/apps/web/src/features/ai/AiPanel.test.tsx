@@ -162,6 +162,8 @@ describe('the AI panel', () => {
       'GET /api/ai/jobs/j6/events': () => sse({ stage: 'queued' }, { stage: 'done', snapshotId: 's', changeSet: [] }),
     })
     const { user } = setup()
+    // An edit never goes through the requirements writer, so Enter sends the job itself.
+    await user.click(screen.getByTestId('ai-mode-edit'))
     const input = screen.getByTestId('ai-input')
     await user.type(input, 'Thư viện{Shift>}{Enter}{/Shift}mượn sách{Enter}')
 
@@ -194,7 +196,7 @@ describe('the AI panel', () => {
     await waitFor(() => expect(api.calledWith(HISTORY)).toBe(1))
 
     await user.type(screen.getByTestId('ai-input'), 'Hệ thống thư viện cho thành viên mượn sách')
-    await user.click(screen.getByTestId('ai-send'))
+    await user.click(screen.getByTestId('ai-direct'))
 
     await waitFor(() => expect(screen.getByTestId('ai-progress')).toHaveAttribute('data-status', 'succeeded'))
     expect(request).toEqual({
@@ -218,7 +220,7 @@ describe('the AI panel', () => {
     const { user } = setup({ content: true })
     await user.click(screen.getByTestId('ai-mode-generate'))
     await user.type(screen.getByTestId('ai-input'), 'Library')
-    await user.click(screen.getByTestId('ai-send'))
+    await user.click(screen.getByTestId('ai-direct'))
     expect(screen.getByTestId('ai-confirm-replace')).toBeInTheDocument()
     expect(api.calledWith('POST /api/ai/jobs')).toBe(0)
 
@@ -245,7 +247,7 @@ describe('the AI panel', () => {
 
     await user.type(screen.getByTestId('ai-input'), 'Library')
     await user.click(screen.getByTestId('ai-placement-new-tabs'))
-    await user.click(screen.getByTestId('ai-send'))
+    await user.click(screen.getByTestId('ai-direct'))
 
     expect(await screen.findByTestId('ai-problem')).toHaveTextContent(messages.ai.errors['lint-unrecoverable'])
     expect(screen.getByTestId('ai-progress')).toHaveTextContent(messages.ai.lintErrorsCount(2))
@@ -268,7 +270,7 @@ describe('the AI panel', () => {
     })
     const { user } = setup()
     await user.type(screen.getByTestId('ai-input'), 'Library')
-    await user.click(screen.getByTestId('ai-send'))
+    await user.click(screen.getByTestId('ai-direct'))
     expect(await screen.findByTestId('ai-problem')).toHaveTextContent(messages.ai.errors['quota-exceeded'])
     expect(screen.getByTestId('ai-problem')).toHaveTextContent(/Hạn mức được làm mới lúc/)
   })
@@ -288,7 +290,7 @@ describe('the AI panel', () => {
     expect(screen.getByTestId('quota-banner')).toHaveTextContent('150.000 / 200.000 token')
 
     await user.type(screen.getByTestId('ai-input'), 'Library')
-    await user.click(screen.getByTestId('ai-send'))
+    await user.click(screen.getByTestId('ai-direct'))
 
     expect(await screen.findByTestId('ai-problem')).toHaveTextContent(messages.ai.errors['quota-exceeded'])
     const banner = await screen.findByRole('alert')
@@ -307,7 +309,7 @@ describe('the AI panel', () => {
     await screen.findByTestId('quota-banner')
     await user.type(screen.getByTestId('ai-input'), 'Library')
     await user.click(screen.getByTestId('ai-placement-new-tabs'))
-    await user.click(screen.getByTestId('ai-send'))
+    await user.click(screen.getByTestId('ai-direct'))
 
     await waitFor(() => expect(screen.getByTestId('ai-progress')).toHaveAttribute('data-status', 'succeeded'))
     await waitFor(() => expect(api.calledWith('GET /api/stats/me/quota')).toBe(2))
@@ -386,7 +388,7 @@ describe('the AI panel', () => {
     })
     const { user } = setup()
     await user.type(screen.getByTestId('ai-input'), 'Library')
-    await user.click(screen.getByTestId('ai-send'))
+    await user.click(screen.getByTestId('ai-direct'))
     await user.click(await screen.findByTestId('ai-cancel'))
 
     await waitFor(() => expect(screen.getByTestId('ai-progress')).toHaveAttribute('data-status', 'cancelled'))
@@ -481,7 +483,7 @@ describe('the AI panel', () => {
     })
     const { user } = setup()
     await user.type(screen.getByTestId('ai-input'), 'Library')
-    await user.click(screen.getByTestId('ai-send'))
+    await user.click(screen.getByTestId('ai-direct'))
 
     expect(await screen.findByTestId('ai-problem')).toHaveTextContent(messages.ai.errors['model-error'])
     expect(screen.getByTestId('ai-input')).toHaveValue('')
@@ -558,7 +560,7 @@ describe('the AI panel', () => {
     const before = listDiagrams(doc).length
     await user.type(screen.getByTestId('ai-input'), 'Library')
     await user.click(screen.getByTestId('ai-placement-new-tabs'))
-    await user.click(screen.getByTestId('ai-send'))
+    await user.click(screen.getByTestId('ai-direct'))
     await waitFor(() => expect(screen.getByTestId('ai-progress')).toHaveAttribute('data-stage', 'queued'))
     expect(listDiagrams(doc)).toHaveLength(before + 2)
 

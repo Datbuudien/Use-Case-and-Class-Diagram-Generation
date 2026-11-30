@@ -17,7 +17,7 @@ import asyncio
 import json
 import logging
 import time
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from typing import Any
 
@@ -94,9 +94,12 @@ def _read_json(raw: bytes, latency_ms: int) -> tuple[str, _Usage, str | None]:
     return content or "", data.usage or _Usage(), data.model
 
 
-async def _read_stream(response: httpx.Response) -> tuple[str, _Usage, str | None]:
+async def _read_stream(
+    response: httpx.Response, on_delta: Callable[[str], None] | None = None
+) -> tuple[str, _Usage, str | None]:
     """OpenAI-style server-sent events: `data: {chunk}` lines with `choices[0].delta.content`, a final chunk that
-    carries `usage` (stream_options.include_usage), then `data: [DONE]`."""
+    carries `usage` (stream_options.include_usage), then `data: [DONE]`. `on_delta` sees every piece of text as it
+    arrives."""
 
     parts: list[str] = []
     usage = _Usage()
@@ -116,6 +119,8 @@ async def _read_stream(response: httpx.Response) -> tuple[str, _Usage, str | Non
             text = (choice.get("delta") or {}).get("content")
             if text:
                 parts.append(text)
+                if on_delta is not None:
+                    on_delta(text)
         if chunk.get("usage"):
             usage = _Usage.model_validate(chunk["usage"])
     return "".join(parts), usage, model
@@ -146,7 +151,16 @@ class LiteLLMClient:
     def alias(self) -> str:
         return self._alias
 
-    async def complete(self, messages: Sequence[dict[str, str]], *, bypass_cache: bool = False) -> Completion:
+    async def complete(
+        self,
+        messages: Sequence[dict[str, str]],
+        *,
+        bypass_cache: bool = False,
+        on_delta: Callable[[str], None] | None = None,
+    ) -> Completion:
+        """`on_delta` receives the answer piece by piece while it streams (all at once for a plain JSON answer); the
+        returned Completion holds the whole of it either way."""
+
         body: dict[str, Any] = {
             "model": self._alias,
             "messages": list(messages),
@@ -180,9 +194,11 @@ class LiteLLMClient:
                         raise ModelCallFailed(f"the model service answered {response.status_code}", _ms(started))
                     headers = response.headers
                     if "text/event-stream" in headers.get("content-type", ""):
-                        content, usage, model = await _read_stream(response)
+                        content, usage, model = await _read_stream(response, on_delta)
                     else:
                         content, usage, model = _read_json(await response.aread(), _ms(started))
+                        if on_delta is not None and content:
+                            on_delta(content)
         except (TimeoutError, httpx.TimeoutException) as error:
             raise ModelCallFailed("the model did not answer in time", _ms(started), timeout=True) from error
         except httpx.HTTPError as error:

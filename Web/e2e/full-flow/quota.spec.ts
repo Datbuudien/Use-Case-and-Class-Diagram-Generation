@@ -94,7 +94,8 @@ test('usage page, an administrator lowers the limit, the AI panel and the platfo
     await panel.getByTestId('ai-mode-generate').click()
     await panel.getByTestId('ai-input').fill('A cinema sells tickets online.')
     const refused = page.waitForResponse((r) => r.request().method() === 'POST' && r.url().endsWith('/api/ai/jobs'))
-    await panel.getByTestId('ai-send').click()
+    // A short request: straight to the job, past the requirements writer.
+    await panel.getByTestId('ai-direct').click()
     // The project already holds both diagrams, so the panel first asks before replacing them.
     await panel.getByTestId('ai-confirm-replace-yes').click()
 

@@ -10,14 +10,16 @@ writes it and computes what changed.
 
 ## API
 
-| Method   | Path                                        | Answer                                                                                          |
-| -------- | ------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| `POST`   | `/ai/jobs`                                  | `202 {jobId}` — body `{projectId, task, prompt, language, targets?, diagramId?}`                |
-| `GET`    | `/ai/jobs/{id}`                             | the job, its steps, the `changeSet` and `snapshotId` once applied                               |
-| `DELETE` | `/ai/jobs/{id}`                             | cancels a queued or running job; `409 job-finished` afterwards                                  |
-| `GET`    | `/ai/jobs?mine=true&projectId=&page=&size=` | the caller's jobs (optionally of one project), newest first, prompt shortened to 120 characters |
-| `GET`    | `/ai/jobs/{id}/events`                      | `text/event-stream`, resumable with `Last-Event-ID`                                             |
-| `POST`   | `/ai/export/plantuml`                       | `{projectId, diagramId, title?, showIds?, legend?}` → PlantUML text (viewer+)                   |
+| Method   | Path                                        | Answer                                                                                                     |
+| -------- | ------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
+| `POST`   | `/ai/jobs`                                  | `202 {jobId}` — body `{projectId, task, prompt, language, targets?, diagramId?}`                           |
+| `GET`    | `/ai/jobs/{id}`                             | the job, its steps, the `changeSet` and `snapshotId` once applied                                          |
+| `DELETE` | `/ai/jobs/{id}`                             | cancels a queued or running job; `409 job-finished` afterwards                                             |
+| `GET`    | `/ai/jobs?mine=true&projectId=&page=&size=` | the caller's jobs (optionally of one project), newest first, prompt shortened to 120 characters            |
+| `GET`    | `/ai/jobs/{id}/events`                      | `text/event-stream`, resumable with `Last-Event-ID`                                                        |
+| `POST`   | `/ai/export/plantuml`                       | `{projectId, diagramId, title?, showIds?, legend?}` → PlantUML text (viewer+)                              |
+| `POST`   | `/ai/requirements/clarify`                  | `200 {questions}` — body `{projectId, prompt, language}` (see [Requirements writer](#requirements-writer)) |
+| `POST`   | `/ai/requirements/draft`                    | `text/event-stream` — body `{projectId, prompt, language, answers?}`                                       |
 
 - `task`: `generate` (`targets` ⊆ `usecase`, `class`; both by default) or `edit` (`diagramId` required, no `targets`).
 - `requirements` (edit only, optional): what the diagram answers. Without it the prompt of the project's last
@@ -71,6 +73,44 @@ Settings (environment): `AI_MODEL_TIMEOUT_S` (180; 300 in compose), `AI_MAX_REPA
 
 The end-to-end stack (`npm run stack:e2e`) puts `infra/mock-llm` behind LiteLLM in place of Ollama: it answers from
 `ml/schema/samples/sample_011.json`; `[mock:prose]` in the requirements makes it answer with prose.
+
+## Requirements writer
+
+The fine-tuned model was trained on requirements of 126–414 words; a six-word request leaves it guessing. For a short
+request the web app first asks a second model — the base Qwen3-8B behind the LiteLLM alias `uml-writer`
+(`AI_WRITER_ALIAS`), never the fine-tuned one — for clarifying questions, then for a full requirements text that the
+user reviews. Only the approved text becomes the prompt of a generate job; the generate/edit pipeline and its prompts
+are untouched.
+
+- `POST /ai/requirements/clarify` `{projectId, prompt, language}` → `200 {questions: [{id, text, suggestions}]}`:
+  0–3 questions (ids `q1`…), up to 4 short suggestions each, in the request's language. No questions when the request
+  is already specific — and also when the writer's answer is unusable twice (one retry with the refusal shown back)
+  or the call fails: clarify never stands between the user and a diagram.
+- `POST /ai/requirements/draft` `{projectId, prompt, language, answers?: [{questionId, question, answer}]}` →
+  server-sent events: `delta` `{text}` while the text is written, then exactly one of `done`
+  `{text, words, model, tokensIn, tokensOut, warnings}` or `error` `{code, message}` (`invalid-output`,
+  `model-timeout`, `model-error`, `quota-exceeded`, `internal`). `reset` `{reason}` tells the client to discard the
+  text shown so far before the retry; `done.text` is the final text. Blank answers are left out.
+- The draft has the training shape: `<Role> Workflow:` sections of `* ` bullets, then `Business Rules:` (Vietnamese:
+  `Quy trình của <vai trò>:` / `Quy tắc nghiệp vụ:`). Think blocks and a wrapping code fence are removed; an answer
+  that is JSON (or empty) is refused and asked for once more, past LiteLLM's cache — a JSON answer is never shown, it
+  is recognised from its first characters. Outside 120–400 words the draft is delivered with a `length` warning.
+- Same checks as `POST /ai/jobs`, before any model call and before the stream opens: prompt cleaning and the 8 000
+  character limit (`400`), editor or owner (`403` / `404`), quota (`429`). Each model call is charged to the quota
+  unless cached and announced as `usage.recorded` with step `clarify` / `draft`, `jobId: null` and the writer's model
+  (`uml-writer-ollama`), so the stats count it. Neither the request nor the answers are logged at INFO.
+- Timeouts: `AI_WRITER_CLARIFY_TIMEOUT_S` (60) and `AI_WRITER_DRAFT_TIMEOUT_S` (180) per call; a client that closes
+  the stream cancels the model call. Thinking is turned off per request (`reasoning_effort: none`, the same client
+  code as the fine-tuned model) and `/no_think` closes the user turn.
+- Prompts: `app/writer/prompts.py`, versioned `WRITER_PROMPT_VERSION` (logged at start-up). User text is escaped
+  inside `<request>` / `<answers>`. The draft prompt shows one example in the request's language, taken verbatim from
+  the **train** split of `uml-v1.1.0` (`app/writer/fewshot.json`: source id, line, prompt and text SHA-256); the
+  service refuses to start if an example no longer matches its hash, and `tests/test_writer_units.py` checks against
+  the dataset (where present — it is not in git) that both ids are train-only and their text is in no validation or
+  test record.
+
+On the e2e stack the mock behind LiteLLM answers `uml-writer` too (`infra/mock-llm`, markers `[mock:no-questions]`,
+`[mock:bad-json]`, `[mock:json-draft]`, `[mock:short-draft]`, `[mock:slow]`).
 
 ## Quota and usage
 

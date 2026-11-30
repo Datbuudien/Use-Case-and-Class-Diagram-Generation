@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from typing import Any
+from uuid import UUID
 
 from app.db.repository import StepRecord
 from app.domain.job import StepOutcome
@@ -49,16 +50,29 @@ class Meter:
         await self._quota.ensure(job.user_id)
 
     async def record(self, job: JobInput, step: StepRecord) -> None:
+        await self.record_call(job.user_id, job.project_id, step, job_id=job.id)
+
+    async def record_call(
+        self, user_id: UUID, project_id: UUID, step: StepRecord, *, job_id: UUID | None = None
+    ) -> None:
+        """A model call outside a job (the requirements writer): same charge, same event, `jobId` null."""
+
         if not step.cache_hit:
-            await self._quota.consume(job.user_id, step.tokens_in + step.tokens_out)
-        await self._events.publish("usage.recorded", usage_payload(job, step, self._prices))
+            await self._quota.consume(user_id, step.tokens_in + step.tokens_out)
+        await self._events.publish("usage.recorded", call_payload(user_id, project_id, job_id, step, self._prices))
 
 
 def usage_payload(job: JobInput, step: StepRecord, prices: Prices) -> dict[str, Any]:
+    return call_payload(job.user_id, job.project_id, job.id, step, prices)
+
+
+def call_payload(
+    user_id: UUID, project_id: UUID, job_id: UUID | None, step: StepRecord, prices: Prices
+) -> dict[str, Any]:
     return {
-        "userId": str(job.user_id),
-        "projectId": str(job.project_id),
-        "jobId": str(job.id),
+        "userId": str(user_id),
+        "projectId": str(project_id),
+        "jobId": str(job_id) if job_id is not None else None,
         "step": step.step,
         "attempt": step.attempt,
         "requestedModel": step.requested_model,

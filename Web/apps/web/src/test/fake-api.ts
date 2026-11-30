@@ -1,7 +1,7 @@
 import { vi } from 'vitest'
 
 /** One canned answer per path, in place of the platform behind the gateway. */
-export type Route = (request: { url: string; method: string; body: unknown }) => Response
+export type Route = (request: { url: string; method: string; body: unknown; signal?: AbortSignal | null }) => Response
 
 export const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })
@@ -26,7 +26,7 @@ export function fakeApi(routes: Record<string, Route>) {
     const route = routes[key]
     if (!route) return Promise.reject(new Error(`the app called ${key}, which this test did not expect`))
     const body = typeof init?.body === 'string' ? (JSON.parse(init.body) as unknown) : undefined
-    return Promise.resolve(route({ url, method, body }))
+    return Promise.resolve(route({ url, method, body, signal: init?.signal }))
   })
   vi.stubGlobal('fetch', fetchMock)
   return { seen, calledWith: (key: string) => seen.filter((call) => call === key).length }

@@ -8,6 +8,12 @@ import type { DiagramKind } from './api'
 
 export type Placement = 'replace' | 'new-tabs'
 
+/** Which diagram kinds a generation writes, as the composer's toggles hold them. */
+export type GenerateTargets = Record<DiagramKind, boolean>
+
+export const chosenTargets = (targets: GenerateTargets): DiagramKind[] =>
+  (['usecase', 'class'] as const).filter((kind) => targets[kind])
+
 export type GeneratePlan = {
   diagramIds: Partial<Record<DiagramKind, string>>
   /** Tabs created for this run, to remove again if it fails or is cancelled. */

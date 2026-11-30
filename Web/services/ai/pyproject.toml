@@ -39,7 +39,7 @@ dev = [
 include = ["app*"]
 
 [tool.setuptools.package-data]
-app = ["migrations/*.py", "migrations/*.mako", "migrations/versions/*.py"]
+app = ["migrations/*.py", "migrations/*.mako", "migrations/versions/*.py", "writer/*.json"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
