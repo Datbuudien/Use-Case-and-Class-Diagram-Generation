@@ -1,0 +1,109 @@
+"""The mock's requirements writer (alias `uml-writer`). Run: `py -m pytest -q infra/mock-llm` in Web/ (with the AI
+service's virtual environment, or any Python 3.11 with pytest). The fine-tuned-model side of the mock is tested by
+services/ai/tests/test_mock_llm.py against the AI service's real prompts."""
+
+from __future__ import annotations
+
+import importlib.util
+import json
+import threading
+import urllib.request
+from collections.abc import Iterator
+from http.server import ThreadingHTTPServer
+from pathlib import Path
+from types import ModuleType
+
+import pytest
+
+SERVER = Path(__file__).with_name("server.py")
+SAMPLE = Path(__file__).resolve().parents[3] / "ml" / "schema" / "samples" / "sample_011.json"
+CLARIFY_SYSTEM = 'Answer only with JSON {"questions": [{"id", "text", "suggestions"}]}.'
+
+
+@pytest.fixture(scope="module")
+def mock() -> ModuleType:
+    spec = importlib.util.spec_from_file_location("mock_llm_server_writer", SERVER)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def ask(system: str, user: str) -> list[dict[str, str]]:
+    return [{"role": "system", "content": system}, {"role": "user", "content": user}]
+
+
+def test_clarify_answers_three_questions_in_the_request_language(mock: ModuleType):
+    task, content = mock.writer_answer(ask(CLARIFY_SYSTEM, "<request>a bike rental system</request>"))
+    questions = json.loads(content)["questions"]
+    assert task == "clarify"
+    assert [q["id"] for q in questions] == ["q1", "q2", "q3"]
+    assert all(q["text"] and 1 <= len(q["suggestions"]) <= 4 for q in questions)
+    _, content = mock.writer_answer(ask(CLARIFY_SYSTEM, "<request>tạo cho tôi sơ đồ thuê xe đạp</request>"))
+    assert json.loads(content)["questions"][0]["text"] == "Ai sử dụng hệ thống?"
+
+
+def test_clarify_markers(mock: ModuleType):
+    _, content = mock.writer_answer(ask(CLARIFY_SYSTEM, "<request>bikes [mock:no-questions]</request>"))
+    assert json.loads(content) == {"questions": []}
+    _, content = mock.writer_answer(ask(CLARIFY_SYSTEM, "<request>bikes [mock:bad-json]</request>"))
+    with pytest.raises(json.JSONDecodeError):
+        json.loads(content)
+
+
+def test_draft_has_the_training_shape_and_length(mock: ModuleType):
+    for request, heading in (("bikes", "Rider Workflow:"), ("thuê xe đạp", "Quy trình của người thuê xe:")):
+        task, text = mock.writer_answer(ask("Write the requirements.", f"<request>{request}</request>"))
+        assert task == "draft"
+        assert text.startswith(heading)
+        assert "<think>" not in text and not text.lstrip().startswith("{")
+        assert 150 <= len(text.split()) <= 350, len(text.split())
+
+
+def test_answers_mean_draft_even_when_the_questions_are_quoted(mock: ModuleType):
+    user = '<request>bikes</request>\n<answers>"questions" asked: who? → riders</answers>'
+    assert mock.writer_answer(ask("Write the requirements.", user))[0] == "draft"
+
+
+def test_draft_markers(mock: ModuleType):
+    _, text = mock.writer_answer(ask("Write.", "<request>bikes [mock:json-draft]</request>"))
+    assert json.loads(text)["requirements"].startswith("Rider Workflow:")
+    _, text = mock.writer_answer(ask("Write.", "<request>bikes [mock:short-draft]</request>"))
+    assert len(text.split()) < 120
+
+
+@pytest.fixture(scope="module")
+def url(mock: ModuleType) -> Iterator[str]:
+    mock.Handler.sample = mock.load_sample(str(SAMPLE))
+    server = ThreadingHTTPServer(("127.0.0.1", 0), mock.Handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    yield f"http://127.0.0.1:{server.server_address[1]}"
+    server.shutdown()
+
+
+def chat(url: str, body: dict) -> list[dict]:
+    request = urllib.request.Request(  # noqa: S310 - local test server
+        f"{url}/api/chat", data=json.dumps(body).encode(), headers={"content-type": "application/json"}
+    )
+    with urllib.request.urlopen(request, timeout=10) as response:  # noqa: S310 - local test server
+        return [json.loads(line) for line in response.read().decode().splitlines() if line.strip()]
+
+
+def test_http_lists_both_models_and_routes_by_model(mock: ModuleType, url: str):
+    with urllib.request.urlopen(f"{url}/api/tags", timeout=10) as response:  # noqa: S310 - local test server
+        names = [m["name"] for m in json.load(response)["models"]]
+    assert names == [mock.MODEL, mock.WRITER_MODEL]
+    messages = ask("Write the requirements.", "<request>bikes</request>")
+    lines = chat(url, {"model": mock.WRITER_MODEL, "messages": messages, "think": False, "stream": True})
+    assert "".join(line["message"]["content"] for line in lines) == mock.WRITER_DRAFT["en"]
+    assert lines[-1]["done"] is True and lines[-1]["eval_count"] > 0
+    # The same request to the fine-tuned model's name is a generate request: diagram JSON.
+    (final,) = chat(url, {"model": mock.MODEL, "messages": messages, "think": False})
+    assert json.loads(final["message"]["content"])["schemaVersion"] == "1.2"
+
+
+def test_http_writer_thinks_aloud_without_think_false(mock: ModuleType, url: str):
+    messages = ask("Write the requirements.", "<request>bikes</request>")
+    (final,) = chat(url, {"model": mock.WRITER_MODEL, "messages": messages})
+    assert final["message"]["content"].startswith("<think>")
+    assert final["message"]["content"].endswith(mock.WRITER_DRAFT["en"])

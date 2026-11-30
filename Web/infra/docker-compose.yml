@@ -87,7 +87,8 @@ services:
       retries: 30
 
   litellm:
-    # AI gateway: one OpenAI-compatible endpoint, `uml-default` (local Ollama) with `uml-fallback` (Gemini) behind it.
+    # AI gateway: one OpenAI-compatible endpoint, `uml-default` (local Ollama) and `uml-writer` (the base model that
+    # drafts requirements), each with `uml-fallback` (Gemini) behind it.
     # Virtual keys and spend logs (one row per request: tokens, cost, model, timing — never the prompt) live in the
     # `litellm` schema.
     image: ghcr.io/berriai/litellm:main-v1.83.14-stable
@@ -99,6 +100,8 @@ services:
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
       UML_LITELLM_MODEL: ${UML_LITELLM_MODEL:-ollama_chat/qwen3:8b}
+      # The requirements writer (`uml-writer`): the base model, on the same Ollama server as the fine-tuned one.
+      UML_WRITER_MODEL: ${UML_WRITER_MODEL:-ollama_chat/qwen3:8b}
       REDIS_HOST: redis
       REDIS_PORT: '6379'
     volumes:

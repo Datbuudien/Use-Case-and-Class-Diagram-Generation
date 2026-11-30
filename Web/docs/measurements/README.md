@@ -310,3 +310,75 @@ Reading:
 
 Files: `2026-10-29-ai-queue-uml-qwen3-8b-v1.1-n5-{jobs,calls}.csv`, row `uml-qwen3-8b-v1.1` of
 `2026-10-29-ai-queue-summary.csv`.
+
+## Two models on one Kaggle server: fine-tuned + requirements writer
+
+From W14 a short request ("tạo cho tôi sơ đồ thư viện") first goes to a **requirements writer**: the base `qwen3:8b`,
+not fine-tuned, which asks clarifying questions and drafts a full requirements text before the fine-tuned model
+turns it into diagrams. Both models run on one Ollama server in `ml/serve/kaggle_serve_ollama.ipynb`, one per T4,
+behind one tunnel:
+
+| Ollama model        | GPU   | LiteLLM alias | `model_info.id`     | `infra/.env`        |
+| ------------------- | ----- | ------------- | ------------------- | ------------------- |
+| `uml-qwen3-8b:v1.1` | T4 #1 | `uml-default` | `uml-ollama`        | `UML_LITELLM_MODEL` |
+| `qwen3:8b`          | T4 #2 | `uml-writer`  | `uml-writer-ollama` | `UML_WRITER_MODEL`  |
+
+Both aliases fall back to `uml-fallback` (Gemini), which only answers when `GEMINI_API_KEY` is set. Thinking is off
+per request for both (`"reasoning_effort": "none"`, which LiteLLM sends to Ollama as `think: false`).
+
+### Steps
+
+On Kaggle (notebook `kaggle_serve_ollama.ipynb`, the training notebook's output as input):
+
+1. Settings → Accelerator **GPU T4 x2**, Internet **On**.
+2. **Run All** and keep the tab open. The create/pull cell prints its progress every 15 s (about 5 GB each); the
+   warm-up lines must show two different GPUs, both models 100 % in VRAM and no warning:
+   ```
+   warm-up uml-qwen3-8b:v1.1: '{}' in …s; GPU memory +MiB {0: …, 1: 0}
+   warm-up qwen3:8b: '{}' in …s; GPU memory +MiB {0: 0, 1: …}
+   GPU 0 holds uml-qwen3-8b:v1.1
+   GPU 1 holds qwen3:8b
+   ```
+3. The tunnel cell prints `PUBLIC OLLAMA URL: https://<random>.trycloudflare.com`.
+
+On the laptop, in `Web/`:
+
+```bash
+npm run stack:up                                                   # adds UML_WRITER_MODEL to infra/.env if missing
+npm run model:url -- https://<random>.trycloudflare.com            # checks both models, writes the three settings,
+                                                                   # recreates litellm
+docker compose -f infra/docker-compose.yml --env-file infra/.env run --rm litellm-keys   # once: lets the AI key call uml-writer
+node infra/scripts/smoke-writer.mjs                                # raw chat calls through LiteLLM
+```
+
+`model:url` fails when either model is missing from the tunnel (`--writer-model` names another writer); with
+`--local` a missing writer only warns, since a 6 GB laptop GPU cannot hold both. `litellm-keys` also runs on every
+`stack:up`; it adds `uml-writer` to the AI service's key when the key was created before the alias existed.
+
+`smoke-writer.mjs` calls LiteLLM with the AI service's key, streamed and with the cache bypassed: (1) `uml-writer`
+with `reasoning_effort: "none"` must answer plain text with no `<think>` tag **and no reasoning**, from
+`uml-writer-ollama` without fallback; (2) the same call without `reasoning_effort`, informative only; (3) one call to
+`uml-default`. LiteLLM takes a `<think>…</think>` block out of the text: non-streamed it moves into
+`reasoning_content`, streamed only the tags go and the thinking stays in the text. A missing `<think>` tag therefore
+proves nothing; what proves thinking is off is the request flag, and an empty reasoning field.
+
+Turn the Kaggle session off when done (power button). Kaggle counts GPU quota by session time, the same for T4 x2 as
+for one GPU, so the second model costs no extra quota.
+
+### Results
+
+**2026-11-30 — e2e stack, mock model** (`npm run stack:e2e` services `postgres redis mock-llm litellm`, LiteLLM
+`main-v1.83.14-stable`): checks the wiring, not a GPU.
+
+```
+1. uml-writer, reasoning_effort none: 0.1 s, 331 words, deployment uml-writer-ollama, fallbacks 0
+2. uml-writer without reasoning_effort: 0.0 s, reasoning 0 chars, text starts "\nOkay, the user wants a system descripti"
+3. uml-default: 0.0 s, deployment uml-ollama, 2399 chars
+PASS: uml-writer answers plain text without thinking, uml-default unaffected
+```
+
+Line 2 is the mock's stand-in for thinking: without the flag it answers with a `<think>` block, and the streamed
+answer arrives with the tags removed and the thinking left in the text.
+
+**Kaggle T4 x2, real models**: not run yet. Paste the warm-up lines of the notebook and the output of
+`smoke-writer.mjs` here, with the date and the Ollama version the notebook prints.

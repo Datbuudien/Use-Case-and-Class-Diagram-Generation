@@ -1,7 +1,8 @@
 # The stack as the end-to-end suite meets it: everything in docker-compose.yml, plus the web app itself served the
 # way it is deployed — a production build behind nginx, which also proxies /api and /ws to the gateway. No Vite dev
 # server is involved, so the suite exercises the bundle that would actually ship. The model is replaced by
-# `mock-llm`, which answers deterministically from ml/schema/samples/sample_011.json.
+# `mock-llm`, which answers deterministically from ml/schema/samples/sample_011.json; it also answers the
+# requirements writer (`uml-writer`) with fixed questions and a fixed requirements text.
 #
 #   npm run stack:e2e          # base + this file, only the services the suite needs
 #   npm run test:flow          # the full-flow suite against it
@@ -58,6 +59,8 @@ services:
     environment:
       SAMPLE_PATH: /samples/sample_011.json
       PORT: '11434'
+      # Requests for this model are answered as the requirements writer (`uml-writer`): fixed questions/requirements.
+      MOCK_WRITER_MODEL: uml-mock-writer:latest
     volumes:
       - ./mock-llm:/app:ro
       # Read where the samples live, never copied.
@@ -78,6 +81,7 @@ services:
     environment:
       OLLAMA_BASE_URL: http://mock-llm:11434
       UML_LITELLM_MODEL: ollama_chat/uml-mock:latest
+      UML_WRITER_MODEL: ollama_chat/uml-mock-writer:latest
       # No fallback in end-to-end runs: a failure must show as a failure, not as an answer from Gemini.
       GEMINI_API_KEY: ''
     depends_on:

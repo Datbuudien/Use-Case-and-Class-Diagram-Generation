@@ -14,6 +14,10 @@ Markers in the requirements steer it, so a test can reach the failure paths: `[m
 prose (rejected by the AI service), `[mock:slow]` waits a few seconds first (time to cancel). A request without
 `think: false` gets the junk the real fine-tuned model produces in that case (KI-054), so a regression shows.
 
+It also stands in for the requirements writer (LiteLLM alias `uml-writer`, the base qwen3:8b in production): a
+request for MOCK_WRITER_MODEL is answered by `writer_answer` — fixed clarifying questions or a fixed requirements
+text, see there. Without `think: false` the writer's answer starts with a `<think>` block, as the base model's does.
+
 Standard library only: `python server.py` with SAMPLE_PATH and PORT in the environment.
 """
 
@@ -30,6 +34,8 @@ from typing import Any, ClassVar
 
 SAMPLE_PATH = os.environ.get("SAMPLE_PATH", "/samples/sample_011.json")
 MODEL = os.environ.get("MOCK_MODEL", "uml-mock:latest")
+# The model name LiteLLM sends for the `uml-writer` alias (UML_WRITER_MODEL without its `ollama_chat/` prefix).
+WRITER_MODEL = os.environ.get("MOCK_WRITER_MODEL", "uml-mock-writer:latest")
 SLOW_SECONDS = float(os.environ.get("MOCK_SLOW_SECONDS", "5"))
 
 
@@ -175,6 +181,132 @@ def answer(messages: list[dict[str, Any]], sample: dict[str, Any]) -> tuple[str,
     return task, content
 
 
+# --- Requirements writer (alias `uml-writer`) -------------------------------------------------------------------------
+
+WRITER_QUESTIONS = {
+    "en": [
+        {
+            "id": "q1",
+            "text": "Who uses the system?",
+            "suggestions": ["Riders", "Station operators", "An external card processor"],
+        },
+        {
+            "id": "q2",
+            "text": "Which tasks matter most?",
+            "suggestions": ["Rent and return bikes", "Charge for rentals", "Report damage", "Restock stations"],
+        },
+        {
+            "id": "q3",
+            "text": "Are there rules the system must enforce?",
+            "suggestions": ["Charge per started 30 minutes", "Return only to a free dock"],
+        },
+    ],
+    "vi": [
+        {
+            "id": "q1",
+            "text": "Ai sử dụng hệ thống?",
+            "suggestions": ["Người thuê xe", "Nhân viên trạm", "Cổng thanh toán thẻ bên ngoài"],
+        },
+        {
+            "id": "q2",
+            "text": "Những chức năng nào quan trọng nhất?",
+            "suggestions": ["Thuê và trả xe", "Tính phí thuê", "Báo hỏng xe", "Điều phối xe giữa các trạm"],
+        },
+        {
+            "id": "q3",
+            "text": "Hệ thống cần tuân theo quy định nào?",
+            "suggestions": ["Tính phí theo mỗi 30 phút", "Chỉ trả xe vào ô còn trống"],
+        },
+    ],
+}
+
+# Same shape as the training requirements: "<Actor> Workflow:" sections of "* " bullets, then "Business Rules:".
+# Same domain as sample_011, so a generate job run from this text gets the sample's diagrams from this mock.
+WRITER_DRAFT = {
+    "en": """Rider Workflow:
+* Riders have a name, email address and payment card for renting bikes.
+* A rider registers with the system before the first rental.
+* A rider rents an available bike at a station by tapping the payment card; the rental records the bike, the rider, the start time and the start station.
+* A rider returns the bike at any station with a free dock, which ends the rental and records the end time and end station.
+* While returning, a rider may report the bike as damaged, which puts the bike under maintenance at that station.
+
+Station Operator Workflow:
+* Station operators have a name and an employee number.
+* A station operator restocks stations by moving an available bike from one station to another station with a free dock; while it is moved the bike is in transit.
+* A station operator puts a repaired bike back into service at its station.
+
+Card Processor Workflow:
+* The card processor is an external service that executes every charge of a rental.
+* Each charge attempt is recorded with its amount, time and result: succeeded or failed.
+
+Business Rules:
+* Each station has a name, an address and at least one dock.
+* Each bike has a unique serial number and a status: available, rented, under maintenance or in transit.
+* Only an available bike can be rented, and a bike can only be returned to a free dock.
+* A rental is charged 1.00 per started 30 minutes when it ends.
+* A rental is charged successfully at most once.""",  # noqa: E501 - one line per bullet, as in training
+    "vi": """Quy trình của người thuê xe:
+* Người thuê xe có họ tên, địa chỉ email và thẻ thanh toán để thuê xe.
+* Người thuê xe đăng ký với hệ thống trước lần thuê đầu tiên.
+* Người thuê xe thuê một chiếc xe đang sẵn sàng tại trạm bằng cách chạm thẻ; lượt thuê ghi lại xe, người thuê, thời điểm bắt đầu và trạm bắt đầu.
+* Người thuê xe trả xe tại bất kỳ trạm nào còn ô trống, việc này kết thúc lượt thuê và ghi lại thời điểm kết thúc cùng trạm kết thúc.
+* Khi trả xe, người thuê có thể báo xe bị hỏng; xe khi đó chuyển sang trạng thái đang bảo trì tại trạm đó.
+
+Quy trình của nhân viên trạm:
+* Nhân viên trạm có họ tên và mã nhân viên.
+* Nhân viên trạm điều phối xe bằng cách chuyển một chiếc xe sẵn sàng từ trạm này sang trạm khác còn ô trống; trong lúc di chuyển xe ở trạng thái đang vận chuyển.
+* Nhân viên trạm đưa chiếc xe đã sửa xong trở lại phục vụ tại trạm của nó.
+
+Quy trình của cổng thanh toán thẻ:
+* Cổng thanh toán thẻ là dịch vụ bên ngoài thực hiện mọi lần thu phí của lượt thuê.
+* Mỗi lần thu phí được ghi lại số tiền, thời điểm và kết quả: thành công hoặc thất bại.
+
+Quy tắc nghiệp vụ:
+* Mỗi trạm có tên, địa chỉ và ít nhất một ô đỗ xe.
+* Mỗi xe có số sê-ri duy nhất và một trạng thái: sẵn sàng, đang thuê, đang bảo trì hoặc đang vận chuyển.
+* Chỉ xe đang sẵn sàng mới được thuê, và xe chỉ được trả vào ô còn trống.
+* Khi kết thúc, lượt thuê bị tính phí 1,00 cho mỗi 30 phút đã bắt đầu.
+* Một lượt thuê chỉ được thu phí thành công tối đa một lần.""",  # noqa: E501 - one line per bullet
+}
+
+WRITER_SHORT_DRAFT = {
+    "en": "Riders rent bikes at stations and return them later. Operators move bikes between stations.",
+    "vi": "Người thuê xe thuê xe tại trạm và trả lại sau. Nhân viên trạm chuyển xe giữa các trạm.",
+}
+
+# What the base Qwen3 prints first when thinking is not turned off (`think: false`).
+WRITER_THINK = "<think>\nOkay, the user wants a system description. Let me think about the actors first.\n</think>\n\n"
+
+_VIETNAMESE = re.compile(r"[ăâđêôơưàáạảãằắặẳẵầấậẩẫèéẹẻẽềếệểễìíịỉĩòóọỏõồốộổỗờớợởỡùúụủũừứựửữỳýỵỷỹ]", re.I)
+
+
+def writer_answer(messages: list[dict[str, Any]]) -> tuple[str, str]:
+    """(task, content) for one request to the requirements writer.
+
+    The task follows from the request: `<answers>` in it → draft; otherwise the literal `"questions"` (the key of the
+    JSON the clarify prompt asks for) → clarify; otherwise draft. The language is Vietnamese when the request has
+    Vietnamese letters or `[mock:vi]`, else English. Markers anywhere in the request steer the failure paths:
+
+    - clarify: (none) the three fixed questions · `[mock:no-questions]` `{"questions": []}` · `[mock:bad-json]` prose,
+      not JSON
+    - draft: (none) the fixed requirements text (about 230 words) · `[mock:json-draft]` a JSON object instead of text ·
+      `[mock:short-draft]` a 14-word text (below the expected length)
+    """
+
+    text = "\n".join(str(m.get("content", "")) for m in messages)
+    language = "vi" if "[mock:vi]" in text or _VIETNAMESE.search(text) else "en"
+    if "<answers>" not in text and '"questions"' in text:
+        if "[mock:bad-json]" in text:
+            return "clarify", "Sure! Here are a few questions to understand your system better."
+        questions = [] if "[mock:no-questions]" in text else WRITER_QUESTIONS[language]
+        return "clarify", json.dumps({"questions": questions}, ensure_ascii=False)
+    if "[mock:json-draft]" in text:
+        return "draft", json.dumps({"requirements": WRITER_DRAFT[language]}, ensure_ascii=False)
+    if "[mock:short-draft]" in text:
+        return "draft", WRITER_SHORT_DRAFT[language]
+    return "draft", WRITER_DRAFT[language]
+
+
 class Handler(BaseHTTPRequestHandler):
     sample: ClassVar[dict[str, Any]] = {}
 
@@ -188,7 +320,8 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self) -> None:
         if self.path == "/api/tags":
-            self._json(200, {"models": [{"name": MODEL, "model": MODEL, "size": 0, "details": {"family": "mock"}}]})
+            models = [{"name": m, "model": m, "size": 0, "details": {"family": "mock"}} for m in (MODEL, WRITER_MODEL)]
+            self._json(200, {"models": models})
         elif self.path == "/api/version":
             self._json(200, {"version": "0.0.0-mock"})
         elif self.path == "/":
@@ -202,12 +335,14 @@ class Handler(BaseHTTPRequestHandler):
             return
         body = json.loads(self.rfile.read(int(self.headers.get("Content-Length") or 0)) or b"{}")
         messages = body.get("messages") or []
-        task, content = answer(messages, self.sample)
+        writer = body.get("model") == WRITER_MODEL
+        task, content = writer_answer(messages) if writer else answer(messages, self.sample)
         if "[mock:slow]" in json.dumps(messages):
             time.sleep(SLOW_SECONDS)
         if body.get("think") is not False:
-            # What the fine-tuned Qwen3 does without the empty think block it was trained with.
-            content = "/json" + content
+            # The writer (base Qwen3) thinks aloud first; the fine-tuned Qwen3, without the empty think block it was
+            # trained with, emits junk.
+            content = (WRITER_THINK if writer else "/json") + content
         prompt_chars = sum(len(str(m.get("content", ""))) for m in messages)
         final = {
             "model": body.get("model", MODEL),
