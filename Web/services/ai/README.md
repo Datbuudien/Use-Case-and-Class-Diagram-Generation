@@ -12,9 +12,10 @@ writes it and computes what changed.
 
 | Method   | Path                                        | Answer                                                                                                     |
 | -------- | ------------------------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `POST`   | `/ai/jobs`                                  | `202 {jobId}` — body `{projectId, task, prompt, language, targets?, diagramId?}`                           |
-| `GET`    | `/ai/jobs/{id}`                             | the job, its steps, the `changeSet` and `snapshotId` once applied                                          |
-| `DELETE` | `/ai/jobs/{id}`                             | cancels a queued or running job; `409 job-finished` afterwards                                             |
+| `POST`   | `/ai/jobs`                                  | `202 {jobId}` — body `{projectId, task, prompt, language, targets?, diagramId?, review?}`                  |
+| `GET`    | `/ai/jobs/{id}`                             | the job, its steps, the `proposal` while in review, the `changeSet` and `snapshotId` once applied          |
+| `POST`   | `/ai/jobs/{id}/approve`                     | writes the proposal of a job in review — body `{diagrams?}` (see [Review](#review-before-apply))           |
+| `DELETE` | `/ai/jobs/{id}`                             | cancels a queued or running job, or discards a proposal; `409 job-finished` afterwards                     |
 | `GET`    | `/ai/jobs?mine=true&projectId=&page=&size=` | the caller's jobs (optionally of one project), newest first, prompt shortened to 120 characters            |
 | `GET`    | `/ai/jobs/{id}/events`                      | `text/event-stream`, resumable with `Last-Event-ID`                                                        |
 | `POST`   | `/ai/export/plantuml`                       | `{projectId, diagramId, title?, showIds?, legend?}` → PlantUML text (viewer+)                              |
@@ -32,13 +33,16 @@ writes it and computes what changed.
 - One queued or running job per project; a second one gets `409 job-in-progress`.
 - A job can be cancelled until it starts writing to the document; from `applying` on, `DELETE` answers
   `409 job-applying`.
+- `review` (default `false`): stop before writing and wait for the user's decision (below). The web app always asks
+  for it; API clients and the evaluation scripts leave it out and get the job applied as before.
 - Jobs are visible to the account that started them only; anybody else gets `404`.
 - Errors are RFC 9457 problem details, like the rest of the platform.
 
 ### Events
 
-`queued → generating_usecase → repairing → generating_class → applying`, then exactly one of `done`, `failed` or
-`cancelled`, after which the stream ends. `repairing` carries `{step, attempt, lintErrors}`; `failed` carries
+`queued → generating_usecase → repairing → generating_class → review → applying`, then exactly one of `done`,
+`failed` or `cancelled`, after which the stream ends. `review` only comes for a job asked to stop for review and
+carries `{changeSet, diagrams, expiresAt}`. `repairing` carries `{step, attempt, lintErrors}`; `failed` carries
 `{error: {code, message, lintErrors?}}`; `done` carries `{snapshotId, changeSet}` — the change set computed by the
 collaboration service, never text written by the model.
 
@@ -63,13 +67,28 @@ collaboration service, never text written by the model.
    `before_ai` snapshot, lays out, records the AI batch and computes the change set, which is stored and streamed as
    it is. No model is asked to describe a change.
 
+### Review before apply
+
+A job created with `review: true` runs the same pipeline up to step 5, then asks the collaboration service for a dry
+run (`POST /internal/docs/{projectId}/preview`: same body and same checks as `apply`, run on a copy of the document —
+nothing is written, no snapshot, no batch) and stops in stage `review` with the change set applying would produce.
+The worker is free meanwhile; the proposal (the accepted diagrams, the edit baseline and the change set) is stored on
+the job, so it survives a restart of the service.
+
+- `POST /ai/jobs/{id}/approve` writes it, through the same `apply` as any job — an edit still answers
+  `document-changed` if somebody changed the diagram since the proposal. `{diagrams: ["usecase"]}` keeps only some of
+  the proposed diagrams of a generate; anything not proposed is `400`. Only one approval wins (`409 job-not-in-review`
+  for the others and for a job not waiting).
+- `DELETE /ai/jobs/{id}` discards it: the job ends `cancelled`, the document is untouched.
+- Nobody deciding within `AI_REVIEW_TTL_S` (1 800 s) ends the job `cancelled` with `review-expired`.
+
 Failure codes: `invalid-output`, `lint-unrecoverable` (with `lintErrors`), `no-change`, `too-large`, `model-timeout`,
 `model-error`, `diagram-not-found`, `document-changed`, `collab-unavailable`, `apply-failed` (collab's issues as
 `lintErrors`), `job-timeout`, `interrupted`, `internal`.
 
 Settings (environment): `AI_MODEL_TIMEOUT_S` (180; 300 in compose), `AI_MAX_REPAIR_ROUNDS` (2), `AI_AUTOFIX` (true),
-`AI_PIPELINE` (`model`; `stub` walks through the stages without a model), `AI_DAILY_TOKEN_QUOTA`, `REDIS_URL`,
-`RABBITMQ_URL`.
+`AI_PIPELINE` (`model`; `stub` walks through the stages without a model), `AI_REVIEW_TTL_S` (1 800),
+`AI_DAILY_TOKEN_QUOTA`, `REDIS_URL`, `RABBITMQ_URL`.
 
 The end-to-end stack (`npm run stack:e2e`) puts `infra/mock-llm` behind LiteLLM in place of Ollama: it answers from
 `ml/schema/samples/sample_011.json`; `[mock:prose]` in the requirements makes it answer with prose.

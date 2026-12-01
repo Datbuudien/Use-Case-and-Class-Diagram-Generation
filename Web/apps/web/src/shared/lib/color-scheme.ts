@@ -1,55 +1,44 @@
-// Light/dark mode of the page. The default follows the operating system; a choice made with the header toggle is
-// remembered in this browser only. The `.dark` class on <html> is what the stylesheet keys on (index.css).
+// Light/dark mode of the page. Light is the default, whatever the operating system prefers: the soft light canvas is
+// the look of the product; the header toggle switches to dark, and that choice is remembered in this browser only.
+// The `.dark` class on <html> is what the stylesheet keys on (index.css).
 
-export type ColorSchemePreference = 'system' | 'light' | 'dark'
 export type ColorScheme = 'light' | 'dark'
 
 const STORAGE_KEY = 'uml-color-scheme'
-const DARK_QUERY = '(prefers-color-scheme: dark)'
 
 const listeners = new Set<() => void>()
 
-const isPreference = (value: unknown): value is ColorSchemePreference =>
-  value === 'system' || value === 'light' || value === 'dark'
-
-export function readPreference(): ColorSchemePreference {
+export function readScheme(): ColorScheme {
   try {
-    const stored = window.localStorage.getItem(STORAGE_KEY)
-    return isPreference(stored) ? stored : 'system'
+    // Anything but an explicit "dark" — nothing stored, a value of an older version ("system"), a damaged one — is light.
+    return window.localStorage.getItem(STORAGE_KEY) === 'dark' ? 'dark' : 'light'
   } catch {
-    // Storage can be blocked (private window, site data off): the system setting is still a sound default.
-    return 'system'
+    // Storage can be blocked (private window, site data off): the default still holds.
+    return 'light'
   }
 }
 
-const systemScheme = (): ColorScheme =>
-  typeof window.matchMedia === 'function' && window.matchMedia(DARK_QUERY).matches ? 'dark' : 'light'
-
-export const resolveScheme = (preference: ColorSchemePreference): ColorScheme =>
-  preference === 'system' ? systemScheme() : preference
-
 function apply(): void {
-  const scheme = resolveScheme(readPreference())
+  const scheme = readScheme()
   const root = document.documentElement
   root.classList.toggle('dark', scheme === 'dark')
   root.style.colorScheme = scheme
   for (const listener of listeners) listener()
 }
 
-export function setPreference(preference: ColorSchemePreference): void {
+export function setScheme(scheme: ColorScheme): void {
   try {
-    if (preference === 'system') window.localStorage.removeItem(STORAGE_KEY)
-    else window.localStorage.setItem(STORAGE_KEY, preference)
+    if (scheme === 'light') window.localStorage.removeItem(STORAGE_KEY)
+    else window.localStorage.setItem(STORAGE_KEY, scheme)
   } catch {
     // Not remembered, but the page still switches for this visit.
   }
   apply()
 }
 
-/** Applies the stored choice once at start-up and keeps following the system while the choice is "system". */
+/** Applies the stored choice once at start-up, before the first render. */
 export function initColorScheme(): void {
   apply()
-  if (typeof window.matchMedia === 'function') window.matchMedia(DARK_QUERY).addEventListener('change', apply)
 }
 
 export function subscribeColorScheme(listener: () => void): () => void {

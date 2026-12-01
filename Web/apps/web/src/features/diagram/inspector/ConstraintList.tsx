@@ -6,7 +6,7 @@ import {
   type DiagramSnapshot,
 } from '@uml/diagram-core'
 import { Plus, Trash2 } from 'lucide-react'
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { messages } from '@/messages'
 import { Button } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/input'
@@ -40,14 +40,18 @@ function targetGroups(snapshot: DiagramSnapshot): SelectGroup[] {
 
 const firstTarget = (groups: readonly SelectGroup[]) => groups[0]?.options[0]?.value ?? ''
 
-/** Constraints of one element (`target`) or of the whole diagram, with category and target pickers. */
-export function ConstraintList({ target }: { target?: string }) {
+/**
+ * Constraints of one element (`target`) or of the whole diagram, with category and target pickers. `untitled` drops
+ * the section heading, for a place that already names the list.
+ */
+export function ConstraintList({ target, untitled = false }: { target?: string; untitled?: boolean }) {
   const { doc, diagramId, snapshot, canEdit } = useDiagramContext()
   const groups = targetGroups(snapshot)
   const constraints = snapshot.constraints.filter((constraint) => target === undefined || constraint.target === target)
+  const Frame = untitled ? UntitledFrame : Section
 
   return (
-    <Section title={messages.inspector.constraints}>
+    <Frame title={messages.inspector.constraints}>
       {constraints.length === 0 && <p className="text-[11px] text-muted-foreground">{messages.inspector.none}</p>}
       {constraints.map((constraint) => (
         <div key={constraint.key} data-testid="constraint-row" className="flex flex-col gap-2 rounded-md border p-2">
@@ -98,8 +102,12 @@ export function ConstraintList({ target }: { target?: string }) {
         ) : (
           <p className="text-[11px] text-muted-foreground">{messages.inspector.constraintNoTarget}</p>
         ))}
-    </Section>
+    </Frame>
   )
+}
+
+function UntitledFrame({ children }: { title: string; children: ReactNode }) {
+  return <div className="flex flex-col gap-2 pt-2">{children}</div>
 }
 
 function NewConstraint({ target, groups }: { target?: string; groups: readonly SelectGroup[] }) {

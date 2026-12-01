@@ -6,11 +6,13 @@ import { SnapshotsDialog } from '@/features/snapshots'
 import { messages } from '@/messages'
 import { cn } from '@/shared/lib/utils'
 import { Button } from '@/shared/ui/button'
+import { Hint } from '@/shared/ui/hint'
 import { useEditorStore } from './editor-store'
 import { useAutoLayout } from './use-auto-layout'
 
-/** A cluster of related actions, set off from its neighbours like a segmented control. */
-const GROUP = 'bg-muted/60 flex items-center gap-0.5 rounded-lg border p-0.5'
+/** A cluster of related actions: icons side by side, a hairline between clusters. */
+const GROUP = 'flex items-center gap-0.5'
+const DIVIDER = 'bg-border h-5 w-px'
 
 export type DiagramToolbarProps = {
   activeDiagram: DiagramInfo | undefined
@@ -34,49 +36,59 @@ export function DiagramToolbar({ activeDiagram, onImported, projectId, projectNa
   const layout = useAutoLayout(activeDiagramId)
 
   return (
-    <div className="flex flex-wrap items-center gap-2" role="toolbar">
+    <div className="flex flex-wrap items-center gap-1.5" role="toolbar">
       <div className={GROUP}>
         <ImportButton onImported={onImported} />
-        <Button
-          variant="ghost"
-          size="sm"
-          disabled={layout.busy || !canEdit || !activeDiagramId}
-          title={messages.diagram.autoLayoutHint}
-          onClick={() => void layout.run()}
-        >
-          {layout.busy ? <Loader2 className="animate-spin" /> : <LayoutGrid />} {messages.diagram.autoLayout}
-        </Button>
+        <Hint label={messages.diagram.autoLayoutHint}>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label={messages.diagram.autoLayout}
+            disabled={layout.busy || !canEdit || !activeDiagramId}
+            onClick={() => void layout.run()}
+          >
+            {layout.busy ? <Loader2 className="animate-spin" /> : <LayoutGrid />}
+          </Button>
+        </Hint>
       </div>
+      <span className={DIVIDER} aria-hidden />
       <div className={GROUP}>
-        <Button
-          variant="ghost"
-          size="sm"
-          disabled={!canEdit || !canUndo}
-          title={messages.diagram.undoHint}
-          onClick={() => undo.undo()}
-        >
-          <Undo2 /> {messages.diagram.undo}
-        </Button>
-        <Button
-          variant="ghost"
-          size="sm"
-          disabled={!canEdit || !canRedo}
-          title={messages.diagram.redoHint}
-          onClick={() => undo.redo()}
-        >
-          <Redo2 /> {messages.diagram.redo}
-        </Button>
+        <Hint label={messages.diagram.undoHint}>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label={messages.diagram.undo}
+            disabled={!canEdit || !canUndo}
+            onClick={() => undo.undo()}
+          >
+            <Undo2 />
+          </Button>
+        </Hint>
+        <Hint label={messages.diagram.redoHint}>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label={messages.diagram.redo}
+            disabled={!canEdit || !canRedo}
+            onClick={() => undo.redo()}
+          >
+            <Redo2 />
+          </Button>
+        </Hint>
         {/* Reading the keyboard map changes nothing, so it stays open to a viewer. */}
-        <Button
-          variant="ghost"
-          size="sm"
-          title={`${messages.shortcuts.open} (?)`}
-          data-testid="open-shortcuts"
-          onClick={() => openShortcuts(true)}
-        >
-          <Keyboard /> {messages.shortcuts.open}
-        </Button>
+        <Hint label={`${messages.shortcuts.open} (?)`}>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label={messages.shortcuts.open}
+            data-testid="open-shortcuts"
+            onClick={() => openShortcuts(true)}
+          >
+            <Keyboard />
+          </Button>
+        </Hint>
       </div>
+      <span className={DIVIDER} aria-hidden />
       <div className={GROUP}>
         {projectId && <SnapshotsDialog projectId={projectId} />}
         <ExportMenu diagram={activeDiagram} projectName={projectName} projectId={projectId} />
@@ -87,8 +99,8 @@ export function DiagramToolbar({ activeDiagram, onImported, projectId, projectNa
         title={messages.ai.openHint}
         data-testid="ai-panel-toggle"
         className={cn(
-          'from-brand-500 to-brand-700 bg-gradient-to-r text-white shadow-sm hover:opacity-90',
-          aiPanelOpen && 'ring-brand-300 ring-2 ring-offset-1 ring-offset-card',
+          'bg-primary text-primary-foreground ml-1 shadow-xs hover:opacity-90',
+          aiPanelOpen && 'ring-ring ring-2 ring-offset-1 ring-offset-card',
         )}
         onClick={() => setAiPanelOpen(!aiPanelOpen)}
       >

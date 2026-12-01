@@ -29,6 +29,7 @@ export const UseCaseNode = memo(function UseCaseNode({
             className={cn(
               'group flex min-h-16 max-w-64 min-w-36 items-center justify-center rounded-[50%] px-6 py-4 text-center text-xs font-medium',
               NODE_SURFACE,
+              'uml-usecase',
               nodeFrame(selected, problems),
               data.outsideFrame && 'uml-outside-frame',
             )}

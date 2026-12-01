@@ -13,6 +13,7 @@ import {
 import { AiPanel } from '@/features/ai'
 import { messages } from '@/messages'
 import { Button } from '@/shared/ui/button'
+import { Hint } from '@/shared/ui/hint'
 import { ThemeToggle } from '@/shared/ui/theme-toggle'
 import { ConditionDialog } from './ConditionDialog'
 import { DiagramTabs } from './DiagramTabs'
@@ -24,6 +25,8 @@ import { ShortcutsDialog } from './shortcuts/ShortcutsDialog'
 
 export type DiagramEditorProps = {
   title?: string
+  /** A line about the title, shown on hover. */
+  titleHint?: string
   /** The project this document belongs to, when there is one: what the snapshot calls need. */
   projectId?: string
   /** The project name on its own, for the exported project file (the title may be a sentence). */
@@ -31,7 +34,7 @@ export type DiagramEditorProps = {
 }
 
 /** Tabs over the diagrams of the shared document, a toolbar, and the workspace of the active diagram. */
-export function DiagramEditor({ title, projectId, projectName }: DiagramEditorProps) {
+export function DiagramEditor({ title, titleHint, projectId, projectName }: DiagramEditorProps) {
   const collab = useCollab()
   const { doc, undo, provider } = collab
   const diagrams = useDiagramList(doc)
@@ -53,21 +56,29 @@ export function DiagramEditor({ title, projectId, projectName }: DiagramEditorPr
     <ReactFlowProvider>
       <AiHighlightProvider doc={doc}>
         <div className="bg-background text-foreground flex h-svh flex-col">
-          <header className="bg-card relative z-10 flex flex-wrap items-center justify-between gap-2 border-b px-3 py-2 shadow-[0_1px_3px_rgb(15_23_42/0.04)]">
+          <header className="bg-card relative z-10 flex flex-wrap items-center justify-between gap-2 border-b px-3 py-1.5">
             <div className="flex min-w-0 items-center gap-3">
               {/* Only for a project: the playground is reached by its own address and has no dashboard behind it. */}
               {projectId && (
-                <Button asChild variant="ghost" size="sm" data-testid="back-to-projects">
-                  <Link to="/">
-                    <ArrowLeft /> {messages.collab.backToProjects}
-                  </Link>
-                </Button>
+                <Hint label={messages.collab.backToProjects}>
+                  <Button
+                    asChild
+                    variant="ghost"
+                    size="icon-sm"
+                    aria-label={messages.collab.backToProjects}
+                    data-testid="back-to-projects"
+                  >
+                    <Link to="/">
+                      <ArrowLeft />
+                    </Link>
+                  </Button>
+                </Hint>
               )}
               {title && (
-                <h1 className="flex min-w-0 items-center gap-2 text-sm font-semibold">
+                <h1 className="flex min-w-0 items-center gap-2 text-sm font-semibold" title={titleHint}>
                   <span
                     aria-hidden
-                    className="from-brand-500 to-brand-800 grid size-6 shrink-0 place-items-center rounded-md bg-gradient-to-br text-white"
+                    className="bg-primary text-primary-foreground grid size-6 shrink-0 place-items-center rounded-md"
                   >
                     <Workflow className="size-3.5" />
                   </span>
@@ -76,7 +87,7 @@ export function DiagramEditor({ title, projectId, projectName }: DiagramEditorPr
               )}
               <DiagramTabs diagrams={diagrams} activeId={active?.id} onSelect={select} />
             </div>
-            <div className="flex flex-wrap items-center gap-3">
+            <div className="flex flex-wrap items-center gap-2">
               <PresenceAvatars peers={people} />
               <CollabStatusBadge state={collab} />
               <ThemeToggle />

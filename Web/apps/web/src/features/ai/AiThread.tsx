@@ -1,11 +1,12 @@
-import { ChevronDown, ChevronRight, Loader2, Pencil, RotateCcw, Sparkles } from 'lucide-react'
-import { useState, type ReactNode } from 'react'
+import { Check, ChevronDown, ChevronRight, Loader2, Pencil, RotateCcw, Sparkles, X } from 'lucide-react'
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { cn } from 'cn'
 import type { AiBatch, Change } from '@/features/collab'
 import { messages } from '@/messages'
 import { formatTime } from '@/shared/lib/format-date'
 import { Button } from '@/shared/ui/button'
-import { changeMessage } from './change-messages'
+import type { DiagramKind, Proposal } from './api'
+import { changeRows } from './change-messages'
 import { FEW_SHOT_EXAMPLES, type FewShotExample } from './few-shot'
 import { JobDetailsLoader } from './JobDetails'
 import type { Note, ThreadItem, Turn } from './thread'
@@ -35,6 +36,10 @@ export type AiThreadProps = {
   onRetry: (turn: Turn) => void
   /** Present for an editor on an empty thread: an example fills the composer. */
   onExample?: (example: FewShotExample) => void
+  /** Write the proposal of the run waiting for review (only these diagrams, when named). */
+  onApprove?: (diagrams?: DiagramKind[]) => void
+  /** Throw the proposal away. */
+  onDiscard?: () => void
 }
 
 export function AiThread({
@@ -46,6 +51,8 @@ export function AiThread({
   onUndo,
   onRetry,
   onExample,
+  onApprove,
+  onDiscard,
 }: AiThreadProps) {
   if (items.length === 0) return <Welcome onExample={onExample} />
   const undoFor = (batch: AiBatch | null) =>
@@ -55,7 +62,15 @@ export function AiThread({
     <ol className="flex flex-col gap-4" data-testid="ai-thread">
       {items.map((item) =>
         item.type === 'turn' ? (
-          <TurnEntry key={item.id} turn={item} onUndo={undoFor(item.batch)} undoing={undoing} onRetry={onRetry} />
+          <TurnEntry
+            key={item.id}
+            turn={item}
+            onUndo={undoFor(item.batch)}
+            undoing={undoing}
+            onRetry={onRetry}
+            onApprove={onApprove}
+            onDiscard={onDiscard}
+          />
         ) : (
           <NoteEntry
             key={item.id}
@@ -180,7 +195,19 @@ function stageLabel(run: AiRun): string | null {
 }
 
 /** The answer to the run this panel is following, as it unfolds. */
-function LiveAnswer({ run, changes, onRetry }: { run: AiRun; changes: ReactNode; onRetry: () => void }) {
+function LiveAnswer({
+  run,
+  changes,
+  onRetry,
+  onApprove,
+  onDiscard,
+}: {
+  run: AiRun
+  changes: ReactNode
+  onRetry: () => void
+  onApprove?: (diagrams?: DiagramKind[]) => void
+  onDiscard?: () => void
+}) {
   const running = run.status === 'starting' || run.status === 'running'
   const lintCount = run.error?.lintErrors?.length ?? 0
   return (
@@ -197,6 +224,9 @@ function LiveAnswer({ run, changes, onRetry }: { run: AiRun; changes: ReactNode;
           <TypingDots />
           <span className="text-muted-foreground">{stageLabel(run)}</span>
         </span>
+      )}
+      {run.status === 'review' && run.proposal && onApprove && onDiscard && (
+        <ReviewCard proposal={run.proposal} onApprove={onApprove} onDiscard={onDiscard} />
       )}
       {run.status === 'succeeded' && <p>{chat.doneSummary(run.changeSet.length)}</p>}
       {run.status === 'cancelled' && <p className="text-muted-foreground">{messages.ai.stages.cancelled}</p>}
@@ -257,11 +287,15 @@ function TurnEntry({
   onUndo,
   undoing,
   onRetry,
+  onApprove,
+  onDiscard,
 }: {
   turn: Turn
   onUndo?: () => void
   undoing: boolean
   onRetry: (turn: Turn) => void
+  onApprove?: (diagrams?: DiagramKind[]) => void
+  onDiscard?: () => void
 }) {
   const [details, setDetails] = useState(false)
   const changes = turn.batch ? (
@@ -275,7 +309,13 @@ function TurnEntry({
       <UserBubble prompt={turn.prompt} task={turn.task} at={turn.at} />
       <AssistantBubble>
         {turn.live ? (
-          <LiveAnswer run={turn.live} changes={changes} onRetry={() => onRetry(turn)} />
+          <LiveAnswer
+            run={turn.live}
+            changes={changes}
+            onRetry={() => onRetry(turn)}
+            onApprove={onApprove}
+            onDiscard={onDiscard}
+          />
         ) : (
           <StoredAnswer turn={turn} changes={changes} />
         )}
@@ -329,34 +369,36 @@ type ChangeListProps = {
   changes: Change[]
   onUndo?: () => void
   undoing: boolean
+  testId?: string
 }
 
-function ChangeList({ batch, changes, onUndo, undoing }: ChangeListProps) {
+function ChangeList({ batch, changes, onUndo, undoing, testId }: ChangeListProps) {
   const [expanded, setExpanded] = useState(false)
   if (changes.length === 0 && !onUndo) return null
-  const shown = expanded ? changes : changes.slice(0, VISIBLE_CHANGES)
-  const hidden = changes.length - shown.length
+  const rows = changeRows(changes)
+  const shown = expanded ? rows : rows.slice(0, VISIBLE_CHANGES)
+  const hidden = rows.length - shown.length
 
   return (
     <div
       className="flex flex-col gap-1"
-      data-testid={batch ? 'ai-batch' : 'ai-run-changes'}
+      data-testid={testId ?? (batch ? 'ai-batch' : 'ai-run-changes')}
       data-job-id={batch?.jobId ?? ''}
     >
-      {changes.length > 0 && (
+      {rows.length > 0 && (
         <ul className="bg-background/70 flex flex-col gap-0.5 rounded-lg border px-2 py-1.5">
-          {shown.map((change, index) => (
+          {shown.map((row) => (
             <li
-              key={`${change.diagramId}:${change.ref}:${change.op}:${index}`}
+              key={row.key}
               data-testid="ai-change"
-              data-op={change.op}
-              data-kind={change.kind}
-              data-ref={change.ref}
-              data-diagram={change.diagram}
+              data-op={row.op}
+              data-kind={row.kind}
+              data-ref={row.refs.join(' ')}
+              data-diagram={row.diagram}
               // The sign is drawn by CSS: the row's text stays the sentence itself.
-              className={cn('flex gap-1.5 break-words before:w-2 before:shrink-0', OP_SIGN[change.op])}
+              className={cn('flex gap-1.5 break-words before:w-2 before:shrink-0', OP_SIGN[row.op])}
             >
-              {changeMessage(change)}
+              {row.text}
             </li>
           ))}
           {(hidden > 0 || expanded) && (
@@ -389,6 +431,105 @@ function ChangeList({ batch, changes, onUndo, undoing }: ChangeListProps) {
           </Button>
         </div>
       )}
+    </div>
+  )
+}
+
+const KIND_LABEL: Record<DiagramKind, string> = { usecase: messages.ai.targetUsecase, class: messages.ai.targetClass }
+
+/**
+ * The proposal of a run asked to stop for review: what applying would change, nothing written yet. A generate that
+ * wrote both diagrams can keep only one of them; Apply writes what is chosen, Discard throws it all away.
+ */
+function ReviewCard({
+  proposal,
+  onApprove,
+  onDiscard,
+}: {
+  proposal: Proposal
+  onApprove: (diagrams?: DiagramKind[]) => void
+  onDiscard: () => void
+}) {
+  const titleId = useId()
+  const card = useRef<HTMLDivElement>(null)
+  const kinds = proposal.diagrams.map((diagram) => diagram.type)
+  const [chosen, setChosen] = useState<DiagramKind[]>(kinds)
+  const [sent, setSent] = useState(false)
+  // The decision is the user's next step: the card takes the focus when it appears.
+  useEffect(() => card.current?.focus(), [])
+
+  const changes = proposal.changeSet.filter((change) => chosen.includes(change.diagram))
+  const toggle = (kind: DiagramKind) =>
+    setChosen(chosen.includes(kind) ? chosen.filter((value) => value !== kind) : [...chosen, kind])
+
+  return (
+    <div
+      ref={card}
+      tabIndex={-1}
+      role="group"
+      aria-labelledby={titleId}
+      data-testid="ai-review"
+      className="flex flex-col gap-2 outline-none"
+    >
+      <div>
+        <p id={titleId} className="font-medium">
+          {messages.ai.review.title(proposal.changeSet.length)}
+        </p>
+        <p className="text-muted-foreground text-[11px]">{messages.ai.review.hint}</p>
+      </div>
+      {kinds.length > 1 && (
+        <div className="flex flex-wrap gap-1">
+          {kinds.map((kind) => (
+            <button
+              key={kind}
+              type="button"
+              aria-pressed={chosen.includes(kind)}
+              disabled={sent}
+              data-testid={`ai-review-diagram-${kind}`}
+              onClick={() => toggle(kind)}
+              className={cn(
+                'rounded-full border px-2 py-0.5 text-[11px] transition-colors disabled:opacity-50',
+                chosen.includes(kind)
+                  ? 'border-brand-500/50 bg-brand-500/10 text-brand-600 dark:text-brand-300'
+                  : 'text-muted-foreground hover:bg-muted line-through',
+              )}
+            >
+              {messages.ai.review.diagram(
+                KIND_LABEL[kind],
+                proposal.changeSet.filter((change) => change.diagram === kind).length,
+              )}
+            </button>
+          ))}
+        </div>
+      )}
+      <ChangeList batch={null} changes={changes} undoing={false} testId="ai-review-changes" />
+      <div className="flex gap-2">
+        <Button
+          size="sm"
+          className="h-7 text-xs"
+          disabled={sent || chosen.length === 0}
+          data-testid="ai-review-apply"
+          onClick={() => {
+            setSent(true)
+            onApprove(chosen.length === kinds.length ? undefined : chosen)
+          }}
+        >
+          <Check /> {messages.ai.review.apply}
+        </Button>
+        <Button
+          size="sm"
+          variant="ghost"
+          className="h-7 text-xs"
+          disabled={sent}
+          data-testid="ai-review-discard"
+          onClick={() => {
+            setSent(true)
+            onDiscard()
+          }}
+        >
+          <X /> {messages.ai.review.discard}
+        </Button>
+      </div>
     </div>
   )
 }

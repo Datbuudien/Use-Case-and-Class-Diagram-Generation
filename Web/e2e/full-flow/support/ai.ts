@@ -47,26 +47,66 @@ export async function openTab(page: Page, name: string): Promise<void> {
 
 export type AiRun = { jobId: string; changeSet: Change[] }
 
+type JobEvent = { stage: string; changeSet?: Change[]; error?: unknown }
+
+/** The events of a finished progress stream, in order. */
+const eventsOf = (text: string): JobEvent[] =>
+  text
+    .replace(/\r\n/g, '\n')
+    .split('\n\n')
+    .map((block) => block.split('\n').find((line) => line.startsWith('data:')))
+    .filter((line): line is string => line !== undefined)
+    .map((line) => JSON.parse(line.slice(5)) as JobEvent)
+
+/** A change without its document key: a dry run keys what it adds in its own copy, the apply keys it again. */
+const withoutKey = (change: Change): Omit<Change, 'key'> => {
+  const { key: _key, ...rest } = change
+  return rest
+}
+
 /**
- * Runs one AI job from the panel and returns what the service reported at the end. The change set is read from the
- * very progress stream the panel reads (the `done` event), so the test compares the interface with its own source.
+ * Runs one AI job from the panel and returns what the service reported at the end. The panel stops every run for
+ * review: this waits for the proposal, checks that the panel shows exactly what was proposed, and applies it all.
+ * The change sets are read from the very progress stream the panel reads (the `review` and `done` events), so the
+ * test compares the interface with its own source — and what was written with what was proposed.
  */
 export async function runJob(page: Page, submit: () => Promise<void>): Promise<AiRun> {
   const created = page.waitForResponse((r) => r.request().method() === 'POST' && r.url().endsWith('/api/ai/jobs'))
   const stream = page.waitForResponse((r) => /\/api\/ai\/jobs\/[^/]+\/events$/.test(r.url()))
   await submit()
   const { jobId } = (await (await created).json()) as { jobId: string }
-  const text = await (await stream).text()
-  const done = text
-    .replace(/\r\n/g, '\n')
-    .split('\n\n')
-    .map((block) => block.split('\n').find((line) => line.startsWith('data:')))
-    .filter((line): line is string => line !== undefined)
-    .map((line) => JSON.parse(line.slice(5)) as { stage: string; changeSet?: Change[]; error?: unknown })
-    .find((event) => event.stage === 'done' || event.stage === 'failed' || event.stage === 'cancelled')
+
+  const card = page.getByTestId('ai-review')
+  await expect(card).toBeVisible({ timeout: 120_000 })
+  const shown = await listRows(card.getByTestId('ai-review-changes'))
+  const approved = page.waitForResponse(
+    (r) => r.request().method() === 'POST' && r.url().endsWith(`/api/ai/jobs/${jobId}/approve`),
+  )
+  await card.getByTestId('ai-review-apply').click()
+  expect((await approved).status()).toBe(200)
+
+  const events = eventsOf(await (await stream).text())
+  const proposed = events.find((event) => event.stage === 'review')?.changeSet ?? []
+  const done = events.find((event) => ['done', 'failed', 'cancelled'].includes(event.stage))
   expect(done, `job ${jobId} ended with ${JSON.stringify(done)}`).toMatchObject({ stage: 'done' })
   await expect(page.getByTestId('ai-progress')).toHaveAttribute('data-status', 'succeeded')
-  return { jobId, changeSet: done!.changeSet ?? [] }
+  const changeSet = done!.changeSet ?? []
+  expect(shown).toEqual(expectedRows(proposed))
+  expect(changeSet.map(withoutKey)).toEqual(proposed.map(withoutKey))
+  return { jobId, changeSet }
+}
+
+/** Starts a job from the panel and throws its proposal away; returns the job id once the run reads cancelled. */
+export async function discardJob(page: Page, submit: () => Promise<void>): Promise<string> {
+  const created = page.waitForResponse((r) => r.request().method() === 'POST' && r.url().endsWith('/api/ai/jobs'))
+  await submit()
+  const { jobId } = (await (await created).json()) as { jobId: string }
+  const card = page.getByTestId('ai-review')
+  await expect(card).toBeVisible({ timeout: 120_000 })
+  await card.getByTestId('ai-review-discard').click()
+  await expect(page.getByTestId('ai-progress')).toHaveAttribute('data-status', 'cancelled')
+  await expect(card).toHaveCount(0)
+  return jobId
 }
 
 /**
@@ -92,14 +132,19 @@ export async function edit(page: Page, instruction: string): Promise<AiRun> {
   return runJob(page, () => panel.getByTestId('ai-send').click())
 }
 
-/** The rows of one AI batch in the activity list, expanded: [op, kind, ref, text] each. */
+/** The rows of one AI batch in the activity list, expanded: [op, kind, refs, text] each. */
 export async function batchRows(page: Page, jobId: string): Promise<string[][]> {
   const panel = await openAiPanel(page)
   const batch = panel.locator(`[data-testid="ai-batch"][data-job-id="${jobId}"]`)
   await expect(batch).toBeVisible({ timeout: 15_000 })
-  const toggle = batch.getByTestId('ai-changes-toggle')
+  return listRows(batch)
+}
+
+/** The rows of a change list, expanded: [op, kind, refs, text] each. */
+async function listRows(list: Locator): Promise<string[][]> {
+  const toggle = list.getByTestId('ai-changes-toggle')
   if ((await toggle.count()) > 0 && (await toggle.textContent())?.startsWith('Xem thêm')) await toggle.click()
-  const rows = batch.getByTestId('ai-change')
+  const rows = list.getByTestId('ai-change')
   const count = await rows.count()
   const result: string[][] = []
   for (let i = 0; i < count; i++) {
@@ -114,8 +159,32 @@ export async function batchRows(page: Page, jobId: string): Promise<string[][]> 
   return result
 }
 
-export const expectedRows = (changeSet: Change[]): string[][] =>
-  changeSet.map((change) => [change.op, change.kind, change.ref, sentence(change)])
+/**
+ * The rows the panel shows for a change set: one per change, except that a run of relation changes with the same
+ * operation on the same diagram is one row — "Đã thêm 3 quan hệ" — standing for all their refs.
+ */
+export const expectedRows = (changeSet: Change[]): string[][] => {
+  const rows: { change: Change; refs: string[] }[] = []
+  for (const change of changeSet) {
+    const last = rows.at(-1)
+    if (
+      change.kind === 'relation' &&
+      last?.change.kind === 'relation' &&
+      last.change.op === change.op &&
+      last.change.diagram === change.diagram
+    ) {
+      last.refs.push(change.ref)
+    } else {
+      rows.push({ change, refs: [change.ref] })
+    }
+  }
+  return rows.map(({ change, refs }) => [
+    change.op,
+    change.kind,
+    refs.join(' '),
+    refs.length > 1 ? `${OPS[change.op]} ${refs.length} quan hệ` : sentence(change),
+  ])
+}
 
 /** The open diagram as IR, through the export menu. */
 export async function exportIr<T = UseCaseDiagram | ClassDiagram>(page: Page): Promise<T> {

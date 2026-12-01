@@ -18,9 +18,8 @@ export const vi = {
     names: { vi: 'Tiếng Việt', en: 'English' },
   },
   theme: {
-    system: 'Giao diện: theo hệ thống (bấm để đổi)',
-    light: 'Giao diện: sáng (bấm để đổi)',
-    dark: 'Giao diện: tối (bấm để đổi)',
+    toDark: 'Chuyển sang giao diện tối',
+    toLight: 'Chuyển sang giao diện sáng',
   },
   boundary: {
     title: 'Phần này của giao diện vừa gặp lỗi',
@@ -31,7 +30,8 @@ export const vi = {
     details: 'Chi tiết lỗi',
   },
   playground: {
-    title: 'Sân thử editor (dữ liệu chỉ nằm trong tab trình duyệt này)',
+    title: 'Sân thử editor',
+    hint: 'Dữ liệu chỉ nằm trong tab trình duyệt này',
   },
   collab: {
     opening: 'Đang mở dự án…',
@@ -73,6 +73,7 @@ export const vi = {
       queued: 'Đang chờ đến lượt…',
       generating_usecase: 'Đang sinh use case diagram…',
       generating_class: 'Đang sinh class diagram…',
+      review: 'Chờ bạn duyệt.',
       repairing: (attempt: number) => `AI đang sửa lỗi kiểm tra (lần ${attempt})…`,
       applying: 'Đang ghi vào sơ đồ…',
       done: 'Xong.',
@@ -91,6 +92,7 @@ export const vi = {
     undone: 'Đã hoàn tác lần AI.',
     undoUnavailable: 'Không tìm thấy bản lưu trước lượt AI này.',
     ops: { added: 'Đã thêm', updated: 'Đã cập nhật', deleted: 'Đã xoá' },
+    relationCount: (count: number) => `${count} quan hệ`,
     kinds: {
       system: 'hệ thống',
       actor: 'actor',
@@ -119,14 +121,14 @@ export const vi = {
       'apply-failed': 'Không ghi được kết quả vào sơ đồ.',
       'quota-exceeded': 'Bạn đã dùng hết hạn mức token AI hôm nay.',
       interrupted: 'Dịch vụ AI vừa khởi động lại giữa chừng. Hãy chạy lại.',
+      'review-expired': 'Đề xuất đã hết hạn vì quá lâu không được duyệt.',
       internal: 'Đã xảy ra lỗi không mong muốn ở dịch vụ AI.',
     },
     quotaResets: (time: string) => `Hạn mức được làm mới lúc ${time}.`,
     warningsCount: (count: number) => `Đã ghi vào sơ đồ, còn ${count} cảnh báo kiểm tra nhẹ.`,
     chat: {
       welcomeTitle: 'Mô tả hệ thống, AI vẽ sơ đồ cho bạn',
-      welcomeBody:
-        'Viết yêu cầu bằng lời thường: AI sinh use case diagram rồi class diagram nhất quán với nó. Sau đó cứ nhắn tiếp để thêm, đổi hoặc xoá phần tử — mỗi tin nhắn được AI đọc cùng sơ đồ đang mở.',
+      welcomeBody: 'Viết yêu cầu bằng lời thường, rồi nhắn tiếp để thêm, đổi hoặc xoá phần tử.',
       tryExample: 'Thử một ví dụ',
       modeLabel: 'Kiểu yêu cầu',
       modeGenerate: 'Sinh mới',
@@ -141,9 +143,6 @@ export const vi = {
       send: 'Gửi',
       stop: 'Dừng lượt AI',
       sendHint: 'Enter gửi · Shift+Enter xuống dòng',
-      contextEdit: (name: string, count: number) => `AI đang xem: ${name} · ${count} phần tử`,
-      contextGenerate: (targets: string, placement: string) => `AI sẽ sinh: ${targets} · ${placement}`,
-      noDiagram: 'Mở một sơ đồ để nhờ AI sửa.',
       older: 'Xem các lượt cũ hơn',
       loading: 'Đang tải hội thoại…',
       loadFailed: 'Không tải được các lượt AI trước.',
@@ -155,6 +154,14 @@ export const vi = {
       hideDetails: 'Ẩn chi tiết',
       memberRan: (who: string, time: string) => `${who} đã chạy AI · ${time}`,
       showAll: 'Xem thêm',
+    },
+    review: {
+      title: (count: number) => (count === 0 ? 'AI không đề xuất thay đổi nào' : `AI đề xuất ${count} thay đổi`),
+      hint: 'Chưa có gì được ghi vào sơ đồ.',
+      diagram: (kind: string, count: number) => `${kind} · ${count}`,
+      apply: 'Áp dụng',
+      discard: 'Bỏ',
+      discarded: 'Đã bỏ đề xuất.',
     },
     writer: {
       shortHint: 'Yêu cầu ngắn: AI sẽ hỏi lại vài câu rồi viết bản yêu cầu đầy đủ để bạn duyệt trước khi sinh.',
@@ -398,6 +405,9 @@ export const vi = {
       'Đang bật chọn vùng: kéo trên nền để bôi đen nhiều phần tử, kéo cụm đã chọn để di chuyển. Giữ Space hoặc chuột giữa để kéo màn hình. (V để tắt)',
     selectModeOff: 'Bật chọn vùng: kéo trên nền để bôi đen nhiều phần tử thay vì kéo màn hình (V)',
     deleteSelected: (count: number) => `Xoá ${count} mục đã chọn (Delete)`,
+    minimap: 'Bản đồ thu nhỏ',
+    minimapShow: 'Hiện bản đồ thu nhỏ',
+    minimapHide: 'Ẩn bản đồ thu nhỏ',
   },
   systemFrame: {
     fit: 'Vừa khít use case',
@@ -470,7 +480,7 @@ export const vi = {
   },
   inspector: {
     title: 'Thuộc tính',
-    nothingSelected: 'Chưa chọn phần tử nào. Ràng buộc của cả sơ đồ:',
+    diagramConstraints: (count: number) => `Ràng buộc của sơ đồ (${count})`,
     manySelected: (count: number) => `Đang chọn ${count} phần tử.`,
     deleteSelection: 'Xoá các phần tử đã chọn',
     deleteElement: 'Xoá phần tử',

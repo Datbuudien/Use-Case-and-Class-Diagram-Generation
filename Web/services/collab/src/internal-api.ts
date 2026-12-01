@@ -9,7 +9,7 @@ import { createServer, type IncomingMessage, type Server, type ServerResponse } 
 import { DiagramError, exportDiagram, listDiagrams, type DiagramType } from '@uml/diagram-core'
 import type * as Y from 'yjs'
 import { z } from 'zod'
-import { applyDiagrams, IrRejected, TOLERATED_LINT_CODES, type ApplyRequest } from './apply'
+import { applyDiagrams, IrRejected, previewDiagrams, TOLERATED_LINT_CODES, type ApplyRequest } from './apply'
 import { isProjectId } from './auth'
 import type { Config } from './config'
 import type { Db } from './db'
@@ -206,6 +206,15 @@ const ROUTES: Route[] = [
         params[0]!,
         request,
       )
+    },
+  },
+  {
+    // The change set an apply of this body would produce, computed on a copy: nothing is written.
+    method: 'POST',
+    pattern: /^\/internal\/docs\/([0-9a-f-]{36})\/preview$/i,
+    handle: async ({ deps, params, body }) => {
+      const request = parse(ApplyBody, await body()) as ApplyRequest
+      return previewDiagrams({ server: deps.server }, params[0]!, request)
     },
   },
   {

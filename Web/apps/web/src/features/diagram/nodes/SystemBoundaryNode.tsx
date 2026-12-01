@@ -58,7 +58,7 @@ export const SystemBoundaryNode = memo(function SystemBoundaryNode({
         lineClassName="export-exclude pointer-events-auto"
         onResizeEnd={(_event, box) => writeFrame({ x: box.x, y: box.y, w: box.width, h: box.height })}
       />
-      <span className="pointer-events-auto inline-block cursor-pointer rounded-md bg-[var(--uml-node-header)] px-2 py-0.5 text-xs font-semibold">
+      <span className="pointer-events-auto inline-block cursor-pointer rounded-md bg-[var(--uml-boundary-label-bg)] px-2 py-0.5 text-xs font-semibold">
         <InlineName nodeKey={id} value={data.name} role="free" />
       </span>
       {/* Below the frame, so a narrow frame never squeezes them; not part of an exported image. */}

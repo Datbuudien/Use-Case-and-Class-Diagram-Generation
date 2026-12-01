@@ -24,12 +24,14 @@ from app.domain.job import (
     JobSummary,
     JobTask,
     JobView,
+    ProposalView,
+    ProposedDiagram,
     RequirementsSource,
     Stage,
     StepOutcome,
     StepView,
 )
-from app.jobs.runner import CancelOutcome, JobRunner
+from app.jobs.runner import ApproveOutcome, CancelOutcome, JobRunner
 from app.pipeline.base import JobInput
 from app.settings import Settings
 from app.usage.quota import Quota
@@ -80,6 +82,18 @@ def _diagram_ids(request: CreateJobRequest, targets: list[DiagramType]) -> dict[
     return {targets[0]: request.diagram_id} if request.diagram_id is not None else {}
 
 
+def proposal_view(row: JobRow) -> ProposalView | None:
+    """The proposal a job waiting for review shows; None at any other stage."""
+
+    if row.stage != Stage.REVIEW.value or not row.proposal:
+        return None
+    return ProposalView(
+        change_set=row.proposal.get("changeSet", []),
+        diagrams=[ProposedDiagram.model_validate(d) for d in row.proposal.get("diagrams", [])],
+        expires_at=row.proposal.get("expiresAt", ""),
+    )
+
+
 def to_view(row: JobRow) -> JobView:
     return JobView(
         id=row.id,
@@ -123,6 +137,8 @@ def to_view(row: JobRow) -> JobView:
         created_at=_iso(row.created_at) or "",
         started_at=_iso(row.started_at),
         finished_at=_iso(row.finished_at),
+        review=row.review,
+        proposal=proposal_view(row),
     )
 
 
@@ -163,6 +179,7 @@ class JobService:
                     input_chars=stored.input_chars,
                     prompt_version=PROMPT_VERSION,
                     model_alias=self._settings.model_alias,
+                    review=request.review,
                 )
             )
         except ActiveJobExists as error:
@@ -181,6 +198,7 @@ class JobService:
                 language=row.language,
                 prompt=prompt,
                 requirements=requirements,
+                review=request.review,
             )
         )
         # Never the prompt itself at INFO: it is the user's text.
@@ -229,6 +247,18 @@ class JobService:
             raise ApiProblem(409, "job-finished", "The AI job has already finished")
         if outcome is CancelOutcome.APPLYING:
             raise ApiProblem(409, "job-applying", "The AI change is being written to the diagram and cannot be stopped")
+        return await self.get_owned(job_id, principal)
+
+    async def approve(self, job_id: UUID, principal: Principal, diagrams: list[str] | None) -> JobRow:
+        """Write the proposal of a job waiting for review: 409 when it is not (or no longer) waiting."""
+
+        row = await self.get_owned(job_id, principal)
+        outcome = await self._runner.approve(row, diagrams)
+        if outcome is ApproveOutcome.NOT_IN_REVIEW:
+            raise ApiProblem(409, "job-not-in-review", "The AI job is not waiting for review")
+        if outcome is ApproveOutcome.NOTHING_SELECTED:
+            raise validation("diagrams", "none of these diagrams is in the proposal")
+        # Applied or failed: the job says which, as for any other end.
         return await self.get_owned(job_id, principal)
 
     async def _requirements(self, request: CreateJobRequest, prompt: str) -> tuple[str, RequirementsSource]:

@@ -34,6 +34,8 @@ type EditorState = {
   tutorialDismissed: boolean
   /** Dragging on the empty canvas draws a selection box instead of moving the view. */
   selectMode: boolean
+  /** The overview in the corner of the canvas; off until asked for. */
+  minimapOpen: boolean
   setActiveDiagram: (diagramId: string | null) => void
   setTool: (tool: RelationTool) => void
   startEditing: (key: string) => void
@@ -44,6 +46,7 @@ type EditorState = {
   setAiPanelOpen: (open: boolean) => void
   setTutorialDismissed: (dismissed: boolean) => void
   setSelectMode: (selectMode: boolean) => void
+  setMinimapOpen: (open: boolean) => void
 }
 
 export const useEditorStore = create<EditorState>()((set) => ({
@@ -56,6 +59,7 @@ export const useEditorStore = create<EditorState>()((set) => ({
   aiPanelOpen: false,
   tutorialDismissed: false,
   selectMode: false,
+  minimapOpen: false,
   setActiveDiagram: (diagramId) =>
     set((state) =>
       state.activeDiagramId === diagramId
@@ -76,4 +80,5 @@ export const useEditorStore = create<EditorState>()((set) => ({
   setAiPanelOpen: (aiPanelOpen) => set({ aiPanelOpen }),
   setTutorialDismissed: (tutorialDismissed) => set({ tutorialDismissed }),
   setSelectMode: (selectMode) => set({ selectMode }),
+  setMinimapOpen: (minimapOpen) => set({ minimapOpen }),
 }))

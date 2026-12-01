@@ -1,13 +1,15 @@
 // AI generation and AI edits on the stack from docker compose, with the deterministic model of the e2e overlay behind
 // LiteLLM. One person generates both diagrams and edits them (create, update, delete, mixed — on both kinds); the
 // other, who joined through a share link, sees the same diagrams and the same change messages; the messages are
-// exactly the change set the collaboration service computed; every diagram stays lint-clean; and "Hoàn tác lần AI"
-// puts the project back as it was before the last run.
+// exactly the change set the collaboration service computed; every run stops for review and writes exactly what it
+// proposed, a discarded proposal writes nothing; every diagram stays lint-clean; and "Hoàn tác lần AI" puts the
+// project back as it was before the last run.
 import { expect, test } from '@playwright/test'
 import type { ClassDiagram, UseCaseDiagram } from '@uml/diagram-core'
 import { waitForEditor } from '../support/editor'
 import {
   batchRows,
+  discardJob,
   edit,
   expectedRows,
   exportIr,
@@ -119,6 +121,23 @@ test('generate both diagrams, edit them with the AI, see it all from a second br
       await cleanBothSides(tab)
     })
   }
+
+  await test.step('a discarded proposal writes nothing, for either person', async () => {
+    await openTab(owner.page, CLASS_TAB)
+    const before = await exportIr<ClassDiagram>(owner.page)
+    const panel = await openAiPanel(owner.page)
+    const batches = await panel.getByTestId('ai-batch').count()
+    await panel.getByTestId('ai-mode-edit').click()
+    await panel.getByTestId('ai-input').fill('Thêm một lớp không ai cần.')
+    const jobId = await discardJob(owner.page, () => panel.getByTestId('ai-send').click())
+    for (const person of [owner, guest] as Person[]) {
+      await openTab(person.page, CLASS_TAB)
+      expect(await exportIr<ClassDiagram>(person.page)).toEqual(before)
+      const thread = await openAiPanel(person.page)
+      await expect(thread.locator(`[data-testid="ai-batch"][data-job-id="${jobId}"]`)).toHaveCount(0)
+    }
+    await expect(panel.getByTestId('ai-batch')).toHaveCount(batches)
+  })
 
   await test.step('"Hoàn tác lần AI" restores the project as it was before the last run, for both', async () => {
     await openTab(owner.page, CLASS_TAB)

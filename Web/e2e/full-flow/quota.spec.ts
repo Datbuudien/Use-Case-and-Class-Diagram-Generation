@@ -28,9 +28,13 @@ test('usage page, an administrator lowers the limit, the AI panel and the platfo
   const projectId = await createProject(person, PROJECT)
   await waitForEditor(page)
 
-  await test.step('the AI panel shows the quota while there is room, and the AI runs', async () => {
+  await test.step('the AI panel keeps the quota out of sight while there is room, and the AI runs', async () => {
+    const quota = page
+      .waitForResponse((r) => r.url().endsWith('/api/stats/me/quota'), { timeout: 15_000 })
+      .catch(() => null)
     const panel = await openAiPanel(page)
-    await expect(panel.getByTestId('quota-banner')).toHaveAttribute('data-level', 'ok')
+    await quota
+    await expect(panel.getByTestId('quota-banner')).toHaveCount(0)
     // A prompt of its own: a repeated one is answered from LiteLLM's cache, which spends no quota and no tokens.
     await generate(page, `A small library lends books to its members (run ${randomUUID()}).`)
   })

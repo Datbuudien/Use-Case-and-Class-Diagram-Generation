@@ -1,4 +1,4 @@
-import { Trash2 } from 'lucide-react'
+import { ChevronRight, Trash2 } from 'lucide-react'
 import { messages } from '@/messages'
 import { Button } from '@/shared/ui/button'
 import { useDiagramContext } from '../canvas/diagram-context'
@@ -18,10 +18,13 @@ function SelectedElement() {
 
   if (count === 0) {
     return (
-      <>
-        <p className="text-xs text-muted-foreground">{messages.inspector.nothingSelected}</p>
-        <ConstraintList />
-      </>
+      <details data-testid="diagram-constraints" className="group">
+        <summary className="hover:text-foreground text-muted-foreground flex cursor-pointer list-none items-center gap-1 text-xs font-semibold select-none [&::-webkit-details-marker]:hidden">
+          <ChevronRight aria-hidden className="size-3.5 transition-transform group-open:rotate-90" />
+          {messages.inspector.diagramConstraints(snapshot.constraints.length)}
+        </summary>
+        <ConstraintList untitled />
+      </details>
     )
   }
   if (count > 1) {

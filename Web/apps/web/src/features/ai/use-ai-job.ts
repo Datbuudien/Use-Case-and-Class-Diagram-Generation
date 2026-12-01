@@ -5,18 +5,22 @@ import { errorMessage } from '@/shared/api/error-message'
 import { ApiError } from '@/shared/api/problem'
 import { formatTime } from '@/shared/lib/format-date'
 import {
+  approveJob,
   cancelJob,
   createJob,
   getJob,
   type Change,
+  type DiagramKind,
   type EditRequest,
   type GenerateRequest,
   type Job,
   type JobError,
+  type Proposal,
 } from './api'
 import { streamJobEvents, type Stage } from './job-events'
 
-export type AiRunStatus = 'idle' | 'starting' | 'running' | 'succeeded' | 'failed' | 'cancelled'
+/** `review`: the diagrams are ready and wait for the person to apply or discard them. */
+export type AiRunStatus = 'idle' | 'starting' | 'running' | 'review' | 'succeeded' | 'failed' | 'cancelled'
 
 export type AiRun = {
   status: AiRunStatus
@@ -31,6 +35,8 @@ export type AiRun = {
   changeSet: Change[]
   /** Mild lint errors a succeeded job was applied with. */
   warningCount: number
+  /** While the status is `review`: what applying would change. */
+  proposal: Proposal | null
   /**
    * The server has said the job is over (or it was never created). Until then nothing may be undone on the
    * strength of this run — above all, tabs made for it must stay: the job may still write into them.
@@ -48,6 +54,7 @@ const IDLE: AiRun = {
   snapshotId: null,
   changeSet: [],
   warningCount: 0,
+  proposal: null,
   final: false,
 }
 
@@ -91,8 +98,11 @@ function fromJob(current: AiRun, job: Job): AiRun {
       return { ...current, status: 'failed', stage: 'failed', error, problem: jobProblem(error), final: true }
     }
     case 'cancelled':
-      return { ...current, status: 'cancelled', stage: 'cancelled', problem: null, final: true }
+      return { ...current, status: 'cancelled', stage: 'cancelled', problem: null, proposal: null, final: true }
     default:
+      if (job.stage === 'review' && job.proposal) {
+        return { ...current, status: 'review', stage: 'review', proposal: job.proposal, problem: null, final: false }
+      }
       return { ...current, problem: messages.ai.progressLost, final: false }
   }
 }
@@ -102,6 +112,10 @@ export type AiJobControls = {
   /** Resolves with the state the run reached: `final` says whether the server has confirmed it. */
   start: (request: GenerateRequest | EditRequest) => Promise<AiRun>
   cancel: () => Promise<void>
+  /** Write the proposal of a run waiting for review (only some diagrams of a generate, when named). */
+  approve: (diagrams?: DiagramKind[]) => Promise<void>
+  /** Throw the proposal away; the run ends `cancelled`. */
+  discard: () => Promise<void>
   reset: () => void
 }
 
@@ -141,7 +155,18 @@ export function useAiJob(): AiJobControls {
       await streamJobEvents(id, {
         signal: controller.signal,
         onEvent: (event) => {
-          if (event.stage === 'done') {
+          if (event.stage === 'review') {
+            update({
+              ...current,
+              status: 'review',
+              stage: 'review',
+              proposal: {
+                changeSet: event.changeSet ?? [],
+                diagrams: event.diagrams ?? [],
+                expiresAt: event.expiresAt ?? '',
+              },
+            })
+          } else if (event.stage === 'done') {
             update({
               ...current,
               status: 'succeeded',
@@ -149,16 +174,26 @@ export function useAiJob(): AiJobControls {
               snapshotId: event.snapshotId ?? null,
               changeSet: event.changeSet ?? [],
               warningCount: event.warnings?.length ?? 0,
+              proposal: null,
               final: true,
             })
           } else if (event.stage === 'failed') {
             const error = event.error ?? { code: 'internal', message: '' }
             update({ ...current, status: 'failed', stage: 'failed', error, problem: jobProblem(error), final: true })
           } else if (event.stage === 'cancelled') {
-            update({ ...current, status: 'cancelled', stage: 'cancelled', final: true })
+            const expired = event.error?.code === 'review-expired'
+            update({
+              ...current,
+              status: 'cancelled',
+              stage: 'cancelled',
+              proposal: null,
+              problem: expired ? jobProblem(event.error!) : null,
+              final: true,
+            })
           } else {
             update({
               ...current,
+              status: 'running',
               stage: event.stage,
               attempt: event.stage === 'repairing' ? (event.attempt ?? 1) : null,
             })
@@ -186,11 +221,21 @@ export function useAiJob(): AiJobControls {
     }
   }, [])
 
+  const approve = useCallback(async (diagrams?: DiagramKind[]) => {
+    if (!jobId.current) return
+    try {
+      // The stream brings `applying` and then the end; the answer only matters when it says no.
+      await approveJob(jobId.current, diagrams)
+    } catch (error) {
+      toast.error(errorMessage(error))
+    }
+  }, [])
+
   const reset = useCallback(() => {
     abort.current?.abort()
     jobId.current = null
     setRun(IDLE)
   }, [])
 
-  return { run, start, cancel, reset }
+  return { run, start, cancel, approve, discard: cancel, reset }
 }

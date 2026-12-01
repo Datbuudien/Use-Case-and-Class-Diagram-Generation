@@ -18,13 +18,11 @@ const quota = (used: number, limit: number) => ({
 afterEach(() => vi.unstubAllGlobals())
 
 describe('QuotaBanner', () => {
-  it('is one quiet line while there is room', async () => {
-    fakeApi({ 'GET /api/stats/me/quota': () => json(quota(12_300, 200_000)) })
+  it('says nothing while there is room', async () => {
+    const api = fakeApi({ 'GET /api/stats/me/quota': () => json(quota(159_999, 200_000)) })
     renderWithProviders(<QuotaBanner />)
-    const banner = await screen.findByTestId('quota-banner')
-    expect(banner).toHaveAttribute('data-level', 'ok')
-    expect(banner).toHaveTextContent('12.300 / 200.000 token')
-    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    await waitFor(() => expect(api.calledWith('GET /api/stats/me/quota')).toBe(1))
+    expect(screen.queryByTestId('quota-banner')).not.toBeInTheDocument()
   })
 
   it('warns once 80 % of the quota is used, and says when it starts over', async () => {

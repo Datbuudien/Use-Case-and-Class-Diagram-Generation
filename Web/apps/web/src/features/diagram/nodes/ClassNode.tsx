@@ -41,8 +41,8 @@ export const ClassNode = memo(function ClassNode({ id, data, selected, isConnect
         nodeFrame(selected, problems),
       )}
     >
-      <div className="rounded-t-lg bg-[var(--uml-node-header)] px-3 py-1.5 text-center">
-        {stereotype && <div className="text-[10px] text-muted-foreground">{stereotype}</div>}
+      <div className="rounded-t-[7px] bg-[var(--uml-node-header)] px-3 py-1.5 text-center text-[var(--uml-node-header-fg)]">
+        {stereotype && <div className="text-[10px] opacity-85">{stereotype}</div>}
         <div
           data-testid="class-name"
           className={cn(

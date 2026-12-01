@@ -20,7 +20,7 @@ import {
 } from '@uml/diagram-core'
 import { newKey } from '@uml/diagram-core'
 import type { Document } from '@hocuspocus/server'
-import type * as Y from 'yjs'
+import * as Y from 'yjs'
 import { diffDiagram, type Change } from './change-set'
 import type { CollabServer } from './server'
 import type { Db } from './db'
@@ -241,6 +241,72 @@ export async function applyDiagrams(
     })
 
     return { snapshotId: snapshot.id, batchId, diagrams: applied, changeSet }
+  } finally {
+    await connection.disconnect()
+  }
+}
+
+export type PreviewedDiagram = {
+  /** The diagram the apply would write into; null when it would create one (the project has none of that type). */
+  diagramId: string | null
+  type: DiagramType
+}
+
+export type PreviewResponse = { diagrams: PreviewedDiagram[]; changeSet: Change[] }
+
+/**
+ * What an apply of the same request would change, without changing anything: the IR is checked as for an apply, then
+ * written into a copy of the live document, and the copy's before/after diff is the change set. No snapshot, no AI
+ * batch, nothing persisted — the copy is dropped. The AI service shows this to the person before they decide.
+ *
+ * <p>The real apply computes its own change set when it runs: if the document changes in between, the two can differ,
+ * and the apply's is the one that is stored.
+ */
+export async function previewDiagrams(
+  { server }: Pick<ApplyDeps, 'server'>,
+  projectId: string,
+  request: ApplyRequest,
+): Promise<PreviewResponse> {
+  checkAll(request)
+
+  const connection = await server.hocuspocus.openDirectConnection(projectId, {
+    userId: request.userId,
+    projectId,
+    role: 'editor',
+  })
+  try {
+    const doc = connection.document
+    if (!doc) throw new Error(`document ${projectId} could not be opened`)
+    for (const item of request.diagrams) {
+      if (item.diagramId !== undefined && !findDiagram(doc, item.diagramId)) {
+        throw new DiagramError('diagram-not-found', `diagram ${item.diagramId} is not in this project`)
+      }
+    }
+
+    const copy = new Y.Doc()
+    Y.applyUpdate(copy, Y.encodeStateAsUpdate(doc))
+    const existing = new Set(listDiagrams(copy).map((diagram) => diagram.id))
+    const targets: { diagramId: string; type: DiagramType }[] = []
+    const before = new Map<string, ReturnType<typeof exportDiagram>>()
+    copy.transact(() => {
+      for (const item of request.diagrams) {
+        const diagramId = resolveDiagram(copy, item)
+        targets.push({ diagramId, type: item.type })
+        before.set(diagramId, exportDiagram(copy, diagramId))
+        applyIr(copy, diagramId, item.ir, { mode: item.mode, idToKey: item.idToKey, origin: AI_ORIGIN })
+      }
+    }, AI_ORIGIN)
+    const changeSet = targets.flatMap((target) =>
+      diffDiagram(before.get(target.diagramId)!, exportDiagram(copy, target.diagramId), target.diagramId),
+    )
+    copy.destroy()
+    return {
+      diagrams: targets.map((target) => ({
+        diagramId: existing.has(target.diagramId) ? target.diagramId : null,
+        type: target.type,
+      })),
+      changeSet,
+    }
   } finally {
     await connection.disconnect()
   }

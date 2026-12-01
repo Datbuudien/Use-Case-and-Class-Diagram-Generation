@@ -90,6 +90,7 @@ describe('DiagramEditor', () => {
       shortcutsOpen: false,
       tutorialDismissed: false,
       selectMode: false,
+      minimapOpen: false,
     }),
   )
 
@@ -324,6 +325,42 @@ describe('DiagramEditor', () => {
 
     await userEvent.click(screen.getByRole('button', { name: messages.canvas.deleteSelected(2) }))
     expect(elements()).toHaveLength(0)
+  })
+
+  it('keeps the chrome quiet: icon buttons, a check when nothing is wrong, constraints folded, no minimap', async () => {
+    renderEditor()
+    await screen.findAllByRole('tab')
+
+    // Toolbar buttons are icons: their name is for assistive technology and the tooltip, not printed beside them.
+    for (const name of [
+      messages.diagram.autoLayout,
+      messages.diagram.undo,
+      messages.diagram.redo,
+      messages.export.menu,
+    ]) {
+      expect(screen.getByRole('button', { name }).textContent).toBe('')
+    }
+
+    const problems = screen.getByTestId('problems-panel')
+    expect(problems).toHaveAttribute('data-count', '0')
+    expect(problems).toHaveAttribute('title', messages.lint.empty)
+    expect(within(problems).queryByRole('button')).toBeNull()
+
+    const constraints = screen.getByTestId('diagram-constraints') as HTMLDetailsElement
+    expect(constraints.open).toBe(false)
+    expect(within(constraints).getByText(messages.inspector.diagramConstraints(0))).toBeInTheDocument()
+    await userEvent.click(within(constraints).getByText(messages.inspector.diagramConstraints(0)))
+    expect(constraints.open).toBe(true)
+
+    const canvas = screen.getByTestId('diagram-canvas')
+    expect(canvas.querySelector('.react-flow__minimap')).toBeNull()
+    const minimap = screen.getByTestId('toggle-minimap')
+    expect(minimap).toHaveAttribute('aria-pressed', 'false')
+    await userEvent.click(minimap)
+    expect(minimap).toHaveAttribute('aria-pressed', 'true')
+    expect(canvas.querySelector('.react-flow__minimap')).not.toBeNull()
+    await userEvent.click(minimap)
+    expect(canvas.querySelector('.react-flow__minimap')).toBeNull()
   })
 
   it('closes the getting-started guide with its X and brings it back on request', async () => {

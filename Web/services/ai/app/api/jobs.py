@@ -13,9 +13,9 @@ from sse_starlette import EventSourceResponse
 from app.api.deps import ServicesDep, UserDep
 from app.api.problems import validation
 from app.db.models import JobRow
-from app.domain.job import CreateJobRequest, CreateJobResponse, JobPage, JobView, Stage
+from app.domain.job import ApproveRequest, CreateJobRequest, CreateJobResponse, JobPage, JobView, Stage
 from app.jobs.bus import JobEvent
-from app.jobs.service import to_view
+from app.jobs.service import proposal_view, to_view
 
 router = APIRouter(prefix="/ai/jobs", tags=["jobs"])
 
@@ -58,6 +58,15 @@ async def cancel_job(job_id: UUID, user: UserDep, svc: ServicesDep) -> JobView:
     return to_view(await svc.jobs.cancel(job_id, user))
 
 
+@router.post("/{job_id}/approve", response_model=JobView)
+async def approve_job(job_id: UUID, user: UserDep, svc: ServicesDep, body: ApproveRequest | None = None) -> JobView:
+    """Write the proposal of a job waiting for review (all diagrams, or those named); answers once it is written or
+    has failed. A proposal is discarded with DELETE, like any job is cancelled."""
+
+    diagrams = list(body.diagrams) if body is not None and body.diagrams is not None else None
+    return to_view(await svc.jobs.approve(job_id, user, diagrams))
+
+
 @router.get("/{job_id}/events", response_class=EventSourceResponse)
 async def job_events(
     job_id: UUID,
@@ -65,8 +74,9 @@ async def job_events(
     svc: ServicesDep,
     last_event_id: Annotated[str | None, Header(alias="Last-Event-ID")] = None,
 ) -> EventSourceResponse:
-    """Server-sent events: queued → generating_usecase → repairing → generating_class → applying, then exactly one
-    of done | failed | cancelled, after which the stream ends. A reconnect with Last-Event-ID resumes after it."""
+    """Server-sent events: queued → generating_usecase → repairing → generating_class → (review →) applying, then
+    exactly one of done | failed | cancelled, after which the stream ends. `review` carries the proposal {changeSet,
+    diagrams, expiresAt} of a job asked with `review`. A reconnect with Last-Event-ID resumes after it."""
 
     row = await svc.jobs.get_owned(job_id, user)
     after = int(last_event_id) if last_event_id and last_event_id.isdigit() else 0
@@ -95,4 +105,6 @@ async def _from_row(row: JobRow) -> AsyncIterator[JobEvent]:
         data["changeSet"] = row.change_set or []
     elif stage is Stage.FAILED:
         data["error"] = row.error
+    elif stage is Stage.REVIEW and (proposal := proposal_view(row)) is not None:
+        data.update(proposal.model_dump(mode="json", by_alias=True))
     yield JobEvent(seq=0, stage=stage, data=data)

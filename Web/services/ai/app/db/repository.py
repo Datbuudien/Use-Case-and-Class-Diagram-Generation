@@ -41,6 +41,7 @@ class NewJob:
     model_alias: str
     requirements_source: str | None = None
     diagram_ids: dict[str, str] = field(default_factory=dict)
+    review: bool = False
 
 
 @dataclass(frozen=True)
@@ -84,6 +85,7 @@ class JobRepository:
             input_chars=job.input_chars,
             prompt_version=job.prompt_version,
             model_alias=job.model_alias,
+            review=job.review,
             created_at=_now(),
             steps=[],
         )
@@ -142,6 +144,35 @@ class JobRepository:
     async def set_stage(self, job_id: UUID, stage: Stage) -> bool:
         return await self._transition(job_id, (JobStatus.RUNNING.value,), stage=stage.value)
 
+    async def await_review(self, job_id: UUID, proposal: dict[str, Any]) -> bool:
+        """running → running at stage review, with what apply would write; False when cancelled meanwhile."""
+
+        return await self._transition(job_id, (JobStatus.RUNNING.value,), stage=Stage.REVIEW.value, proposal=proposal)
+
+    async def leave_review(self, job_id: UUID) -> bool:
+        """review → applying, once: a second approval (another tab, a double click) finds the stage moved on."""
+
+        async with self._sessions() as session:
+            result = await session.execute(
+                update(JobRow)
+                .where(
+                    JobRow.id == job_id,
+                    JobRow.status == JobStatus.RUNNING.value,
+                    JobRow.stage == Stage.REVIEW.value,
+                )
+                .values(stage=Stage.APPLYING.value)
+                .execution_options(synchronize_session=False)
+            )
+            await session.commit()
+            return bool(result.rowcount)  # type: ignore[attr-defined]
+
+    async def in_review(self) -> list[JobRow]:
+        async with self._sessions() as session:
+            rows = await session.scalars(
+                select(JobRow).where(JobRow.status == JobStatus.RUNNING.value, JobRow.stage == Stage.REVIEW.value)
+            )
+            return list(rows)
+
     async def add_step(self, job_id: UUID, step: StepRecord) -> None:
         async with self._sessions() as session:
             last = await session.scalar(select(func.max(JobStepRow.seq)).where(JobStepRow.job_id == job_id))
@@ -199,22 +230,24 @@ class JobRepository:
             finished_at=_now(),
         )
 
-    async def cancel(self, job_id: UUID) -> bool:
+    async def cancel(self, job_id: UUID, error: dict[str, Any] | None = None) -> bool:
         return await self._transition(
             job_id,
             ACTIVE_STATUSES,
             status=JobStatus.CANCELLED.value,
             stage=Stage.CANCELLED.value,
             finished_at=_now(),
+            **({"error": error} if error else {}),
         )
 
     async def fail_interrupted(self, error: dict[str, Any]) -> int:
-        """At start-up: whatever was queued or running belonged to a process that is gone."""
+        """At start-up: whatever was queued or running belonged to a process that is gone — except a proposal
+        waiting for review, which is stored whole and can still be approved."""
 
         async with self._sessions() as session:
             result = await session.execute(
                 update(JobRow)
-                .where(JobRow.status.in_(ACTIVE_STATUSES))
+                .where(JobRow.status.in_(ACTIVE_STATUSES), JobRow.stage != Stage.REVIEW.value)
                 .values(status=JobStatus.FAILED.value, stage=Stage.FAILED.value, error=error, finished_at=_now())
             )
             await session.commit()

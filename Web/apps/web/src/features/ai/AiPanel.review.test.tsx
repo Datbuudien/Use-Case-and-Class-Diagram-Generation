@@ -1,0 +1,287 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { addActor, createDiagram, createUndoManager, initDoc, listDiagrams, type DiagramInfo } from '@uml/diagram-core'
+import { render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import * as Y from 'yjs'
+import { CollabContext, type CollabState } from '@/features/collab'
+import { messages } from '@/messages'
+import { fakeApi, json, type Route } from '@/test/fake-api'
+import { AiPanel } from './AiPanel'
+
+const PROJECT_ID = '11111111-2222-3333-4444-555555555555'
+const HISTORY = `GET /api/ai/jobs?mine=true&projectId=${PROJECT_ID}&size=10`
+const review = messages.ai.review
+
+const session: Record<string, Route> = {
+  'POST /api/auth/refresh': () => json({ accessToken: 'token', expiresIn: 900 }),
+  'GET /api/auth/me': () => json({ id: 'u-me', email: 'me@uml.local', displayName: 'Tôi', roles: ['USER'] }),
+  [HISTORY]: () => json({ items: [], page: 0, size: 10, total: 0 }),
+  'GET /api/stats/me/quota': () =>
+    json({
+      userId: 'u-me',
+      used: 0,
+      limit: 200_000,
+      remaining: 200_000,
+      defaultLimit: 200_000,
+      overridden: false,
+      resetsAt: '2026-09-16T17:00:00Z',
+    }),
+}
+
+const change = (op: string, diagram: 'usecase' | 'class', kind: string, name: string, ref: string) => ({
+  op,
+  diagram,
+  diagramId: `d-${diagram}`,
+  kind,
+  ref,
+  name,
+})
+
+const PROPOSAL = [
+  change('added', 'usecase', 'actor', 'Thủ thư', 'a1'),
+  change('added', 'usecase', 'usecase', 'Mượn sách', 'uc1'),
+  change('added', 'usecase', 'relation', 'association', 'r1'),
+  change('added', 'usecase', 'relation', 'association', 'r2'),
+  change('added', 'class', 'class', 'Book', 'c1'),
+]
+const DIAGRAMS = [
+  { type: 'usecase', diagramId: 'd-usecase' },
+  { type: 'class', diagramId: 'd-class' },
+]
+
+const encoder = new TextEncoder()
+
+/** The job's progress stream, written into by the test as the server would. */
+function jobStream() {
+  let controller!: ReadableStreamDefaultController<Uint8Array>
+  let seq = 0
+  const response = new Response(
+    new ReadableStream<Uint8Array>({
+      start(c) {
+        controller = c
+      },
+    }),
+    { headers: { 'Content-Type': 'text/event-stream' } },
+  )
+  return {
+    response,
+    send: (data: { stage: string } & Record<string, unknown>) => {
+      seq += 1
+      controller.enqueue(encoder.encode(`id: ${seq}\nevent: ${data.stage}\ndata: ${JSON.stringify(data)}\n\n`))
+    },
+    close: () => controller.close(),
+  }
+}
+
+const LONG_PROMPT = Array.from({ length: 90 }, (_, i) => `word${i}`).join(' ')
+
+function setup({ content = false } = {}) {
+  const doc = new Y.Doc({ guid: PROJECT_ID })
+  initDoc(doc, 'init')
+  const usecase = createDiagram(doc, { type: 'usecase', name: 'Use Case' }, 'init')
+  if (content) addActor(doc, usecase, { name: 'Member' })
+  const state: CollabState = {
+    doc,
+    provider: null,
+    role: 'editor',
+    status: 'connected',
+    synced: true,
+    unsynced: 0,
+    authError: null,
+    undo: createUndoManager(doc),
+  }
+  const active: DiagramInfo = listDiagrams(doc)[0]!
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  render(
+    <QueryClientProvider client={queryClient}>
+      <CollabContext.Provider value={state}>
+        <AiPanel projectId={PROJECT_ID} activeDiagram={active} onShowDiagram={vi.fn()} onClose={() => {}} />
+      </CollabContext.Provider>
+    </QueryClientProvider>,
+  )
+  return { user: userEvent.setup() }
+}
+
+/** A generate sent through the composer (long enough to skip the requirements writer). */
+async function generate(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(screen.getByTestId('ai-input'))
+  await user.paste(LONG_PROMPT)
+  await user.click(screen.getByTestId('ai-send'))
+}
+
+afterEach(() => vi.unstubAllGlobals())
+
+describe('reviewing what the AI proposes before it is written', () => {
+  it('shows the proposal, writes it on Apply, and then reports the run as done', async () => {
+    const stream = jobStream()
+    let created: { review?: boolean } = {}
+    let approved: unknown
+    fakeApi({
+      ...session,
+      'POST /api/ai/jobs': ({ body }) => {
+        created = body as typeof created
+        return json({ jobId: 'j1' }, 202)
+      },
+      'GET /api/ai/jobs/j1/events': () => stream.response,
+      'POST /api/ai/jobs/j1/approve': ({ body }) => {
+        approved = body
+        stream.send({ stage: 'applying' })
+        stream.send({ stage: 'done', snapshotId: 's1', changeSet: PROPOSAL })
+        stream.close()
+        return json({
+          id: 'j1',
+          projectId: PROJECT_ID,
+          task: 'generate',
+          status: 'succeeded',
+          stage: 'done',
+          snapshotId: 's1',
+          changeSet: PROPOSAL,
+          error: null,
+        })
+      },
+    })
+    const { user } = setup()
+    await generate(user)
+    expect(created.review).toBe(true)
+    stream.send({ stage: 'queued' })
+    stream.send({ stage: 'review', changeSet: PROPOSAL, diagrams: DIAGRAMS, expiresAt: '2026-12-01T10:30:00Z' })
+
+    const card = await screen.findByTestId('ai-review')
+    expect(card).toHaveFocus()
+    expect(card).toHaveTextContent(review.title(5))
+    expect(card).toHaveTextContent(review.hint)
+    expect(screen.getByTestId('ai-progress')).toHaveAttribute('data-status', 'review')
+    // Two relations of the same kind are one line; every other change has its own.
+    const rows = within(screen.getByTestId('ai-review-changes')).getAllByTestId('ai-change')
+    expect(rows.map((row) => row.textContent)).toEqual([
+      'Đã thêm actor Thủ thư',
+      'Đã thêm use case Mượn sách',
+      'Đã thêm 2 quan hệ',
+      'Đã thêm class Book',
+    ])
+    expect(rows[2]).toHaveAttribute('data-ref', 'r1 r2')
+    // Waiting for the decision: the composer cannot start another run.
+    expect(screen.getByTestId('ai-input')).toBeDisabled()
+
+    await user.click(screen.getByTestId('ai-review-apply'))
+    await waitFor(() => expect(screen.getByTestId('ai-progress')).toHaveAttribute('data-status', 'succeeded'))
+    expect(approved).toEqual({})
+    expect(screen.queryByTestId('ai-review')).toBeNull()
+  })
+
+  it('writes only the diagrams left chosen', async () => {
+    const stream = jobStream()
+    let approved: unknown
+    fakeApi({
+      ...session,
+      'POST /api/ai/jobs': () => json({ jobId: 'j2' }, 202),
+      'GET /api/ai/jobs/j2/events': () => stream.response,
+      'POST /api/ai/jobs/j2/approve': ({ body }) => {
+        approved = body
+        return json({
+          id: 'j2',
+          projectId: PROJECT_ID,
+          task: 'generate',
+          status: 'running',
+          stage: 'applying',
+          snapshotId: null,
+          changeSet: null,
+          error: null,
+        })
+      },
+    })
+    const { user } = setup()
+    await generate(user)
+    stream.send({ stage: 'review', changeSet: PROPOSAL, diagrams: DIAGRAMS, expiresAt: '2026-12-01T10:30:00Z' })
+
+    const classChip = await screen.findByTestId('ai-review-diagram-class')
+    expect(classChip).toHaveTextContent('Class · 1')
+    expect(screen.getByTestId('ai-review-diagram-usecase')).toHaveTextContent('Use case · 4')
+    await user.click(classChip)
+    expect(classChip).toHaveAttribute('aria-pressed', 'false')
+    expect(within(screen.getByTestId('ai-review-changes')).queryByText('Đã thêm class Book')).toBeNull()
+    // With nothing chosen there is nothing to apply.
+    const usecaseChip = screen.getByTestId('ai-review-diagram-usecase')
+    await user.click(usecaseChip)
+    expect(screen.getByTestId('ai-review-apply')).toBeDisabled()
+    await user.click(usecaseChip)
+
+    await user.click(screen.getByTestId('ai-review-apply'))
+    await waitFor(() => expect(approved).toEqual({ diagrams: ['usecase'] }))
+  })
+
+  it('throws the proposal away on Discard', async () => {
+    const stream = jobStream()
+    const api = fakeApi({
+      ...session,
+      'POST /api/ai/jobs': () => json({ jobId: 'j3' }, 202),
+      'GET /api/ai/jobs/j3/events': () => stream.response,
+      'DELETE /api/ai/jobs/j3': () => {
+        stream.send({ stage: 'cancelled', status: 'cancelled' })
+        stream.close()
+        return json({
+          id: 'j3',
+          projectId: PROJECT_ID,
+          task: 'generate',
+          status: 'cancelled',
+          stage: 'cancelled',
+          snapshotId: null,
+          changeSet: null,
+          error: null,
+        })
+      },
+    })
+    const { user } = setup()
+    await generate(user)
+    stream.send({ stage: 'review', changeSet: PROPOSAL, diagrams: DIAGRAMS, expiresAt: '2026-12-01T10:30:00Z' })
+    await user.click(await screen.findByTestId('ai-review-discard'))
+
+    await waitFor(() => expect(screen.getByTestId('ai-progress')).toHaveAttribute('data-status', 'cancelled'))
+    expect(api.calledWith('DELETE /api/ai/jobs/j3')).toBe(1)
+    expect(screen.queryByTestId('ai-review')).toBeNull()
+    expect(screen.getByTestId('ai-input')).toBeEnabled()
+  })
+
+  it('says why a proposal ended when nobody decided in time', async () => {
+    const stream = jobStream()
+    fakeApi({
+      ...session,
+      'POST /api/ai/jobs': () => json({ jobId: 'j4' }, 202),
+      'GET /api/ai/jobs/j4/events': () => stream.response,
+    })
+    const { user } = setup()
+    await generate(user)
+    stream.send({ stage: 'review', changeSet: PROPOSAL, diagrams: DIAGRAMS, expiresAt: '2026-12-01T10:30:00Z' })
+    await screen.findByTestId('ai-review')
+    stream.send({
+      stage: 'cancelled',
+      status: 'cancelled',
+      error: { code: 'review-expired', message: 'nobody approved the proposal in time' },
+    })
+    stream.close()
+
+    expect(await screen.findByTestId('ai-problem')).toHaveTextContent(messages.ai.errors['review-expired'])
+  })
+
+  it('shows one diagram without a choice for an edit', async () => {
+    const stream = jobStream()
+    fakeApi({
+      ...session,
+      'POST /api/ai/jobs': () => json({ jobId: 'j5' }, 202),
+      'GET /api/ai/jobs/j5/events': () => stream.response,
+    })
+    const { user } = setup({ content: true })
+    await user.type(screen.getByTestId('ai-input'), 'Thêm actor Thủ thư{Enter}')
+    stream.send({
+      stage: 'review',
+      changeSet: [change('added', 'usecase', 'actor', 'Thủ thư', 'a2')],
+      diagrams: [DIAGRAMS[0]],
+      expiresAt: '2026-12-01T10:30:00Z',
+    })
+
+    const card = await screen.findByTestId('ai-review')
+    expect(card).toHaveTextContent(review.title(1))
+    expect(screen.queryByTestId('ai-review-diagram-usecase')).toBeNull()
+  })
+})

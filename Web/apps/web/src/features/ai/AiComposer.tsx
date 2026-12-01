@@ -1,5 +1,5 @@
 import type { DiagramInfo } from '@uml/diagram-core'
-import { ArrowUp, Eye, Loader2, Pencil, Sparkles, Square } from 'lucide-react'
+import { ArrowUp, Loader2, Pencil, Sparkles, Square } from 'lucide-react'
 import { useEffect, useId, useRef, type KeyboardEvent, type ReactNode } from 'react'
 import { cn } from 'cn'
 import { messages } from '@/messages'
@@ -19,8 +19,6 @@ export type AiComposerProps = {
   /** The user picked a task; until then the panel chooses from the open diagram. */
   onTaskChange: (task: Task) => void
   activeDiagram?: DiagramInfo
-  /** Elements of the open diagram the AI will read when asked to edit it. */
-  elementCount: number
   busy: boolean
   /** What runs can still be stopped: a job not yet written into the document, or the requirements writer. */
   cancellable: boolean
@@ -89,7 +87,6 @@ export function AiComposer({
   task,
   onTaskChange,
   activeDiagram,
-  elementCount,
   busy,
   cancellable,
   onCancel,
@@ -135,17 +132,6 @@ export function AiComposer({
 
   const placeholder =
     task === 'generate' ? chat.placeholderGenerate : chat.placeholderEdit[activeDiagram?.type ?? 'usecase']
-  const context =
-    task === 'edit'
-      ? activeDiagram
-        ? chat.contextEdit(activeDiagram.name, elementCount)
-        : chat.noDiagram
-      : chat.contextGenerate(
-          chosen
-            .map((kind) => (kind === 'usecase' ? messages.ai.targetUsecase : messages.ai.targetClass))
-            .join(' + ') || '—',
-          placement === 'replace' ? chat.placementReplace : chat.placementNewTabs,
-        )
 
   return (
     <div className="flex shrink-0 flex-col gap-1.5">
@@ -279,17 +265,19 @@ export function AiComposer({
           </div>
         </div>
       </form>
+      {/* Only the way out shows; what the writer will do is the input's description, read by a screen reader. */}
       {writerHint && (
-        <div className="flex flex-col items-start gap-0.5 px-1" data-testid="ai-writer-hint">
-          <p id={hintId} className="text-muted-foreground text-[10px] leading-snug">
+        <div className="flex items-center px-1" data-testid="ai-writer-hint">
+          <span id={hintId} className="sr-only">
             {messages.ai.writer.shortHint}
-          </p>
+          </span>
           <Button
             type="button"
             variant="link"
             size="sm"
             className="h-auto p-0 text-[11px]"
             disabled={!ready}
+            title={messages.ai.writer.shortHint}
             data-testid="ai-direct"
             onClick={() => ready && onGenerateDirect(prompt)}
           >
@@ -298,10 +286,6 @@ export function AiComposer({
           </Button>
         </div>
       )}
-      <p className="text-muted-foreground flex items-center gap-1 px-1 text-[10px]" data-testid="ai-context">
-        <Eye className="size-3 shrink-0" aria-hidden />
-        <span className="min-w-0 truncate">{context}</span>
-      </p>
     </div>
   )
 }

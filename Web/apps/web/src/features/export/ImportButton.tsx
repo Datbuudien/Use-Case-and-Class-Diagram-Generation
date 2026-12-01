@@ -4,6 +4,7 @@ import { toast } from 'sonner'
 import { useCollab } from '@/features/collab'
 import { messages } from '@/messages'
 import { Button } from '@/shared/ui/button'
+import { Hint } from '@/shared/ui/hint'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/shared/ui/dialog'
 import {
   applyImport,
@@ -85,16 +86,18 @@ export function ImportButton({ onImported }: ImportButtonProps) {
         data-testid="import-input"
         onChange={(event) => void handleFile(event)}
       />
-      <Button
-        variant="ghost"
-        size="sm"
-        disabled={busy || !canEdit}
-        title={canEdit ? messages.import.hint : messages.collab.viewerHint}
-        data-testid="import-open"
-        onClick={() => fileInput.current?.click()}
-      >
-        <Upload /> {messages.import.menu}
-      </Button>
+      <Hint label={canEdit ? `${messages.import.menu} — ${messages.import.hint}` : messages.collab.viewerHint}>
+        <Button
+          variant="ghost"
+          size="icon-sm"
+          aria-label={messages.import.menu}
+          disabled={busy || !canEdit}
+          data-testid="import-open"
+          onClick={() => fileInput.current?.click()}
+        >
+          <Upload />
+        </Button>
+      </Hint>
       <Dialog open={review !== null} onOpenChange={(open) => !open && setReview(null)}>
         <DialogContent className="sm:max-w-xl">
           {review?.kind === 'blocked' && (

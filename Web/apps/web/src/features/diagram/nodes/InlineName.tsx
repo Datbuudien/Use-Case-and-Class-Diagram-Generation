@@ -69,7 +69,7 @@ function NameEditor({ nodeKey, value, role }: Omit<InlineNameProps, 'className'>
         }}
         onBlur={() => commit(true)}
         className={cn(
-          'w-full min-w-24 rounded-sm border bg-background px-1 py-0.5 text-center text-xs outline-none focus:ring-2 focus:ring-ring',
+          'w-full min-w-24 rounded-sm border bg-background text-foreground px-1 py-0.5 text-center text-xs outline-none focus:ring-2 focus:ring-ring',
           blankError && 'border-destructive',
         )}
       />

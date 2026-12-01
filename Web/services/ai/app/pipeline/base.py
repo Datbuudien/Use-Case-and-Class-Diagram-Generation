@@ -8,6 +8,7 @@ begun the job can no longer be cancelled, because the document may already have 
 
 from __future__ import annotations
 
+from collections.abc import Collection
 from dataclasses import dataclass, field
 from typing import Any, Protocol
 from uuid import UUID
@@ -33,6 +34,8 @@ class JobInput:
     requirements: str = ""
     # Generate: the diagram each kind is written into; a kind without one goes to the first of its kind.
     diagram_ids: dict[str, str] = field(default_factory=dict)
+    # Stop at stage review with a proposal instead of writing (see Pipeline.propose).
+    review: bool = False
 
 
 @dataclass(frozen=True)
@@ -85,3 +88,21 @@ class Pipeline(Protocol):
     async def apply(self, ctx: JobContext, prepared: Any) -> PipelineResult:
         """Write it; never cancelled by the user once started."""
         ...
+
+    async def propose(self, ctx: JobContext, prepared: Any) -> Proposal:
+        """For a job asked with `review`: what apply would change, without writing anything."""
+        ...
+
+    def restore(self, plan: dict[str, Any], diagrams: Collection[str] | None) -> Any:
+        """The prepared value back from a stored proposal's plan, keeping only `diagrams` when given."""
+        ...
+
+
+@dataclass(frozen=True)
+class Proposal:
+    # JSON form of what `prepare` returned, enough for `restore` to rebuild it after a restart.
+    plan: dict[str, Any]
+    # The collaboration service's change set, computed on a copy of the document.
+    change_set: list[dict[str, Any]]
+    # `[{"type", "diagramId"}]`, diagramId null when apply would create the diagram.
+    diagrams: list[dict[str, Any]]

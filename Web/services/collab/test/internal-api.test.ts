@@ -279,6 +279,81 @@ describe('applying what the model produced', () => {
   })
 })
 
+describe('previewing an apply', () => {
+  const preview = (projectId: string, diagrams: unknown[]) =>
+    stack.internal('POST', `/internal/docs/${projectId}/preview`, {
+      jobId: randomUUID(),
+      userId: randomUUID(),
+      diagrams,
+    })
+
+  it('reports the change set the apply then produces, and writes nothing until then', async () => {
+    const { projectId, client, diagrams } = await openProject()
+    const request = [
+      { type: 'usecase', diagramId: diagramOf(diagrams, 'usecase'), ir: libraryIr, mode: 'replace' },
+      { type: 'class', diagramId: diagramOf(diagrams, 'class'), ir: modelIr, mode: 'replace' },
+    ]
+
+    const response = await preview(projectId, request)
+    const body = (await response.json()) as {
+      diagrams: { diagramId: string | null; type: string }[]
+      changeSet: Change[]
+    }
+
+    expect(response.status).toBe(200)
+    expect(body.diagrams).toEqual([
+      { diagramId: diagramOf(diagrams, 'usecase'), type: 'usecase' },
+      { diagramId: diagramOf(diagrams, 'class'), type: 'class' },
+    ])
+    // Nothing reached the document, the snapshots or the AI batches.
+    expect(readDiagramSnapshot(client.doc, diagramOf(diagrams, 'class')).nodes).toHaveLength(0)
+    expect(batchesOf(client.doc)).toHaveLength(0)
+    const listed = (await (await stack.internal('GET', `/internal/docs/${projectId}/snapshots`)).json()) as {
+      snapshots: unknown[]
+    }
+    expect(listed.snapshots).toHaveLength(0)
+
+    const applied = (await (await apply(projectId, request)).json()) as ApplyResponse
+    expect(summary(body.changeSet)).toEqual(summary(applied.changeSet))
+    client.close()
+  })
+
+  it('previews an edit of what is there as an update', async () => {
+    const { projectId, client, diagrams } = await openProject()
+    const classDiagram = diagramOf(diagrams, 'class')
+    const first = (await (
+      await apply(projectId, [{ type: 'class', diagramId: classDiagram, ir: modelIr, mode: 'replace' }])
+    ).json()) as ApplyResponse
+    const renamed = { ...modelIr, classes: [{ ...modelIr.classes[0]!, name: 'Publication' }] }
+
+    const response = await preview(projectId, [
+      { type: 'class', diagramId: classDiagram, ir: renamed, mode: 'replace', idToKey: first.diagrams[0]!.idToKey },
+    ])
+
+    expect(summary(((await response.json()) as { changeSet: Change[] }).changeSet)).toEqual([
+      'updated class Publication',
+    ])
+    // The live diagram still has the old name.
+    expect(readDiagramSnapshot(client.doc, classDiagram).nodes.map((node) => node.name)).toEqual(['Book'])
+    client.close()
+  })
+
+  it('refuses what an apply refuses: a broken IR, an unknown diagram', async () => {
+    const { projectId, client, diagrams } = await openProject()
+    const broken = { ...modelIr, classes: [{ ...modelIr.classes[0]!, name: 'book' }, { ...modelIr.classes[0]! }] }
+
+    const refused = await preview(projectId, [
+      { type: 'class', diagramId: diagramOf(diagrams, 'class'), ir: broken, mode: 'replace' },
+    ])
+    expect(refused.status).toBe(422)
+    const missing = await preview(projectId, [
+      { type: 'class', diagramId: 'NoSuchDiagram', ir: modelIr, mode: 'replace' },
+    ])
+    expect(missing.status).toBe(404)
+    client.close()
+  })
+})
+
 describe('snapshots', () => {
   it('takes one on request and puts the document back where it was, for everyone watching', async () => {
     const { projectId, client, diagrams } = await openProject()

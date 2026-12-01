@@ -1,4 +1,4 @@
-import { ChevronDown, ChevronUp, Lightbulb, Trash2 } from 'lucide-react'
+import { Check, ChevronDown, ChevronUp, Lightbulb, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { messages } from '@/messages'
 import { cn } from '@/shared/lib/utils'
@@ -79,6 +79,22 @@ export function ProblemsPanel() {
   const focusElements = useFocusElements()
   const [open, setOpen] = useState(true)
 
+  if (problems.length === 0) {
+    return (
+      <section
+        aria-label={messages.lint.title}
+        data-testid="problems-panel"
+        data-count={0}
+        title={messages.lint.empty}
+        className="bg-card/90 text-muted-foreground pointer-events-auto absolute right-3 bottom-3 z-[5] flex items-center gap-1 rounded-full border px-2 py-1 text-[11px] shadow-xs"
+      >
+        <Check aria-hidden className="size-3.5 text-emerald-600 dark:text-emerald-400" />
+        <h2 className="sr-only">{messages.lint.summary(0)}</h2>
+        <span className="sr-only">{messages.lint.empty}</span>
+      </section>
+    )
+  }
+
   return (
     <section
       aria-label={messages.lint.title}
@@ -87,25 +103,19 @@ export function ProblemsPanel() {
       className="bg-card flex max-h-52 shrink-0 flex-col border-t text-xs"
     >
       <div className="flex items-center justify-between gap-3 px-3 py-1.5">
-        <h2 className={cn('font-semibold', problems.length > 0 && 'text-destructive')}>
-          {messages.lint.summary(problems.length)}
-        </h2>
-        {problems.length === 0 ? (
-          <p className="truncate text-[11px] text-muted-foreground">{messages.lint.empty}</p>
-        ) : (
-          <Button
-            type="button"
-            size="icon-xs"
-            variant="ghost"
-            aria-expanded={open}
-            aria-label={open ? messages.lint.collapse : messages.lint.expand}
-            onClick={() => setOpen(!open)}
-          >
-            {open ? <ChevronDown /> : <ChevronUp />}
-          </Button>
-        )}
+        <h2 className="text-destructive font-semibold">{messages.lint.summary(problems.length)}</h2>
+        <Button
+          type="button"
+          size="icon-xs"
+          variant="ghost"
+          aria-expanded={open}
+          aria-label={open ? messages.lint.collapse : messages.lint.expand}
+          onClick={() => setOpen(!open)}
+        >
+          {open ? <ChevronDown /> : <ChevronUp />}
+        </Button>
       </div>
-      {open && problems.length > 0 && (
+      {open && (
         <ul className="overflow-y-auto border-t">
           <li aria-hidden="true" className={cn(COLUMNS, 'px-3 py-1 text-[11px] text-muted-foreground')}>
             <span>{messages.lint.columns.code}</span>

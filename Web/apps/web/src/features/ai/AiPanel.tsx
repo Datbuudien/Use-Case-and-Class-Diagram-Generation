@@ -100,7 +100,8 @@ function ProjectAi({ projectId, activeDiagram, onShowDiagram, onGenerated }: Pro
   const batches = useAiBatches(doc)
   const job = useAiJob()
   const restore = useRestoreSnapshot(projectId)
-  const busy = job.run.status === 'starting' || job.run.status === 'running'
+  // Waiting for review counts as busy: the project holds one AI job at a time, and the card decides it.
+  const busy = job.run.status === 'starting' || job.run.status === 'running' || job.run.status === 'review'
   const queryClient = useQueryClient()
   const { jobId, final } = job.run
   const [size, setSize] = useState(HISTORY_PAGE)
@@ -128,7 +129,6 @@ function ProjectAi({ projectId, activeDiagram, onShowDiagram, onGenerated }: Pro
 
   const snapshot = useDiagramSnapshot(doc, activeDiagram?.id ?? '')
   const elements = snapshot ? snapshot.nodes.filter((node) => node.nodeType !== 'system').length : 0
-  const elementCount = snapshot ? elements + snapshot.edges.length : 0
   // Until the user picks, an empty diagram is generated into and one with content is edited.
   const task: Task = chosenTask ?? (activeDiagram && elements > 0 ? 'edit' : 'generate')
 
@@ -208,6 +208,7 @@ function ProjectAi({ projectId, activeDiagram, onShowDiagram, onGenerated }: Pro
       task: 'generate',
       prompt,
       language: lang,
+      review: true,
       targets: kinds,
       ...(Object.keys(plan.diagramIds).length > 0 ? { diagramIds: plan.diagramIds } : {}),
     })
@@ -227,7 +228,14 @@ function ProjectAi({ projectId, activeDiagram, onShowDiagram, onGenerated }: Pro
 
   const edit = async (prompt: string, diagram: DiagramInfo) => {
     send({ task: 'edit', prompt, at: Date.now() })
-    await job.start({ projectId, task: 'edit', prompt, language: languageOf(prompt), diagramId: diagram.id })
+    await job.start({
+      projectId,
+      task: 'edit',
+      prompt,
+      language: languageOf(prompt),
+      diagramId: diagram.id,
+      review: true,
+    })
   }
 
   /** Generates `prompt` into the chosen diagrams — after asking, when that replaces diagrams with content. */
@@ -320,6 +328,8 @@ function ProjectAi({ projectId, activeDiagram, onShowDiagram, onGenerated }: Pro
                 undoing={restore.isPending}
                 onUndo={(batch) => void undo(batch)}
                 onRetry={retry}
+                onApprove={(diagrams) => void job.approve(diagrams)}
+                onDiscard={() => void job.discard()}
                 onExample={
                   canEdit && !busy
                     ? (example) => {
@@ -357,7 +367,6 @@ function ProjectAi({ projectId, activeDiagram, onShowDiagram, onGenerated }: Pro
             task={task}
             onTaskChange={setChosenTask}
             activeDiagram={activeDiagram}
-            elementCount={elementCount}
             busy={busy || writer.busy}
             cancellable={writer.busy || jobCancellable}
             onCancel={writer.busy ? writer.stop : () => void job.cancel()}

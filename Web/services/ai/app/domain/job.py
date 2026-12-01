@@ -41,6 +41,8 @@ class Stage(StrEnum):
     GENERATING_USECASE = "generating_usecase"
     REPAIRING = "repairing"
     GENERATING_CLASS = "generating_class"
+    # A job asked with `review`: the diagrams are ready and wait for the person to approve or discard them.
+    REVIEW = "review"
     APPLYING = "applying"
     DONE = "done"
     FAILED = "failed"
@@ -74,6 +76,8 @@ class ErrorCode(StrEnum):
     COLLAB_UNAVAILABLE = "collab-unavailable"
     APPLY_FAILED = "apply-failed"
     INTERRUPTED = "interrupted"
+    # A proposal nobody approved or discarded in time (AI_REVIEW_TTL_S).
+    REVIEW_EXPIRED = "review-expired"
     INTERNAL = "internal"
 
 
@@ -120,6 +124,29 @@ class CreateJobRequest(_CamelModel):
     # Edit only: the requirements the diagram answers. Without it, the prompt of the project's last successful
     # generate job is used, and failing that the instruction itself.
     requirements: str | None = Field(default=None, min_length=1)
+    # Stop before writing: the job ends its model work at stage `review` with the change set an apply would make,
+    # and writes only when approved (POST /ai/jobs/{id}/approve). Without it the diagrams are written at once.
+    review: bool = False
+
+
+class ApproveRequest(_CamelModel):
+    """Write the proposal; `diagrams` keeps only some of a generate's diagrams (all when left out)."""
+
+    diagrams: list[DiagramType] | None = Field(default=None, min_length=1, max_length=2)
+
+
+class ProposedDiagram(_CamelModel):
+    type: DiagramType
+    # Null when the apply would create the diagram (the project has none of that kind yet).
+    diagram_id: str | None
+
+
+class ProposalView(_CamelModel):
+    """What apply would change, computed by the collaboration service on a copy of the document."""
+
+    change_set: list[dict[str, Any]]
+    diagrams: list[ProposedDiagram]
+    expires_at: str
 
 
 class CreateJobResponse(_CamelModel):
@@ -176,6 +203,9 @@ class JobView(_CamelModel):
     created_at: str
     started_at: str | None
     finished_at: str | None
+    review: bool = False
+    # Present while the job waits at stage `review`.
+    proposal: ProposalView | None = None
 
 
 class JobSummary(_CamelModel):

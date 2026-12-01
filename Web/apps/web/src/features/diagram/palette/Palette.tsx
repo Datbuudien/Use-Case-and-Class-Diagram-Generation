@@ -55,7 +55,6 @@ export function Palette() {
         <h2 className="text-muted-foreground text-[11px] font-semibold tracking-wider uppercase">
           {messages.palette.title}
         </h2>
-        <p className="text-[11px] text-muted-foreground">{messages.palette.hint}</p>
         <div className="grid grid-cols-2 gap-1.5">
           {PALETTE_ITEMS[snapshot.type].map((kind) => {
             const Icon = ICONS[kind]
@@ -65,6 +64,7 @@ export function Palette() {
                 type="button"
                 draggable={canEdit}
                 disabled={!canEdit}
+                title={messages.palette.hint}
                 data-testid={`palette-${kind}`}
                 onDragStart={(event) => {
                   event.dataTransfer.setData(PALETTE_MIME, kind)
@@ -90,7 +90,12 @@ export function Palette() {
           {messages.palette.toolTitle}
         </Label>
         <Select value={tool} onValueChange={changeTool} disabled={!canEdit}>
-          <SelectTrigger id="relation-tool" size="sm" className="bg-background w-full text-xs">
+          <SelectTrigger
+            id="relation-tool"
+            size="sm"
+            title={messages.palette.connectHint}
+            className="bg-background w-full text-xs"
+          >
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -102,7 +107,6 @@ export function Palette() {
             ))}
           </SelectContent>
         </Select>
-        <p className="text-[11px] text-muted-foreground">{messages.palette.connectHint}</p>
       </div>
     </aside>
   )

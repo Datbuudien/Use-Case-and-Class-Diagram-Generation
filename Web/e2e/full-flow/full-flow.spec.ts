@@ -52,8 +52,9 @@ test('two people sign up, draw a diagram together and export it', async ({ brows
   })
 
   await test.step('the button in the editor leads back to the project list', async () => {
+    // An icon: its name is for assistive technology and the tooltip.
     const back = owner.page.getByTestId('back-to-projects')
-    await expect(back).toHaveText(vi.backToProjects)
+    await expect(back).toHaveAccessibleName(vi.backToProjects)
     await back.click()
     await owner.page.waitForURL(/\/$/)
     await expect(projectCard(owner.page, projectId)).toContainText(PROJECT)

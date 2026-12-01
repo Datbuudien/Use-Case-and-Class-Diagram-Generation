@@ -85,6 +85,19 @@ class ApplyResponse(_Wire):
     change_set: list[dict[str, Any]]
 
 
+class PreviewedDiagram(_Wire):
+    type: DiagramType
+    # None when the apply would create the diagram.
+    diagram_id: str | None
+
+
+class PreviewResponse(_Wire):
+    """POST /internal/docs/{projectId}/preview — what an apply of the same body would change; nothing written."""
+
+    diagrams: list[PreviewedDiagram]
+    change_set: list[dict[str, Any]]
+
+
 class CollabUnavailable(Exception):
     """No usable answer from the collaboration service."""
 
@@ -139,25 +152,39 @@ class CollabClient:
             raise CollabUnavailable from error
 
     async def apply(self, project_id: UUID, request: ApplyRequest) -> ApplyResponse:
+        response = await self._post(project_id, "apply", request)
+        try:
+            return ApplyResponse.model_validate_json(response.content)
+        except ValidationError as error:
+            log.error("Collaboration service sent an apply answer this service does not understand")
+            raise CollabUnavailable from error
+
+    async def preview(self, project_id: UUID, request: ApplyRequest) -> PreviewResponse:
+        """The change set the same apply would produce, computed on a copy; refused exactly as apply would be."""
+
+        response = await self._post(project_id, "preview", request)
+        try:
+            return PreviewResponse.model_validate_json(response.content)
+        except ValidationError as error:
+            log.error("Collaboration service sent a preview answer this service does not understand")
+            raise CollabUnavailable from error
+
+    async def _post(self, project_id: UUID, action: str, request: ApplyRequest) -> httpx.Response:
         try:
             response = await self._http.post(
-                f"{self._base_url}/internal/docs/{project_id}/apply",
+                f"{self._base_url}/internal/docs/{project_id}/{action}",
                 json=request.body(),
                 headers=self._headers,
                 timeout=self._apply_timeout,
             )
         except httpx.HTTPError as error:
-            log.error("Collaboration service unreachable on apply: %s", type(error).__name__)
+            log.error("Collaboration service unreachable on %s: %s", action, type(error).__name__)
             raise CollabUnavailable from error
         if response.status_code != 200:
             try:
                 refusal = _Refusal.model_validate_json(response.content)
             except ValidationError:
                 refusal = _Refusal()
-            log.warning("Apply refused: %s %s", response.status_code, refusal.code)
+            log.warning("%s refused: %s %s", action.capitalize(), response.status_code, refusal.code)
             raise ApplyRejected(response.status_code, refusal.code, refusal.message, refusal.issues)
-        try:
-            return ApplyResponse.model_validate_json(response.content)
-        except ValidationError as error:
-            log.error("Collaboration service sent an apply answer this service does not understand")
-            raise CollabUnavailable from error
+        return response

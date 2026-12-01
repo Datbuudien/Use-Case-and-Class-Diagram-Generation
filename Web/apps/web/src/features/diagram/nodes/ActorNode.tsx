@@ -16,7 +16,7 @@ const figure = {
   strokeLinecap: 'round',
   strokeLinejoin: 'round',
 } as const
-const head = { ...figure, fill: 'var(--uml-node-header)' } as const
+const head = { ...figure, fill: 'var(--uml-actor-head)' } as const
 
 export const ActorNode = memo(function ActorNode({ id, data, selected, isConnectable }: NodeProps<ActorFlowNode>) {
   const problems = useElementProblems(id)

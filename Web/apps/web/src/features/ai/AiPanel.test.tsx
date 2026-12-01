@@ -145,7 +145,7 @@ describe('the AI panel', () => {
     fakeApi(session)
     const { user } = setup({ content: true })
     expect(screen.getByTestId('ai-composer')).toHaveAttribute('data-task', 'edit')
-    expect(screen.getByTestId('ai-context')).toHaveTextContent(messages.ai.chat.contextEdit('Use Case', 1))
+    expect(screen.getByTestId('ai-input')).toHaveAttribute('placeholder', messages.ai.chat.placeholderEdit.usecase)
     await user.click(screen.getByTestId('ai-mode-generate'))
     expect(screen.getByTestId('ai-composer')).toHaveAttribute('data-task', 'generate')
     expect(screen.getByTestId('ai-mode-generate')).toHaveAttribute('aria-pressed', 'true')
@@ -207,6 +207,8 @@ describe('the AI panel', () => {
       targets: ['usecase', 'class'],
       // The class diagram does not exist yet: the collaboration service creates it.
       diagramIds: { usecase },
+      // The panel always asks to review before anything is written.
+      review: true,
     })
     expect(onShowDiagram).toHaveBeenCalledWith(usecase)
     expect(screen.getByTestId('ai-progress')).toHaveTextContent(messages.ai.chat.doneSummary(3))
@@ -275,7 +277,7 @@ describe('the AI panel', () => {
     expect(screen.getByTestId('ai-problem')).toHaveTextContent(/Hạn mức được làm mới lúc/)
   })
 
-  it('shows the quota above the forms and turns it into an alert once a request is refused for it', async () => {
+  it('keeps the quota out of sight while there is room and alerts once a request is refused for it', async () => {
     let refused = false
     const api = fakeApi({
       ...session,
@@ -286,8 +288,8 @@ describe('the AI panel', () => {
       },
     })
     const { user } = setup()
-    expect(await screen.findByTestId('quota-banner')).toHaveAttribute('data-level', 'ok')
-    expect(screen.getByTestId('quota-banner')).toHaveTextContent('150.000 / 200.000 token')
+    await waitFor(() => expect(api.calledWith('GET /api/stats/me/quota')).toBe(1))
+    expect(screen.queryByTestId('quota-banner')).toBeNull()
 
     await user.type(screen.getByTestId('ai-input'), 'Library')
     await user.click(screen.getByTestId('ai-direct'))
@@ -306,7 +308,7 @@ describe('the AI panel', () => {
       'GET /api/ai/jobs/jq/events': () => sse({ stage: 'queued' }, { stage: 'done', snapshotId: 's', changeSet: [] }),
     })
     const { user } = setup()
-    await screen.findByTestId('quota-banner')
+    await waitFor(() => expect(api.calledWith('GET /api/stats/me/quota')).toBe(1))
     await user.type(screen.getByTestId('ai-input'), 'Library')
     await user.click(screen.getByTestId('ai-placement-new-tabs'))
     await user.click(screen.getByTestId('ai-direct'))
@@ -337,6 +339,7 @@ describe('the AI panel', () => {
       prompt: 'Thêm actor Thủ thư',
       language: 'vi',
       diagramId: usecase,
+      review: true,
     })
   })
 

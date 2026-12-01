@@ -137,6 +137,24 @@ class FakeCollab:
     on_export: Callable[[int], None] | None = None
     hold_apply: asyncio.Event | None = None
     apply_started: asyncio.Event = field(default_factory=asyncio.Event)
+    previews: list[dict[str, Any]] = field(default_factory=list)
+
+    async def preview(self, request: httpx.Request, project_id: str) -> httpx.Response:
+        """The dry run: the change set an apply would report, nothing recorded as applied."""
+
+        assert request.headers["X-Internal-Token"] == INTERNAL_TOKEN
+        UUID(project_id)
+        body = json.loads(request.content)
+        self.previews.append(body)
+        if self.apply_status != 200:
+            return httpx.Response(self.apply_status, json=self.apply_refusal or {"code": "failed", "message": "no"})
+        return httpx.Response(
+            200,
+            json={
+                "diagrams": [{"type": d["type"], "diagramId": d.get("diagramId")} for d in body["diagrams"]],
+                "changeSet": self.change_set,
+            },
+        )
 
     def put(self, diagram_id: str, kind: str, ir: dict[str, Any], id_to_key: dict[str, str] | None = None) -> None:
         self.diagrams[diagram_id] = {
@@ -207,3 +225,6 @@ def install(router: Any, llm: FakeLLM, collab: FakeCollab) -> None:
     router.post(f"{LITELLM_URL}/v1/chat/completions").mock(side_effect=llm.handle)
     router.get(url__regex=rf"^{COLLAB_URL}/internal/docs/(?P<project_id>[^/]+)/ir").mock(side_effect=collab.export)
     router.post(url__regex=rf"^{COLLAB_URL}/internal/docs/(?P<project_id>[^/]+)/apply$").mock(side_effect=collab.apply)
+    router.post(url__regex=rf"^{COLLAB_URL}/internal/docs/(?P<project_id>[^/]+)/preview$").mock(
+        side_effect=collab.preview
+    )

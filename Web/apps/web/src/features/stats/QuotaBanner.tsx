@@ -9,23 +9,16 @@ import { useMyQuota } from './queries'
 const text = messages.stats.quota
 
 /**
- * Today's quota at the top of the AI panel: one quiet line while there is room, a banner once it runs low or out.
- * Says nothing when the quota cannot be read — the services still decide on every request, and a failed read is no
- * reason to alarm anyone.
+ * Today's quota at the top of the AI panel, once it runs low or out; while there is room it says nothing (the usage
+ * page has the numbers). Says nothing either when the quota cannot be read — the services still decide on every
+ * request, and a failed read is no reason to alarm anyone.
  */
 export function QuotaBanner() {
   const quota = useMyQuota()
   if (!quota.data) return null
   const gauge = quotaGauge(quota.data)
+  if (gauge.level === 'ok') return null
   const usedOf = text.usedOf(formatInteger(gauge.used), formatInteger(gauge.limit))
-
-  if (gauge.level === 'ok') {
-    return (
-      <p className="text-muted-foreground text-[11px] tabular-nums" data-testid="quota-banner" data-level="ok">
-        {text.title}: {usedOf}
-      </p>
-    )
-  }
 
   const exceeded = gauge.level === 'exceeded'
   const Icon = exceeded ? Ban : AlertTriangle

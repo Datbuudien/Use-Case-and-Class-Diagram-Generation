@@ -83,6 +83,10 @@ class Settings(BaseSettings):
     # The local model runs on one GPU: jobs are processed one at a time unless told otherwise.
     worker_concurrency: int = Field(default=1, ge=1, le=8)
     job_timeout_s: float = 600
+    # A proposal waiting for review holds the project (one active job per project): nobody approving or discarding it
+    # within this time cancels it. Checked every review_sweep_s.
+    review_ttl_s: float = Field(default=1800, gt=0, validation_alias=AliasChoices("AI_REVIEW_TTL_S", "review_ttl_s"))
+    review_sweep_s: float = Field(default=30, gt=0)
     max_prompt_chars: int = 8_000
     # By default the stored copy of a prompt has e-mail addresses, phone numbers and URLs masked; the model always
     # receives the text as written.

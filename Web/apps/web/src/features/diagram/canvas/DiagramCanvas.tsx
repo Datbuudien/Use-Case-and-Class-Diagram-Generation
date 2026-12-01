@@ -16,7 +16,7 @@ import {
   type FinalConnectionState,
   type OnSelectionChangeParams,
 } from '@xyflow/react'
-import { SquareDashedMousePointer, Trash2 } from 'lucide-react'
+import { Map as MapIcon, SquareDashedMousePointer, Trash2 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState, type DragEvent, type PointerEvent } from 'react'
 import { toast } from 'sonner'
 import { RemoteCursors, useAiHighlight, useCollab, usePeerSelection, usePublishPresence } from '@/features/collab'
@@ -144,6 +144,8 @@ export function DiagramCanvas() {
   const setShortcutsOpen = useEditorStore((state) => state.setShortcutsOpen)
   const selectMode = useEditorStore((state) => state.selectMode)
   const setSelectMode = useEditorStore((state) => state.setSelectMode)
+  const minimapOpen = useEditorStore((state) => state.minimapOpen)
+  const setMinimapOpen = useEditorStore((state) => state.setMinimapOpen)
   const [menu, setMenu] = useState<EdgeMenuState | null>(null)
 
   const peerSelection = usePeerSelection(provider, diagramId)
@@ -308,7 +310,7 @@ export function DiagramCanvas() {
           <UmlMarkerDefs />
         </ViewportPortal>
         <RemoteCursors provider={provider} diagramId={diagramId} />
-        <Background variant={BackgroundVariant.Lines} gap={40} color="var(--uml-grid)" />
+        <Background variant={BackgroundVariant.Lines} gap={32} color="var(--uml-grid)" />
         <Controls showInteractive={false} position="bottom-left">
           <ControlButton
             className={cn('uml-control-icon', selectMode && 'uml-control-active')}
@@ -319,6 +321,16 @@ export function DiagramCanvas() {
             onClick={() => setSelectMode(!selectMode)}
           >
             <SquareDashedMousePointer />
+          </ControlButton>
+          <ControlButton
+            className={cn('uml-control-icon', minimapOpen && 'uml-control-active')}
+            aria-label={messages.canvas.minimap}
+            aria-pressed={minimapOpen}
+            title={minimapOpen ? messages.canvas.minimapHide : messages.canvas.minimapShow}
+            data-testid="toggle-minimap"
+            onClick={() => setMinimapOpen(!minimapOpen)}
+          >
+            <MapIcon />
           </ControlButton>
           {canEdit && deletable.length > 0 && (
             <ControlButton
@@ -332,12 +344,14 @@ export function DiagramCanvas() {
             </ControlButton>
           )}
         </Controls>
-        <MiniMap
-          pannable
-          zoomable
-          nodeBorderRadius={6}
-          nodeColor={(node) => (aiTouched.has(node.id) ? 'var(--uml-ai-highlight)' : 'var(--uml-node-border)')}
-        />
+        {minimapOpen && (
+          <MiniMap
+            pannable
+            zoomable
+            nodeBorderRadius={6}
+            nodeColor={(node) => (aiTouched.has(node.id) ? 'var(--uml-ai-highlight)' : 'var(--uml-node-border)')}
+          />
+        )}
         <FitOnOpen hasContent={!flow.isEmpty} />
         <FitOnAiBatch touched={aiTouched} staging={reveal.view !== null} />
       </ReactFlow>

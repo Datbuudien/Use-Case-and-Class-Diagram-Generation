@@ -37,6 +37,7 @@ const run = (patch: Partial<AiRun>): AiRun => ({
   snapshotId: null,
   changeSet: [],
   warningCount: 0,
+  proposal: null,
   final: false,
   ...patch,
 })

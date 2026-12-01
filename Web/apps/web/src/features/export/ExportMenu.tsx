@@ -9,6 +9,7 @@ import { messages } from '@/messages'
 import { errorMessage } from '@/shared/api/error-message'
 import { downloadBlob, downloadUrl } from '@/shared/lib/download'
 import { Button } from '@/shared/ui/button'
+import { Hint } from '@/shared/ui/hint'
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/shared/ui/dropdown-menu'
 import { renderDiagramImage, type ImageFormat } from './export-image'
 import { irJsonFile } from './export-json'
@@ -84,11 +85,19 @@ export function ExportMenu({ diagram, projectName, projectId }: ExportMenuProps)
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="sm" disabled={!diagram || busy} data-testid="export-menu">
-          <Download /> {messages.export.menu}
-        </Button>
-      </DropdownMenuTrigger>
+      <Hint label={messages.export.menu}>
+        <DropdownMenuTrigger asChild>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label={messages.export.menu}
+            disabled={!diagram || busy}
+            data-testid="export-menu"
+          >
+            <Download />
+          </Button>
+        </DropdownMenuTrigger>
+      </Hint>
       <DropdownMenuContent align="end">
         <DropdownMenuItem data-testid="export-json" onSelect={exportJson}>
           <FileJson /> {messages.export.json}

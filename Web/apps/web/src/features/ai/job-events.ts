@@ -7,13 +7,14 @@ import { z } from 'zod'
 import { getAccessToken, refreshAccessToken } from '@/shared/api/access-token'
 import { ApiError, ProblemDetailSchema } from '@/shared/api/problem'
 import { ChangeSchema } from '@/features/collab'
-import { JobErrorSchema } from './api'
+import { JobErrorSchema, ProposedDiagramSchema } from './api'
 
 export const STAGES = [
   'queued',
   'generating_usecase',
   'repairing',
   'generating_class',
+  'review',
   'applying',
   'done',
   'failed',
@@ -30,6 +31,9 @@ const EventDataSchema = z.object({
   changeSet: z.array(ChangeSchema).optional(),
   warnings: z.array(z.unknown()).nullable().optional(),
   error: JobErrorSchema.optional(),
+  /** `review`: the diagrams the proposal writes into, and until when it waits. */
+  diagrams: z.array(ProposedDiagramSchema).optional(),
+  expiresAt: z.string().optional(),
 })
 export type JobEvent = z.infer<typeof EventDataSchema>
 

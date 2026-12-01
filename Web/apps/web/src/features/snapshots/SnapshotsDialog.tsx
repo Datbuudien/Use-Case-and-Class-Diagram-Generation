@@ -6,6 +6,7 @@ import { useCollab } from '@/features/collab'
 import { messages } from '@/messages'
 import { errorMessage } from '@/shared/api/error-message'
 import { Button } from '@/shared/ui/button'
+import { Hint } from '@/shared/ui/hint'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/shared/ui/dialog'
 import type { Snapshot, SnapshotText } from './api'
 import { useRestoreSnapshot, useSaveSnapshot, useSnapshots, type SaveRequest } from './queries'
@@ -73,11 +74,13 @@ export function SnapshotsDialog({ projectId }: { projectId: string }) {
         setView({ kind: 'tree' })
       }}
     >
-      <DialogTrigger asChild>
-        <Button variant="ghost" size="sm" data-testid="snapshots-open">
-          <History /> {messages.snapshots.menu}
-        </Button>
-      </DialogTrigger>
+      <Hint label={messages.snapshots.menu}>
+        <DialogTrigger asChild>
+          <Button variant="ghost" size="icon-sm" aria-label={messages.snapshots.menu} data-testid="snapshots-open">
+            <History />
+          </Button>
+        </DialogTrigger>
+      </Hint>
       <DialogContent className="sm:max-w-3xl">
         <DialogHeader>
           <DialogTitle>

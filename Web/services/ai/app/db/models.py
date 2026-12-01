@@ -96,6 +96,10 @@ class JobRow(Base):
     # after repair and deterministic fixes, as sent to the collaboration service. None for jobs that applied nothing
     # (and for jobs older than the revision).
     final_ir: Mapped[list[dict[str, Any]] | None] = mapped_column(Json)
+    # Revision 0008: asked to stop for review before apply, and what it proposed — `{"plan", "changeSet",
+    # "diagrams", "reviewAt", "expiresAt"}` — kept after the decision, so discarded proposals can be studied too.
+    review: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default=text("false"))
+    proposal: Mapped[dict[str, Any] | None] = mapped_column(Json)
     error: Mapped[dict[str, Any] | None] = mapped_column(Json)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

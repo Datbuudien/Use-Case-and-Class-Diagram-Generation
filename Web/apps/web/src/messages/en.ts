@@ -19,9 +19,8 @@ export const en: Messages = {
     names: { vi: 'Tiếng Việt', en: 'English' },
   },
   theme: {
-    system: 'Theme: follow the system (click to change)',
-    light: 'Theme: light (click to change)',
-    dark: 'Theme: dark (click to change)',
+    toDark: 'Switch to the dark theme',
+    toLight: 'Switch to the light theme',
   },
   boundary: {
     title: 'This part of the page ran into an error',
@@ -32,7 +31,8 @@ export const en: Messages = {
     details: 'Error details',
   },
   playground: {
-    title: 'Editor playground (data lives only in this browser tab)',
+    title: 'Editor playground',
+    hint: 'Data lives only in this browser tab',
   },
   collab: {
     opening: 'Opening project…',
@@ -74,6 +74,7 @@ export const en: Messages = {
       queued: 'Waiting for its turn…',
       generating_usecase: 'Generating the use case diagram…',
       generating_class: 'Generating the class diagram…',
+      review: 'Waiting for your review.',
       repairing: (attempt: number) => `The AI is fixing check errors (attempt ${attempt})…`,
       applying: 'Writing to the diagram…',
       done: 'Done.',
@@ -94,6 +95,7 @@ export const en: Messages = {
     undone: 'AI run undone.',
     undoUnavailable: 'No saved state from before this AI run was found.',
     ops: { added: 'Added', updated: 'Updated', deleted: 'Removed' },
+    relationCount: (count: number) => (count === 1 ? '1 relation' : `${count} relations`),
     kinds: {
       system: 'system',
       actor: 'actor',
@@ -122,6 +124,7 @@ export const en: Messages = {
       'collab-unavailable': 'The collaboration service is temporarily unavailable.',
       'apply-failed': 'The result could not be written to the diagram.',
       'quota-exceeded': 'You have used up your AI token quota for today.',
+      'review-expired': 'The proposal expired: nobody reviewed it in time.',
       interrupted: 'The AI service restarted midway. Run it again.',
       internal: 'Something unexpected went wrong in the AI service.',
     },
@@ -130,8 +133,7 @@ export const en: Messages = {
       `Written to the diagram, with ${count} minor check ${count === 1 ? 'warning' : 'warnings'} left.`,
     chat: {
       welcomeTitle: 'Describe a system, the AI draws it',
-      welcomeBody:
-        'Write the requirements in plain words: the AI generates a use case diagram, then a class diagram consistent with it. Then keep messaging to add, change or remove elements — the AI reads each message together with the open diagram.',
+      welcomeBody: 'Write the requirements in plain words, then keep messaging to add, change or remove elements.',
       tryExample: 'Try an example',
       modeLabel: 'Kind of request',
       modeGenerate: 'Generate',
@@ -146,10 +148,6 @@ export const en: Messages = {
       send: 'Send',
       stop: 'Stop the AI run',
       sendHint: 'Enter to send · Shift+Enter for a new line',
-      contextEdit: (name: string, count: number) =>
-        `AI sees: ${name} · ${count} ${count === 1 ? 'element' : 'elements'}`,
-      contextGenerate: (targets: string, placement: string) => `AI will generate: ${targets} · ${placement}`,
-      noDiagram: 'Open a diagram to have the AI edit it.',
       older: 'Show earlier runs',
       loading: 'Loading the conversation…',
       loadFailed: 'Could not load earlier AI runs.',
@@ -163,6 +161,15 @@ export const en: Messages = {
       hideDetails: 'Hide details',
       memberRan: (who: string, time: string) => `${who} ran the AI · ${time}`,
       showAll: 'Show more',
+    },
+    review: {
+      title: (count: number) =>
+        count === 0 ? 'The AI proposes no changes' : `The AI proposes ${count} ${count === 1 ? 'change' : 'changes'}`,
+      hint: 'Nothing has been written to the diagram yet.',
+      diagram: (kind: string, count: number) => `${kind} · ${count}`,
+      apply: 'Apply',
+      discard: 'Discard',
+      discarded: 'Proposal discarded.',
     },
     writer: {
       shortHint:
@@ -412,6 +419,9 @@ export const en: Messages = {
       'Area selection is on: drag on the background to select several elements, drag the selection to move it. Hold Space or the middle button to pan. (V to turn off)',
     selectModeOff: 'Turn on area selection: drag on the background to select several elements instead of panning (V)',
     deleteSelected: (count: number) => `Delete ${count} selected ${count === 1 ? 'item' : 'items'} (Delete)`,
+    minimap: 'Minimap',
+    minimapShow: 'Show the minimap',
+    minimapHide: 'Hide the minimap',
   },
   systemFrame: {
     fit: 'Fit to use cases',
@@ -484,7 +494,7 @@ export const en: Messages = {
   },
   inspector: {
     title: 'Properties',
-    nothingSelected: 'Nothing selected. Constraints of the whole diagram:',
+    diagramConstraints: (count: number) => `Constraints of the diagram (${count})`,
     manySelected: (count: number) => `${count} elements selected.`,
     deleteSelection: 'Delete the selected elements',
     deleteElement: 'Delete element',

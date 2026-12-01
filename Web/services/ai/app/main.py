@@ -149,6 +149,8 @@ def create_app(
             concurrency=s.worker_concurrency,
             job_timeout_s=s.job_timeout_s,
             events=publisher,
+            review_ttl_s=s.review_ttl_s,
+            review_sweep_s=s.review_sweep_s,
         )
         projects = ProjectClient(
             http, base_url=s.project_internal_url, internal_token=s.internal_token.get_secret_value()

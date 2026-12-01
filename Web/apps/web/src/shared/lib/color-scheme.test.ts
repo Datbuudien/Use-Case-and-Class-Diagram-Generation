@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { initColorScheme, readPreference, setPreference, subscribeColorScheme } from './color-scheme'
+import { initColorScheme, readScheme, setScheme, subscribeColorScheme } from './color-scheme'
 
 const isDark = () => document.documentElement.classList.contains('dark')
 
@@ -17,36 +17,42 @@ afterEach(() => {
 })
 
 describe('color scheme', () => {
-  it('follows the system until a choice is made', () => {
+  it('starts light, even when the system prefers dark', () => {
     systemPrefersDark(true)
     initColorScheme()
-    expect(readPreference()).toBe('system')
-    expect(isDark()).toBe(true)
+    expect(readScheme()).toBe('light')
+    expect(isDark()).toBe(false)
+    expect(document.documentElement.style.colorScheme).toBe('light')
   })
 
-  it('remembers an explicit choice over the system setting, and forgets it on "system"', () => {
-    systemPrefersDark(true)
-    setPreference('light')
-    expect(isDark()).toBe(false)
-    expect(readPreference()).toBe('light')
-
-    setPreference('system')
-    expect(window.localStorage.getItem('uml-color-scheme')).toBeNull()
+  it('remembers dark, and forgets the choice when going back to light', () => {
+    setScheme('dark')
     expect(isDark()).toBe(true)
+    expect(window.localStorage.getItem('uml-color-scheme')).toBe('dark')
+    initColorScheme()
+    expect(isDark()).toBe(true)
+
+    setScheme('light')
+    expect(isDark()).toBe(false)
+    expect(window.localStorage.getItem('uml-color-scheme')).toBeNull()
   })
 
   it('tells subscribers when the mode changes', () => {
     const listener = vi.fn()
     const unsubscribe = subscribeColorScheme(listener)
-    setPreference('dark')
+    setScheme('dark')
     expect(listener).toHaveBeenCalledTimes(1)
     unsubscribe()
-    setPreference('light')
+    setScheme('light')
     expect(listener).toHaveBeenCalledTimes(1)
   })
 
-  it('ignores a stored value it does not know', () => {
-    window.localStorage.setItem('uml-color-scheme', 'sepia')
-    expect(readPreference()).toBe('system')
+  it('reads a value it does not know, or one an older version stored, as light', () => {
+    for (const stored of ['sepia', 'system']) {
+      window.localStorage.setItem('uml-color-scheme', stored)
+      initColorScheme()
+      expect(readScheme()).toBe('light')
+      expect(isDark()).toBe(false)
+    }
   })
 })

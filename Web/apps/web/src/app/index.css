@@ -48,25 +48,28 @@
 }
 
 :root {
-  /* Brand blue (Material blue 50–900): primary actions, the AI and the diagram strokes. */
-  --background: #f7fafc;
-  --foreground: #1a202c;
+  /*
+   * Light is the default: a soft gray page with white surfaces, thin borders and one calm blue (Material blue 50–900)
+   * for primary actions, the AI and the diagram strokes.
+   */
+  --background: #f4f6f9;
+  --foreground: #1f2937;
   --card: #ffffff;
-  --card-foreground: #1a202c;
+  --card-foreground: #1f2937;
   --popover: #ffffff;
-  --popover-foreground: #1a202c;
-  --primary: #1e88e5;
+  --popover-foreground: #1f2937;
+  --primary: #3274d0;
   --primary-foreground: #ffffff;
-  --secondary: #edf2f7;
-  --secondary-foreground: #1a202c;
-  --muted: #edf2f7;
-  --muted-foreground: #5a6678;
-  --accent: #e3f2fd;
-  --accent-foreground: #0d47a1;
+  --secondary: #eef1f5;
+  --secondary-foreground: #1f2937;
+  --muted: #f0f2f5;
+  --muted-foreground: #5f6b7a;
+  --accent: #e8f1fc;
+  --accent-foreground: #1d4f96;
   --destructive: oklch(0.577 0.245 27.325);
-  --border: #e2e8f0;
-  --input: #d5dde8;
-  --ring: #64b5f6;
+  --border: #e3e7ed;
+  --input: #d6dce5;
+  --ring: #7fb0ee;
   --chart-1: #90caf9;
   --chart-2: #42a5f5;
   --chart-3: #1e88e5;
@@ -74,47 +77,48 @@
   --chart-5: #0d47a1;
   --radius: 0.75rem;
   --sidebar: #ffffff;
-  --sidebar-foreground: #1a202c;
-  --sidebar-primary: #1e88e5;
+  --sidebar-foreground: #1f2937;
+  --sidebar-primary: #3274d0;
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #e3f2fd;
-  --sidebar-accent-foreground: #0d47a1;
-  --sidebar-border: #e2e8f0;
-  --sidebar-ring: #64b5f6;
+  --sidebar-accent: #e8f1fc;
+  --sidebar-accent-foreground: #1d4f96;
+  --sidebar-border: #e3e7ed;
+  --sidebar-ring: #7fb0ee;
 }
 
+/* Dark is a soft navy rather than black, so the white text and the blue strokes do not glare. */
 .dark {
-  --background: #171923;
-  --foreground: #edf2f7;
-  --card: #1e2230;
-  --card-foreground: #edf2f7;
-  --popover: #1e2230;
-  --popover-foreground: #edf2f7;
-  --primary: #42a5f5;
-  --primary-foreground: #0b1220;
-  --secondary: #2d3748;
-  --secondary-foreground: #edf2f7;
-  --muted: #262c3a;
-  --muted-foreground: #a0aec0;
-  --accent: #1c3350;
-  --accent-foreground: #bbdefb;
+  --background: #131a26;
+  --foreground: #e6ebf2;
+  --card: #1a2231;
+  --card-foreground: #e6ebf2;
+  --popover: #1a2231;
+  --popover-foreground: #e6ebf2;
+  --primary: #5b9be8;
+  --primary-foreground: #0d1522;
+  --secondary: #253042;
+  --secondary-foreground: #e6ebf2;
+  --muted: #1f2938;
+  --muted-foreground: #9aa8bd;
+  --accent: #1f3654;
+  --accent-foreground: #c4dcf7;
   --destructive: oklch(0.704 0.191 22.216);
-  --border: #2d3748;
-  --input: #3a4556;
-  --ring: #1e88e5;
+  --border: #2a3546;
+  --input: #33405a;
+  --ring: #3f7fd0;
   --chart-1: #bbdefb;
   --chart-2: #64b5f6;
   --chart-3: #2196f3;
   --chart-4: #1976d2;
   --chart-5: #0d47a1;
-  --sidebar: #1e2230;
-  --sidebar-foreground: #edf2f7;
-  --sidebar-primary: #42a5f5;
-  --sidebar-primary-foreground: #0b1220;
-  --sidebar-accent: #1c3350;
-  --sidebar-accent-foreground: #bbdefb;
-  --sidebar-border: #2d3748;
-  --sidebar-ring: #1e88e5;
+  --sidebar: #1a2231;
+  --sidebar-foreground: #e6ebf2;
+  --sidebar-primary: #5b9be8;
+  --sidebar-primary-foreground: #0d1522;
+  --sidebar-accent: #1f3654;
+  --sidebar-accent-foreground: #c4dcf7;
+  --sidebar-border: #2a3546;
+  --sidebar-ring: #3f7fd0;
 }
 
 @theme {
@@ -132,60 +136,71 @@
 
 /*
  * Diagram canvas. Nodes, strokes and markers read these variables rather than the page tokens, so the canvas has
- * its own look (soft node boxes, blue relations) in both colour modes.
+ * its own look in both colour modes: a pale gray sheet with a faint grid, white boxes whose header is solid blue with
+ * white text, thin blue relations.
  *
  * html-to-image copies <svg> subtrees as markup, without their computed styles, so edge paths and markers cannot be
  * restyled by a selector: they read these variables instead, which HTML ancestors carry into the copy. The variables
  * must be declared on :root, where html-to-image lists the properties to copy (KI-024).
  */
 :root {
-  --uml-canvas-bg: #ffffff;
-  --uml-grid: #e3e8ef;
-  --uml-node-bg: #f1f5f9;
-  --uml-node-border: #becadb;
-  --uml-node-header: #e3f2fd;
-  --uml-node-shadow: 0 1px 2px rgb(15 23 42 / 6%), 0 2px 6px rgb(15 23 42 / 6%);
-  --uml-node-shadow-hover: 0 4px 14px rgb(15 23 42 / 12%);
-  --uml-actor-stroke: #1565c0;
-  --uml-boundary-bg: rgb(33 150 243 / 4%);
-  --uml-boundary-border: #90a4c0;
-  --uml-edge-stroke: rgb(76 144 221);
-  --uml-edge-hover: #1976d2;
-  --uml-edge-label-bg: rgb(255 255 255 / 90%);
-  --uml-edge-width: 1.6px;
+  --uml-canvas-bg: #f5f6f8;
+  --uml-grid: #e7eaef;
+  --uml-node-bg: #ffffff;
+  --uml-node-border: #d5dce6;
+  /* White text on the header: 4.6:1, readable at the class name's size (WCAG 1.4.3). */
+  --uml-node-header: #3274d0;
+  --uml-node-header-fg: #ffffff;
+  --uml-usecase-border: #9dbde8;
+  --uml-node-shadow: 0 1px 2px rgb(15 23 42 / 5%), 0 1px 4px rgb(15 23 42 / 4%);
+  --uml-node-shadow-hover: 0 4px 12px rgb(15 23 42 / 10%);
+  --uml-actor-stroke: #3274d0;
+  --uml-actor-head: #e8f1fc;
+  --uml-boundary-bg: rgb(255 255 255 / 55%);
+  --uml-boundary-border: #b9c7da;
+  --uml-boundary-label-bg: #e8f1fc;
+  --uml-edge-stroke: rgb(86 142 214);
+  --uml-edge-hover: #3274d0;
+  --uml-edge-label-bg: rgb(245 246 248 / 92%);
+  --uml-edge-width: 1.4px;
   --uml-edge-lint-stroke: var(--destructive);
-  --uml-edge-selected-width: 2.6px;
+  --uml-edge-selected-width: 2.4px;
   /*
    * What the user has selected: a darker blue than the relations, at least 3:1 against the canvas (WCAG 1.4.11),
    * with a halo so a thin outline still reads at a glance. The AI mark is violet so the two never look alike.
    */
   --uml-selection: #1565c0;
-  --uml-selection-width: 2.5px;
-  --uml-selection-halo: rgb(21 101 192 / 16%);
-  --uml-selection-glow: rgb(21 101 192 / 30%);
-  --uml-selection-edge-width: 3.2px;
+  --uml-selection-width: 2px;
+  --uml-selection-halo: rgb(21 101 192 / 12%);
+  --uml-selection-glow: rgb(21 101 192 / 18%);
+  --uml-selection-edge-width: 3px;
   --uml-selection-area-bg: rgb(21 101 192 / 8%);
   --uml-ai-highlight: #7c3aed;
   --uml-export-bg: #ffffff;
 }
 
 .dark {
-  --uml-canvas-bg: #141720;
-  --uml-grid: #2a2f3a;
-  --uml-node-bg: #2a2a2a;
-  --uml-node-border: #404040;
-  --uml-node-header: #1c3350;
-  --uml-node-shadow: 0 1px 2px rgb(0 0 0 / 40%), 0 2px 8px rgb(0 0 0 / 25%);
-  --uml-node-shadow-hover: 0 6px 18px rgb(0 0 0 / 45%);
-  --uml-actor-stroke: #64b5f6;
-  --uml-boundary-bg: rgb(66 165 245 / 5%);
-  --uml-boundary-border: #4a5568;
-  --uml-edge-hover: #64b5f6;
-  --uml-edge-label-bg: rgb(20 23 32 / 88%);
-  /* On the dark canvas the brand blue sinks into the relations: selection turns pale and glows more. */
+  --uml-canvas-bg: #161e2b;
+  --uml-grid: #212b3a;
+  --uml-node-bg: #1d2636;
+  --uml-node-border: #34425a;
+  --uml-node-header: #2b5c9e;
+  --uml-node-header-fg: #f3f7fd;
+  --uml-usecase-border: #4a6a9a;
+  --uml-node-shadow: 0 1px 2px rgb(0 0 0 / 30%), 0 2px 6px rgb(0 0 0 / 18%);
+  --uml-node-shadow-hover: 0 6px 16px rgb(0 0 0 / 35%);
+  --uml-actor-stroke: #7fb2ee;
+  --uml-actor-head: #1f3654;
+  --uml-boundary-bg: rgb(127 178 238 / 4%);
+  --uml-boundary-border: #3d4c66;
+  --uml-boundary-label-bg: #1f3654;
+  --uml-edge-stroke: rgb(108 160 226);
+  --uml-edge-hover: #8fbdf2;
+  --uml-edge-label-bg: rgb(22 30 43 / 90%);
+  /* On the navy canvas the brand blue sinks into the relations: selection turns pale and glows more. */
   --uml-selection: #90caf9;
-  --uml-selection-halo: rgb(144 202 249 / 20%);
-  --uml-selection-glow: rgb(144 202 249 / 45%);
+  --uml-selection-halo: rgb(144 202 249 / 16%);
+  --uml-selection-glow: rgb(144 202 249 / 32%);
   --uml-selection-area-bg: rgb(144 202 249 / 10%);
   --uml-ai-highlight: #a78bfa;
 }
@@ -233,7 +248,7 @@
   overflow: hidden;
   border: 1px solid var(--border);
   border-radius: 10px;
-  box-shadow: 0 2px 8px rgb(15 23 42 / 8%);
+  box-shadow: 0 1px 4px rgb(15 23 42 / 6%);
 }
 
 .uml-canvas .react-flow__controls-button svg {
@@ -286,20 +301,29 @@
 
 .react-flow[data-exporting='true'] .react-flow__viewport {
   --background: #ffffff;
-  --foreground: #1a202c;
-  --muted-foreground: #5a6678;
+  --foreground: #1f2937;
+  --muted-foreground: #5f6b7a;
   --uml-canvas-bg: #ffffff;
-  --uml-node-bg: #f1f5f9;
-  --uml-node-border: #becadb;
-  --uml-node-header: #e3f2fd;
+  --uml-node-bg: #ffffff;
+  --uml-node-border: #d5dce6;
+  --uml-node-header: #3274d0;
+  --uml-node-header-fg: #ffffff;
+  --uml-usecase-border: #9dbde8;
   --uml-node-shadow: none;
-  --uml-actor-stroke: #1565c0;
-  --uml-boundary-bg: rgb(33 150 243 / 4%);
-  --uml-boundary-border: #90a4c0;
-  --uml-edge-stroke: rgb(76 144 221);
+  --uml-actor-stroke: #3274d0;
+  --uml-actor-head: #e8f1fc;
+  --uml-boundary-bg: rgb(255 255 255 / 0%);
+  --uml-boundary-border: #b9c7da;
+  --uml-boundary-label-bg: #e8f1fc;
+  --uml-edge-stroke: rgb(86 142 214);
   --uml-edge-label-bg: rgb(255 255 255 / 90%);
   /* A selected relation is drawn like any other. */
   --uml-selection: var(--uml-edge-stroke);
+}
+
+/* A use case is an ellipse with a soft blue outline; unlayered, so it wins over the gray border of the node surface. */
+.uml-usecase {
+  border-color: var(--uml-usecase-border);
 }
 
 /* A use case outside a boundary frame sized by hand (canvas/to-flow.ts): a warning of the editor, not of the diagram. */

@@ -14,6 +14,17 @@ export const JobErrorSchema = z.object({
 })
 export type JobError = z.infer<typeof JobErrorSchema>
 
+/** A diagram the proposal writes into: null diagramId when the apply would create it. */
+export const ProposedDiagramSchema = z.object({ type: z.enum(['usecase', 'class']), diagramId: z.string().nullable() })
+
+/** What a job asked with `review` would change, computed on a copy of the document; nothing is written yet. */
+export const ProposalSchema = z.object({
+  changeSet: z.array(ChangeSchema),
+  diagrams: z.array(ProposedDiagramSchema),
+  expiresAt: z.string(),
+})
+export type Proposal = z.infer<typeof ProposalSchema>
+
 export const JobSchema = z.object({
   id: z.string(),
   projectId: z.string(),
@@ -25,6 +36,8 @@ export const JobSchema = z.object({
   /** Mild lint errors the job was applied with. */
   warnings: z.array(z.unknown()).nullable().optional(),
   error: JobErrorSchema.nullable(),
+  /** Present while the job waits for review. */
+  proposal: ProposalSchema.nullable().optional(),
 })
 export type Job = z.infer<typeof JobSchema>
 
@@ -97,9 +110,18 @@ export type GenerateRequest = {
   targets: DiagramKind[]
   /** Where each kind is written; a kind without one goes to the project's first diagram of that kind. */
   diagramIds?: Partial<Record<DiagramKind, string>>
+  /** Stop for review before anything is written (the panel always asks). */
+  review?: boolean
 }
 
-export type EditRequest = { projectId: string; task: 'edit'; prompt: string; language: 'vi' | 'en'; diagramId: string }
+export type EditRequest = {
+  projectId: string
+  task: 'edit'
+  prompt: string
+  language: 'vi' | 'en'
+  diagramId: string
+  review?: boolean
+}
 
 const CreatedSchema = z.object({ jobId: z.string() })
 
@@ -120,6 +142,13 @@ export const listMyJobs = (size: number): Promise<JobPage> =>
   api(`/ai/jobs?${new URLSearchParams({ mine: 'true', size: String(size) }).toString()}`, JobPageSchema)
 
 export const cancelJob = (jobId: string): Promise<Job> => api(`/ai/jobs/${jobId}`, JobSchema, { method: 'DELETE' })
+
+/**
+ * Writes the proposal of a job waiting for review — every diagram, or only those named. Answers once it is written or
+ * has failed; the progress stream tells the same. A proposal is discarded with {@link cancelJob}.
+ */
+export const approveJob = (jobId: string, diagrams?: DiagramKind[]): Promise<Job> =>
+  api(`/ai/jobs/${jobId}/approve`, JobSchema, jsonBody(diagrams ? { diagrams } : {}))
 
 /**
  * The PlantUML text of one diagram of the project, rendered on the server by the dataset's own renderer. Not JSON,

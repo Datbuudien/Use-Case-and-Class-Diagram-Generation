@@ -9,6 +9,7 @@ computes the change set; that change set is stored and shown as it is. No model 
 from __future__ import annotations
 
 import logging
+from collections.abc import Collection
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -31,7 +32,7 @@ from app.clients.litellm import Completion, LiteLLMClient, ModelCallFailed
 from app.db.repository import StepRecord
 from app.domain.job import DIAGRAM_ORDER, DiagramType, ErrorCode, JobTask, Stage, StepOutcome
 from app.pipeline import output_gate
-from app.pipeline.base import JobContext, PipelineFailed, PipelineResult
+from app.pipeline.base import JobContext, PipelineFailed, PipelineResult, Proposal
 from app.pipeline.validate import TooLarge, Verdict, judge, unchanged
 from app.usage.meter import Meter
 from app.usage.quota import QuotaExceeded
@@ -371,15 +372,8 @@ class ModelPipeline:
         request = ApplyRequest(job_id=job.id, user_id=job.user_id, diagrams=prepared.diagrams)
         try:
             applied = await self._collab.apply(job.project_id, request)
-        except ApplyRejected as rejected:
-            # 422: the collaboration service's lint refused the IR — nothing was written, no snapshot taken.
-            raise PipelineFailed(
-                ErrorCode.DIAGRAM_NOT_FOUND if rejected.status == 404 else ErrorCode.APPLY_FAILED,
-                rejected.message or f"the collaboration service refused the change ({rejected.code})",
-                rejected.issues if rejected.status == 422 else None,
-            ) from rejected
-        except CollabUnavailable as error:
-            raise PipelineFailed(ErrorCode.APPLY_FAILED, "the collaboration service is not available") from error
+        except (ApplyRejected, CollabUnavailable) as error:
+            raise _refused(error) from error
         log.info(
             "Job %s applied: snapshot=%s batch=%s changes=%d",
             job.id,
@@ -400,3 +394,51 @@ class ModelPipeline:
             warnings=prepared.warnings,
             final_ir=final_ir,
         )
+
+    # --- review ----------------------------------------------------------------------------------------------------
+
+    async def propose(self, ctx: JobContext, prepared: ApplyPlan) -> Proposal:
+        """The change set of the apply the person is asked to approve, from the collaboration service's dry run."""
+
+        job = ctx.job
+        request = ApplyRequest(job_id=job.id, user_id=job.user_id, diagrams=prepared.diagrams)
+        try:
+            preview = await self._collab.preview(job.project_id, request)
+        except (ApplyRejected, CollabUnavailable) as error:
+            raise _refused(error) from error
+        plan = {
+            "diagrams": [d.model_dump(mode="json", by_alias=True, exclude_none=True) for d in prepared.diagrams],
+            "baseline": prepared.baseline.model_dump(mode="json", by_alias=True) if prepared.baseline else None,
+            "warnings": prepared.warnings,
+        }
+        return Proposal(
+            plan=plan,
+            change_set=preview.change_set,
+            diagrams=[d.model_dump(mode="json", by_alias=True) for d in preview.diagrams],
+        )
+
+    def restore(self, plan: dict[str, Any], diagrams: Collection[str] | None) -> ApplyPlan:
+        kept = [ApplyDiagram.model_validate(d) for d in plan["diagrams"] if diagrams is None or d["type"] in diagrams]
+        baseline = ExportedDiagram.model_validate(plan["baseline"]) if plan.get("baseline") else None
+        # A warning belongs to the diagram its path starts with (`usecase.…` / `class.…`); one with neither is kept.
+        keep = {None, *(d.type for d in kept)}
+        warnings = [w for w in plan.get("warnings", []) if _diagram_of(w) in keep]
+        return ApplyPlan(kept, baseline, warnings)
+
+
+def _refused(error: ApplyRejected | CollabUnavailable) -> PipelineFailed:
+    """The job's failure for a refused or unanswered apply (or preview of one). A 422 is the collaboration service's
+    lint refusing the IR: nothing was written, no snapshot taken."""
+
+    if isinstance(error, CollabUnavailable):
+        return PipelineFailed(ErrorCode.APPLY_FAILED, "the collaboration service is not available")
+    return PipelineFailed(
+        ErrorCode.DIAGRAM_NOT_FOUND if error.status == 404 else ErrorCode.APPLY_FAILED,
+        error.message or f"the collaboration service refused the change ({error.code})",
+        error.issues if error.status == 422 else None,
+    )
+
+
+def _diagram_of(warning: dict[str, Any]) -> str | None:
+    head = str(warning.get("path", "")).split(".")[0]
+    return head if head in ("usecase", "class") else None
