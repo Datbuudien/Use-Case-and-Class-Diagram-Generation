@@ -367,6 +367,9 @@ services:
       AI_STORE_RAW_PROMPT: ${AI_STORE_RAW_PROMPT:-false}
       AI_PIPELINE: ${AI_PIPELINE:-model}
       AI_STUB_STEP_DELAY_S: ${AI_STUB_STEP_DELAY_S:-0.5}
+      # Requirements writer: draft prompt (writer-1.1, or writer-1.0 for comparisons) and writer-1.1's self-check.
+      AI_WRITER_PROMPT: ${AI_WRITER_PROMPT:-writer-1.1}
+      AI_WRITER_CHECK: ${AI_WRITER_CHECK:-true}
     depends_on:
       postgres:
         condition: service_healthy

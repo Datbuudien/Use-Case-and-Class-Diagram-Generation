@@ -88,7 +88,9 @@ Failure codes: `invalid-output`, `lint-unrecoverable` (with `lintErrors`), `no-c
 
 Settings (environment): `AI_MODEL_TIMEOUT_S` (180; 300 in compose), `AI_MAX_REPAIR_ROUNDS` (2), `AI_AUTOFIX` (true),
 `AI_PIPELINE` (`model`; `stub` walks through the stages without a model), `AI_REVIEW_TTL_S` (1 800),
-`AI_DAILY_TOKEN_QUOTA`, `REDIS_URL`, `RABBITMQ_URL`.
+`AI_DAILY_TOKEN_QUOTA`, `REDIS_URL`, `RABBITMQ_URL`; for the requirements writer `AI_WRITER_PROMPT` (`writer-1.1`, or
+`writer-1.0`) and `AI_WRITER_CHECK` (true), both passed by the compose file from `infra/.env`; the evaluation scripts
+switch them per run through a temporary compose override.
 
 The end-to-end stack (`npm run stack:e2e`) puts `infra/mock-llm` behind LiteLLM in place of Ollama: it answers from
 `ml/schema/samples/sample_011.json`; `[mock:prose]` in the requirements makes it answer with prose.
@@ -107,9 +109,10 @@ are untouched.
   or the call fails: clarify never stands between the user and a diagram.
 - `POST /ai/requirements/draft` `{projectId, prompt, language, answers?: [{questionId, question, answer}]}` →
   server-sent events: `delta` `{text}` while the text is written, then exactly one of `done`
-  `{text, words, model, tokensIn, tokensOut, warnings}` or `error` `{code, message}` (`invalid-output`,
-  `model-timeout`, `model-error`, `quota-exceeded`, `internal`). `reset` `{reason}` tells the client to discard the
-  text shown so far before the retry; `done.text` is the final text. Blank answers are left out.
+  `{text, words, model, tokensIn, tokensOut, warnings, promptVersion, check}` or `error` `{code, message}`
+  (`invalid-output`, `model-timeout`, `model-error`, `quota-exceeded`, `internal`). `reset` `{reason}` tells the
+  client to discard the text shown so far — before the retry of a refused draft, or before the self-check's corrected
+  text (`reason: "draft_check"`); `done.text` is the final text. Blank answers are left out.
 - The draft has the training shape: `<Role> Workflow:` sections of `* ` bullets, then `Business Rules:` (Vietnamese:
   `Quy trình của <vai trò>:` / `Quy tắc nghiệp vụ:`). Think blocks and a wrapping code fence are removed; an answer
   that is JSON (or empty) is refused and asked for once more, past LiteLLM's cache — a JSON answer is never shown, it
@@ -121,15 +124,34 @@ are untouched.
 - Timeouts: `AI_WRITER_CLARIFY_TIMEOUT_S` (60) and `AI_WRITER_DRAFT_TIMEOUT_S` (180) per call; a client that closes
   the stream cancels the model call. Thinking is turned off per request (`reasoning_effort: none`, the same client
   code as the fine-tuned model) and `/no_think` closes the user turn.
-- Prompts: `app/writer/prompts.py`, versioned `WRITER_PROMPT_VERSION` (logged at start-up). User text is escaped
-  inside `<request>` / `<answers>`. The draft prompt shows one example in the request's language, taken verbatim from
-  the **train** split of `uml-v1.1.0` (`app/writer/fewshot.json`: source id, line, prompt and text SHA-256); the
-  service refuses to start if an example no longer matches its hash, and `tests/test_writer_units.py` checks against
-  the dataset (where present — it is not in git) that both ids are train-only and their text is in no validation or
-  test record.
+- Prompts: `app/writer/prompts.py`, two draft prompts chosen by `AI_WRITER_PROMPT` (logged at start-up with the
+  self-check setting): **`writer-1.1`** (default, W15.1) and `writer-1.0` (W14, kept byte for byte for comparisons — a
+  test pins its SHA-256). User text is escaped inside `<request>` / `<answers>`. The draft prompt shows one example in
+  the request's language, taken verbatim from the **train** split of `uml-v1.1.0` (`app/writer/fewshot.json`: source
+  id, line, prompt and text SHA-256); the service refuses to start if an example no longer matches its hash, and
+  `tests/test_writer_units.py` checks against the dataset (where present — it is not in git) that both ids are
+  train-only and their text is in no validation or test record.
+- `writer-1.1` is `writer-1.0` plus three rules, worded as the train requirements word these things: each function is
+  written once, under the role that does it, and a function two roles share is one bullet naming both ("Staff and
+  the owner create bills"); concrete verbs, one bullet per job on one kind of data (no separate track / update /
+  manage of the same data); a rule that needs a person to act (approve, reject, grant, confirm, cancel) also has that
+  person's action bullet, while rules the system enforces alone stay rules only.
+- **Self-check** (`writer-1.1` only, `AI_WRITER_CHECK`, default on): after an accepted draft, one more `uml-writer`
+  call gets the draft (and the request, for context) with a checklist of those three faults and answers with the
+  corrected draft or the same text. Its answer is not streamed; it is post-checked like a draft — JSON, empty, under
+  60 % of the draft's words or under 120 when the draft had more → the first draft stays — and compared line by line,
+  spacing ignored. Changed → `reset` `{reason: "draft_check"}` and the corrected text as `delta` events, line by line.
+  `done.check` is `{outcome: changed | unchanged | kept-first, reason}` (`reason`: `output.json`, `output.empty`,
+  `output.short`, `model-error`, `model-timeout`, `quota-exceeded`), or `null` when no check ran; `done.promptVersion`
+  names the prompt; `done.tokensIn/Out` add the check's tokens to the draft's. The check never fails a draft: a failed
+  call or a used-up quota keeps the first draft. It is charged and announced like the draft (step `draft_check`), uses
+  the draft's timeout and token budget, and a client that closes the stream cancels it too. On the e2e mock it adds
+  about 27 ms to a draft (median; `docs/measurements/README.md`, "Writer dev set"); with the real model it is one more
+  generation of a whole draft.
 
 On the e2e stack the mock behind LiteLLM answers `uml-writer` too (`infra/mock-llm`, markers `[mock:no-questions]`,
-`[mock:bad-json]`, `[mock:json-draft]`, `[mock:short-draft]`, `[mock:slow]`).
+`[mock:bad-json]`, `[mock:json-draft]`, `[mock:short-draft]`, `[mock:slow]`; for the self-check, which returns the
+draft unchanged by default, `[mock:check-changes]`, `[mock:check-json]`, `[mock:check-short]`).
 
 ## Quota and usage
 

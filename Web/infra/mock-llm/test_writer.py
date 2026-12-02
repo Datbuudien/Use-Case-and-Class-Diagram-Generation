@@ -72,6 +72,38 @@ def test_draft_markers(mock: ModuleType):
     assert len(text.split()) < 120
 
 
+CHECK_SYSTEM = "Check the requirements inside <draft> and </draft> for three faults."
+
+
+def check_turn(draft: str, request: str = "bikes") -> str:
+    escaped = draft.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+    return f"<request>\n{request}\n</request>\n<draft>\n{escaped}\n</draft>\n/no_think"
+
+
+def test_check_returns_the_draft_unchanged_by_default(mock: ModuleType):
+    draft = "Rider Workflow:\n* Riders rent bikes & pay <online>."
+    task, text = mock.writer_answer(ask(CHECK_SYSTEM, check_turn(draft)))
+    assert (task, text) == ("check", draft)
+
+
+def test_check_markers(mock: ModuleType):
+    for language, request in (("en", "bikes"), ("vi", "thuê xe đạp")):
+        draft = mock.WRITER_DRAFT[language]
+        _, changed = mock.writer_answer(ask(CHECK_SYSTEM, check_turn(draft, f"{request} [mock:check-changes]")))
+        assert changed == mock.WRITER_CHECKED[language] != draft
+        assert changed.startswith(draft.split("\n", 1)[0]) and 150 <= len(changed.split()) <= 350
+        assert len(changed.splitlines()) == len(draft.splitlines()) + 1
+    _, as_json = mock.writer_answer(ask(CHECK_SYSTEM, check_turn("Rider Workflow:", "bikes [mock:check-json]")))
+    assert json.loads(as_json) == {"requirements": "Rider Workflow:"}
+    _, short = mock.writer_answer(ask(CHECK_SYSTEM, check_turn("Rider Workflow:", "bikes [mock:check-short]")))
+    assert short == mock.WRITER_CHECK_NO_FAULTS
+
+
+def test_a_draft_request_is_not_a_check(mock: ModuleType):
+    # The draft prompt never has a <draft> block in its user turn, even when the system prompt names the tag.
+    assert mock.writer_answer(ask(CHECK_SYSTEM, "<request>bikes</request>"))[0] == "draft"
+
+
 @pytest.fixture(scope="module")
 def url(mock: ModuleType) -> Iterator[str]:
     mock.Handler.sample = mock.load_sample(str(SAMPLE))

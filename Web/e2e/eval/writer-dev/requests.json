@@ -1,0 +1,77 @@
+{
+  "protocol": "2026-12-02-writer-1.1-dev.md",
+  "perLanguage": 5,
+  "answerSheets": false,
+  "requests": [
+    {
+      "id": "d01",
+      "language": "en",
+      "text": "Build a booking system for an escape room business.",
+      "domain": "escape room bookings (leisure venue)",
+      "terms": ["escape room", "escape game", "puzzle room", "phòng thoát hiểm"]
+    },
+    {
+      "id": "d02",
+      "language": "en",
+      "text": "Software for a coworking space where members book desks and meeting rooms.",
+      "domain": "coworking space (shared office)",
+      "terms": ["coworking", "co-working", "hot desk", "làm việc chung"]
+    },
+    {
+      "id": "d03",
+      "language": "en",
+      "text": "Manage volunteers and their shifts for a music festival.",
+      "domain": "music festival volunteers (event staffing)",
+      "terms": ["festival", "lễ hội"]
+    },
+    {
+      "id": "d04",
+      "language": "en",
+      "text": "A system for a print shop that takes custom printing orders.",
+      "domain": "print shop orders (printing service)",
+      "terms": ["print shop", "printing shop", "printing order", "tiệm in", "in ấn"]
+    },
+    {
+      "id": "d05",
+      "language": "en",
+      "text": "Create diagrams for a radio station that schedules shows and sells ad slots.",
+      "domain": "radio station programming (broadcasting)",
+      "terms": ["radio", "on-air", "phát thanh"]
+    },
+    {
+      "id": "d06",
+      "language": "vi",
+      "text": "tạo cho tôi sơ đồ quản lý tiệm bánh kem",
+      "domain": "tiệm bánh kem (bánh đặt theo yêu cầu)",
+      "terms": ["bánh kem", "tiệm bánh", "bakery", "birthday cake"]
+    },
+    {
+      "id": "d07",
+      "language": "vi",
+      "text": "hệ thống cho thuê sân bóng đá mini theo giờ",
+      "domain": "cho thuê sân bóng mini (cơ sở thể thao)",
+      "terms": ["sân bóng", "bóng đá", "football pitch", "soccer", "futsal"]
+    },
+    {
+      "id": "d08",
+      "language": "vi",
+      "text": "quản lý tiệm hoa nhận đặt hoa theo yêu cầu",
+      "domain": "tiệm hoa (đặt hoa theo yêu cầu)",
+      "terms": ["tiệm hoa", "bó hoa", "điện hoa", "florist", "bouquet"]
+    },
+    {
+      "id": "d09",
+      "language": "vi",
+      "text": "phần mềm quản lý trang trại nuôi tôm",
+      "domain": "trang trại nuôi tôm (nuôi trồng thủy sản)",
+      "terms": ["nuôi tôm", "ao tôm", "thủy sản", "thuỷ sản", "shrimp", "aquaculture"]
+    },
+    {
+      "id": "d10",
+      "language": "vi",
+      "text": "làm sơ đồ cho tiệm vàng mua bán trang sức",
+      "domain": "tiệm vàng (mua bán trang sức)",
+      "terms": ["tiệm vàng", "trang sức", "jewelry", "jewellery", "goldsmith"]
+    }
+  ]
+}

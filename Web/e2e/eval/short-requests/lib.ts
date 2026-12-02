@@ -41,26 +41,46 @@ export const wordCount = (text: string): number => text.split(/\s+/).filter(Bool
 
 export const sha256 = (bytes: Buffer | string): string => createHash('sha256').update(bytes).digest('hex')
 
-/** The requests of the protocol, checked against its own rules: 10 per language, 4–20 words, unique ids. */
-export function loadRequests(file = REQUESTS_FILE): { requests: ShortRequest[]; sha256: string; protocol: string } {
+/** A request of any set: W14.4's carry answer sheets, the W15.1 writer dev set's do not. */
+export type DomainRequest = Omit<ShortRequest, 'answers'> & { answers?: AnswerSheet }
+
+export type RequestSet<R extends DomainRequest = DomainRequest> = { requests: R[]; sha256: string; protocol: string }
+
+/**
+ * A file of requests, checked against the rules it declares — `perLanguage` (default 10) and `answerSheets` (default
+ * true; W14.4's file declares neither) — and the shared ones: 4–20 words, unique ids, domain terms.
+ */
+export function loadRequestSet(file: string): RequestSet {
   const bytes = readFileSync(file)
-  const data = JSON.parse(bytes.toString('utf8')) as { protocol: string; requests: ShortRequest[] }
+  const data = JSON.parse(bytes.toString('utf8')) as {
+    protocol: string
+    perLanguage?: number
+    answerSheets?: boolean
+    requests: DomainRequest[]
+  }
+  const perLanguage = data.perLanguage ?? 10
+  const answerSheets = data.answerSheets ?? true
   const ids = new Set<string>()
   for (const request of data.requests) {
     if (ids.has(request.id)) throw new Error(`duplicate request id ${request.id}`)
     ids.add(request.id)
     const words = wordCount(request.text)
     if (words < MIN_WORDS || words > MAX_WORDS) throw new Error(`${request.id} has ${words} words`)
-    if (!(['actors', 'functions', 'rules'] as const).every((key) => request.answers[key]?.trim())) {
+    if (answerSheets && !(['actors', 'functions', 'rules'] as const).every((key) => request.answers?.[key]?.trim())) {
       throw new Error(`${request.id} needs an answer for actors, functions and rules`)
     }
     if (request.terms.length === 0) throw new Error(`${request.id} has no domain terms`)
   }
   for (const language of ['en', 'vi'] as const) {
     const count = data.requests.filter((r) => r.language === language).length
-    if (count !== 10) throw new Error(`${count} requests in ${language}, 10 expected`)
+    if (count !== perLanguage) throw new Error(`${count} requests in ${language}, ${perLanguage} expected`)
   }
   return { requests: data.requests, sha256: sha256(bytes), protocol: data.protocol }
+}
+
+/** The requests of the protocol, checked against its own rules: 10 per language, 4–20 words, unique ids. */
+export function loadRequests(file = REQUESTS_FILE): RequestSet<ShortRequest> {
+  return loadRequestSet(file) as RequestSet<ShortRequest>
 }
 
 // --- answering the writer's questions (arm A+B) ---------------------------------------------------------------------

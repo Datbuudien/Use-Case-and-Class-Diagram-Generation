@@ -18,6 +18,7 @@ from app.clients.project import ProjectClient
 from app.usage.events import NoEvents
 from app.usage.meter import Meter, Prices
 from app.usage.quota import Quota, limit_key, quota_key
+from app.writer import prompts
 from app.writer.output import word_count
 from app.writer.service import DraftInput, WriterService
 from tests.conftest import (
@@ -26,6 +27,7 @@ from tests.conftest import (
     PROJECT_URL,
     FakeServices,
     HarnessFactory,
+    RecordingEvents,
     Signer,
     bearer,
     new_ids,
@@ -55,6 +57,14 @@ DRAFT_EN = (
     "* Each copy belongs to exactly one book.\n"
     "* Each loan records the member, the copy, the loan date, the due date and the return date.\n"
     "* The catalogue lists every book with the number of copies AVAILABLE."
+)
+# The draft's own behaviour, without writer-1.1's self-check call after it (tested in its own section below).
+DRAFT_ONLY = {"writer_check": False}
+# What a self-check that finds a fault answers: the draft with one action bullet more.
+CHECKED_EN = DRAFT_EN.replace(
+    "* A librarian adds books to the catalogue with a title, an author and an ISBN.\n",
+    "* A librarian adds books to the catalogue with a title, an author and an ISBN.\n"
+    "* A librarian lifts the borrowing block of a member once the overdue loan is returned.\n",
 )
 QUESTIONS = {
     "questions": [
@@ -229,7 +239,7 @@ async def test_draft_streams_deltas_then_done(
 ):
     llm.queue(sse_answer(*pieces_of(DRAFT_EN)))
     project_id, user_id, headers = member(mocked, signer)
-    async with harness() as h:
+    async with harness(**DRAFT_ONLY) as h:
         response, events = await draft(h, project_id, headers)
         assert response.status_code == 200
         assert response.headers["content-type"].startswith("text/event-stream")
@@ -241,6 +251,7 @@ async def test_draft_streams_deltas_then_done(
         assert streamed.strip() == done["text"] == DRAFT_EN
         assert done["words"] == word_count(DRAFT_EN)
         assert (done["model"], done["tokensIn"], done["tokensOut"], done["warnings"]) == (WRITER_MODEL, 900, 250, [])
+        assert (done["promptVersion"], done["check"]) == ("writer-1.1", None)
         sent = llm.requests[0]
         assert sent["model"] == "uml-writer" and sent["reasoning_effort"] == "none" and sent["max_tokens"] == 1536
         (event,) = usage(h)
@@ -257,7 +268,7 @@ async def test_answers_reach_the_prompt_and_blank_ones_are_left_out(
         {"questionId": "q1", "question": "Who uses it?", "answer": "Members <and> librarians"},
         {"questionId": "q2", "question": "Which tasks?", "answer": "   "},
     ]
-    async with harness() as h:
+    async with harness(**DRAFT_ONLY) as h:
         _, events = await draft(h, project_id, headers, answers=answers)
         assert events[-1].event == "done"
         user = llm.requests[0]["messages"][1]["content"]
@@ -270,7 +281,7 @@ async def test_json_draft_is_refused_and_asked_again(
 ):
     llm.queue(sse_answer('{"requirements": ', '"Member Workflow: ..."}'), sse_answer(*pieces_of(DRAFT_EN)))
     project_id, _, headers = member(mocked, signer)
-    async with harness() as h:
+    async with harness(**DRAFT_ONLY) as h:
         _, events = await draft(h, project_id, headers)
         # Nothing of the JSON answer was shown, so there is nothing to reset.
         assert [e.event for e in events if e.event != "delta"] == ["done"]
@@ -291,7 +302,7 @@ async def test_prose_then_json_is_reset_before_the_retry(
         sse_answer("Here are the requirements:\n", '```json\n{"actors": []}\n```'), sse_answer(*pieces_of(DRAFT_EN))
     )
     project_id, _, headers = member(mocked, signer)
-    async with harness() as h:
+    async with harness(**DRAFT_ONLY) as h:
         _, events = await draft(h, project_id, headers)
         names = [e.event for e in events]
         reset = names.index("reset")
@@ -319,7 +330,7 @@ async def test_think_block_and_fence_never_reach_the_client(
         sse_answer("<think>\nThe user wants", " a library.\n</think>\n\n```text\n", *pieces_of(DRAFT_EN), "\n```")
     )
     project_id, _, headers = member(mocked, signer)
-    async with harness() as h:
+    async with harness(**DRAFT_ONLY) as h:
         _, events = await draft(h, project_id, headers)
         streamed = "".join(e.data["text"] for e in events if e.event == "delta")
         assert "<think>" not in streamed and "```" not in streamed and "The user wants" not in streamed
@@ -332,7 +343,7 @@ async def test_short_draft_is_delivered_with_a_length_warning(
     short = "Member Workflow:\n* Members borrow books.\n\nBusiness Rules:\n* At most five loans."
     llm.queue(short)
     project_id, _, headers = member(mocked, signer)
-    async with harness() as h:
+    async with harness(**DRAFT_ONLY) as h:
         _, events = await draft(h, project_id, headers)
         done = events[-1]
         assert done.event == "done" and done.data["text"] == short
@@ -363,6 +374,162 @@ async def test_quota_used_up_by_the_first_attempt_stops_the_retry(
         _, events = await draft(h, project_id, headers)
         assert [e.event for e in events] == ["error"] and events[0].data["code"] == "quota-exceeded"
         assert len(llm.requests) == 1
+
+
+# --- writer-1.1: prompt version and self-check (W15.1) --------------------------------------------------------------
+
+
+async def test_default_is_writer_1_1_with_a_check_that_keeps_an_unchanged_draft(
+    harness: HarnessFactory, mocked: FakeServices, llm: FakeLLM, signer: Signer
+):
+    # The check echoes the draft with other spacing and a trailing blank line: the same text.
+    echo = DRAFT_EN.replace("\n* ", "\n*  ").replace(":\n", ":  \n") + "\n\n"
+    llm.queue(sse_answer(*pieces_of(DRAFT_EN)), sse_answer(echo, tokens=(1000, 240)))
+    project_id, user_id, headers = member(mocked, signer)
+    async with harness() as h:
+        _, events = await draft(h, project_id, headers, prompt="A library <for> members & staff")
+        assert "reset" not in [e.event for e in events]
+        done = events[-1].data
+        assert done["text"] == DRAFT_EN and done["promptVersion"] == "writer-1.1"
+        assert done["check"] == {"outcome": "unchanged", "reason": None}
+        # Tokens of both calls behind the text.
+        assert (done["tokensIn"], done["tokensOut"]) == (1900, 490)
+        first, check = llm.requests
+        assert "Write each function once" in first["messages"][0]["content"]
+        assert check["model"] == "uml-writer" and check["reasoning_effort"] == "none"
+        assert check["max_tokens"] == 1536 and "cache" not in check
+        assert check["messages"][0]["content"].startswith("You check the requirements")
+        user = check["messages"][1]["content"]
+        assert user.startswith("<request>\nA library &lt;for&gt; members &amp; staff\n</request>\n<draft>\n")
+        assert f"<draft>\n{DRAFT_EN}\n</draft>\n/no_think" in user
+        assert [(e["step"], e["attempt"], e["outcome"], e["jobId"]) for e in usage(h)] == [
+            ("draft", 0, "accepted", None),
+            ("draft_check", 0, "accepted", None),
+        ]
+        assert usage(h)[1]["requestedModel"] == "uml-writer" and usage(h)[1]["model"] == WRITER_MODEL
+        assert int(await h.redis.get(quota_key(user_id))) == 1150 + 1240
+
+
+async def test_check_that_changes_the_text_resets_and_streams_the_corrected_text(
+    harness: HarnessFactory, mocked: FakeServices, llm: FakeLLM, signer: Signer
+):
+    llm.queue(sse_answer(*pieces_of(DRAFT_EN)), sse_answer(*pieces_of(CHECKED_EN, 300)))
+    project_id, _, headers = member(mocked, signer)
+    async with harness() as h:
+        _, events = await draft(h, project_id, headers)
+        names = [e.event for e in events]
+        assert names.count("reset") == 1 and names[-1] == "done"
+        reset = names.index("reset")
+        assert events[reset].data == {"reason": "draft_check"}
+        before = "".join(e.data["text"] for e in events[:reset])
+        after = "".join(e.data["text"] for e in events[reset + 1 : -1])
+        assert set(names[:reset]) == set(names[reset + 1 : -1]) == {"delta"}
+        # The first draft streamed as it was written; the corrected text replaces it, line by line.
+        assert (
+            before.strip() == DRAFT_EN and after == CHECKED_EN and len(names) - reset - 2 == CHECKED_EN.count("\n") + 1
+        )
+        done = events[-1].data
+        assert done["text"] == CHECKED_EN and done["words"] == word_count(CHECKED_EN)
+        assert done["check"] == {"outcome": "changed", "reason": None}
+        assert [(e["step"], e["outcome"]) for e in usage(h)] == [("draft", "accepted"), ("draft_check", "accepted")]
+
+
+@pytest.mark.parametrize(
+    ("answer", "code"),
+    [
+        ('{"requirements": "Member Workflow: ..."}', "output.json"),
+        (f"Here is the corrected text:\n```json\n{json.dumps({'text': DRAFT_EN})}\n```", "output.json"),
+        ("<think>\nThe draft looks fine.\n</think>", "output.empty"),
+        ("The text has none of the three faults.", "output.short"),
+        # Half of the draft: a summary, not a correction.
+        ("\n".join(DRAFT_EN.splitlines()[:8]), "output.short"),
+    ],
+)
+async def test_unusable_check_answer_keeps_the_first_draft(
+    harness: HarnessFactory, mocked: FakeServices, llm: FakeLLM, signer: Signer, answer: str, code: str
+):
+    llm.queue(sse_answer(*pieces_of(DRAFT_EN)), sse_answer(answer))
+    project_id, _, headers = member(mocked, signer)
+    async with harness() as h:
+        _, events = await draft(h, project_id, headers)
+        assert [e.event for e in events if e.event != "delta"] == ["done"]
+        done = events[-1].data
+        assert done["text"] == DRAFT_EN and done["check"] == {"outcome": "kept-first", "reason": code}
+        assert len(llm.requests) == 2  # never asked again
+        check = usage(h)[1]
+        assert (check["step"], check["outcome"], check["errorCode"]) == ("draft_check", "rejected", code)
+
+
+@pytest.mark.parametrize(
+    ("failure", "reason", "status"),
+    [
+        (httpx.Response(500, json={"error": "boom"}), "model-error", "error"),
+        (httpx.ReadTimeout("slow"), "model-timeout", "timeout"),
+    ],
+)
+async def test_failed_check_call_keeps_the_first_draft(
+    harness: HarnessFactory,
+    mocked: FakeServices,
+    llm: FakeLLM,
+    signer: Signer,
+    failure: httpx.Response | Exception,
+    reason: str,
+    status: str,
+):
+    llm.queue(sse_answer(*pieces_of(DRAFT_EN)), failure)
+    project_id, user_id, headers = member(mocked, signer)
+    async with harness() as h:
+        _, events = await draft(h, project_id, headers)
+        assert [e.event for e in events if e.event != "delta"] == ["done"]
+        done = events[-1].data
+        assert done["text"] == DRAFT_EN and done["check"] == {"outcome": "kept-first", "reason": reason}
+        assert (done["tokensIn"], done["tokensOut"]) == (900, 250)
+        check = usage(h)[1]
+        assert (check["step"], check["status"], check["tokensIn"]) == ("draft_check", status, 0)
+        assert int(await h.redis.get(quota_key(user_id))) == 1150
+
+
+async def test_check_is_skipped_when_the_draft_used_up_the_quota(
+    harness: HarnessFactory, mocked: FakeServices, llm: FakeLLM, signer: Signer
+):
+    llm.queue(sse_answer(*pieces_of(DRAFT_EN)))
+    project_id, user_id, headers = member(mocked, signer)
+    async with harness() as h:
+        await h.redis.set(limit_key(user_id), 1150)
+        _, events = await draft(h, project_id, headers)
+        done = events[-1].data
+        assert done["text"] == DRAFT_EN and done["check"] == {"outcome": "kept-first", "reason": "quota-exceeded"}
+        assert len(llm.requests) == 1 and [e["step"] for e in usage(h)] == ["draft"]
+
+
+async def test_check_setting_off_makes_no_second_call(
+    harness: HarnessFactory, mocked: FakeServices, llm: FakeLLM, signer: Signer
+):
+    llm.queue(DRAFT_EN)
+    project_id, _, headers = member(mocked, signer)
+    async with harness(writer_check=False) as h:
+        _, events = await draft(h, project_id, headers)
+        assert events[-1].data["check"] is None and events[-1].data["promptVersion"] == "writer-1.1"
+        assert len(llm.requests) == 1 and "Write each function once" in llm.requests[0]["messages"][0]["content"]
+        assert [e["step"] for e in usage(h)] == ["draft"]
+
+
+async def test_writer_1_0_is_served_byte_for_byte_and_never_checked(
+    harness: HarnessFactory, mocked: FakeServices, llm: FakeLLM, signer: Signer
+):
+    llm.queue(DRAFT_EN)
+    project_id, _, headers = member(mocked, signer)
+    answers = [{"questionId": "q1", "question": "Who uses it?", "answer": "Members"}]
+    async with harness(writer_prompt="writer-1.0", writer_check=True) as h:
+        _, events = await draft(h, project_id, headers, answers=answers)
+        assert events[-1].data["promptVersion"] == "writer-1.0" and events[-1].data["check"] is None
+        (sent,) = llm.requests
+        expected = prompts.draft_messages(
+            "Create a library system", "en", [prompts.QA("Who uses it?", "Members")], version="writer-1.0"
+        )
+        assert sent["messages"] == expected
+        assert "Write each function once" not in sent["messages"][0]["content"]
+        assert [e["step"] for e in usage(h)] == ["draft"]
 
 
 # --- shared checks --------------------------------------------------------------------------------------------------
@@ -402,7 +569,7 @@ async def test_owner_may_ask_and_unknown_project_is_not_found(
 ):
     llm.queue('{"questions": []}' if path.endswith("clarify") else DRAFT_EN)
     project_id, _, headers = member(mocked, signer, role="owner")
-    async with harness() as h:
+    async with harness(**DRAFT_ONLY) as h:
         assert (await h.client.post(path, json=body(project_id), headers=headers)).status_code == 200
         stranger, _ = new_ids()
         assert (await h.client.post(path, json=body(stranger), headers=headers)).status_code == 404
@@ -500,3 +667,51 @@ async def test_closing_the_draft_stream_cancels_the_model_call(mocked: FakeServi
         with contextlib.suppress(asyncio.CancelledError):
             await reader
         await asyncio.wait_for(cancelled.wait(), timeout=5)
+
+
+async def test_closing_the_stream_during_the_check_cancels_the_check(mocked: FakeServices, llm: FakeLLM):
+    checking, cancelled = asyncio.Event(), asyncio.Event()
+
+    async def held_open() -> httpx.Response:
+        checking.set()
+        try:
+            await asyncio.Event().wait()  # the writer is still checking
+        except asyncio.CancelledError:
+            cancelled.set()
+            raise
+        raise AssertionError("unreachable")
+
+    llm.queue(sse_answer(*pieces_of(DRAFT_EN)), held_open)
+    project_id, user_id = new_ids()
+    events = RecordingEvents()
+    async with httpx.AsyncClient() as http:
+        quota = Quota(fakeredis.FakeAsyncRedis(), default_limit=10_000)
+        writer = WriterService(
+            projects=ProjectClient(http, base_url=PROJECT_URL, internal_token=INTERNAL_TOKEN),
+            quota=quota,
+            meter=Meter(quota, events, Prices(0.3, 2.5)),
+            clarify_llm=LiteLLMClient(
+                http, base_url=LITELLM_URL, api_key="k", alias="uml-writer", timeout_s=5, max_tokens=100
+            ),
+            draft_llm=LiteLLMClient(
+                http, base_url=LITELLM_URL, api_key="k", alias="uml-writer", timeout_s=30, max_tokens=100
+            ),
+            max_prompt_chars=8_000,
+        )
+        stream = writer.stream_draft(DraftInput(user_id, project_id, "en", "A library", ()))
+        shown: list[str] = []
+
+        async def read() -> None:
+            async for name, data in stream:
+                shown.append(name)
+                assert name == "delta", data
+
+        reader = asyncio.create_task(read())
+        await asyncio.wait_for(checking.wait(), timeout=5)
+        reader.cancel()
+        with contextlib.suppress(asyncio.CancelledError):
+            await reader
+        await asyncio.wait_for(cancelled.wait(), timeout=5)
+        # The draft was shown and recorded; the cancelled check is neither finished nor recorded.
+        assert shown and set(shown) == {"delta"}
+        assert [e["step"] for e in events.of("usage.recorded")] == ["draft"]

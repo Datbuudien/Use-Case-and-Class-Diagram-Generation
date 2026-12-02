@@ -8,6 +8,8 @@ from typing import Literal
 from pydantic import AliasChoices, Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from app.writer.prompts import WRITER_PROMPT_VERSION, WriterPromptVersion
+
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore", populate_by_name=True)
@@ -62,8 +64,15 @@ class Settings(BaseSettings):
         default=180, gt=0, validation_alias=AliasChoices("AI_WRITER_DRAFT_TIMEOUT_S", "writer_draft_timeout_s")
     )
     writer_clarify_max_tokens: int = Field(default=512, gt=0)
-    # 350 Vietnamese words are about 700 Qwen tokens; the margin lets a slightly long draft finish its sentence.
+    # 350 Vietnamese words are about 700 Qwen tokens; the margin lets a slightly long draft finish its sentence. The
+    # self-check answers with a whole draft too, so it uses the same budget and timeout.
     writer_draft_max_tokens: int = Field(default=1_536, gt=0)
+    # Draft prompt (W15.1): writer-1.1 by default; writer-1.0 (W14) stays selectable for comparisons.
+    writer_prompt: WriterPromptVersion = Field(
+        default=WRITER_PROMPT_VERSION, validation_alias=AliasChoices("AI_WRITER_PROMPT", "writer_prompt")
+    )
+    # writer-1.1's self-check call after the draft; ignored with writer-1.0.
+    writer_check: bool = Field(default=True, validation_alias=AliasChoices("AI_WRITER_CHECK", "writer_check"))
     # Repair rounds after the first attempt (PLAN §9.2 ablation: 0 turns the loop off).
     max_repair_rounds: int = Field(
         default=2, ge=0, le=5, validation_alias=AliasChoices("AI_MAX_REPAIR_ROUNDS", "max_repair_rounds")

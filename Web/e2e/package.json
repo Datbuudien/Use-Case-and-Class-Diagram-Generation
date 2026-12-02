@@ -18,7 +18,10 @@
     "eval:short:summary": "tsx eval/short-requests/summarize.ts",
     "eval:short:blind": "tsx eval/short-requests/blind.ts",
     "eval:short:score": "tsx eval/short-requests/score-blind.ts",
-    "test:eval": "tsx --test eval/short-requests/lib.test.ts"
+    "eval:writer-dev": "tsx eval/writer-dev/run.ts",
+    "eval:writer-dev:novelty": "tsx eval/short-requests/check-novelty.ts --requests eval/writer-dev/requests.json --avoid eval/short-requests/requests.json",
+    "eval:writer-dev:summary": "tsx eval/writer-dev/summarize.ts",
+    "test:eval": "tsx --test eval/short-requests/lib.test.ts eval/writer-dev/lib.test.ts"
   },
   "devDependencies": {
     "@hocuspocus/provider": "^4.7.0",

@@ -1,9 +1,14 @@
 """Use cases behind /ai/requirements: who may ask, what the writer is asked, what is charged and recorded.
 
 Both calls pass the same checks as starting a job (cleaned prompt, editor role, quota) and every model call is
-charged to the daily quota and announced as `usage.recorded` (step `clarify` / `draft`, no job). Clarify never
-blocks the user: whatever goes wrong after the checks, the answer is "no questions". A draft streams; a client that
-goes away cancels the model call with it.
+charged to the daily quota and announced as `usage.recorded` (step `clarify` / `draft` / `draft_check`, no job).
+Clarify never blocks the user: whatever goes wrong after the checks, the answer is "no questions". A draft streams; a
+client that goes away cancels the model call with it.
+
+With writer-1.1 (and AI_WRITER_CHECK on) an accepted draft gets one more call, the self-check, before `done`. Its
+answer is not streamed as it comes: only when it changed the text does the client get `reset` and then the corrected
+text as `delta` events. A check that fails, answers unusably or finds the quota used up leaves the first draft — it
+never turns a good draft into an error.
 """
 
 from __future__ import annotations
@@ -24,6 +29,7 @@ from app.domain.job import ErrorCode, StepOutcome
 from app.domain.requirements import (
     ClarifyRequest,
     ClarifyResponse,
+    DraftCheck,
     DraftDone,
     DraftRequest,
     DraftWarning,
@@ -39,14 +45,17 @@ from app.writer.output import (
     InvalidAnswer,
     clean_draft,
     draft_problem,
+    judge_check,
     parse_questions,
     word_count,
 )
+from app.writer.prompts import WRITER_PROMPT_VERSION, WriterPromptVersion
 
 log = logging.getLogger(__name__)
 
 CLARIFY_STEP = "clarify"
 DRAFT_STEP = "draft"
+CHECK_STEP = "draft_check"
 # The first answer and one more after a refusal.
 ATTEMPTS = 2
 
@@ -73,6 +82,8 @@ class WriterService:
         clarify_llm: LiteLLMClient,
         draft_llm: LiteLLMClient,
         max_prompt_chars: int,
+        prompt_version: WriterPromptVersion = WRITER_PROMPT_VERSION,
+        self_check: bool = True,
     ) -> None:
         self._projects = projects
         self._quota = quota
@@ -80,6 +91,9 @@ class WriterService:
         self._clarify_llm = clarify_llm
         self._draft_llm = draft_llm
         self._max_prompt_chars = max_prompt_chars
+        self._prompt_version = prompt_version
+        # The self-check belongs to writer-1.1: writer-1.0 stays exactly what W14 measured.
+        self._self_check = self_check and prompt_version != "writer-1.0"
 
     async def _admit(self, principal: Principal, project_id: UUID, prompt: str) -> str:
         text = clean_prompt(prompt, self._max_prompt_chars)
@@ -176,7 +190,7 @@ class WriterService:
         """Streams deltas through `emit` and returns the closing event."""
 
         user, project = draft.user_id, draft.project_id
-        messages = prompts.draft_messages(draft.prompt, draft.language, draft.answers)
+        messages = prompts.draft_messages(draft.prompt, draft.language, draft.answers, self._prompt_version)
         for attempt in range(ATTEMPTS):
             if attempt and not await self._quota_left(user):
                 return _error(ErrorCode.QUOTA_EXCEEDED, "the daily AI token quota is used up")
@@ -196,7 +210,16 @@ class WriterService:
             refusal = draft_problem(completion.content, text)
             if refusal is None:
                 await self._record(user, project, DRAFT_STEP, attempt, completion, StepOutcome.ACCEPTED)
-                return ("done", self._done(draft, text, completion, attempt).model_dump(by_alias=True))
+                check: DraftCheck | None = None
+                checked: Completion | None = None
+                if self._self_check:
+                    text, check, checked = await self._check(draft, text)
+                    if check.outcome == "changed":
+                        emit(("reset", {"reason": CHECK_STEP}))
+                        for line in text.splitlines(keepends=True):
+                            emit(("delta", {"text": line}))
+                done = self._done(draft, text, completion, attempt, check, checked)
+                return ("done", done.model_dump(by_alias=True))
             await self._record(user, project, DRAFT_STEP, attempt, completion, StepOutcome.REJECTED, refusal.code)
             log.info("Draft for project %s: answer refused (%s), attempt %d", project, refusal, attempt)
             if attempt + 1 < ATTEMPTS:
@@ -205,28 +228,74 @@ class WriterService:
                 messages = prompts.draft_retry(messages, completion.content, str(refusal))
         return _error(ErrorCode.INVALID_OUTPUT, "the writer did not answer with a requirements text, twice")
 
-    def _done(self, draft: DraftInput, text: str, completion: Completion, attempt: int) -> DraftDone:
+    async def _check(self, draft: DraftInput, text: str) -> tuple[str, DraftCheck, Completion | None]:
+        """writer-1.1's self-check of an accepted draft: (final text, what happened, the check's completion)."""
+
+        user, project = draft.user_id, draft.project_id
+        if not await self._quota_left(user):
+            log.info("Draft check for project %s: skipped, the daily quota is used up", project)
+            return text, DraftCheck(outcome="kept-first", reason=ErrorCode.QUOTA_EXCEEDED.value), None
+        messages = prompts.check_messages(text, draft.prompt, draft.language)
+        try:
+            completion = await self._draft_llm.complete(messages)
+        except ModelCallFailed as failure:
+            await self._record_failure(user, project, CHECK_STEP, 0, self._draft_llm, failure)
+            log.warning("Draft check for project %s: model call failed (%s), first draft kept", project, failure.reason)
+            code = ErrorCode.MODEL_TIMEOUT if failure.timeout else ErrorCode.MODEL_ERROR
+            return text, DraftCheck(outcome="kept-first", reason=code.value), None
+        result = judge_check(completion.content, text)
+        if result.refusal is None:
+            await self._record(user, project, CHECK_STEP, 0, completion, StepOutcome.ACCEPTED)
+        else:
+            await self._record(user, project, CHECK_STEP, 0, completion, StepOutcome.REJECTED, result.refusal.code)
+        log.info(
+            "Draft check for project %s: %s%s, %d -> %d words, latency=%d ms",
+            project,
+            result.outcome,
+            f" ({result.refusal})" if result.refusal else "",
+            word_count(text),
+            word_count(result.text),
+            completion.latency_ms,
+        )
+        reason = result.refusal.code if result.refusal else None
+        return result.text, DraftCheck(outcome=result.outcome, reason=reason), completion
+
+    def _done(
+        self,
+        draft: DraftInput,
+        text: str,
+        completion: Completion,
+        attempt: int,
+        check: DraftCheck | None,
+        checked: Completion | None,
+    ) -> DraftDone:
         words = word_count(text)
         warnings: list[DraftWarning] = []
         if not MIN_WORDS <= words <= MAX_WORDS:
             warnings.append(DraftWarning(code="length", message=f"the text has {words} words; 150 to 350 are expected"))
             log.warning("Draft for project %s: %d words, outside %d-%d", draft.project_id, words, MIN_WORDS, MAX_WORDS)
         log.info(
-            "Draft for project %s: %d words, lang=%s answers=%d attempt=%d latency=%d ms",
+            "Draft for project %s: %d words, lang=%s answers=%d attempt=%d latency=%d ms prompt=%s check=%s",
             draft.project_id,
             words,
             draft.language,
             len(draft.answers),
             attempt,
             completion.latency_ms,
+            self._prompt_version,
+            check.outcome if check else "off",
         )
+        # Tokens of the calls behind the final text: the accepted draft and, when it answered, the check.
+        calls = [completion] if checked is None else [completion, checked]
         return DraftDone(
             text=text,
             words=words,
             model=completion.model,
-            tokens_in=completion.tokens_in,
-            tokens_out=completion.tokens_out,
+            tokens_in=sum(c.tokens_in for c in calls),
+            tokens_out=sum(c.tokens_out for c in calls),
             warnings=warnings,
+            prompt_version=self._prompt_version,
+            check=check,
         )
 
     # --- usage --------------------------------------------------------------------------------------------------

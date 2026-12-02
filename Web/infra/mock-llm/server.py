@@ -15,8 +15,9 @@ prose (rejected by the AI service), `[mock:slow]` waits a few seconds first (tim
 `think: false` gets the junk the real fine-tuned model produces in that case (KI-054), so a regression shows.
 
 It also stands in for the requirements writer (LiteLLM alias `uml-writer`, the base qwen3:8b in production): a
-request for MOCK_WRITER_MODEL is answered by `writer_answer` — fixed clarifying questions or a fixed requirements
-text, see there. Without `think: false` the writer's answer starts with a `<think>` block, as the base model's does.
+request for MOCK_WRITER_MODEL is answered by `writer_answer` — fixed clarifying questions, a fixed requirements
+text, or writer-1.1's self-check of a draft (the same text unless a marker asks for a change), see there. Without
+`think: false` the writer's answer starts with a `<think>` block, as the base model's does.
 
 Standard library only: `python server.py` with SAMPLE_PATH and PORT in the environment.
 """
@@ -269,6 +270,22 @@ Quy tắc nghiệp vụ:
 * Một lượt thuê chỉ được thu phí thành công tối đa một lần.""",  # noqa: E501 - one line per bullet
 }
 
+# writer-1.1's self-check with `[mock:check-changes]`: the draft with one action bullet added for the station operator.
+WRITER_CHECKED = {
+    "en": WRITER_DRAFT["en"].replace(
+        "* A station operator puts a repaired bike back into service at its station.",
+        "* A station operator puts a repaired bike back into service at its station.\n"
+        "* A station operator confirms each damage report, which keeps the bike under maintenance until it is "
+        "repaired.",
+    ),
+    "vi": WRITER_DRAFT["vi"].replace(
+        "* Nhân viên trạm đưa chiếc xe đã sửa xong trở lại phục vụ tại trạm của nó.",
+        "* Nhân viên trạm đưa chiếc xe đã sửa xong trở lại phục vụ tại trạm của nó.\n"
+        "* Nhân viên trạm xác nhận từng báo hỏng của xe.",
+    ),
+}
+WRITER_CHECK_NO_FAULTS = "The text has none of the three faults."
+
 WRITER_SHORT_DRAFT = {
     "en": "Riders rent bikes at stations and return them later. Operators move bikes between stations.",
     "vi": "Người thuê xe thuê xe tại trạm và trả lại sau. Nhân viên trạm chuyển xe giữa các trạm.",
@@ -283,18 +300,31 @@ _VIETNAMESE = re.compile(r"[ăâđêôơưàáạảãằắặẳẵầấậ�
 def writer_answer(messages: list[dict[str, Any]]) -> tuple[str, str]:
     """(task, content) for one request to the requirements writer.
 
-    The task follows from the request: `<answers>` in it → draft; otherwise the literal `"questions"` (the key of the
-    JSON the clarify prompt asks for) → clarify; otherwise draft. The language is Vietnamese when the request has
-    Vietnamese letters or `[mock:vi]`, else English. Markers anywhere in the request steer the failure paths:
+    The task follows from the request: a `<draft>` block in the user turn → check (writer-1.1's self-check of a draft);
+    `<answers>` in it → draft; otherwise the literal `"questions"` (the key of the JSON the clarify prompt asks for) →
+    clarify; otherwise draft. The language is Vietnamese when the request has Vietnamese letters or `[mock:vi]`, else
+    English. Markers anywhere in the request steer the failure paths (the check prompt carries the request too):
 
     - clarify: (none) the three fixed questions · `[mock:no-questions]` `{"questions": []}` · `[mock:bad-json]` prose,
       not JSON
     - draft: (none) the fixed requirements text (about 230 words) · `[mock:json-draft]` a JSON object instead of text ·
       `[mock:short-draft]` a 14-word text (below the expected length)
+    - check: (none) the draft exactly as it came · `[mock:check-changes]` the fixed text with one bullet more
+      (WRITER_CHECKED) · `[mock:check-json]` the draft inside a JSON object · `[mock:check-short]` one sentence, no text
     """
 
     text = "\n".join(str(m.get("content", "")) for m in messages)
+    user = next((str(m.get("content", "")) for m in reversed(messages) if m.get("role") == "user"), "")
     language = "vi" if "[mock:vi]" in text or _VIETNAMESE.search(text) else "en"
+    if "<draft>" in user:
+        draft = _block(user, "draft") or ""
+        if "[mock:check-changes]" in user:
+            return "check", WRITER_CHECKED[language]
+        if "[mock:check-json]" in user:
+            return "check", json.dumps({"requirements": draft}, ensure_ascii=False)
+        if "[mock:check-short]" in user:
+            return "check", WRITER_CHECK_NO_FAULTS
+        return "check", draft
     if "<answers>" not in text and '"questions"' in text:
         if "[mock:bad-json]" in text:
             return "clarify", "Sure! Here are a few questions to understand your system better."

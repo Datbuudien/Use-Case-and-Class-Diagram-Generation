@@ -5,6 +5,13 @@ Fixed on 2026-11-30, **before any run**. The requests, answer sheets and domain 
 `run.ts` refuses to start when the file's hash is not the one written here. Any later change to this protocol or to
 that file is a deviation and is reported with the results.
 
+**Change of 2026-12-02, before any run.** §2 names the writer prompt `writer-1.1` with its self-check instead of
+`writer-1.0`: manual tries with the real models showed `writer-1.0` drafts that repeated one function under two
+roles, split one job into vague verbs and stated rules needing a person without that person's action, and the
+fine-tuned model drew duplicate use cases from them. §6 and §7 note the self-check where the writer's calls and times
+are listed. The requests, answer sheets, answer rule, arms, metrics and decisions are unchanged; `requests.json` and
+its SHA-256 are unchanged. The change is reported with the results.
+
 ## 1. Question
 
 The fine-tuned model (`uml-qwen3-8b:v1.1`) was trained on requirements of 126–414 words (median about 270). Users
@@ -19,8 +26,14 @@ an input it handles better than the short request itself?
 - Models on one Kaggle server, GPU T4 x2, one Cloudflare tunnel (`ml/serve/kaggle_serve_ollama.ipynb`):
   `uml-qwen3-8b:v1.1` behind LiteLLM `uml-default`, `qwen3:8b` behind `uml-writer`. Thinking off per request,
   temperature 0, no fallback model (no Gemini key: a fallback would show in the `fallbackCalls` column).
-- Writer prompts `writer-1.0` (`services/ai/app/writer/prompts.py`), few-shot from the train split of
-  `uml-v1.1.0` only (`source_a1d0a798920776d3304d`, `source_0ccb4db68ce0e7fa24e0`).
+- Writer prompt `writer-1.1` with its self-check (`services/ai/app/writer/prompts.py`; the AI service defaults
+  `AI_WRITER_PROMPT=writer-1.1`, `AI_WRITER_CHECK=true`; until 2026-12-02 this read `writer-1.0`, see the change note
+  above): the draft prompt of `writer-1.0` plus three rules — each function once, under the role that does it, a
+  shared one as one bullet naming both roles; concrete verbs, one bullet per job on one kind of data; a rule that
+  needs a person to act has that person's action bullet — and one more writer call after the draft that checks it for
+  these three faults and returns the corrected draft or the same text (step `draft_check`; an unusable answer keeps
+  the first draft). Clarify is unchanged. Few-shot from the train split of `uml-v1.1.0` only
+  (`source_a1d0a798920776d3304d`, `source_0ccb4db68ce0e7fa24e0`).
 - One seed: decoding is greedy, but GPU arithmetic may still differ between runs; each request runs once per arm.
 
 ## 3. Requests
@@ -132,7 +145,7 @@ Per run (one request in one arm), read from the platform — the job and its ste
 | `warnings`          | mild lint errors a succeeded job was written with                                                                                                                                                         |
 | element counts      | actors, use cases, use case relations, classes (incl. interfaces, enums), class relations, constraints added by a succeeded job; `totalElements` = actors + use cases + classes + both kinds of relations |
 | `promptWords`       | words of the text sent to the fine-tuned model                                                                                                                                                            |
-| writer              | wall time of clarify + draft (script clock), number of writer calls, their model latency and tokens                                                                                                       |
+| writer              | wall time of clarify + draft, the self-check included (script clock), number of writer calls (clarify, draft, `draft_check`), their model latency and tokens                                              |
 | `jobTotalMs`        | job `finishedAt − createdAt`; `timeToDiagramMs` = writer wall time + `jobTotalMs` (no human reading time)                                                                                                 |
 
 **Decisions, fixed now.** Primary metric `succeeded`; secondary `lintCleanNoRepair` and `schemaValidFirst`. For each
@@ -151,7 +164,8 @@ description only: more elements is not better diagrams.
 ## 7. Outputs
 
 `run.ts` writes, under `Web/docs/measurements/`: `<day>-short-requests-<label>-jobs.csv` (one row per run, every
-metric above), `-writer.csv` (questions, answers, draft text, writer times), `-calls.csv` (every model call: step,
+metric above), `-writer.csv` (questions, answers, draft text, writer times, prompt version and the self-check's
+outcome), `-calls.csv` (every model call: step,
 attempt, outcome, model, cache hit, fallback, tokens, latency) and `-diagrams/` (the PlantUML of every generated
 diagram, rendered by the dataset's own renderer). `summarize.ts` writes `-summary.csv` (every number of the tables,
 one per row) and `-summary.md`. Every number reported in the README or the thesis is copied from the summary and

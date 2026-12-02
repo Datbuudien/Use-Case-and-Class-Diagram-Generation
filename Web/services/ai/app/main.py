@@ -36,7 +36,7 @@ from app.settings import Settings, get_settings
 from app.usage.events import Events, NoEvents, RabbitEvents
 from app.usage.meter import Meter, Prices
 from app.usage.quota import Quota
-from app.writer.prompts import WRITER_PROMPT_VERSION, few_shots
+from app.writer.prompts import few_shots
 from app.writer.service import WriterService
 
 log = logging.getLogger("app")
@@ -95,6 +95,8 @@ def _build_writer(
         clarify_llm=client(settings.writer_clarify_timeout_s, settings.writer_clarify_max_tokens),
         draft_llm=client(settings.writer_draft_timeout_s, settings.writer_draft_max_tokens),
         max_prompt_chars=settings.max_prompt_chars,
+        prompt_version=settings.writer_prompt,
+        self_check=settings.writer_check,
     )
 
 
@@ -170,14 +172,15 @@ def create_app(
         examples = few_shots()  # a tampered example stops the start-up here, not the first draft
         log.info(
             "AI service ready: prompt version %s, IR schema %s, pipeline %s, model alias %s, %d worker(s); "
-            "writer %s, prompt %s, examples %s",
+            "writer %s, prompt %s, self-check %s, examples %s",
             PROMPT_VERSION,
             SCHEMA_VERSION,
             s.pipeline,
             s.model_alias,
             s.worker_concurrency,
             s.writer_alias,
-            WRITER_PROMPT_VERSION,
+            s.writer_prompt,
+            "on" if s.writer_check and s.writer_prompt != "writer-1.0" else "off",
             ",".join(f"{e.language}:{e.source_id}" for e in examples.values()),
         )
         try:

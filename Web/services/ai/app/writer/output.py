@@ -1,5 +1,6 @@
 """What the writer's answers are turned into: questions parsed from JSON, a draft cleaned of think blocks and code
-fences, and the check that refuses a draft that is JSON instead of plain text.
+fences, the check that refuses a draft that is JSON instead of plain text, and the judgement of writer-1.1's
+self-check answer (corrected text, same text, or unusable — then the first draft stays).
 
 A draft streams to the user while it is written. DraftStream decides from the first characters whether the answer
 is a JSON object (then nothing of it is shown) and leaves out a leading think block and a wrapping code fence. Only
@@ -11,6 +12,7 @@ from __future__ import annotations
 import json
 import re
 from dataclasses import dataclass
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_validator
 
@@ -27,6 +29,10 @@ MAX_QUESTION_TEXT = 300
 MAX_SUGGESTION_TEXT = 80
 MIN_WORDS = 120
 MAX_WORDS = 400
+# A checked text shorter than this share of the first draft is a summary, not a correction: merging duplicates
+# shortens a draft by a few bullets, never by half.
+CHECK_MIN_SHARE = 0.6
+_DRAFT_TAG = re.compile(r"^\s*<draft>\s*\n?|\n?\s*</draft>\s*$", re.IGNORECASE)
 
 
 class InvalidAnswer(ValueError):
@@ -142,6 +148,54 @@ def draft_problem(raw: str, cleaned: str) -> InvalidAnswer | None:
     if looks_like_json(raw, cleaned):
         return InvalidAnswer("output.json", "JSON, not plain text")
     return None
+
+
+# --- self-check (writer-1.1) ----------------------------------------------------------------------------------------
+
+CheckOutcome = Literal["changed", "unchanged", "kept-first"]
+
+
+@dataclass(frozen=True)
+class CheckResult:
+    """`text` is the final draft: the corrected text when the check changed it, otherwise the first draft as it was.
+    `refusal` says why an answer was not used (`kept-first`)."""
+
+    text: str
+    outcome: CheckOutcome
+    refusal: InvalidAnswer | None = None
+
+
+def unescape_echo(answer: str, draft: str) -> str:
+    """The checked text with the entities of its own escaping undone: a draft that held `&` or `<` was sent escaped
+    and may come back that way. A draft that itself holds such an entity is left alone."""
+
+    if any(entity in draft for entity in ("&amp;", "&lt;", "&gt;")):
+        return answer
+    return answer.replace("&lt;", "<").replace("&gt;", ">").replace("&amp;", "&")
+
+
+def _lines(text: str) -> list[str]:
+    # Lines with their spacing normalised; blank lines do not count.
+    return [" ".join(line.split()) for line in text.splitlines() if line.strip()]
+
+
+def judge_check(raw: str, draft: str) -> CheckResult:
+    """Post-checks the self-check's answer like a draft: JSON, empty or too short keeps the first draft — the check
+    never makes the result worse than no check. An answer that differs from the draft only in spacing or blank lines
+    is the same text."""
+
+    text = unescape_echo(_DRAFT_TAG.sub("", clean_draft(raw)).strip(), draft)
+    refusal = draft_problem(raw, text)
+    if refusal is None:
+        words, draft_words = word_count(text), word_count(draft)
+        # Under 60 % of the draft, or under the length floor that the draft itself reached.
+        if words < draft_words * CHECK_MIN_SHARE or words < MIN_WORDS <= draft_words:
+            refusal = InvalidAnswer("output.short", f"{words} words")
+    if refusal is not None:
+        return CheckResult(draft, "kept-first", refusal)
+    if _lines(text) == _lines(draft):
+        return CheckResult(draft, "unchanged")
+    return CheckResult(text, "changed")
 
 
 @dataclass

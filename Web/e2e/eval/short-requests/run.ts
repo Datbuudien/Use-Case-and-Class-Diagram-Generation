@@ -12,7 +12,9 @@
  *
  * Every figure comes from the platform: the job and its steps (GET /api/ai/jobs/{id}), the `usage.recorded` events on
  * RabbitMQ (writer and model calls, latency, tokens, cache hits), the job's change set (element counts). The writer's
- * wall time is this script's clock around the clarify and draft calls.
+ * wall time is this script's clock around the clarify and draft calls. The writer is whatever the AI service serves —
+ * since W15.1 writer-1.1 with its self-check (step `draft_check`, counted among the writer calls; the draft's wall time
+ * includes it) — and the writer CSV records the prompt version and the check's outcome of every draft.
  *
  *   npm run model:url -- https://<tunnel>.trycloudflare.com     # both models, see the README
  *   npx tsx eval/short-requests/run.ts --label uml-qwen3-8b-v1.1 --config kaggle-t4x2-tunnel
@@ -22,11 +24,9 @@
  * PlantUML of every generated diagram in …-diagrams/. Exit code 2 when any model call came from LiteLLM's cache.
  */
 import { randomUUID } from 'node:crypto'
-import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
 import { appendFile, mkdir, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import amqp from 'amqplib'
 import {
   answerQuestions,
   ARMS,
@@ -34,88 +34,40 @@ import {
   elementCounts,
   loadRequests,
   MEASUREMENTS,
-  parseSse,
   PROTOCOL_DIR,
   readTable,
   toCsv,
-  WEB,
   wordCount,
   type Answer,
   type Arm,
   type Cell,
-  type Change,
-  type JobStep,
   type Question,
   type ShortRequest,
 } from './lib'
+import {
+  defaultRabbitUrl,
+  Events,
+  HttpError,
+  INFRA_JOB_ERRORS,
+  INFRA_WRITER_ERRORS,
+  PASSWORD,
+  Platform,
+  sleep,
+  WRITER_STEPS,
+  type Job,
+  type PlatformOptions,
+  type Usage,
+} from './platform'
 
-const PASSWORD = 'correct horse battery staple'
-const INFRA_JOB_ERRORS = new Set(['model-error', 'model-timeout', 'collab-unavailable', 'interrupted'])
-const INFRA_WRITER_ERRORS = new Set(['model-error', 'model-timeout', 'stream-lost', 'internal', 'network'])
-
-type Options = {
-  gateway: string
+type Options = PlatformOptions & {
   rabbit: string
   label: string
   config: string
   day: string
   arms: Arm[]
   only: Set<string> | null
-  compose: string[]
   purge: boolean
-  quotaLimit: number
   jobTimeoutMinutes: number
-}
-
-type Usage = {
-  userId: string
-  projectId: string
-  jobId: string | null
-  step: string
-  attempt: number
-  requestedModel: string | null
-  model: string
-  tokensIn: number
-  tokensOut: number
-  latencyMs: number
-  status: string
-  outcome: string | null
-  errorCode: string | null
-  cacheHit: boolean
-  fallback: boolean
-}
-
-type Job = {
-  id: string
-  status: string
-  error: { code: string } | null
-  warnings: unknown[] | null
-  changeSet: Change[] | null
-  createdAt: string
-  startedAt: string | null
-  finishedAt: string | null
-  steps: JobStep[]
-}
-
-type DraftDone = {
-  text: string
-  words: number
-  model: string
-  tokensIn: number
-  tokensOut: number
-  warnings: { code: string }[]
-}
-type DraftResult = { ok: true; done: DraftDone; resets: number } | { ok: false; code: string; resets: number }
-
-function readEnv(): Record<string, string> {
-  const file = join(WEB, 'infra', '.env')
-  if (!existsSync(file)) return {}
-  return Object.fromEntries(
-    readFileSync(file, 'utf8')
-      .split(/\r?\n/)
-      .filter((line) => line && !line.startsWith('#') && line.includes('='))
-      .map((line) => [line.slice(0, line.indexOf('=')), line.slice(line.indexOf('=') + 1)]),
-  )
 }
 
 function parseOptions(argv: string[]): Options {
@@ -123,16 +75,12 @@ function parseOptions(argv: string[]): Options {
     const index = argv.indexOf(`--${name}`)
     return index === -1 ? fallback : (argv[index + 1] ?? fallback)
   }
-  const env = readEnv()
   const arms = value('arms', ARMS.join(',')).split(',') as Arm[]
   for (const arm of arms) if (!ARMS.includes(arm)) throw new Error(`unknown arm ${arm}; arms are ${ARMS.join(', ')}`)
   const only = value('requests', '')
   return {
     gateway: value('gateway', process.env.E2E_GATEWAY_URL ?? 'http://localhost:8080'),
-    rabbit: value(
-      'rabbit',
-      `amqp://${encodeURIComponent(env.RABBITMQ_USER ?? 'uml')}:${encodeURIComponent(env.RABBITMQ_PASSWORD ?? '')}@localhost:5672`,
-    ),
+    rabbit: value('rabbit', defaultRabbitUrl()),
     label: value('label', 'model'),
     config: value('config', 'unspecified'),
     day: value('day', new Date().toISOString().slice(0, 10)),
@@ -143,158 +91,6 @@ function parseOptions(argv: string[]): Options {
     purge: !argv.includes('--no-purge'),
     quotaLimit: Number(value('quota-limit', '100000000')),
     jobTimeoutMinutes: Number(value('job-timeout-minutes', '20')),
-  }
-}
-
-const sleep = (ms: number) => new Promise<void>((wake) => setTimeout(wake, ms))
-
-class Platform {
-  constructor(private readonly options: Options) {}
-
-  private composeArgs(): string[] {
-    return [...this.options.compose.flatMap((file) => ['-f', file]), '--env-file', 'infra/.env']
-  }
-
-  docker(args: string[]): string {
-    return execFileSync('docker', ['compose', ...this.composeArgs(), ...args], { cwd: WEB, encoding: 'utf8' })
-  }
-
-  /** LiteLLM caches in Redis and in memory: both go, so no answer of an earlier arm can be replayed. */
-  purgeCache(): void {
-    this.docker([
-      'exec',
-      '-T',
-      'redis',
-      'sh',
-      '-c',
-      `redis-cli --scan --pattern 'litellm.cache:*' | xargs -r redis-cli del`,
-    ])
-    this.docker(['up', '-d', '--wait', '--force-recreate', '--no-deps', 'litellm'])
-  }
-
-  /** 60 generations and their writer calls are far beyond the default daily quota of one account. */
-  raiseQuota(userId: string): void {
-    this.docker(['exec', '-T', 'redis', 'redis-cli', 'SET', `quota:limit:${userId}`, String(this.options.quotaLimit)])
-  }
-
-  /**
-   * The gateway limits each account's AI calls per second (`rate-limited`, 429): wait as long as it says and ask
-   * again. A 429 for the quota (`quota-exceeded`) is an answer, not a reason to wait.
-   */
-  private async fetchPolitely(url: string, init: RequestInit): Promise<Response> {
-    for (let attempt = 0; ; attempt++) {
-      const response = await fetch(url, init)
-      if (response.status !== 429 || attempt === 10) return response
-      const problem = (await response
-        .clone()
-        .json()
-        .catch(() => null)) as { type?: string } | null
-      if (!problem?.type?.endsWith('/rate-limited')) return response
-      await sleep(Math.max(Number(response.headers.get('retry-after') ?? 1), 1) * 1000)
-    }
-  }
-
-  async call<T>(token: string | null, method: string, path: string, body?: unknown): Promise<T> {
-    const response = await this.fetchPolitely(`${this.options.gateway}${path}`, {
-      method,
-      headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
-      body: body === undefined ? undefined : JSON.stringify(body),
-    })
-    if (!response.ok)
-      throw new HttpError(response.status, `${method} ${path} → ${response.status} ${await response.text()}`)
-    const type = response.headers.get('content-type') ?? ''
-    return (type.includes('json') ? await response.json() : await response.text()) as T
-  }
-
-  logIn(email: string): Promise<string> {
-    return this.call<{ accessToken: string }>(null, 'POST', '/api/auth/login', { email, password: PASSWORD }).then(
-      (answer) => answer.accessToken,
-    )
-  }
-
-  async draft(token: string, body: unknown): Promise<DraftResult> {
-    let resets = 0
-    let response: Response
-    try {
-      response = await this.fetchPolitely(`${this.options.gateway}/api/ai/requirements/draft`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream', Authorization: `Bearer ${token}` },
-        body: JSON.stringify(body),
-        signal: AbortSignal.timeout(10 * 60_000),
-      })
-    } catch {
-      return { ok: false, code: 'network', resets }
-    }
-    if (!response.ok || !response.body) return { ok: false, code: `http-${response.status}`, resets }
-    const decoder = new TextDecoder()
-    let buffer = ''
-    try {
-      for await (const chunk of response.body) {
-        buffer += decoder.decode(chunk as Uint8Array, { stream: true })
-        const parsed = parseSse(buffer)
-        buffer = parsed.rest
-        for (const event of parsed.events) {
-          const data = JSON.parse(event.data) as Record<string, unknown>
-          if (event.event === 'reset') resets++
-          else if (event.event === 'done') return { ok: true, done: data as unknown as DraftDone, resets }
-          else if (event.event === 'error') return { ok: false, code: String(data.code ?? 'internal'), resets }
-        }
-      }
-    } catch {
-      return { ok: false, code: 'stream-lost', resets }
-    }
-    return { ok: false, code: 'stream-lost', resets }
-  }
-}
-
-class HttpError extends Error {
-  constructor(
-    readonly status: number,
-    message: string,
-  ) {
-    super(message)
-  }
-}
-
-/** The platform's events for this script's account, collected as they arrive. */
-class Events {
-  readonly usage: Usage[] = []
-  readonly ends = new Map<string, { status: string; errorCode: string | null }>()
-  userId = ''
-
-  async start(url: string): Promise<() => Promise<void>> {
-    const connection = await amqp.connect(url)
-    const channel = await connection.createChannel()
-    await channel.assertExchange('uml.events', 'topic', { durable: true })
-    const { queue } = await channel.assertQueue('', { exclusive: true, autoDelete: true })
-    await channel.bindQueue(queue, 'uml.events', 'usage.recorded')
-    await channel.bindQueue(queue, 'uml.events', 'ai.job.#')
-    await channel.consume(queue, (message) => {
-      if (!message) return
-      const event = JSON.parse(message.content.toString('utf8')) as { type: string; payload: Record<string, unknown> }
-      if (event.payload.userId === this.userId) {
-        if (event.type === 'usage.recorded') this.usage.push(event.payload as unknown as Usage)
-        else if (['ai.job.succeeded', 'ai.job.failed', 'ai.job.cancelled'].includes(event.type)) {
-          this.ends.set(event.payload.jobId as string, {
-            status: event.type.slice('ai.job.'.length),
-            errorCode: (event.payload.errorCode as string | null) ?? null,
-          })
-        }
-      }
-      channel.ack(message)
-    })
-    return async () => {
-      await channel.close()
-      await connection.close()
-    }
-  }
-
-  async waitForEnd(jobId: string, minutes: number): Promise<void> {
-    const deadline = Date.now() + minutes * 60_000
-    while (!this.ends.has(jobId)) {
-      if (Date.now() > deadline) throw new Error(`job ${jobId} still running after ${minutes} min`)
-      await sleep(500)
-    }
   }
 }
 
@@ -367,6 +163,10 @@ const WRITER_HEADER = [
   'draftTokensIn',
   'draftTokensOut',
   'draftText',
+  // From writer-1.1 (W15.1): the prompt the service ran and what its self-check did (`changed`, `unchanged`,
+  // `kept-first:<reason>`; empty when no check ran). draftTokensIn/Out include the check's tokens.
+  'draftPromptVersion',
+  'draftCheck',
 ]
 const CALL_HEADER = [
   'label',
@@ -469,6 +269,10 @@ async function runOne(
       draft.ok ? draft.done.tokensIn : null,
       draft.ok ? draft.done.tokensOut : null,
       draft.ok ? draft.done.text : null,
+      draft.ok ? (draft.done.promptVersion ?? null) : null,
+      draft.ok && draft.done.check
+        ? [draft.done.check.outcome, draft.done.check.reason].filter(Boolean).join(':')
+        : null,
     ]
   }
 
@@ -506,7 +310,7 @@ async function runOne(
 
   const calls = events.usage.filter((u) => u.projectId === project.id)
   const jobCalls = calls.filter((u) => u.jobId === jobId)
-  const writerCalls = calls.filter((u) => u.step === 'clarify' || u.step === 'draft')
+  const writerCalls = calls.filter((u) => WRITER_STEPS.has(u.step))
   const usecase = diagramMetrics(job.steps, 'usecase')
   const klass = diagramMetrics(job.steps, 'class')
   const counts = elementCounts(changeSet)

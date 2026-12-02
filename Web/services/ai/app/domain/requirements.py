@@ -63,8 +63,19 @@ class DraftWarning(_CamelModel):
     message: str
 
 
+class DraftCheck(_CamelModel):
+    """What writer-1.1's self-check did: `changed` (the text was corrected, after a `reset`), `unchanged`, or
+    `kept-first` — the check failed, answered unusably or was skipped for the quota (`reason`), and the first draft
+    stands."""
+
+    outcome: Literal["changed", "unchanged", "kept-first"]
+    reason: str | None = None
+
+
 class DraftDone(_CamelModel):
-    """The final text — fences and think blocks removed — which replaces whatever the `delta` events showed."""
+    """The final text — fences and think blocks removed — which replaces whatever the `delta` events showed.
+    `tokensIn`/`tokensOut` are those of the draft call; `check` is null when no self-check ran (writer-1.0, or
+    AI_WRITER_CHECK off)."""
 
     text: str
     words: int
@@ -72,3 +83,5 @@ class DraftDone(_CamelModel):
     tokens_in: int
     tokens_out: int
     warnings: list[DraftWarning] = Field(default_factory=list)
+    prompt_version: str
+    check: DraftCheck | None = None
