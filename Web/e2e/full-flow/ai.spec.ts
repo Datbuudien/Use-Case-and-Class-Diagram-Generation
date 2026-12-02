@@ -2,8 +2,8 @@
 // LiteLLM. One person generates both diagrams and edits them (create, update, delete, mixed — on both kinds); the
 // other, who joined through a share link, sees the same diagrams and the same change messages; the messages are
 // exactly the change set the collaboration service computed; every run stops for review and writes exactly what it
-// proposed, a discarded proposal writes nothing; every diagram stays lint-clean; and "Hoàn tác lần AI" puts the
-// project back as it was before the last run.
+// proposed, a discarded proposal writes nothing; a message with two instructions runs as two steps under one review;
+// every diagram stays lint-clean; and "Hoàn tác lần AI" puts the project back as it was before the last run.
 import { expect, test } from '@playwright/test'
 import type { ClassDiagram, UseCaseDiagram } from '@uml/diagram-core'
 import { waitForEditor } from '../support/editor'
@@ -121,6 +121,27 @@ test('generate both diagrams, edit them with the AI, see it all from a second br
       await cleanBothSides(tab)
     })
   }
+
+  await test.step('use case: two instructions in one message — two steps, one review, both changes for both', async () => {
+    await openTab(owner.page, USECASE_TAB)
+    const before = await exportIr<UseCaseDiagram>(owner.page)
+    const steps = ['Thêm một người duyệt mới', '[mock:rename] đổi tên use case đầu tiên.']
+    const run = await edit(owner.page, steps.join('; '))
+    expect(run.steps).toEqual(steps)
+    // One proposal holding what both steps did: the actor step 1 added and the use case step 2 renamed.
+    expect(run.changeSet.filter((c) => c.op === 'added' && c.kind === 'actor')).toHaveLength(1)
+    expect(run.changeSet.some((c) => c.op === 'updated' && c.kind === 'usecase' && c.name.includes('Renamed'))).toBe(
+      true,
+    )
+    await bothSee(run)
+    for (const person of [owner, guest] as Person[]) {
+      await openTab(person.page, USECASE_TAB)
+      const ir = await exportIr<UseCaseDiagram>(person.page)
+      expect(ir.actors.map((a) => a.name)).toContain('Mock Reviewer')
+      expect(ir.useCases[0]!.name).toBe(`${before.useCases[0]!.name} Renamed`)
+    }
+    await cleanBothSides(USECASE_TAB)
+  })
 
   await test.step('a discarded proposal writes nothing, for either person', async () => {
     await openTab(owner.page, CLASS_TAB)

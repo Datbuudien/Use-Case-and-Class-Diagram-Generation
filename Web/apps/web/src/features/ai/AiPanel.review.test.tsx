@@ -283,5 +283,122 @@ describe('reviewing what the AI proposes before it is written', () => {
     const card = await screen.findByTestId('ai-review')
     expect(card).toHaveTextContent(review.title(1))
     expect(screen.queryByTestId('ai-review-diagram-usecase')).toBeNull()
+    // One instruction: no list of steps.
+    expect(screen.queryByTestId('ai-review-steps')).toBeNull()
+  })
+})
+
+describe('an edit message the AI split into steps', () => {
+  const STEP_1 = 'Thêm actor Kế toán'
+  const STEP_2 = 'Đổi tên use case Mượn sách thành Mượn tài liệu'
+  const stages = messages.ai.stages
+
+  it('says which step runs, then lists the numbered steps above the one change list', async () => {
+    const stream = jobStream()
+    fakeApi({
+      ...session,
+      'POST /api/ai/jobs': () => json({ jobId: 'j6' }, 202),
+      'GET /api/ai/jobs/j6/events': () => stream.response,
+    })
+    const { user } = setup({ content: true })
+    await user.type(screen.getByTestId('ai-input'), `${STEP_1}; ${STEP_2}{Enter}`)
+
+    stream.send({ stage: 'generating_usecase' })
+    const label = await screen.findByTestId('ai-progress-label')
+    await waitFor(() => expect(label).toHaveTextContent(stages.generating_usecase))
+    expect(screen.queryByTestId('ai-progress-step')).toBeNull()
+
+    stream.send({ stage: 'generating_usecase', editStep: { index: 1, total: 2, text: STEP_1 } })
+    await waitFor(() => expect(screen.getByTestId('ai-progress-label')).toHaveTextContent(stages.editing(1, 2)))
+    expect(screen.getByTestId('ai-progress-step')).toHaveTextContent(STEP_1)
+
+    stream.send({ stage: 'repairing', attempt: 1, editStep: { index: 2, total: 2, text: STEP_2 } })
+    await waitFor(() =>
+      expect(screen.getByTestId('ai-progress-label')).toHaveTextContent(stages.repairingStep(2, 2, 1)),
+    )
+    expect(screen.getByTestId('ai-progress-step')).toHaveTextContent(STEP_2)
+
+    stream.send({
+      stage: 'review',
+      changeSet: [
+        change('added', 'usecase', 'actor', 'Kế toán', 'a2'),
+        change('updated', 'usecase', 'usecase', 'Mượn tài liệu', 'uc1'),
+      ],
+      diagrams: [DIAGRAMS[0]],
+      expiresAt: '2026-12-01T10:30:00Z',
+      editSteps: [
+        { index: 1, text: STEP_1, status: 'changed' },
+        { index: 2, text: STEP_2, status: 'changed' },
+      ],
+    })
+
+    const card = await screen.findByTestId('ai-review')
+    expect(card).toHaveTextContent(review.title(2))
+    expect(card).toHaveTextContent(review.steps(2))
+    const list = within(card).getByTestId('ai-review-steps')
+    expect(list.tagName).toBe('OL')
+    expect(
+      within(list)
+        .getAllByTestId('ai-review-step')
+        .map((step) => step.textContent),
+    ).toEqual([STEP_1, STEP_2])
+    // The steps come first, then the change list they add up to.
+    const changes = within(card).getByTestId('ai-review-changes')
+    expect(list.compareDocumentPosition(changes) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(within(changes).getAllByTestId('ai-change')).toHaveLength(2)
+    expect(screen.queryByTestId('ai-progress-step')).toBeNull()
+  })
+
+  it('marks a step that changed nothing', async () => {
+    const stream = jobStream()
+    fakeApi({
+      ...session,
+      'POST /api/ai/jobs': () => json({ jobId: 'j7' }, 202),
+      'GET /api/ai/jobs/j7/events': () => stream.response,
+    })
+    const { user } = setup({ content: true })
+    await user.type(screen.getByTestId('ai-input'), `${STEP_1}; ${STEP_2}{Enter}`)
+    stream.send({
+      stage: 'review',
+      changeSet: [change('updated', 'usecase', 'usecase', 'Mượn tài liệu', 'uc1')],
+      diagrams: [DIAGRAMS[0]],
+      expiresAt: '2026-12-01T10:30:00Z',
+      editSteps: [
+        { index: 1, text: STEP_1, status: 'unchanged' },
+        { index: 2, text: STEP_2, status: 'changed' },
+      ],
+    })
+
+    const [first, second] = within(await screen.findByTestId('ai-review-steps')).getAllByTestId('ai-review-step')
+    expect(first).toHaveAttribute('data-status', 'unchanged')
+    expect(first).toHaveTextContent(review.stepUnchanged)
+    expect(second).not.toHaveTextContent(review.stepUnchanged)
+  })
+
+  it('names the step that failed and says nothing was written', async () => {
+    const stream = jobStream()
+    fakeApi({
+      ...session,
+      'POST /api/ai/jobs': () => json({ jobId: 'j8' }, 202),
+      'GET /api/ai/jobs/j8/events': () => stream.response,
+    })
+    const { user } = setup({ content: true })
+    await user.type(screen.getByTestId('ai-input'), `${STEP_1}; ${STEP_2}{Enter}`)
+    stream.send({
+      stage: 'failed',
+      status: 'failed',
+      error: {
+        code: 'invalid-output',
+        message: 'step 2 of 2: the model did not answer with one diagram JSON object',
+        step: { index: 2, total: 2, text: STEP_2 },
+      },
+    })
+    stream.close()
+
+    const problem = await screen.findByTestId('ai-problem')
+    expect(problem).toHaveAttribute('data-code', 'invalid-output')
+    expect(problem).toHaveTextContent(messages.ai.stepFailed(2, 2, STEP_2))
+    expect(problem).toHaveTextContent(messages.ai.errors['invalid-output'])
+    expect(screen.queryByTestId('ai-review')).toBeNull()
   })
 })

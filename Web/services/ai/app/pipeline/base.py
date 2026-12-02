@@ -8,6 +8,7 @@ begun the job can no longer be cancelled, because the document may already have 
 
 from __future__ import annotations
 
+import copy
 from collections.abc import Collection
 from dataclasses import dataclass, field
 from typing import Any, Protocol
@@ -50,16 +51,33 @@ class PipelineResult:
 
 
 class PipelineFailed(Exception):
-    def __init__(self, code: ErrorCode, message: str, lint_errors: list[dict[str, Any]] | None = None) -> None:
+    def __init__(
+        self,
+        code: ErrorCode,
+        message: str,
+        lint_errors: list[dict[str, Any]] | None = None,
+        *,
+        step: dict[str, Any] | None = None,
+    ) -> None:
         super().__init__(message)
         self.code = code
         self.message = message
         self.lint_errors = lint_errors
+        # Step `{"index", "total", "text"}` of a split edit this failure happened in (domain.job.EditStepRef).
+        self.step = step
+
+    def in_step(self, step: dict[str, Any]) -> PipelineFailed:
+        """The same failure, named as happening in one step of a split edit."""
+
+        message = f"step {step['index']} of {step['total']}: {self.message}"
+        return PipelineFailed(self.code, message, self.lint_errors, step=step)
 
     def as_error(self) -> dict[str, Any]:
         error: dict[str, Any] = {"code": self.code.value, "message": self.message}
         if self.lint_errors is not None:
             error["lintErrors"] = self.lint_errors
+        if self.step is not None:
+            error["step"] = self.step
         return error
 
 
@@ -78,6 +96,11 @@ class JobContext:
 
     async def record_step(self, step: StepRecord) -> None:
         await self._repo.add_step(self.job.id, step)
+
+    async def record_edit_steps(self, steps: list[dict[str, Any]]) -> None:
+        """The steps of a split edit with what became of each so far (job detail `editSteps`)."""
+
+        await self._repo.set_edit_steps(self.job.id, copy.deepcopy(steps))
 
 
 class Pipeline(Protocol):
@@ -106,3 +129,5 @@ class Proposal:
     change_set: list[dict[str, Any]]
     # `[{"type", "diagramId"}]`, diagramId null when apply would create the diagram.
     diagrams: list[dict[str, Any]]
+    # The steps of a split edit, `[{"index", "text", "status"}]`, shown above the change set; None otherwise.
+    edit_steps: list[dict[str, Any]] | None = None

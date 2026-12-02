@@ -151,3 +151,33 @@ def test_rename_skips_classes_used_through_list_types(mock: ModuleType):
         ]
     }
     assert mock._type_names(diagram) == {"Order"}
+
+
+# --- edit split (W15.2) ---------------------------------------------------------------------------------------------
+
+
+def test_split_answers_the_real_split_prompt_with_steps_that_keep_their_markers(mock: ModuleType):
+    from app.pipeline.edit_split import looks_multi, parse_steps, split_messages, split_retry
+
+    message = "Thêm một người duyệt mới;\n- [mock:rename] đổi tên use case đầu tiên."
+    assert looks_multi(message)
+    task, text = mock.writer_answer(split_messages(message))
+    assert task == "split"
+    assert parse_steps(text) == ["Thêm một người duyệt mới", "[mock:rename] đổi tên use case đầu tiên."]
+    # The markers of the failure paths hold on the re-ask too, which no longer carries the request block.
+    bad = split_messages(f"{message} [mock:split-bad]")
+    task, refused = mock.writer_answer(bad)
+    assert task == "split" and not refused.lstrip().startswith("{")
+    assert mock.writer_answer(split_retry(bad, refused, "no JSON object"))[1] == refused
+    one = mock.writer_answer(split_messages(f"{message} [mock:split-one]"))[1]
+    assert parse_steps(one) == [" ".join(f"{message} [mock:split-one]".split())]
+
+
+@pytest.mark.parametrize("kind", ["usecase", "class"])
+def test_chained_mock_steps_add_then_rename_lint_clean(mock: ModuleType, kind: str):
+    lint = lint_usecase if kind == "usecase" else lint_class
+    first = content(mock, build_edit_messages(REQUIREMENTS, SAMPLE[kind], "Thêm một người duyệt mới"))[1]
+    second = content(mock, build_edit_messages(REQUIREMENTS, first, "[mock:rename] đổi tên phần tử đầu tiên"))[1]
+    assert lint(first) == [] and lint(second) == []
+    assert _ids(second) == _ids(first) != _ids(SAMPLE[kind])
+    assert second != first

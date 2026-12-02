@@ -7,7 +7,7 @@ import { z } from 'zod'
 import { getAccessToken, refreshAccessToken } from '@/shared/api/access-token'
 import { ApiError, ProblemDetailSchema } from '@/shared/api/problem'
 import { ChangeSchema } from '@/features/collab'
-import { JobErrorSchema, ProposedDiagramSchema } from './api'
+import { EditStepRefSchema, EditStepSchema, JobErrorSchema, ProposedDiagramSchema } from './api'
 
 export const STAGES = [
   'queued',
@@ -34,6 +34,10 @@ const EventDataSchema = z.object({
   /** `review`: the diagrams the proposal writes into, and until when it waits. */
   diagrams: z.array(ProposedDiagramSchema).optional(),
   expiresAt: z.string().optional(),
+  /** `generating_*` / `repairing` of a split edit: the step being worked on. */
+  editStep: EditStepRefSchema.optional(),
+  /** `review` of a split edit: every step and what became of it. */
+  editSteps: z.array(EditStepSchema).optional(),
 })
 export type JobEvent = z.infer<typeof EventDataSchema>
 

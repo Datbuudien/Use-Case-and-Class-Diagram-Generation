@@ -67,6 +67,39 @@ collaboration service, never text written by the model.
    `before_ai` snapshot, lays out, records the AI batch and computes the change set, which is stored and streamed as
    it is. No model is asked to describe a change.
 
+### Edit messages with several instructions
+
+The fine-tuned edit task was trained on one instruction at a time: "connect Owner to X; remove the line from Y; add
+an include from Z" used to make one of the three changes (KI-103). The edit task answers with the whole edited diagram,
+so such a message runs as **steps, chained in memory**, before one review and one apply (`app/pipeline/edit_split.py`).
+
+1. **Rule in code** (`looks_multi`, no model call): the message is cut into parts at line breaks, at `;` (and the
+   full-width `；`), at a bullet or number opening a line (`- `, `* `, `• `, `+ `, `1. `, `1) `, `(1) `, `a) `) and at a
+   parenthesised number inside a line (`2)`, `(2)`). With **at least two parts of two words or more** the message
+   may hold several instructions. Full stops and `1. ` inside a line never cut ("at most 5. Then…" stays one part), a
+   list of names (`Add classes: Book; Author`) has one part of two words. Anything else is one instruction and costs
+   no extra call.
+2. **Split** — one call to the requirements writer (alias `uml-writer`, thinking off), the message escaped inside
+   `<request>`, answering strict JSON `{"steps": ["…"]}`: 1–5 steps, in the message's language, each self-contained
+   (names, not pronouns), exact repeats dropped. A bad answer is asked for once more past LiteLLM's cache; a second bad
+   answer, or a failed call, leaves the message as one step. A one-step answer also runs the message as the user wrote
+   it. Usage step `edit_split` (always attempt 0: a re-asked answer, not a repair round), charged to the quota like any
+   call; the quota is checked before it.
+3. **Steps** — step _k_ runs the unchanged edit task (uml_schema's prompt) with the diagram after step _k−1_ (step 1:
+   the export) and the step's text as the instruction; acceptance, fixes, lint and repair per step as above. A step
+   that gives the diagram back as it was is recorded `unchanged` and the next step works on the same diagram; a step
+   that fails stops the chain: the job fails with that step's code, `error.step = {index, total, text}` and a message
+   starting `step 2 of 3: …`, and nothing is proposed or written. Steps that change nothing overall end `no-change`.
+4. **One review, one apply** of the final diagram: one dry run, one snapshot, one AI batch; `document-changed` is
+   checked against the diagram the first step started from.
+
+The job lists the steps as `editSteps: [{index, text, status}]` (`pending | running | changed | unchanged | failed`;
+texts stored like the prompt, contacts masked unless `AI_STORE_RAW_PROMPT`); `null` for a one-instruction edit. While
+it runs each step announces itself: `generating_usecase|class` (and `repairing`) carry `editStep: {index, total,
+text}`; the `review` event carries `editSteps`. `AI_EDIT_SPLIT=false` turns splitting off (every message is one
+instruction, as before); `AI_EDIT_SPLIT_TIMEOUT_S` (60) bounds the split call. The job timeout (`job_timeout_s`, 600 s)
+covers all steps together.
+
 ### Review before apply
 
 A job created with `review: true` runs the same pipeline up to step 5, then asks the collaboration service for a dry
@@ -82,7 +115,8 @@ the job, so it survives a restart of the service.
 - `DELETE /ai/jobs/{id}` discards it: the job ends `cancelled`, the document is untouched.
 - Nobody deciding within `AI_REVIEW_TTL_S` (1 800 s) ends the job `cancelled` with `review-expired`.
 
-Failure codes: `invalid-output`, `lint-unrecoverable` (with `lintErrors`), `no-change`, `too-large`, `model-timeout`,
+Failure codes (with `step` when a step of a split edit failed): `invalid-output`, `lint-unrecoverable` (with
+`lintErrors`), `no-change`, `too-large`, `model-timeout`,
 `model-error`, `diagram-not-found`, `document-changed`, `collab-unavailable`, `apply-failed` (collab's issues as
 `lintErrors`), `job-timeout`, `interrupted`, `internal`.
 
@@ -93,7 +127,9 @@ Settings (environment): `AI_MODEL_TIMEOUT_S` (180; 300 in compose), `AI_MAX_REPA
 switch them per run through a temporary compose override.
 
 The end-to-end stack (`npm run stack:e2e`) puts `infra/mock-llm` behind LiteLLM in place of Ollama: it answers from
-`ml/schema/samples/sample_011.json`; `[mock:prose]` in the requirements makes it answer with prose.
+`ml/schema/samples/sample_011.json`; `[mock:prose]` in the requirements makes it answer with prose. It splits an
+edit message at lines, bullets and `;`, each step keeping its own markers (`[mock:split-bad]`: prose instead of
+the steps JSON; `[mock:split-one]`: one step).
 
 ## Requirements writer
 
@@ -176,8 +212,9 @@ for any project member, viewers included. An incomplete diagram (schema errors) 
 `jobs`: the prompt (by default with e-mail addresses, phone numbers and URLs masked, flag `anonymized`; set
 `AI_STORE_RAW_PROMPT=true` to keep it as written), its SHA-256, the `PROMPT_VERSION` of the installed `uml_schema`,
 status and stage, where an edit's requirements came from, the change set and snapshot id returned on apply, the
-diagrams a succeeded job applied (`final_ir`, after repair and fixes; never returned by the API), and the
-error. `job_steps`: one row per model call — requested alias and the model that answered, outcome, tokens, latency,
+diagrams a succeeded job applied (`final_ir`, after repair and fixes; never returned by the API), the steps of a
+split edit (`edit_steps`, revision 0009), and the error. `job_steps`: one row per model call (`usecase`, `class`,
+`edit`, or `edit_split` for the split of an edit message) — requested alias and the model that answered, outcome, tokens, latency,
 lint errors and fixes, cache hit, LiteLLM cost, fallback. Migrations (Alembic) run at start-up; jobs left unfinished by a previous process
 are marked `failed: interrupted`.
 

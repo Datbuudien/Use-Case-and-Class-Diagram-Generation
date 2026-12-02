@@ -75,6 +75,10 @@ export const vi = {
       generating_class: 'Đang sinh class diagram…',
       review: 'Chờ bạn duyệt.',
       repairing: (attempt: number) => `AI đang sửa lỗi kiểm tra (lần ${attempt})…`,
+      /** One step of an edit message the AI split into steps. */
+      editing: (index: number, total: number) => `Đang sửa bước ${index}/${total}…`,
+      repairingStep: (index: number, total: number, attempt: number) =>
+        `Bước ${index}/${total}: AI đang sửa lỗi kiểm tra (lần ${attempt})…`,
       applying: 'Đang ghi vào sơ đồ…',
       done: 'Xong.',
       failed: 'Không thành công.',
@@ -124,6 +128,9 @@ export const vi = {
       'review-expired': 'Đề xuất đã hết hạn vì quá lâu không được duyệt.',
       internal: 'Đã xảy ra lỗi không mong muốn ở dịch vụ AI.',
     },
+    /** A split edit that failed in one of its steps; the reason follows. */
+    stepFailed: (index: number, total: number, text: string) =>
+      `Bước ${index}/${total} (“${text}”) không làm được, nên chưa có bước nào được ghi vào sơ đồ.`,
     quotaResets: (time: string) => `Hạn mức được làm mới lúc ${time}.`,
     warningsCount: (count: number) => `Đã ghi vào sơ đồ, còn ${count} cảnh báo kiểm tra nhẹ.`,
     chat: {
@@ -162,6 +169,8 @@ export const vi = {
       apply: 'Áp dụng',
       discard: 'Bỏ',
       discarded: 'Đã bỏ đề xuất.',
+      steps: (count: number) => `AI đã tách yêu cầu thành ${count} bước, làm lần lượt:`,
+      stepUnchanged: 'không đổi gì',
     },
     writer: {
       shortHint: 'Yêu cầu ngắn: AI sẽ hỏi lại vài câu rồi viết bản yêu cầu đầy đủ để bạn duyệt trước khi sinh.',
@@ -203,7 +212,7 @@ export const vi = {
       running: 'Lượt AI đang chạy, chi tiết tự cập nhật.',
       attempts: 'Số lần thử',
       noCalls: 'Chưa gọi model.',
-      steps: { usecase: 'Use case diagram', class: 'Class diagram', edit: 'Sửa sơ đồ' },
+      steps: { usecase: 'Use case diagram', class: 'Class diagram', edit: 'Sửa sơ đồ', edit_split: 'Tách yêu cầu' },
       attemptsOf: (calls: number, repairRounds: number) =>
         repairRounds === 0 ? `${calls} lần gọi model` : `${calls} lần gọi model, ${repairRounds} vòng sửa lỗi`,
       fallback: 'Model dự phòng',

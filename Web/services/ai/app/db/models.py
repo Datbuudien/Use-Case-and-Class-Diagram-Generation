@@ -100,6 +100,9 @@ class JobRow(Base):
     # "diagrams", "reviewAt", "expiresAt"}` — kept after the decision, so discarded proposals can be studied too.
     review: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False, server_default=text("false"))
     proposal: Mapped[dict[str, Any] | None] = mapped_column(Json)
+    # Revision 0009: an edit message split into steps, `[{"index", "text", "status"}]` (domain.job.EditStepStatus),
+    # updated as the steps run; None when the edit ran as one instruction (and for every generate).
+    edit_steps: Mapped[list[dict[str, Any]] | None] = mapped_column(Json)
     error: Mapped[dict[str, Any] | None] = mapped_column(Json)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     started_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
@@ -111,12 +114,13 @@ class JobRow(Base):
 
 
 class JobStepRow(Base):
-    """One model call: the first attempt at a diagram or one repair round of it."""
+    """One model call: the first attempt at a diagram, one repair round of it, or the split of an edit message into
+    steps (`edit_split`, revision 0009)."""
 
     __tablename__ = "job_steps"
     __table_args__ = (
         UniqueConstraint("job_id", "seq", name="uq_job_steps_job_seq"),
-        CheckConstraint("step IN ('usecase', 'class', 'edit')", name="step"),
+        CheckConstraint("step IN ('usecase', 'class', 'edit', 'edit_split')", name="step"),
     )
 
     id: Mapped[UUID] = mapped_column(Uuid, primary_key=True)

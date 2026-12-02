@@ -378,3 +378,42 @@ def test_command_line_needs_a_database(tmp_path: Path, monkeypatch: pytest.Monke
 def test_postgres_urls_are_read_through_asyncpg():
     assert job_export._async_url("postgresql://u:p@h:5432/uml") == "postgresql+asyncpg://u:p@h:5432/uml"
     assert job_export._async_url("postgresql+asyncpg://u:p@h/uml") == "postgresql+asyncpg://u:p@h/uml"
+
+
+async def test_a_split_edit_exports_its_steps_masked_and_its_split_call_as_an_attempt(tmp_path: Path):
+    engine = await _engine(tmp_path)
+    split = _job(
+        DAY + timedelta(hours=3),
+        status="failed",
+        task="edit",
+        diagram_id="kDiagram0001",
+        error={
+            "code": "invalid-output",
+            "message": "step 2 of 2: not a diagram",
+            "step": {"index": 2, "total": 2, "text": "Gửi thư cho an.nguyen@example.com"},
+        },
+        edit_steps=[
+            {"index": 1, "text": "Thêm actor Kế toán", "status": "changed"},
+            {"index": 2, "text": "Gửi thư cho an.nguyen@example.com", "status": "failed"},
+        ],
+        steps=[
+            _step(1, 0, step="edit_split", requested_model="uml-writer", model="uml-writer-ollama"),
+            _step(2, 0, step="edit"),
+            _step(3, 0, step="edit", outcome="rejected"),
+        ],
+    )
+    plain = _job(DAY + timedelta(hours=4))
+    await _seed(engine, split, plain)
+
+    out = tmp_path / "jobs.jsonl"
+    await export_jobs(session_factory(engine), out, since=DAY, salt=SALT)
+    split_line, plain_line = _read(out)
+
+    assert [s["status"] for s in split_line["editSteps"]] == ["changed", "failed"]
+    assert split_line["editSteps"][0]["text"] == "Thêm actor Kế toán"
+    assert "an.nguyen@example.com" not in json.dumps(split_line, ensure_ascii=False)
+    assert split_line["pii"]["masked"]["email"] == 2
+    assert [a["step"] for a in split_line["attempts"]] == ["edit_split", "edit", "edit"]
+    # The split call is attempt 0: it never counts as a repair round.
+    assert split_line["totals"]["repairRounds"] == 0
+    assert plain_line["editSteps"] is None

@@ -16,8 +16,10 @@ prose (rejected by the AI service), `[mock:slow]` waits a few seconds first (tim
 
 It also stands in for the requirements writer (LiteLLM alias `uml-writer`, the base qwen3:8b in production): a
 request for MOCK_WRITER_MODEL is answered by `writer_answer` — fixed clarifying questions, a fixed requirements
-text, or writer-1.1's self-check of a draft (the same text unless a marker asks for a change), see there. Without
-`think: false` the writer's answer starts with a `<think>` block, as the base model's does.
+text, writer-1.1's self-check of a draft (the same text unless a marker asks for a change), or the split of an edit
+message into steps (W15.2: cut at line breaks, bullets and semicolons, each step keeping its own markers, so a test
+can chain a create and a `[mock:rename]` in one message), see there. Without `think: false` the writer's answer
+starts with a `<think>` block, as the base model's does.
 
 Standard library only: `python server.py` with SAMPLE_PATH and PORT in the environment.
 """
@@ -297,13 +299,30 @@ WRITER_THINK = "<think>\nOkay, the user wants a system description. Let me think
 _VIETNAMESE = re.compile(r"[ăâđêôơưàáạảãằắặẳẵầấậẩẫèéẹẻẽềếệểễìíịỉĩòóọỏõồốộổỗờớợởỡùúụủũừứựửữỳýỵỷỹ]", re.I)
 
 
+_STEP_MARKER = re.compile(r"^\s*(?:[-*•+]|\(?\d{1,2}[.)])\s+")
+
+
+def split_steps(request: str) -> list[str]:
+    """An edit message cut into steps: one per line, bullet or semicolon-separated part, each keeping the markers
+    written in it."""
+
+    steps = [
+        " ".join(part.split())
+        for line in request.splitlines()
+        for part in re.split("[;\uff1b]", _STEP_MARKER.sub("", line, count=1))
+        if part.strip()
+    ]
+    return steps or [request]
+
+
 def writer_answer(messages: list[dict[str, Any]]) -> tuple[str, str]:
     """(task, content) for one request to the requirements writer.
 
     The task follows from the request: a `<draft>` block in the user turn → check (writer-1.1's self-check of a draft);
-    `<answers>` in it → draft; otherwise the literal `"questions"` (the key of the JSON the clarify prompt asks for) →
-    clarify; otherwise draft. The language is Vietnamese when the request has Vietnamese letters or `[mock:vi]`, else
-    English. Markers anywhere in the request steer the failure paths (the check prompt carries the request too):
+    the literal `"steps"` (the key of the JSON the edit split prompt asks for) → split; `<answers>` in it → draft;
+    otherwise the literal `"questions"` (the key of the JSON the clarify prompt asks for) → clarify; otherwise draft.
+    The language is Vietnamese when the request has Vietnamese letters or `[mock:vi]`, else English. Markers
+    anywhere in the request steer the failure paths (the check prompt carries the request too):
 
     - clarify: (none) the three fixed questions · `[mock:no-questions]` `{"questions": []}` · `[mock:bad-json]` prose,
       not JSON
@@ -311,6 +330,8 @@ def writer_answer(messages: list[dict[str, Any]]) -> tuple[str, str]:
       `[mock:short-draft]` a 14-word text (below the expected length)
     - check: (none) the draft exactly as it came · `[mock:check-changes]` the fixed text with one bullet more
       (WRITER_CHECKED) · `[mock:check-json]` the draft inside a JSON object · `[mock:check-short]` one sentence, no text
+    - split: (none) the message cut into steps (`split_steps`) · `[mock:split-bad]` prose, not JSON (every time, so the
+      service falls back to one step) · `[mock:split-one]` the whole message as one step
     """
 
     text = "\n".join(str(m.get("content", "")) for m in messages)
@@ -325,6 +346,14 @@ def writer_answer(messages: list[dict[str, Any]]) -> tuple[str, str]:
         if "[mock:check-short]" in user:
             return "check", WRITER_CHECK_NO_FAULTS
         return "check", draft
+    if '"steps"' in text:
+        if "[mock:split-bad]" in text:
+            return "split", "Sure! The message asks for a few changes; here they are one by one."
+        # The first user turn holds the message (the system prompt names the tags too; a re-ask does not repeat it).
+        turns = [str(m.get("content", "")) for m in messages if m.get("role") == "user"]
+        request = next(((_block(turn, "request") or "").strip() for turn in turns if "<request>" in turn), "")
+        steps = [request] if "[mock:split-one]" in text else split_steps(request)
+        return "split", json.dumps({"steps": steps}, ensure_ascii=False)
     if "<answers>" not in text and '"questions"' in text:
         if "[mock:bad-json]" in text:
             return "clarify", "Sure! Here are a few questions to understand your system better."

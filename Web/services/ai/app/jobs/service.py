@@ -18,6 +18,7 @@ from app.domain.job import (
     DIAGRAM_ORDER,
     CreateJobRequest,
     DiagramType,
+    EditStepView,
     JobError,
     JobPage,
     JobStatus,
@@ -139,6 +140,7 @@ def to_view(row: JobRow) -> JobView:
         finished_at=_iso(row.finished_at),
         review=row.review,
         proposal=proposal_view(row),
+        edit_steps=[EditStepView.model_validate(s) for s in row.edit_steps] if row.edit_steps else None,
     )
 
 

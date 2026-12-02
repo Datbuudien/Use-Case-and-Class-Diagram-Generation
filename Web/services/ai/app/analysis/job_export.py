@@ -4,7 +4,10 @@ One line per job (succeeded, failed or cancelled), oldest first. What leaves the
 - the prompt with contacts and personal names masked (app.domain.pii), whatever the service stored;
 - the same masks on every free-text value of the final IR, the change set, lint errors, warnings and the error;
 - user and project as keyed hashes (`userRef`, `projectRef`): stable within one salt, never the ids themselves;
-- per attempt: model requested and actual, outcome, lint errors, fixes, latency, tokens, cache hit, fallback.
+- per attempt: model requested and actual, outcome, lint errors, fixes, latency, tokens, cache hit, fallback;
+- an edit split into steps: each step's text (masked) and what became of it. The split call itself is an attempt of
+  step `edit_split`, always attempt 0 (a re-asked answer, not a repair round), so `repairRounds` stays the repair
+  rounds of the diagram calls.
 Nothing the model wrote besides the diagram exists, so nothing else is exported: there is no summary.
 
 Run through scripts/export_jobs.py; the output path is always the caller's choice.
@@ -69,6 +72,8 @@ REQUIRED_FIELDS: tuple[str, ...] = (
     "error",
     "attempts",
     "totals",
+    # Added with W15.2 (export version unchanged: a reader of version 1 that ignores unknown keys reads it as before).
+    "editSteps",
 )
 ATTEMPT_FIELDS: tuple[str, ...] = (
     "seq",
@@ -150,6 +155,8 @@ def export_record(row: JobRow, salt: bytes) -> tuple[dict[str, Any], Counter[str
             "fallbackUsed": any(bool(step.fallback) for step in steps),
             "cacheHits": sum(1 for step in steps if step.cache_hit),
         },
+        # An edit split into steps: `[{index, text, status}]`, the texts masked like the prompt; null otherwise.
+        "editSteps": _scrub_tree(row.edit_steps, masked),
     }
     record["pii"] = {
         "scrubbed": True,

@@ -7,10 +7,24 @@ import { ApiError, ProblemDetailSchema } from '@/shared/api/problem'
 export type DiagramKind = 'usecase' | 'class'
 export type { Change } from '@/features/collab'
 
+/** One step of an edit message the service split into steps: step `index` (from 1) of `total`. */
+export const EditStepRefSchema = z.object({ index: z.number(), total: z.number(), text: z.string() })
+export type EditStepRef = z.infer<typeof EditStepRefSchema>
+
+/** A step of a split edit and what became of it; an unknown status reads as pending. */
+export const EditStepSchema = z.object({
+  index: z.number(),
+  text: z.string(),
+  status: z.enum(['pending', 'running', 'changed', 'unchanged', 'failed']).catch('pending'),
+})
+export type EditStep = z.infer<typeof EditStepSchema>
+
 export const JobErrorSchema = z.object({
   code: z.string(),
   message: z.string(),
   lintErrors: z.array(z.record(z.string(), z.unknown())).nullable().optional(),
+  /** A split edit that failed in this step; nothing was written. */
+  step: EditStepRefSchema.optional(),
 })
 export type JobError = z.infer<typeof JobErrorSchema>
 
@@ -22,6 +36,8 @@ export const ProposalSchema = z.object({
   changeSet: z.array(ChangeSchema),
   diagrams: z.array(ProposedDiagramSchema),
   expiresAt: z.string(),
+  /** An edit message split into steps: shown, numbered, above the change set. */
+  editSteps: z.array(EditStepSchema).optional(),
 })
 export type Proposal = z.infer<typeof ProposalSchema>
 
@@ -38,6 +54,8 @@ export const JobSchema = z.object({
   error: JobErrorSchema.nullable(),
   /** Present while the job waits for review. */
   proposal: ProposalSchema.nullable().optional(),
+  /** The steps of an edit message the service split; null for a one-instruction edit. */
+  editSteps: z.array(EditStepSchema).nullable().optional(),
 })
 export type Job = z.infer<typeof JobSchema>
 
@@ -52,7 +70,8 @@ export type LintIssue = z.infer<typeof LintIssueSchema>
 /** One model call of a job: first answer, re-ask after a refused output, or a repair round. */
 export const JobStepSchema = z.object({
   seq: z.number(),
-  step: z.enum(['usecase', 'class', 'edit']),
+  /** `edit_split`: the writer's call that split an edit message into steps. */
+  step: z.enum(['usecase', 'class', 'edit', 'edit_split']),
   /** 0 is the first answer; n ≥ 1 is repair round n. */
   attempt: z.number(),
   requestedModel: z.string().nullable(),

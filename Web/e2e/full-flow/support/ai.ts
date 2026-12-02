@@ -1,6 +1,7 @@
 // The AI panel as a person uses it, against the deterministic model of the e2e stack (infra/mock-llm): it answers a
 // generation with ml/schema/samples/sample_011.json and an edit with a fixed change chosen by a marker in the
-// instruction — none (create), [mock:rename], [mock:delete], [mock:mixed].
+// instruction — none (create), [mock:rename], [mock:delete], [mock:mixed]. An edit message with several instructions
+// (";", lines, bullets) is split by the mock writer at those separators, each step keeping its own marker.
 import { readFile } from 'node:fs/promises'
 import { expect, type Locator, type Page } from '@playwright/test'
 import { lintClass, lintUseCase, type ClassDiagram, type UseCaseDiagram } from '@uml/diagram-core'
@@ -45,9 +46,15 @@ export async function openTab(page: Page, name: string): Promise<void> {
   await expect(page.getByRole('tab', { name, exact: true })).toHaveAttribute('aria-selected', 'true')
 }
 
-export type AiRun = { jobId: string; changeSet: Change[] }
+/** `steps`: the texts of the numbered steps the review card showed (empty for a one-instruction request). */
+export type AiRun = { jobId: string; changeSet: Change[]; steps: string[] }
 
-type JobEvent = { stage: string; changeSet?: Change[]; error?: unknown }
+type JobEvent = {
+  stage: string
+  changeSet?: Change[]
+  error?: unknown
+  editSteps?: { index: number; text: string; status: string }[]
+}
 
 /** The events of a finished progress stream, in order. */
 const eventsOf = (text: string): JobEvent[] =>
@@ -79,6 +86,7 @@ export async function runJob(page: Page, submit: () => Promise<void>): Promise<A
   const card = page.getByTestId('ai-review')
   await expect(card).toBeVisible({ timeout: 120_000 })
   const shown = await listRows(card.getByTestId('ai-review-changes'))
+  const steps = (await card.getByTestId('ai-review-step').allTextContents()).map((text) => text.trim())
   const approved = page.waitForResponse(
     (r) => r.request().method() === 'POST' && r.url().endsWith(`/api/ai/jobs/${jobId}/approve`),
   )
@@ -93,7 +101,10 @@ export async function runJob(page: Page, submit: () => Promise<void>): Promise<A
   const changeSet = done!.changeSet ?? []
   expect(shown).toEqual(expectedRows(proposed))
   expect(changeSet.map(withoutKey)).toEqual(proposed.map(withoutKey))
-  return { jobId, changeSet }
+  // The steps on the card are the ones the review event named, in order.
+  const named = events.find((event) => event.stage === 'review')?.editSteps ?? []
+  expect(steps).toEqual(named.length > 1 ? named.map((step) => step.text) : [])
+  return { jobId, changeSet, steps }
 }
 
 /** Starts a job from the panel and throws its proposal away; returns the job id once the run reads cancelled. */

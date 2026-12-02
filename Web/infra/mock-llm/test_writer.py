@@ -139,3 +139,22 @@ def test_http_writer_thinks_aloud_without_think_false(mock: ModuleType, url: str
     (final,) = chat(url, {"model": mock.WRITER_MODEL, "messages": messages})
     assert final["message"]["content"].startswith("<think>")
     assert final["message"]["content"].endswith(mock.WRITER_DRAFT["en"])
+
+
+SPLIT_SYSTEM = 'Split the edit message. Answer only with JSON {"steps": ["..."]}.'
+
+
+def test_split_cuts_the_message_at_lines_bullets_and_semicolons(mock: ModuleType):
+    request = "1. Thêm actor Kế toán; [mock:rename] đổi tên use case\n- xoá   lớp Fine\n\n"
+    task, content = mock.writer_answer(ask(SPLIT_SYSTEM, f"<request>\n{request}\n</request>\n/no_think"))
+    assert task == "split"
+    assert json.loads(content) == {"steps": ["Thêm actor Kế toán", "[mock:rename] đổi tên use case", "xoá lớp Fine"]}
+
+
+def test_split_markers(mock: ModuleType):
+    user = "<request>\nadd an actor; remove a class {marker}\n</request>"
+    _, bad = mock.writer_answer(ask(SPLIT_SYSTEM, user.format(marker="[mock:split-bad]")))
+    _, one = mock.writer_answer(ask(SPLIT_SYSTEM, user.format(marker="[mock:split-one]")))
+    with pytest.raises(json.JSONDecodeError):
+        json.loads(bad)
+    assert json.loads(one) == {"steps": ["add an actor; remove a class [mock:split-one]"]}

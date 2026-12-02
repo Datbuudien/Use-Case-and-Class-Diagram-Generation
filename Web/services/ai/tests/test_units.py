@@ -151,7 +151,7 @@ async def test_bus_live_subscriber_sees_events_in_order():
     ("column", "values"),
     [
         (JobStepRow.__table__.c.outcome, StepOutcome),
-        (JobStepRow.__table__.c.step, ("usecase", "class", "edit")),
+        (JobStepRow.__table__.c.step, ("usecase", "class", "edit", "edit_split")),
         (JobRow.__table__.c.status, JobStatus),
         (JobRow.__table__.c.stage, Stage),
     ],

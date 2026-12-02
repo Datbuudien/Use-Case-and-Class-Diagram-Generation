@@ -12,6 +12,7 @@ import {
   type Change,
   type DiagramKind,
   type EditRequest,
+  type EditStepRef,
   type GenerateRequest,
   type Job,
   type JobError,
@@ -28,6 +29,8 @@ export type AiRun = {
   stage: Stage | null
   /** Repair round in progress, while the stage is `repairing`. */
   attempt: number | null
+  /** The step being worked on, while an edit message split into steps runs. */
+  editStep: EditStepRef | null
   /** What went wrong, in a sentence for the user (refused request or failed job). */
   problem: string | null
   error: JobError | null
@@ -49,6 +52,7 @@ const IDLE: AiRun = {
   jobId: null,
   stage: null,
   attempt: null,
+  editStep: null,
   problem: null,
   error: null,
   snapshotId: null,
@@ -58,8 +62,12 @@ const IDLE: AiRun = {
   final: false,
 }
 
-export const jobProblem = (error: Pick<JobError, 'code'>): string =>
-  (messages.ai.errors as Record<string, string | undefined>)[error.code] ?? messages.errors.unknown
+/** The failure in a sentence; a split edit that failed in one step names the step first. */
+export function jobProblem(error: Pick<JobError, 'code' | 'step'>): string {
+  const reason = (messages.ai.errors as Record<string, string | undefined>)[error.code] ?? messages.errors.unknown
+  if (!error.step) return reason
+  return `${messages.ai.stepFailed(error.step.index, error.step.total, error.step.text)} ${reason}`
+}
 
 /** The quota starts over at midnight in Vietnam (UTC+7, no daylight saving), as the services count it. */
 export function nextQuotaReset(now = Date.now()): string {
@@ -101,7 +109,9 @@ function fromJob(current: AiRun, job: Job): AiRun {
       return { ...current, status: 'cancelled', stage: 'cancelled', problem: null, proposal: null, final: true }
     default:
       if (job.stage === 'review' && job.proposal) {
-        return { ...current, status: 'review', stage: 'review', proposal: job.proposal, problem: null, final: false }
+        // The steps of a split edit are the job's own record; the stored proposal holds only the change set.
+        const proposal = { ...job.proposal, editSteps: job.proposal.editSteps ?? job.editSteps ?? undefined }
+        return { ...current, status: 'review', stage: 'review', proposal, problem: null, final: false }
       }
       return { ...current, problem: messages.ai.progressLost, final: false }
   }
@@ -164,7 +174,9 @@ export function useAiJob(): AiJobControls {
                 changeSet: event.changeSet ?? [],
                 diagrams: event.diagrams ?? [],
                 expiresAt: event.expiresAt ?? '',
+                editSteps: event.editSteps,
               },
+              editStep: null,
             })
           } else if (event.stage === 'done') {
             update({
@@ -196,6 +208,7 @@ export function useAiJob(): AiJobControls {
               status: 'running',
               stage: event.stage,
               attempt: event.stage === 'repairing' ? (event.attempt ?? 1) : null,
+              editStep: event.editStep ?? null,
             })
           }
         },

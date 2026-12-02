@@ -76,6 +76,9 @@ export const en: Messages = {
       generating_class: 'Generating the class diagram…',
       review: 'Waiting for your review.',
       repairing: (attempt: number) => `The AI is fixing check errors (attempt ${attempt})…`,
+      editing: (index: number, total: number) => `Editing step ${index} of ${total}…`,
+      repairingStep: (index: number, total: number, attempt: number) =>
+        `Step ${index} of ${total}: the AI is fixing check errors (attempt ${attempt})…`,
       applying: 'Writing to the diagram…',
       done: 'Done.',
       failed: 'Did not succeed.',
@@ -128,6 +131,8 @@ export const en: Messages = {
       interrupted: 'The AI service restarted midway. Run it again.',
       internal: 'Something unexpected went wrong in the AI service.',
     },
+    stepFailed: (index: number, total: number, text: string) =>
+      `Step ${index} of ${total} (“${text}”) could not be done, so none of the steps was written to the diagram.`,
     quotaResets: (time: string) => `The quota resets at ${time}.`,
     warningsCount: (count: number) =>
       `Written to the diagram, with ${count} minor check ${count === 1 ? 'warning' : 'warnings'} left.`,
@@ -170,6 +175,8 @@ export const en: Messages = {
       apply: 'Apply',
       discard: 'Discard',
       discarded: 'Proposal discarded.',
+      steps: (count: number) => `The AI split the request into ${count} steps, done one after another:`,
+      stepUnchanged: 'changed nothing',
     },
     writer: {
       shortHint:
@@ -213,7 +220,7 @@ export const en: Messages = {
       running: 'The AI run is in progress; the details update by themselves.',
       attempts: 'Attempts',
       noCalls: 'The model has not been called yet.',
-      steps: { usecase: 'Use case diagram', class: 'Class diagram', edit: 'Edit diagram' },
+      steps: { usecase: 'Use case diagram', class: 'Class diagram', edit: 'Edit diagram', edit_split: 'Split request' },
       attemptsOf: (calls: number, repairRounds: number) =>
         repairRounds === 0
           ? `${calls} model ${calls === 1 ? 'call' : 'calls'}`

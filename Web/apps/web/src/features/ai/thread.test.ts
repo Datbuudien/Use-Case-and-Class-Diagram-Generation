@@ -32,6 +32,7 @@ const run = (patch: Partial<AiRun>): AiRun => ({
   jobId: null,
   stage: 'queued',
   attempt: null,
+  editStep: null,
   problem: null,
   error: null,
   snapshotId: null,

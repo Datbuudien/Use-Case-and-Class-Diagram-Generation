@@ -1,11 +1,11 @@
 // Job records as GET /api/ai/jobs/{id} returns them, for the history tests. Parsed through the real schema so a
 // fixture that drifts from what the service sends fails here rather than passing silently.
-import { JobDetailSchema, type JobDetail } from '@/features/ai/api'
+import { JobDetailSchema, type JobDetail, type JobStep } from '@/features/ai/api'
 
 export const PROJECT_ID = '11111111-2222-3333-4444-555555555555'
 
 type StepInput = {
-  step: 'usecase' | 'class' | 'edit'
+  step: JobStep['step']
   attempt: number
   outcome: string | null
   model?: string

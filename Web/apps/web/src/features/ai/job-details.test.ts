@@ -40,6 +40,20 @@ describe('digestJob', () => {
     expect(digest.attempts).toEqual([{ step: 'edit', calls: 2, repairRounds: 1 }])
   })
 
+  it('reads the call that split an edit message into steps as a step of its own', () => {
+    const json = jobJson({ task: 'edit' }, [
+      { step: 'edit_split', attempt: 0, outcome: 'accepted', model: 'uml-writer-ollama' },
+      { step: 'edit', attempt: 0, outcome: 'accepted' },
+      { step: 'edit', attempt: 0, outcome: 'accepted' },
+    ])
+    const digest = digestJob(JobDetailSchema.parse(json))
+    expect(digest.attempts).toEqual([
+      { step: 'edit_split', calls: 1, repairRounds: 0 },
+      { step: 'edit', calls: 2, repairRounds: 0 },
+    ])
+    expect(digest.models).toContain('uml-writer-ollama')
+  })
+
   it('sums model time and tokens over every call, failed ones included', () => {
     const digest = digestJob(
       job({ status: 'failed', stage: 'failed', error: { code: 'model-timeout', message: 'slow' } }, [

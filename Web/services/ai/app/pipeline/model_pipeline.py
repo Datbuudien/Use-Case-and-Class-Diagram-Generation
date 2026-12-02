@@ -4,6 +4,10 @@ then one apply through the collaboration service.
 Every prompt is built by uml_schema.prompts — the builders training and evaluation used — and every answer must be
 one complete diagram. The collaboration service decides layout, takes the before-AI snapshot, records the AI batch and
 computes the change set; that change set is stored and shown as it is. No model is ever asked to describe a change.
+
+An edit message that asks for several changes runs as steps chained in memory (edit_split): the writer splits it, the
+edit task runs once per step on the diagram the step before produced, and the final diagram goes to one review and one
+apply.
 """
 
 from __future__ import annotations
@@ -30,12 +34,14 @@ from app.clients.collab import (
 )
 from app.clients.litellm import Completion, LiteLLMClient, ModelCallFailed
 from app.db.repository import StepRecord
-from app.domain.job import DIAGRAM_ORDER, DiagramType, ErrorCode, JobTask, Stage, StepOutcome
-from app.pipeline import output_gate
+from app.domain import prompt_text
+from app.domain.job import DIAGRAM_ORDER, DiagramType, EditStepStatus, ErrorCode, JobTask, Stage, StepOutcome
+from app.pipeline import edit_split, output_gate
 from app.pipeline.base import JobContext, PipelineFailed, PipelineResult, Proposal
 from app.pipeline.validate import TooLarge, Verdict, judge, unchanged
 from app.usage.meter import Meter
 from app.usage.quota import QuotaExceeded
+from app.writer.output import InvalidAnswer
 
 log = logging.getLogger(__name__)
 
@@ -60,6 +66,8 @@ class ApplyPlan:
     # Edit: the export the model worked from. Apply goes ahead only while the live diagram still equals it.
     baseline: ExportedDiagram | None = None
     warnings: list[dict[str, Any]] = field(default_factory=list)
+    # Edit split into steps: `[{"index", "text", "status"}]`, what the review shows above the change set.
+    edit_steps: list[dict[str, Any]] | None = None
 
 
 class ModelPipeline:
@@ -72,6 +80,8 @@ class ModelPipeline:
         autofix: bool,
         max_output_bytes: int,
         meter: Meter,
+        splitter: LiteLLMClient | None = None,
+        store_raw_prompt: bool = False,
     ) -> None:
         self._llm = llm
         self._collab = collab
@@ -79,6 +89,10 @@ class ModelPipeline:
         self._autofix = autofix
         self._max_output_bytes = max_output_bytes
         self._meter = meter
+        # The requirements writer's client (alias uml-writer), which splits an edit message asking for several
+        # changes into steps; None turns splitting off (AI_EDIT_SPLIT=false).
+        self._splitter = splitter
+        self._store_raw_prompt = store_raw_prompt
 
     # --- prepare -------------------------------------------------------------------------------------------------
 
@@ -158,16 +172,18 @@ class ModelPipeline:
             raise PipelineFailed(ErrorCode.DIAGRAM_NOT_FOUND, "the diagram to edit is not in this project")
         kind = exported.diagram_type
         await ctx.stage(Stage.generating(kind))
-        try:
-            messages = build_edit_messages(job.requirements or job.prompt, exported.ir, job.prompt)
-        except (TypeError, ValueError) as error:
-            raise PipelineFailed(ErrorCode.INTERNAL, "the current diagram cannot be put into an edit prompt") from error
-        edited = await self._diagram(
-            ctx, kind, "edit", messages, job.requirements or job.prompt, generated=False, current=exported.ir
-        )
-        if unchanged(kind, edited.diagram, exported.ir):
-            # Applying it would write nothing yet report success with an empty change set (and take a snapshot).
-            raise PipelineFailed(ErrorCode.NO_CHANGE, "the model gave back the diagram unchanged; nothing was written")
+        requirements = job.requirements or job.prompt
+        steps = await self._split(ctx)
+        edit_steps: list[dict[str, Any]] | None = None
+        if len(steps) == 1:
+            edited = await self._edit(ctx, kind, requirements, exported.ir, steps[0])
+            if unchanged(kind, edited.diagram, exported.ir):
+                # Applying it would write nothing yet report success with an empty change set (and take a snapshot).
+                raise PipelineFailed(
+                    ErrorCode.NO_CHANGE, "the model gave back the diagram unchanged; nothing was written"
+                )
+        else:
+            edited, edit_steps = await self._edit_in_steps(ctx, kind, requirements, exported.ir, steps)
         return ApplyPlan(
             [
                 ApplyDiagram(
@@ -181,9 +197,126 @@ class ModelPipeline:
                     accepted_lint=edited.accepted_lint(),
                 )
             ],
+            # Compared with the live diagram on apply: a split edit, too, is checked against the diagram it started
+            # from, not against any intermediate step.
             baseline=exported,
             warnings=edited.warnings,
+            edit_steps=edit_steps,
         )
+
+    async def _edit(
+        self,
+        ctx: JobContext,
+        kind: DiagramType,
+        requirements: str,
+        current: dict[str, Any],
+        instruction: str,
+        progress: dict[str, Any] | None = None,
+    ) -> Produced:
+        """One run of the fine-tuned edit task — uml_schema's edit prompt, unchanged — on `current`."""
+
+        try:
+            messages = build_edit_messages(requirements, current, instruction)
+        except (TypeError, ValueError) as error:
+            raise PipelineFailed(ErrorCode.INTERNAL, "the current diagram cannot be put into an edit prompt") from error
+        return await self._diagram(
+            ctx, kind, "edit", messages, requirements, generated=False, current=current, progress=progress
+        )
+
+    async def _edit_in_steps(
+        self, ctx: JobContext, kind: DiagramType, requirements: str, original: dict[str, Any], steps: list[str]
+    ) -> tuple[Produced, list[dict[str, Any]]]:
+        """Runs the steps one after another in memory, each on the diagram the step before produced. A step that
+        changes nothing is recorded and skipped; a step that fails stops the chain, naming the step, before anything
+        is proposed or written."""
+
+        total = len(steps)
+        stored = [prompt_text.for_storage(step, store_raw=self._store_raw_prompt).text for step in steps]
+        records: list[dict[str, Any]] = [
+            {"index": n, "text": text, "status": EditStepStatus.PENDING.value} for n, text in enumerate(stored, 1)
+        ]
+        await ctx.record_edit_steps(records)
+        current: Produced | None = None
+        for n, (step, record) in enumerate(zip(steps, records, strict=True), 1):
+            ref = {"index": n, "total": total, "text": record["text"]}
+            record["status"] = EditStepStatus.RUNNING.value
+            await ctx.record_edit_steps(records)
+            await ctx.stage(Stage.generating(kind), editStep=ref)
+            base = current.diagram if current is not None else original
+            try:
+                edited = await self._edit(ctx, kind, requirements, base, step, progress={"editStep": ref})
+            except PipelineFailed as failure:
+                record["status"] = EditStepStatus.FAILED.value
+                await ctx.record_edit_steps(records)
+                log.info("Job %s: edit step %d/%d failed (%s)", ctx.job.id, n, total, failure.code.value)
+                raise failure.in_step(ref) from failure
+            if unchanged(kind, edited.diagram, base):
+                record["status"] = EditStepStatus.UNCHANGED.value
+            else:
+                record["status"] = EditStepStatus.CHANGED.value
+                current = edited
+            await ctx.record_edit_steps(records)
+            log.info("Job %s: edit step %d/%d %s", ctx.job.id, n, total, record["status"])
+        # None of the steps changed anything, or the steps undid each other.
+        if current is None or unchanged(kind, current.diagram, original):
+            raise PipelineFailed(
+                ErrorCode.NO_CHANGE, f"none of the {total} steps changed the diagram; nothing was written"
+            )
+        return current, records
+
+    async def _split(self, ctx: JobContext) -> list[str]:
+        """The edit instruction as steps: the message as it is unless the rule sees several instructions in it and
+        the writer splits it into two or more. Never fails the job but for the quota, checked as before every call."""
+
+        job = ctx.job
+        if self._splitter is None or not edit_split.looks_multi(job.prompt):
+            return [job.prompt]
+        splitter = self._splitter
+        messages = edit_split.split_messages(job.prompt)
+        for bypass_cache in (False, True):
+            try:
+                await self._meter.check(job)
+            except QuotaExceeded as error:
+                raise PipelineFailed(ErrorCode.QUOTA_EXCEEDED, "the daily AI token quota is used up") from error
+            try:
+                completion = await splitter.complete(messages, bypass_cache=bypass_cache)
+            except ModelCallFailed as failure:
+                await self._step(
+                    ctx,
+                    StepRecord(
+                        step=edit_split.SPLIT_STEP,
+                        attempt=0,
+                        model=splitter.alias,
+                        requested_model=splitter.alias,
+                        outcome=(StepOutcome.TIMEOUT if failure.timeout else StepOutcome.ERROR).value,
+                        error_code="timeout" if failure.timeout else "model-error",
+                        latency_ms=failure.latency_ms,
+                    ),
+                )
+                log.warning("Job %s: the edit split call failed (%s); one step", job.id, failure.reason)
+                return [job.prompt]
+            try:
+                steps = edit_split.parse_steps(completion.content)
+            except InvalidAnswer as refusal:
+                # Attempt 0 both times, like a re-asked diagram answer: attempt > 0 means a repair round (lint).
+                await self._record(
+                    ctx,
+                    edit_split.SPLIT_STEP,
+                    0,
+                    completion,
+                    StepOutcome.REJECTED,
+                    error_code=refusal.code,
+                    errors=[{"code": refusal.code, "path": "", "message": str(refusal)}],
+                )
+                log.info("Job %s: edit split answer refused (%s)", job.id, refusal)
+                messages = edit_split.split_retry(messages, completion.content, str(refusal))
+                continue
+            await self._record(ctx, edit_split.SPLIT_STEP, 0, completion, StepOutcome.ACCEPTED)
+            log.info("Job %s: edit message split into %d step(s)", job.id, len(steps))
+            # One step: the user's own words, exactly as an unsplit edit sends them.
+            return steps if len(steps) > 1 else [job.prompt]
+        log.warning("Job %s: no usable edit split answer, twice; one step", job.id)
+        return [job.prompt]
 
     async def _diagram(
         self,
@@ -195,12 +328,14 @@ class ModelPipeline:
         *,
         generated: bool,
         current: dict[str, Any] | None = None,
+        progress: dict[str, Any] | None = None,
     ) -> Produced:
         """One diagram: first answer, then up to max_repair_rounds repairs, each fed uml_schema's own errors.
 
         Repair stops early when a round gives back the diagram of the round before: asking again with the same errors
         would get the same answer again. When repair stops with only mild lint errors left, the diagram is used and
-        those errors become the job's warnings; any other error fails the job."""
+        those errors become the job's warnings; any other error fails the job. `progress` is added to the `repairing`
+        events (the step of a split edit)."""
 
         attempt = 0
         previous: str | None = None
@@ -242,7 +377,7 @@ class ModelPipeline:
             await self._record(ctx, step, attempt, completion, StepOutcome.REPAIR, verdict=verdict)
             previous = fingerprint
             attempt += 1
-            await ctx.stage(Stage.REPAIRING, step=kind, attempt=attempt, lintErrors=verdict.errors)
+            await ctx.stage(Stage.REPAIRING, step=kind, attempt=attempt, lintErrors=verdict.errors, **(progress or {}))
             messages = self._repair_messages(requirements, verdict)
 
     @staticmethod
@@ -415,6 +550,7 @@ class ModelPipeline:
             plan=plan,
             change_set=preview.change_set,
             diagrams=[d.model_dump(mode="json", by_alias=True) for d in preview.diagrams],
+            edit_steps=prepared.edit_steps,
         )
 
     def restore(self, plan: dict[str, Any], diagrams: Collection[str] | None) -> ApplyPlan:

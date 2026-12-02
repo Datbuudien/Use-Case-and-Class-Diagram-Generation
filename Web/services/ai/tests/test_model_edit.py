@@ -154,11 +154,15 @@ CASES = [
     pytest.param("usecase", uc_create, "Add an administrator who manages the catalogue.", id="usecase-create"),
     pytest.param("usecase", uc_update, "Rename Search Catalog to Browse Catalog.", id="usecase-update"),
     pytest.param("usecase", uc_delete, "Remove Manage Catalog.", id="usecase-delete-cascade"),
+    # One sentence each: a ";" or a line break would make the message a candidate for splitting into steps
+    # (test_edit_split.py), with a writer call before the edit.
     pytest.param(
-        "usecase", uc_mixed, "Replace Search Catalog with Renew Loan; call librarians staff.", id="usecase-mixed"
+        "usecase", uc_mixed, "Replace Search Catalog with Renew Loan and call librarians staff.", id="usecase-mixed"
     ),
     pytest.param("class", cl_create, "Add an Author class linked to Book.", id="class-create"),
-    pytest.param("class", cl_update, "Rename author to authorName; a member has at most 5 loans.", id="class-update"),
+    pytest.param(
+        "class", cl_update, "Rename author to authorName and let a member have at most 5 loans.", id="class-update"
+    ),
     pytest.param("class", cl_delete, "Remove Fine.", id="class-delete-cascade"),
     pytest.param("class", cl_mixed, "Add Author, rename email, remove Fine.", id="class-mixed"),
 ]

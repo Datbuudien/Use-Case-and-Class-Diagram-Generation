@@ -5,7 +5,7 @@ import type { AiBatch, Change } from '@/features/collab'
 import { messages } from '@/messages'
 import { formatTime } from '@/shared/lib/format-date'
 import { Button } from '@/shared/ui/button'
-import type { DiagramKind, Proposal } from './api'
+import type { DiagramKind, EditStep, Proposal } from './api'
 import { changeRows } from './change-messages'
 import { FEW_SHOT_EXAMPLES, type FewShotExample } from './few-shot'
 import { JobDetailsLoader } from './JobDetails'
@@ -190,7 +190,15 @@ export function TypingDots() {
 function stageLabel(run: AiRun): string | null {
   if (run.status === 'starting') return messages.ai.stages.queued
   if (!run.stage) return null
-  if (run.stage === 'repairing') return messages.ai.stages.repairing(run.attempt ?? 1)
+  const step = run.editStep
+  if (run.stage === 'repairing') {
+    return step
+      ? messages.ai.stages.repairingStep(step.index, step.total, run.attempt ?? 1)
+      : messages.ai.stages.repairing(run.attempt ?? 1)
+  }
+  if (step && (run.stage === 'generating_usecase' || run.stage === 'generating_class')) {
+    return messages.ai.stages.editing(step.index, step.total)
+  }
   return messages.ai.stages[run.stage]
 }
 
@@ -222,8 +230,19 @@ function LiveAnswer({
       {running && (
         <span className="flex items-center gap-2">
           <TypingDots />
-          <span className="text-muted-foreground">{stageLabel(run)}</span>
+          <span className="text-muted-foreground" data-testid="ai-progress-label">
+            {stageLabel(run)}
+          </span>
         </span>
+      )}
+      {running && run.editStep && (
+        <p
+          className="text-muted-foreground border-brand-500/40 border-l-2 pl-2 text-[11px] break-words"
+          data-testid="ai-progress-step"
+          data-index={run.editStep.index}
+        >
+          {run.editStep.text}
+        </p>
       )}
       {run.status === 'review' && run.proposal && onApprove && onDiscard && (
         <ReviewCard proposal={run.proposal} onApprove={onApprove} onDiscard={onDiscard} />
@@ -435,6 +454,25 @@ function ChangeList({ batch, changes, onUndo, undoing, testId }: ChangeListProps
   )
 }
 
+/** The steps an edit message was split into, in the order they ran, above the change list they add up to. */
+function EditSteps({ steps }: { steps: EditStep[] }) {
+  return (
+    <div className="flex flex-col gap-1">
+      <p className="text-muted-foreground text-[11px]">{messages.ai.review.steps(steps.length)}</p>
+      <ol className="flex list-decimal flex-col gap-0.5 pl-5 text-[11px]" data-testid="ai-review-steps">
+        {steps.map((step) => (
+          <li key={step.index} data-testid="ai-review-step" data-status={step.status} className="break-words">
+            {step.text}
+            {step.status === 'unchanged' && (
+              <span className="text-muted-foreground"> · {messages.ai.review.stepUnchanged}</span>
+            )}
+          </li>
+        ))}
+      </ol>
+    </div>
+  )
+}
+
 const KIND_LABEL: Record<DiagramKind, string> = { usecase: messages.ai.targetUsecase, class: messages.ai.targetClass }
 
 /**
@@ -477,6 +515,7 @@ function ReviewCard({
         </p>
         <p className="text-muted-foreground text-[11px]">{messages.ai.review.hint}</p>
       </div>
+      {proposal.editSteps && proposal.editSteps.length > 1 && <EditSteps steps={proposal.editSteps} />}
       {kinds.length > 1 && (
         <div className="flex flex-wrap gap-1">
           {kinds.map((kind) => (

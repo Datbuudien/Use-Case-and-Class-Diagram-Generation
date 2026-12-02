@@ -95,6 +95,17 @@ class StepOutcome(StrEnum):
     ERROR = "error"
 
 
+class EditStepStatus(StrEnum):
+    """What became of one step of an edit message split into steps (pipeline.edit_split)."""
+
+    PENDING = "pending"  # not reached (yet, or ever: a step before it failed)
+    RUNNING = "running"
+    CHANGED = "changed"
+    # The model gave the diagram back as it was: recorded, not fatal; the next step works on the same diagram.
+    UNCHANGED = "unchanged"
+    FAILED = "failed"
+
+
 class RequirementsSource(StrEnum):
     """Where the requirements of an edit came from (a generate always uses its own prompt)."""
 
@@ -153,10 +164,28 @@ class CreateJobResponse(_CamelModel):
     job_id: UUID
 
 
+class EditStepRef(_CamelModel):
+    """One step of a split edit, as progress events and a failure name it: step `index` (from 1) of `total`."""
+
+    index: int
+    total: int
+    # The step as stored (contacts masked unless AI_STORE_RAW_PROMPT), like the job's prompt.
+    text: str
+
+
+class EditStepView(_CamelModel):
+    index: int
+    text: str
+    status: EditStepStatus
+
+
 class JobError(_CamelModel):
     code: str
     message: str
     lint_errors: list[dict[str, Any]] | None = None
+    # A split edit that failed in one of its steps: which one (nothing was written). Left out when there is none, so
+    # the error reads exactly as the `failed` event carried it.
+    step: EditStepRef | None = Field(default=None, exclude_if=lambda value: value is None)
 
 
 class StepView(_CamelModel):
@@ -206,6 +235,8 @@ class JobView(_CamelModel):
     review: bool = False
     # Present while the job waits at stage `review`.
     proposal: ProposalView | None = None
+    # An edit message the pipeline split into two or more steps, each with what became of it; None otherwise.
+    edit_steps: list[EditStepView] | None = None
 
 
 class JobSummary(_CamelModel):

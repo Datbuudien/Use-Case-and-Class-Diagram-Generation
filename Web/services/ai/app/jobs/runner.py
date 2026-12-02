@@ -216,12 +216,15 @@ class JobRunner:
         }
         if job.id in self._cancelled or not await self._repo.await_review(job.id, stored):
             return
+        # A split edit names its steps above the change set (the job detail has them as `editSteps` too).
+        steps = {"editSteps": proposal.edit_steps} if proposal.edit_steps else {}
         self._bus.publish(
             job.id,
             Stage.REVIEW,
             changeSet=proposal.change_set,
             diagrams=proposal.diagrams,
             expiresAt=stored["expiresAt"],
+            **steps,
         )
         log.info("Job %s waits for review: %d change(s)", job.id, len(proposal.change_set))
 

@@ -30,6 +30,7 @@ from app.jobs.bus import EventBus
 from app.jobs.runner import JobRunner
 from app.jobs.service import JobService
 from app.pipeline.base import Pipeline
+from app.pipeline.edit_split import SPLIT_PROMPT_VERSION
 from app.pipeline.model_pipeline import ModelPipeline
 from app.pipeline.stub import StubPipeline
 from app.settings import Settings, get_settings
@@ -60,6 +61,19 @@ def _build_pipeline(settings: Settings, http: httpx.AsyncClient, collab: CollabC
         timeout_s=settings.model_timeout_s,
         max_tokens=settings.max_tokens,
     )
+    # The edit splitter is the requirements writer's model (alias uml-writer), never the fine-tuned one.
+    splitter = (
+        LiteLLMClient(
+            http,
+            base_url=settings.litellm_base_url,
+            api_key=api_key,
+            alias=settings.writer_alias,
+            timeout_s=settings.edit_split_timeout_s,
+            max_tokens=settings.edit_split_max_tokens,
+        )
+        if settings.edit_split
+        else None
+    )
     return ModelPipeline(
         llm,
         collab,
@@ -67,6 +81,8 @@ def _build_pipeline(settings: Settings, http: httpx.AsyncClient, collab: CollabC
         autofix=settings.autofix,
         max_output_bytes=settings.max_output_bytes,
         meter=meter,
+        splitter=splitter,
+        store_raw_prompt=settings.store_raw_prompt,
     )
 
 
@@ -172,7 +188,7 @@ def create_app(
         examples = few_shots()  # a tampered example stops the start-up here, not the first draft
         log.info(
             "AI service ready: prompt version %s, IR schema %s, pipeline %s, model alias %s, %d worker(s); "
-            "writer %s, prompt %s, self-check %s, examples %s",
+            "writer %s, prompt %s, self-check %s, examples %s; edit split %s",
             PROMPT_VERSION,
             SCHEMA_VERSION,
             s.pipeline,
@@ -182,6 +198,7 @@ def create_app(
             s.writer_prompt,
             "on" if s.writer_check and s.writer_prompt != "writer-1.0" else "off",
             ",".join(f"{e.language}:{e.source_id}" for e in examples.values()),
+            f"on ({SPLIT_PROMPT_VERSION})" if s.edit_split and s.pipeline == "model" else "off",
         )
         try:
             yield

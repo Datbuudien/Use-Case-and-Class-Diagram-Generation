@@ -73,6 +73,14 @@ class Settings(BaseSettings):
     )
     # writer-1.1's self-check call after the draft; ignored with writer-1.0.
     writer_check: bool = Field(default=True, validation_alias=AliasChoices("AI_WRITER_CHECK", "writer_check"))
+    # W15.2: an edit message that looks like several instructions (pipeline.edit_split) is split into steps by the
+    # writer and run step by step before one review. Off: every edit message is one instruction, as before.
+    edit_split: bool = Field(default=True, validation_alias=AliasChoices("AI_EDIT_SPLIT", "edit_split"))
+    # A short JSON answer, 1 to 5 steps; the whole call, LiteLLM's retry and fallback included.
+    edit_split_timeout_s: float = Field(
+        default=60, gt=0, validation_alias=AliasChoices("AI_EDIT_SPLIT_TIMEOUT_S", "edit_split_timeout_s")
+    )
+    edit_split_max_tokens: int = Field(default=768, gt=0)
     # Repair rounds after the first attempt (PLAN §9.2 ablation: 0 turns the loop off).
     max_repair_rounds: int = Field(
         default=2, ge=0, le=5, validation_alias=AliasChoices("AI_MAX_REPAIR_ROUNDS", "max_repair_rounds")

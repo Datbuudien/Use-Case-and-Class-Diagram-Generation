@@ -149,6 +149,11 @@ class JobRepository:
 
         return await self._transition(job_id, (JobStatus.RUNNING.value,), stage=Stage.REVIEW.value, proposal=proposal)
 
+    async def set_edit_steps(self, job_id: UUID, steps: list[dict[str, Any]]) -> bool:
+        """The steps of a split edit and what became of each so far; False once the job is no longer running."""
+
+        return await self._transition(job_id, (JobStatus.RUNNING.value,), edit_steps=steps)
+
     async def leave_review(self, job_id: UUID) -> bool:
         """review → applying, once: a second approval (another tab, a double click) finds the stage moved on."""
 
