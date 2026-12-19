@@ -1,0 +1,4 @@
+[  174236ms] [WARNING] WebSocket connection to 'ws://localhost:5173/ws/collab' failed: WebSocket is closed before the connection is established. @ http://localhost:5173/node_modules/.vite/deps/@hocuspocus_provider.js?v=ac40fe7a:830
+[  704015ms] [WARNING] WebSocket connection to 'ws://localhost:5173/ws/collab' failed: WebSocket is closed before the connection is established. @ http://localhost:5173/node_modules/.vite/deps/@hocuspocus_provider.js?v=ac40fe7a:830
+[  902408ms] [ERROR] Failed to load resource: the server responded with a status of 401 (Unauthorized) @ http://localhost:5173/api/ai/jobs?mine=true&projectId=8afaf482-8dd1-4179-82e9-a330d4f69c18&size=10:0
+[ 2743958ms] [ERROR] Failed to load resource: the server responded with a status of 401 (Unauthorized) @ http://localhost:5173/api/ai/jobs:0

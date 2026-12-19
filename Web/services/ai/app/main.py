@@ -37,6 +37,7 @@ from app.settings import Settings, get_settings
 from app.usage.events import Events, NoEvents, RabbitEvents
 from app.usage.meter import Meter, Prices
 from app.usage.quota import Quota
+from app.writer.ft_prompt import WRITER_FT_SHA256, WRITER_FT_VERSION, load_ft_prompt
 from app.writer.prompts import few_shots
 from app.writer.service import WriterService
 
@@ -94,26 +95,47 @@ def _build_writer(
 
     api_key = settings.litellm_api_key.get_secret_value() if settings.litellm_api_key else None
 
-    def client(timeout_s: float, max_tokens: int) -> LiteLLMClient:
+    def client(timeout_s: float, max_tokens: int, alias: str = settings.writer_alias) -> LiteLLMClient:
         return LiteLLMClient(
             http,
             base_url=settings.litellm_base_url,
             api_key=api_key,
-            alias=settings.writer_alias,
+            alias=alias,
             timeout_s=timeout_s,
             max_tokens=max_tokens,
         )
 
+    # W15.4: the fine-tuned writer drafts from its training prompt; a missing or altered file stops the start-up here.
+    fine_tuned = settings.writer_prompt == WRITER_FT_VERSION
+    ft_prompt = load_ft_prompt(settings.writer_ft_prompt_file) if fine_tuned else None
+    draft_llm = (
+        client(settings.writer_draft_timeout_s, settings.writer_ft_max_tokens, settings.writer_ft_alias)
+        if fine_tuned
+        else client(settings.writer_draft_timeout_s, settings.writer_draft_max_tokens)
+    )
     return WriterService(
         projects=projects,
         quota=quota,
         meter=meter,
         clarify_llm=client(settings.writer_clarify_timeout_s, settings.writer_clarify_max_tokens),
-        draft_llm=client(settings.writer_draft_timeout_s, settings.writer_draft_max_tokens),
+        draft_llm=draft_llm,
         max_prompt_chars=settings.max_prompt_chars,
         prompt_version=settings.writer_prompt,
         self_check=settings.writer_check,
+        ft_prompt=ft_prompt,
     )
+
+
+def _writer_summary(settings: Settings) -> str:
+    """The writer part of the start-up line: which model drafts, from which prompt, and whether the check runs."""
+
+    if settings.writer_prompt == WRITER_FT_VERSION:
+        return (
+            f"writer {settings.writer_alias} (clarify), draft {settings.writer_ft_alias} prompt {WRITER_FT_VERSION} "
+            f"sha256 {WRITER_FT_SHA256[:12]}, self-check off"
+        )
+    check = "on" if settings.writer_check and settings.writer_prompt == "writer-1.1" else "off"
+    return f"writer {settings.writer_alias}, prompt {settings.writer_prompt}, self-check {check}"
 
 
 def create_app(
@@ -188,15 +210,13 @@ def create_app(
         examples = few_shots()  # a tampered example stops the start-up here, not the first draft
         log.info(
             "AI service ready: prompt version %s, IR schema %s, pipeline %s, model alias %s, %d worker(s); "
-            "writer %s, prompt %s, self-check %s, examples %s; edit split %s",
+            "%s, examples %s; edit split %s",
             PROMPT_VERSION,
             SCHEMA_VERSION,
             s.pipeline,
             s.model_alias,
             s.worker_concurrency,
-            s.writer_alias,
-            s.writer_prompt,
-            "on" if s.writer_check and s.writer_prompt != "writer-1.0" else "off",
+            _writer_summary(s),
             ",".join(f"{e.language}:{e.source_id}" for e in examples.values()),
             f"on ({SPLIT_PROMPT_VERSION})" if s.edit_split and s.pipeline == "model" else "off",
         )

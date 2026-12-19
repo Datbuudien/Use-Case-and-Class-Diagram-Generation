@@ -5,9 +5,11 @@
 //      reasoning_content is what proves thinking was off, not the absence of <think> in the text;
 //   2. the same request without `reasoning_effort` → reports how much reasoning came back, which shows why every call
 //      must send it (informative, never fails);
-//   3. one call to `uml-default` → still answers (the fine-tuned model is unaffected).
+//   3. one call to `uml-default` → still answers (the fine-tuned model is unaffected);
+//   4. (W15.4) one call to `uml-writer-ft` with the fine-tuned writer's own prompt (ml/prompts/writer_ft.json, rendered
+//      as training did) → plain text without thinking, answered by `uml-writer-ft-ollama`. --no-writer-ft skips it.
 // Needs the stack (at least litellm) up; reads LITELLM_AI_KEY from infra/.env and never prints it.
-// Usage (in Web/): node infra/scripts/smoke-writer.mjs [--base http://localhost:4000]
+// Usage (in Web/): node infra/scripts/smoke-writer.mjs [--base http://localhost:4000] [--no-writer-ft]
 import { readFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -29,10 +31,21 @@ const REQUEST =
   'Write a short description (about 80 words) of a small library system: who uses it and what they do. ' +
   'Plain text only.\n<request>tạo cho tôi sơ đồ thư viện</request>'
 
-async function chat(model, { thinkingOff = true, maxTokens = 400 } = {}) {
+/** The fine-tuned writer's prompt for a request without answers, as ml/prompts/writer_ft.json says to render it. */
+function writerFtMessages(request, language) {
+  const spec = JSON.parse(readFileSync(path.join(infraDir, '..', '..', 'ml', 'prompts', 'writer_ft.json'), 'utf8'))
+  const escaped = request.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
+  const lines = [...spec.user.request.map((line) => line.replace('${request}', escaped)), spec.user.last]
+  return [
+    { role: 'system', content: spec.system.replace('${language}', spec.languages[language]) },
+    { role: 'user', content: lines.join(spec.user.join) },
+  ]
+}
+
+async function chat(model, { thinkingOff = true, maxTokens = 400, messages } = {}) {
   const body = {
     model,
-    messages: [{ role: 'user', content: REQUEST }],
+    messages: messages ?? [{ role: 'user', content: REQUEST }],
     temperature: 0,
     max_tokens: maxTokens,
     stream: true,
@@ -99,8 +112,34 @@ async function main() {
   console.log(`3. uml-default: ${fine.seconds} s, deployment ${fine.deployment}, ${fine.text.length} chars`)
   if (fine.deployment !== 'uml-ollama' || !fine.text) problems.push('uml-default did not answer from uml-ollama')
 
+  if (args.includes('--no-writer-ft')) {
+    console.log('4. uml-writer-ft: skipped (--no-writer-ft)')
+  } else {
+    const ft = await chat('uml-writer-ft', {
+      maxTokens: 896,
+      messages: writerFtMessages('tạo cho tôi sơ đồ thư viện', 'vi'),
+    })
+    console.log(
+      `4. uml-writer-ft, its own prompt, reasoning_effort none: ${ft.seconds} s, ${words(ft.text)} words, ` +
+        `deployment ${ft.deployment}, fallbacks ${ft.fallbacks}`,
+    )
+    console.log(
+      ft.text
+        .trim()
+        .split('\n')
+        .slice(0, 8)
+        .map((l) => `   | ${l}`)
+        .join('\n'),
+    )
+    if (/<\/?think>/.test(ft.text)) problems.push('uml-writer-ft: the answer has a <think> block')
+    if (ft.reasoning.trim()) problems.push('uml-writer-ft reasoned: thinking is not off')
+    if (!ft.text.trim()) problems.push('uml-writer-ft: the answer is empty')
+    if (ft.deployment !== 'uml-writer-ft-ollama' || ft.fallbacks > 0)
+      problems.push('uml-writer-ft was not answered by uml-writer-ft-ollama')
+  }
+
   if (problems.length) throw new Error(`FAIL: ${problems.join('; ')}`)
-  console.log('PASS: uml-writer answers plain text without thinking, uml-default unaffected')
+  console.log('PASS: uml-writer (and uml-writer-ft) answer plain text without thinking, uml-default unaffected')
 }
 
 main().catch((error) => {

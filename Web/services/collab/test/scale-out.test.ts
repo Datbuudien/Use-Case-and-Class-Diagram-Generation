@@ -41,6 +41,9 @@ beforeAll(async () => {
       .withEnvironment({ RABBITMQ_DEFAULT_USER: 'collab', RABBITMQ_DEFAULT_PASS: 'collab' })
       .withExposedPorts(5672)
       .withWaitStrategy(Wait.forLogMessage('Server startup complete'))
+      // RabbitMQ needs about 30 s on its own and more than the default 60 s when the other files' Postgres
+      // containers start at the same time on a busy machine; the AI service's tests wait 120 s for the same line.
+      .withStartupTimeout(120_000)
       .start(),
   ])
   const rabbitUrl = `amqp://collab:collab@${rabbit.getHost()}:${rabbit.getMappedPort(5672)}`

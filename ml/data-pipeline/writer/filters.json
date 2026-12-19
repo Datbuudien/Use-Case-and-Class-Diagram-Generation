@@ -1,0 +1,117 @@
+{
+  "version": "writer-filters-1.0",
+  "frozenOn": "2026-12-02",
+  "note": "Fixed before any teacher call (the run refuses to resume when this file changes). A piece is the short request, the detailed request, or the whole set of clarifying questions and answers of one source.",
+  "qaShare": 0.5,
+  "batch": {
+    "size": 6,
+    "rule": "sources of one language per call (the prompt names one language); rejected sources are asked again in later batches"
+  },
+  "maxAnsweredCallsPerSource": 3,
+  "maxFailedCallsPerSource": 3,
+  "words": {
+    "rule": "pieces of text separated by whitespace (Vietnamese: one per syllable), counted after trimming",
+    "short": [
+      4,
+      15
+    ],
+    "detailed": [
+      15,
+      40
+    ],
+    "question": [
+      3,
+      25
+    ],
+    "answer": [
+      1,
+      30
+    ],
+    "answersPerSource": [
+      1,
+      3
+    ]
+  },
+  "language": {
+    "rule": "vi: at least minViShare of the words hold a letter only Vietnamese uses; en: no such letter at all",
+    "viLetters": "ăâđêôơưàáảãạằắẳẵặầấẩẫậèéẻẽẹềếểễệìíỉĩịòóỏõọồốổỗộờớởỡợùúủũụừứửữựỳýỷỹỵ",
+    "minViShare": 0.3
+  },
+  "copiedSpan": {
+    "rule": "no run of this many consecutive tokens (lower-case Unicode \\w+) of a piece appears in the requirements text",
+    "words": 8
+  },
+  "umlTerms": {
+    "rule": "no pattern matches (case-insensitive); a pattern that also matches the requirements text is allowed (an everyday word of that system, e.g. school classes)",
+    "patterns": [
+      "\\buse[- ]?cases?\\b",
+      "\\bactors?\\b",
+      "\\bclass(?:es)?\\b",
+      "\\battributes?\\b",
+      "\\bassociations?\\b",
+      "\\bgenerali[sz]ations?\\b",
+      "\\binherit(?:s|ed|ing|ance)?\\b",
+      "\\baggregations?\\b",
+      "\\bcompositions?\\b",
+      "\\bmultiplicit(?:y|ies)\\b",
+      "\\bentit(?:y|ies)\\b",
+      "\\buml\\b",
+      "<<\\s*(?:include|extend)\\s*>>",
+      "«\\s*(?:include|extend)\\s*»",
+      "\\bca sử dụng\\b",
+      "\\btác nhân\\b",
+      "\\b(?:sơ|biểu) đồ lớp\\b",
+      "\\blớp đối tượng\\b",
+      "\\bthuộc tính\\b",
+      "\\bkế thừa\\b",
+      "\\btổng quát hoá\\b",
+      "\\btổng quát hóa\\b",
+      "\\bthực thể\\b",
+      "\\bbản số\\b",
+      "\\bquan hệ (?:kết hợp|kết tập|hợp thành)\\b"
+    ]
+  },
+  "forms": {
+    "short": {
+      "en": [
+        "a direct request, for example \"make me a diagram for a library\"",
+        "a need in the first person, for example \"I need a system for my bike repair shop\"",
+        "a question, for example \"can you draw up a booking system for a small hotel?\"",
+        "a bare phrase without a verb, for example \"online pharmacy ordering app\""
+      ],
+      "vi": [
+        "a direct request, for example \"tạo cho tôi sơ đồ thư viện\"",
+        "a need in the first person, for example \"tôi cần một hệ thống cho tiệm sửa xe của mình\"",
+        "a question, for example \"bạn làm giúp mình hệ thống đặt phòng khách sạn nhỏ được không?\"",
+        "a bare phrase without a verb, for example \"ứng dụng đặt thuốc online\""
+      ]
+    },
+    "detailed": {
+      "en": [
+        "one or two sentences in the first person (\"I want ...\", \"we need ...\")",
+        "a few words about the user's own situation (who they are or what they run), then what they want",
+        "one sentence that lists the key facts, separated by commas"
+      ],
+      "vi": [
+        "one or two sentences in the first person (\"tôi muốn ...\", \"bên mình cần ...\")",
+        "a few words about the user's own situation (who they are or what they run), then what they want",
+        "one sentence that lists the key facts, separated by commas"
+      ]
+    }
+  },
+  "formLabels": {
+    "short": [
+      "A",
+      "B",
+      "C",
+      "D"
+    ],
+    "detailed": [
+      "1",
+      "2",
+      "3"
+    ]
+  },
+  "answersTask": "1 to 3 clarifying questions that an assistant would ask after reading only your short request, each with the user's answer. Ask about key facts the short request leaves out: who uses the system, what each of them does with it, and which important rules it enforces (statuses, limits, conditions). Each question has 3 to 25 words. Each answer has 1 to 30 words and gives facts from the text the way the user would type them: a few words or one short sentence.",
+  "feedback": "\nYour previous answers for some of these systems were rejected. Write new ones that fix the problem and follow every rule:\n${reasons}\n"
+}

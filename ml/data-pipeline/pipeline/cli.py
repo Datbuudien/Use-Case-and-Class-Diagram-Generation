@@ -880,12 +880,19 @@ def parser() -> argparse.ArgumentParser:
     release_v1.add_argument("--samples", default=str(Path(__file__).resolve().parents[2] / "schema" / "samples"))
     release_v1.add_argument("--out", required=True)
     release_v1.add_argument("--version", required=True)
+    from .writer_pairs import add_parser as add_writer_parser
+
+    add_writer_parser(subparsers)
     return result
 
 
 def main(argv: list[str] | None = None) -> int:
     args = parser().parse_args(argv)
     try:
+        if args.command == "writer":
+            from .writer_pairs import main_writer
+
+            return main_writer(args)
         if args.command == "agents" and args.agents_command == "doctor":
             config = load_agents_config(Path(args.agents_config).resolve())
             configured_root = os.environ.get(config.workspaceRootEnv, "").strip()

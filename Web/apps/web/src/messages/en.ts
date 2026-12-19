@@ -255,7 +255,7 @@ export const en: Messages = {
   nav: {
     label: 'Main navigation',
     projects: 'Projects',
-    usage: 'AI usage',
+    usage: 'Statistics',
     admin: 'Admin',
   },
   stats: {
@@ -284,7 +284,7 @@ export const en: Messages = {
       bannerResets: (time: string) => `The quota resets at ${time}.`,
     },
     usage: {
-      title: 'Your AI usage',
+      title: 'Your AI statistics',
       description: 'Tokens used per day (Vietnam time). Answers served from the cache do not count.',
       perDay: 'Tokens per day',
       perDayEmpty: 'No model calls in this range.',

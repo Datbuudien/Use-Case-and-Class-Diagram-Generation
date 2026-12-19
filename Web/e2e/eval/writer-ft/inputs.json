@@ -1,0 +1,503 @@
+{
+  "experiment": "W15.4 writer comparison: direct / writer-1.1 / writer-ft",
+  "protocol": "2026-12-03-writer-ft-protocol.md",
+  "note": "Short requests written by the W15.3 teacher procedure for the usecase sources of the test split; the gold texts are not here (ml/data-pipeline/datasets is not in git).",
+  "release": {
+    "datasetVersion": "uml-v1.1.0",
+    "files": {
+      "records.jsonl": "2d3ceb2989da74f534cd84bed452a9833e906c8d1ad0d5123f85309275297283",
+      "test.jsonl": "25f3aa59a039ead1596850f40668ba65d0722e457deaab16d29ebf649571c9d9"
+    },
+    "slices": {
+      "seen-domain": 16,
+      "test-seed-golden": 8,
+      "unseen-domain": 20
+    },
+    "languages": {
+      "en": 31,
+      "vi": 13
+    }
+  },
+  "procedure": {
+    "module": "ml/eval/uml_eval/writer_ft_inputs.py (pipeline.writer_pairs unchanged)",
+    "teacherModel": "gemini-4-hydrogen-medium",
+    "teacherPrompt": {
+      "path": "ml/data-pipeline/writer/teacher.md",
+      "sha256": "2fe944a57ac02a177fd9ca242fa50ec92d3a91f4995831562a3a039167634afc"
+    },
+    "filters": {
+      "path": "ml/data-pipeline/writer/filters.json",
+      "version": "writer-filters-1.0",
+      "sha256": "46f0ce8f3470f3866608329c0074f8edf23a323db1ad380c244ba518cdb5a1ef"
+    },
+    "cliVersions": ["1.5.22"],
+    "calls": 10,
+    "callsByOutcome": {
+      "answered": 10
+    },
+    "rejects": {
+      "evaluated": {
+        "answer": 46,
+        "short": 46,
+        "detailed": 46
+      },
+      "byPiece": {
+        "detailed": {
+          "copied-span": 2
+        },
+        "short": {
+          "copied-span": 1
+        }
+      }
+    },
+    "shortWords": {
+      "n": 44,
+      "min": 7,
+      "p50": 10.0,
+      "max": 13,
+      "mean": 10.1
+    }
+  },
+  "requests": [
+    {
+      "id": "t01",
+      "sourceId": "golden_sample_002",
+      "language": "en",
+      "slice": "test-seed-golden",
+      "text": "can you design an online ticket booking system for our cinema chain?",
+      "words": 12,
+      "teacherAttempt": 1,
+      "goldTextSha256": "611f5b6764e711b90d97f6a566a7d47739043743c5b1f233d05df8fd3def01ca"
+    },
+    {
+      "id": "t02",
+      "sourceId": "golden_sample_004",
+      "language": "en",
+      "slice": "test-seed-golden",
+      "text": "could you make a parking lot system for a shopping mall?",
+      "words": 11,
+      "teacherAttempt": 1,
+      "goldTextSha256": "eaf8881f02c72a28f2ae7d6f1f843e1613079fdfb6d19c2cb6f770b525ba9798"
+    },
+    {
+      "id": "t03",
+      "sourceId": "golden_sample_005",
+      "language": "en",
+      "slice": "test-seed-golden",
+      "text": "could you design a reservation system for a boutique hotel?",
+      "words": 10,
+      "teacherAttempt": 1,
+      "goldTextSha256": "782ce4ab325c693b1af0f7cd975a90653e879df867166683d26a20e21393b638"
+    },
+    {
+      "id": "t04",
+      "sourceId": "golden_sample_006",
+      "language": "en",
+      "slice": "test-seed-golden",
+      "text": "can you create a smart home controller app for lights and thermostats?",
+      "words": 12,
+      "teacherAttempt": 1,
+      "goldTextSha256": "8cc9423e5c289bc643324e86c28b5bd376e7790e2ee63b18dd17f165bc1efd89"
+    },
+    {
+      "id": "t05",
+      "sourceId": "golden_sample_008",
+      "language": "en",
+      "slice": "test-seed-golden",
+      "text": "build me a clinic appointment and medical record system",
+      "words": 9,
+      "teacherAttempt": 1,
+      "goldTextSha256": "7f26db6369307a899790cb04245d5f1006fb99d63b70fb9cb354be2e15d647ea"
+    },
+    {
+      "id": "t06",
+      "sourceId": "golden_sample_009",
+      "language": "en",
+      "slice": "test-seed-golden",
+      "text": "make a diagram for a ride-hailing app",
+      "words": 7,
+      "teacherAttempt": 1,
+      "goldTextSha256": "203492ffecd02d0094f3164cc0b992ddad4a6ae2126fbcb23db8c601a9fcde37"
+    },
+    {
+      "id": "t07",
+      "sourceId": "golden_sample_010",
+      "language": "en",
+      "slice": "test-seed-golden",
+      "text": "build a management system for a fitness center with group classes",
+      "words": 11,
+      "teacherAttempt": 1,
+      "goldTextSha256": "f7ac8c64fbec4a2fdc5a68edd4c516afdfe293009e91da5c69b83c45a32d9329"
+    },
+    {
+      "id": "t08",
+      "sourceId": "golden_sample_011",
+      "language": "en",
+      "slice": "test-seed-golden",
+      "text": "can you design a self-service city bike rental system?",
+      "words": 9,
+      "teacherAttempt": 1,
+      "goldTextSha256": "ade05f91347d0e6c3c071726780b8fff9753f36eb29312c21e303b5a8fa19447"
+    },
+    {
+      "id": "t09",
+      "sourceId": "source_20c730096497533817f9",
+      "language": "en",
+      "slice": "unseen-domain",
+      "text": "could you create a shop-floor system for tracking assembly work orders?",
+      "words": 11,
+      "teacherAttempt": 1,
+      "goldTextSha256": "5f13f01aef7dfa5ce661bfbfd08f281751c0a5d128ff20ff5b6357a43b353ad5"
+    },
+    {
+      "id": "t10",
+      "sourceId": "source_2ee53eb96b2377b01590",
+      "language": "en",
+      "slice": "seen-domain",
+      "text": "package delivery and shipment tracking app for senders and couriers",
+      "words": 10,
+      "teacherAttempt": 1,
+      "goldTextSha256": "408d0783520ced5c542c62ed3c5e5ebd62346057a48d3cc397d21c9d030e811f"
+    },
+    {
+      "id": "t11",
+      "sourceId": "source_38055de8796a2b1ea329",
+      "language": "vi",
+      "slice": "seen-domain",
+      "text": "tôi đang cần hệ thống quản lý giao hàng trực tuyến",
+      "words": 11,
+      "teacherAttempt": 1,
+      "goldTextSha256": "8d4c6508804703198b4e409157529c95cbf4104243612f0c22bc7ab80200a95b"
+    },
+    {
+      "id": "t12",
+      "sourceId": "source_3e6c0a62605cf92e6ceb",
+      "language": "en",
+      "slice": "seen-domain",
+      "text": "can you build a digital banking platform for personal accounts?",
+      "words": 10,
+      "teacherAttempt": 1,
+      "goldTextSha256": "bbb5d4574c3718d6f55c62377771820abaf8f8ab06469300167eb92a2dd1d69a"
+    },
+    {
+      "id": "t13",
+      "sourceId": "source_4015a54ca0c1c5bd015d",
+      "language": "vi",
+      "slice": "unseen-domain",
+      "text": "bên bạn có làm được trang nộp hồ sơ dịch vụ công không?",
+      "words": 13,
+      "teacherAttempt": 1,
+      "goldTextSha256": "8bb9dfc2f4d60f4ca2bc03931ab5fafe4d3e10976defdfe9edaed7b435a9ba6b"
+    },
+    {
+      "id": "t14",
+      "sourceId": "source_4c548f5c462861a1ba46",
+      "language": "en",
+      "slice": "unseen-domain",
+      "text": "make a reservation system for municipal community facilities",
+      "words": 8,
+      "teacherAttempt": 1,
+      "goldTextSha256": "ecac36dc64a30f50f3fd5f4f776a311af281b76f9025e9bcb557a370c2e2c8ff"
+    },
+    {
+      "id": "t15",
+      "sourceId": "source_4f5c891a8eaff2402cce",
+      "language": "vi",
+      "slice": "seen-domain",
+      "text": "tôi muốn có phần mềm quản lý đặt tour du lịch",
+      "words": 11,
+      "teacherAttempt": 1,
+      "goldTextSha256": "36bb101e33321371ba5cdc6da8cde97b9de5fe4d1b7319050918ff250938b8b8"
+    },
+    {
+      "id": "t16",
+      "sourceId": "source_5498f81fd63ae26d4564",
+      "language": "vi",
+      "slice": "seen-domain",
+      "text": "Tôi cần một hệ thống theo dõi thiết bị công nghiệp.",
+      "words": 11,
+      "teacherAttempt": 2,
+      "goldTextSha256": "5101acb17b9dca8d1d5622d13118d038aea663eeed805263a03817c2acee3c04"
+    },
+    {
+      "id": "t17",
+      "sourceId": "source_5567d63acbf7b3f6d6d8",
+      "language": "en",
+      "slice": "seen-domain",
+      "text": "Could you make an e-commerce product return system?",
+      "words": 8,
+      "teacherAttempt": 1,
+      "goldTextSha256": "12a948b866c14eddea09d8cee2819b4f39bfc5b7134e23b16ea7a858a2649660"
+    },
+    {
+      "id": "t18",
+      "sourceId": "source_59246429f3fcfb0decac",
+      "language": "en",
+      "slice": "seen-domain",
+      "text": "Design a sensor deployment monitoring system for industrial IoT.",
+      "words": 9,
+      "teacherAttempt": 1,
+      "goldTextSha256": "43bb2ce620b477b957e08a96a26e73a473e80295638d60afb1b72ba93d2e19e0"
+    },
+    {
+      "id": "t19",
+      "sourceId": "source_5cdb9f5adb0643fdaf06",
+      "language": "vi",
+      "slice": "unseen-domain",
+      "text": "tôi cần phần mềm quản lý sản xuất và bảo trì máy",
+      "words": 12,
+      "teacherAttempt": 1,
+      "goldTextSha256": "d95faa335b97efa78fbfb449cb3c04f35f035f9b1c83ee28cfa3ca6954de743b"
+    },
+    {
+      "id": "t20",
+      "sourceId": "source_5ed78f265a34e53f18f3",
+      "language": "en",
+      "slice": "seen-domain",
+      "text": "Can you create a flight and hotel travel booking platform?",
+      "words": 10,
+      "teacherAttempt": 1,
+      "goldTextSha256": "ec91399ed79929e4680c5ddaa0d8b521b4fe31598f311c15c6e469e129eaedd8"
+    },
+    {
+      "id": "t21",
+      "sourceId": "source_5f39945d2c03ab00741e",
+      "language": "en",
+      "slice": "unseen-domain",
+      "text": "Could you sketch a factory batch production tracking system?",
+      "words": 9,
+      "teacherAttempt": 1,
+      "goldTextSha256": "718aafb955e98b9b23188dc94c7957df9a7ad36ec061654f6ba373843bcade70"
+    },
+    {
+      "id": "t22",
+      "sourceId": "source_6289532603f67f76d6e6",
+      "language": "en",
+      "slice": "seen-domain",
+      "text": "I need a system for an online multiplayer gaming platform.",
+      "words": 10,
+      "teacherAttempt": 1,
+      "goldTextSha256": "52b059cbbbcc4c6b55ec2d29e67eda7acc899069c1626423fb31816dab36062c"
+    },
+    {
+      "id": "t23",
+      "sourceId": "source_654103ec0fddc4363a75",
+      "language": "en",
+      "slice": "unseen-domain",
+      "text": "Make me a diagram for a community facility booking system.",
+      "words": 10,
+      "teacherAttempt": 1,
+      "goldTextSha256": "e327a978a9bc67efe5d8d8d487913b3abe12d4d388e85cf7429cb4015cee1a52"
+    },
+    {
+      "id": "t24",
+      "sourceId": "source_6a2e28e195ce20a7951b",
+      "language": "en",
+      "slice": "seen-domain",
+      "text": "can you design an online store where vendors sell products?",
+      "words": 10,
+      "teacherAttempt": 1,
+      "goldTextSha256": "11f292c02b66c1a2de1843be0912193cf6ef7f0af868d909799a2f4aaee5510e"
+    },
+    {
+      "id": "t25",
+      "sourceId": "source_70670615dc232009fbd7",
+      "language": "en",
+      "slice": "seen-domain",
+      "text": "retail banking app for customer accounts and transfers",
+      "words": 8,
+      "teacherAttempt": 1,
+      "goldTextSha256": "d1031e75fa9d5921fe918de683b7cd92d487456e113c939b72ab25ab60af546c"
+    },
+    {
+      "id": "t26",
+      "sourceId": "source_75f752aabc133557772b",
+      "language": "en",
+      "slice": "seen-domain",
+      "text": "I need a hiring and employee management system",
+      "words": 8,
+      "teacherAttempt": 1,
+      "goldTextSha256": "d817692a496ee2804b79dfbb27f02ce8a720fe00cb18f2f1cca76f6c6f6f84ae"
+    },
+    {
+      "id": "t27",
+      "sourceId": "source_819068dda2e2dfc67c4f",
+      "language": "vi",
+      "slice": "seen-domain",
+      "text": "vẽ cho mình sơ đồ hệ thống quản lý nhân sự",
+      "words": 11,
+      "teacherAttempt": 1,
+      "goldTextSha256": "f4140ae68ca370a32d5d8341ae9f591d9c3a09b4b9433a2aa76572ceec96befc"
+    },
+    {
+      "id": "t28",
+      "sourceId": "source_89f82496db8821e2b7c9",
+      "language": "en",
+      "slice": "unseen-domain",
+      "text": "can you make a road repair request system?",
+      "words": 8,
+      "teacherAttempt": 1,
+      "goldTextSha256": "d9f9cb6fc25bf87a7d253b9c58de5c8711b370b520c70e1505c419429b4e45ac"
+    },
+    {
+      "id": "t29",
+      "sourceId": "source_8a6b1cec5a0c2a0a2284",
+      "language": "en",
+      "slice": "seen-domain",
+      "text": "I need a management system for a medical clinic",
+      "words": 9,
+      "teacherAttempt": 1,
+      "goldTextSha256": "648e1bfbf0d487ee59b09eec922ce0a967fa58c5876d55430e707cf0aa3ba6eb"
+    },
+    {
+      "id": "t30",
+      "sourceId": "source_a83900b5d8a8e31532c7",
+      "language": "en",
+      "slice": "unseen-domain",
+      "text": "smart factory system for work orders and quality checks",
+      "words": 9,
+      "teacherAttempt": 1,
+      "goldTextSha256": "70274560975c40b2c605badc3ea9e28fe15abbfa806c91213497752f3af8b04e"
+    },
+    {
+      "id": "t31",
+      "sourceId": "source_a9e64bf97e7453645112",
+      "language": "en",
+      "slice": "unseen-domain",
+      "text": "can you create a machine fault and repair tracking system?",
+      "words": 10,
+      "teacherAttempt": 1,
+      "goldTextSha256": "966e97b216d2a6f564fe34b66b9fb2088e92e0fa23333baa3c6e398bdcf379f3"
+    },
+    {
+      "id": "t32",
+      "sourceId": "source_b8f2da125cf03757d7ce",
+      "language": "vi",
+      "slice": "unseen-domain",
+      "text": "bạn tạo giùm mình hệ thống cấp giấy hộ tịch nhé?",
+      "words": 11,
+      "teacherAttempt": 1,
+      "goldTextSha256": "25d460572fdd934daa4288a9884ca46251eb06899b2e5797b2d1a831c1ef4790"
+    },
+    {
+      "id": "t33",
+      "sourceId": "source_c28e14905c5a0a3c9867",
+      "language": "en",
+      "slice": "seen-domain",
+      "text": "could you design a real estate listing and viewing system?",
+      "words": 10,
+      "teacherAttempt": 1,
+      "goldTextSha256": "e3862f339761ce126b65e920e9c417299228a646b035a6f97a8d77c6798e1874"
+    },
+    {
+      "id": "t34",
+      "sourceId": "source_c5eebea82e9abbfe6a32",
+      "language": "vi",
+      "slice": "unseen-domain",
+      "text": "em muốn có phần mềm quản lý sửa máy móc trong xưởng.",
+      "words": 12,
+      "teacherAttempt": 1,
+      "goldTextSha256": "1661d029334db8a0bd13df5c897c4ec6de1ba55ee05121132231d9682eaabcdf"
+    },
+    {
+      "id": "t35",
+      "sourceId": "source_c7c4b14b2f9b466de990",
+      "language": "vi",
+      "slice": "seen-domain",
+      "text": "vẽ giúp mình sơ đồ trang đăng ký khóa học.",
+      "words": 10,
+      "teacherAttempt": 1,
+      "goldTextSha256": "e6f0aff890996fec638ae3efc4f5c5fb840e4f7f21ca3543774555269829ac3d"
+    },
+    {
+      "id": "t36",
+      "sourceId": "source_cfeaf5a60edea4fc6111",
+      "language": "vi",
+      "slice": "unseen-domain",
+      "text": "có thể làm giúp bên mình hệ thống một cửa điện tử không?",
+      "words": 13,
+      "teacherAttempt": 1,
+      "goldTextSha256": "b1fddc2822b7dbc3a57f6e308bb016626c8c2c799a05a792888b249e9de9b1fa"
+    },
+    {
+      "id": "t37",
+      "sourceId": "source_d6322b9109e7d50b66d0",
+      "language": "en",
+      "slice": "unseen-domain",
+      "text": "I need a factory production order and quality check system",
+      "words": 10,
+      "teacherAttempt": 1,
+      "goldTextSha256": "1cb16abee7dd8803df925138e16f93dd5659834bbfb577d03e8029a10886bf2e"
+    },
+    {
+      "id": "t38",
+      "sourceId": "source_d63d60f63db43abd8d55",
+      "language": "vi",
+      "slice": "unseen-domain",
+      "text": "tôi muốn có phần mềm quản lý cấp phát vật tư nhà máy.",
+      "words": 13,
+      "teacherAttempt": 1,
+      "goldTextSha256": "1570c812c2b25623412e277a09d0c0931b25061f072e2e14d329b4a0f41a312b"
+    },
+    {
+      "id": "t39",
+      "sourceId": "source_da961dcd184fa0d37d5d",
+      "language": "vi",
+      "slice": "unseen-domain",
+      "text": "phần mềm theo dõi sản xuất tại phân xưởng",
+      "words": 9,
+      "teacherAttempt": 1,
+      "goldTextSha256": "09c020ff8e5b20f121d41c2c5a6f24be9d95b3f863e92c67be150fc5ff32bd51"
+    },
+    {
+      "id": "t40",
+      "sourceId": "source_e1562ed79cdcac5d6d84",
+      "language": "en",
+      "slice": "unseen-domain",
+      "text": "municipal portal for property permits and environmental complaints",
+      "words": 8,
+      "teacherAttempt": 1,
+      "goldTextSha256": "83576ae77a2c11c9df50d2cde511b72deef983765c19ac55ddadb85e7e048bf9"
+    },
+    {
+      "id": "t41",
+      "sourceId": "source_e25b8fb815134de274fa",
+      "language": "en",
+      "slice": "unseen-domain",
+      "text": "I need a production tracking system for factory floor assembly",
+      "words": 10,
+      "teacherAttempt": 1,
+      "goldTextSha256": "7ecaa49f55470a934ba93762683bbb98e347bf8819912d2698868c295768c0bb"
+    },
+    {
+      "id": "t42",
+      "sourceId": "source_e9e55bdd93127c96f2b6",
+      "language": "en",
+      "slice": "unseen-domain",
+      "text": "can you make a public housing application and placement system?",
+      "words": 10,
+      "teacherAttempt": 1,
+      "goldTextSha256": "1c25fa5d2dba7ed1339e471933745297c8399c872c08289b4c7fd1bf4e0a7fc7"
+    },
+    {
+      "id": "t43",
+      "sourceId": "source_fb77531608b333a6cb31",
+      "language": "vi",
+      "slice": "unseen-domain",
+      "text": "tôi cần một hệ thống cấp và đổi thẻ căn cước",
+      "words": 11,
+      "teacherAttempt": 1,
+      "goldTextSha256": "7cfa689dba683c101eb4a1b3d4ab152071cb6030237177b1560092451477dce0"
+    },
+    {
+      "id": "t44",
+      "sourceId": "source_fd51538b5f19460a912b",
+      "language": "en",
+      "slice": "unseen-domain",
+      "text": "Can you build a system to manage industrial machine tools?",
+      "words": 10,
+      "teacherAttempt": 1,
+      "goldTextSha256": "e626269ad54e3c551e0ec57117b748dc62ba38b35d40157b494556e35129766d"
+    }
+  ]
+}

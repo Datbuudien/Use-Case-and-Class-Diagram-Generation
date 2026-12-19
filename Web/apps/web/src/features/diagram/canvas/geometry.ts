@@ -8,6 +8,11 @@ export type Outline = 'rect' | 'ellipse'
 export const PARALLEL_GAP = 16
 /** Space between the use cases and the system boundary. */
 export const BOUNDARY_PADDING = 32
+/**
+ * Height of the boundary title row (frame padding + name label, see SystemBoundaryNode). The frame keeps it free above
+ * the use cases, and a use case under it does not count as inside a frame sized by hand.
+ */
+export const BOUNDARY_HEADER = 28
 
 /** Use cases are ellipses; every other node meets its edges on its bounding box. */
 export const outlineOf = (nodeType: string | undefined): Outline => (nodeType === 'usecase' ? 'ellipse' : 'rect')
@@ -166,6 +171,14 @@ export function endLabelPoint(end: Point, toward: Point, along = 18, across = 10
 /** Signed offsets for `count` parallel edges: 0 alone, ±0.5 for two, -1/0/1 for three… */
 export const parallelOffset = (index: number, count: number): number => index - (count - 1) / 2
 
+/** Part of a boundary frame below its title row, where use cases belong. */
+export const frameContent = (frame: Box, header = BOUNDARY_HEADER): Box => ({
+  x: frame.x,
+  y: frame.y + header,
+  w: frame.w,
+  h: Math.max(0, frame.h - header),
+})
+
 /** Whether `inner` lies entirely inside `outer` (a use case inside a custom boundary frame). */
 export const isInside = (inner: Box, outer: Box): boolean =>
   inner.x >= outer.x &&
@@ -173,12 +186,18 @@ export const isInside = (inner: Box, outer: Box): boolean =>
   inner.x + inner.w <= outer.x + outer.w &&
   inner.y + inner.h <= outer.y + outer.h
 
-/** Bounding box of the use cases plus padding, or `fallback` when there are none. */
-export function boundaryBox(boxes: readonly Box[], fallback: Box, padding = BOUNDARY_PADDING): Box {
+/** Bounding box of the use cases plus padding and the title row on top, or `fallback` when there are none. */
+export function boundaryBox(
+  boxes: readonly Box[],
+  fallback: Box,
+  padding = BOUNDARY_PADDING,
+  header = BOUNDARY_HEADER,
+): Box {
   if (boxes.length === 0) return fallback
   const minX = Math.min(...boxes.map((box) => box.x))
   const minY = Math.min(...boxes.map((box) => box.y))
   const maxX = Math.max(...boxes.map((box) => box.x + box.w))
   const maxY = Math.max(...boxes.map((box) => box.y + box.h))
-  return { x: minX - padding, y: minY - padding, w: maxX - minX + 2 * padding, h: maxY - minY + 2 * padding }
+  const top = padding + header
+  return { x: minX - padding, y: minY - top, w: maxX - minX + 2 * padding, h: maxY - minY + padding + top }
 }

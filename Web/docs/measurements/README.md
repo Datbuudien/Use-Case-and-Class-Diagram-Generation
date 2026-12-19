@@ -311,59 +311,74 @@ Reading:
 Files: `2026-10-29-ai-queue-uml-qwen3-8b-v1.1-n5-{jobs,calls}.csv`, row `uml-qwen3-8b-v1.1` of
 `2026-10-29-ai-queue-summary.csv`.
 
-## Two models on one Kaggle server: fine-tuned + requirements writer
+## Models on one Kaggle server: fine-tuned + requirements writers
 
-From W14 a short request ("tạo cho tôi sơ đồ thư viện") first goes to a **requirements writer**: the base `qwen3:8b`,
-not fine-tuned, which asks clarifying questions and drafts a full requirements text before the fine-tuned model
-turns it into diagrams. Both models run on one Ollama server in `ml/serve/kaggle_serve_ollama.ipynb`, one per T4,
-behind one tunnel:
+From W14 a short request ("tạo cho tôi sơ đồ thư viện") first goes to a **requirements writer**, which drafts a full
+requirements text before the fine-tuned model turns it into diagrams: the base `qwen3:8b`, not fine-tuned (it also asks
+the clarifying questions and splits edit messages), or, from W15.4, the **fine-tuned writer** `uml-writer-qwen3-4b:v1`
+(Qwen3-4B trained on `writer-v1.0.0`, W15.3), chosen by `AI_WRITER_PROMPT=writer-ft-1.0`. All run on one Ollama server
+in `ml/serve/kaggle_serve_ollama.ipynb`, behind one tunnel:
 
-| Ollama model        | GPU   | LiteLLM alias | `model_info.id`     | `infra/.env`        |
-| ------------------- | ----- | ------------- | ------------------- | ------------------- |
-| `uml-qwen3-8b:v1.1` | T4 #1 | `uml-default` | `uml-ollama`        | `UML_LITELLM_MODEL` |
-| `qwen3:8b`          | T4 #2 | `uml-writer`  | `uml-writer-ollama` | `UML_WRITER_MODEL`  |
+| Ollama model             | GPU   | LiteLLM alias   | `model_info.id`        | `infra/.env`          |
+| ------------------------ | ----- | --------------- | ---------------------- | --------------------- |
+| `uml-qwen3-8b:v1.1`      | T4 #1 | `uml-default`   | `uml-ollama`           | `UML_LITELLM_MODEL`   |
+| `qwen3:8b`               | T4 #2 | `uml-writer`    | `uml-writer-ollama`    | `UML_WRITER_MODEL`    |
+| `uml-writer-qwen3-4b:v1` | T4 #2 | `uml-writer-ft` | `uml-writer-ft-ollama` | `UML_WRITER_FT_MODEL` |
 
-Both aliases fall back to `uml-fallback` (Gemini), which only answers when `GEMINI_API_KEY` is set. Thinking is off
-per request for both (`"reasoning_effort": "none"`, which LiteLLM sends to Ollama as `think: false`).
+`uml-default` and `uml-writer` fall back to `uml-fallback` (Gemini), which only answers when `GEMINI_API_KEY` is set;
+`uml-writer-ft` has no fallback (its prompt only works with its own model). Thinking is off per request for all three
+(`"reasoning_effort": "none"`, which LiteLLM sends to Ollama as `think: false`). The AI service checks the SHA-256 of
+`ml/prompts/writer_ft.json` at start-up when it serves the fine-tuned writer, and refuses to start on any other bytes.
 
 ### Steps
 
-On Kaggle (notebook `kaggle_serve_ollama.ipynb`, the training notebook's output as input):
+On Kaggle (notebook `kaggle_serve_ollama.ipynb`; inputs: the diagram model's training output **and** the output of
+`kaggle_train_writer_v1`, which holds `uml-writer-qwen3-4b-v1-q4_k_m.gguf` and its `Modelfile`):
 
-1. Settings → Accelerator **GPU T4 x2**, Internet **On**.
-2. **Run All** and keep the tab open. The create/pull cell prints its progress every 15 s (about 5 GB each); the
-   warm-up lines must show two different GPUs, both models 100 % in VRAM and no warning:
+1. Settings → Accelerator **GPU T4 x2**, Internet **On**; Add Input → the two notebook outputs (pick the versions whose
+   Output holds the GGUF files).
+2. **Run All** and keep the tab open. The create/pull cell prints its progress every 15 s (about 5 GB for each 8B
+   model, 2.5 GB for the writer); the warm-up lines must show the diagram model alone on one GPU, both writers on the
+   other, every model 100 % in VRAM and an `OK:` line, no warning:
    ```
    warm-up uml-qwen3-8b:v1.1: '{}' in …s; GPU memory +MiB {0: …, 1: 0}
    warm-up qwen3:8b: '{}' in …s; GPU memory +MiB {0: 0, 1: …}
+   warm-up uml-writer-qwen3-4b:v1: '…' in …s; GPU memory +MiB {0: 0, 1: …}
    GPU 0 holds uml-qwen3-8b:v1.1
    GPU 1 holds qwen3:8b
+   GPU 1 holds uml-writer-qwen3-4b:v1
+   OK: uml-qwen3-8b:v1.1 alone on GPU 0, qwen3:8b and uml-writer-qwen3-4b:v1 on GPU 1, all fully in VRAM
    ```
+   Without the writer's input the notebook serves the first two models and prints a warning (then pass
+   `--no-writer-ft` to `model:url` and `smoke-writer.mjs`).
 3. The tunnel cell prints `PUBLIC OLLAMA URL: https://<random>.trycloudflare.com`.
 
 On the laptop, in `Web/`:
 
 ```bash
-npm run stack:up                                                   # adds UML_WRITER_MODEL to infra/.env if missing
-npm run model:url -- https://<random>.trycloudflare.com            # checks both models, writes the three settings,
+npm run stack:up                                                   # adds UML_WRITER_*_MODEL to infra/.env if missing
+npm run model:url -- https://<random>.trycloudflare.com            # checks the three models, writes the four settings,
                                                                    # recreates litellm
-docker compose -f infra/docker-compose.yml --env-file infra/.env run --rm litellm-keys   # once: lets the AI key call uml-writer
+docker compose -f infra/docker-compose.yml --env-file infra/.env run --rm litellm-keys   # once: lets the AI key call the new aliases
 node infra/scripts/smoke-writer.mjs                                # raw chat calls through LiteLLM
 ```
 
-`model:url` fails when either model is missing from the tunnel (`--writer-model` names another writer); with
-`--local` a missing writer only warns, since a 6 GB laptop GPU cannot hold both. `litellm-keys` also runs on every
-`stack:up`; it adds `uml-writer` to the AI service's key when the key was created before the alias existed.
+`model:url` fails when a model is missing from the tunnel (`--writer-model` / `--writer-ft-model` name other tags,
+`--no-writer-ft` skips the fine-tuned writer); with `--local` a missing writer only warns, since a 6 GB laptop GPU
+cannot hold them all. `litellm-keys` also runs on every `stack:up`; it adds `uml-writer` and `uml-writer-ft` to the AI
+service's key when the key was created before the aliases existed.
 
 `smoke-writer.mjs` calls LiteLLM with the AI service's key, streamed and with the cache bypassed: (1) `uml-writer`
 with `reasoning_effort: "none"` must answer plain text with no `<think>` tag **and no reasoning**, from
 `uml-writer-ollama` without fallback; (2) the same call without `reasoning_effort`, informative only; (3) one call to
-`uml-default`. LiteLLM takes a `<think>…</think>` block out of the text: non-streamed it moves into
+`uml-default`; (4) `uml-writer-ft` with the fine-tuned writer's own prompt (rendered from `writer_ft.json` as in
+training): plain text, no thinking, from `uml-writer-ft-ollama`. LiteLLM takes a `<think>…</think>` block out of the
+text: non-streamed it moves into
 `reasoning_content`, streamed only the tags go and the thinking stays in the text. A missing `<think>` tag therefore
 proves nothing; what proves thinking is off is the request flag, and an empty reasoning field.
 
 Turn the Kaggle session off when done (power button). Kaggle counts GPU quota by session time, the same for T4 x2 as
-for one GPU, so the second model costs no extra quota.
+for one GPU, so the second and third models cost no extra quota.
 
 ### Results
 
@@ -396,7 +411,9 @@ record). The scripts are in `e2e/eval/short-requests/`.
 
 ### Steps
 
-Kaggle: the two-model server of the section above (GPU T4 x2, both warm-up lines on different GPUs). Then, in `Web/`:
+Kaggle: the server of § "Models on one Kaggle server" above (GPU T4 x2, the diagram model and the writer on different
+GPUs; the fine-tuned writer is not needed here — without its input, add `--no-writer-ft` to `model:url` and
+`smoke-writer.mjs`). Then, in `Web/`:
 
 ```bash
 docker compose -f infra/docker-compose.yml --env-file infra/.env build ai     # an image with writer-1.1 (stack:up does not rebuild)
@@ -407,9 +424,10 @@ npm run eval:short -w e2e -- --label uml-qwen3-8b-v1.1 --config kaggle-t4x2-tunn
 npm run eval:short:summary -w e2e -- --label uml-qwen3-8b-v1.1 --day <day the run started>
 ```
 
-The writer is the AI service's default since 2026-12-02: `writer-1.1` with its self-check (protocol change note); the
-AI service logs `writer uml-writer, prompt writer-1.1, self-check on` at start-up, and the writer CSV records both for
-every draft. The run takes about two hours (60 generations plus 40 writer calls and up to 40 self-checks, one at a
+The writer is `writer-1.1` with its self-check (protocol change note). Since 2026-12-05 it is no longer the AI
+service's default (the fine-tuned writer is), so `run.ts` recreates the AI service with `AI_WRITER_PROMPT=writer-1.1`
+and `AI_WRITER_CHECK=true` before the first arm, stops if a draft reports another prompt version, and restores the
+defaults at the end; the writer CSV records the prompt version and the check of every draft. The run takes about two hours (60 generations plus 40 writer calls and up to 40 self-checks, one at a
 time). It purges LiteLLM's cache before
 each arm (the Redis keys and a recreated container), raises the run account's daily token limit, and appends every
 finished run to the CSVs, so after a dropped tunnel the same command with `--day <same day>` continues where it
@@ -458,3 +476,103 @@ succeeded, both counts 0 on the mock's fixed texts). Self-check cost on the mock
 a whole draft again, so expect it to take about as long as the draft. The mock outputs are not kept.
 
 **Kaggle T4 x2, real models**: not run yet — `summarize.ts` writes the table into § 6 of the protocol.
+
+## Writer comparison: direct vs writer-1.1 vs fine-tuned writer (W15.4)
+
+Which writer gives the fine-tuned diagram model the better input? 44 very short requests (7–13 words), one per use
+case source of the test split of `uml-v1.1.0`, written by the W15.3 teacher procedure and frozen; three arms —
+`direct` (the request as it is), `writer-1.1` (the prompt writer with its self-check, on `qwen3:8b`) and `writer-ft`
+(the fine-tuned Qwen3-4B writer) — each followed by a generate job with the fine-tuned model, no clarifying step, no
+review. The written diagrams are scored against the gold diagrams of each source with `uml_eval.metrics.score_ir`
+(primary: use case F1), plus validity, repair rounds, near-duplicate use cases, writer time and tokens; paired per
+input, exact sign test, wording fixed in advance. Protocol (fixed before any run):
+[`2026-12-03-writer-ft-protocol.md`](2026-12-03-writer-ft-protocol.md). Scripts: `e2e/eval/writer-ft/` (run, summary)
+and `ml/eval/uml_eval/writer_ft_eval.py` (gold scores); inputs written by `ml/eval/uml_eval/writer_ft_inputs.py`.
+
+### Steps
+
+The fine-tuned writer must exist first: `ml/finetune/kaggle_train_writer_v1.ipynb` run to the end (its output holds
+`uml-writer-qwen3-4b-v1-q4_k_m.gguf`, `Modelfile` and `gguf.json`; `ml/finetune/runs/writer-v1/summarize.py` read).
+
+On Kaggle: `ml/serve/kaggle_serve_ollama.ipynb` with **both** training outputs as inputs, GPU T4 x2, Internet On,
+**Run All** (§ "Models on one Kaggle server": the `OK:` line, three models in VRAM), keep the tab open, copy the URL.
+Then, in `Web/`:
+
+```bash
+docker compose -f infra/docker-compose.yml --env-file infra/.env build ai      # the image with writer-ft (stack:up does not rebuild)
+npm run stack:up                                                                # also adds uml-writer-ft to the AI key
+docker compose -f infra/docker-compose.yml --env-file infra/.env logs ai | grep "AI service ready"   # … prompt writer-1.1 …
+npm run model:url -- https://<random>.trycloudflare.com                         # checks the three models
+node infra/scripts/smoke-writer.mjs                                             # 4 steps, must PASS
+npm run eval:writer-ft -w e2e -- --label uml-qwen3-8b-v1.1 --config kaggle-t4x2-tunnel
+cd ../ml/eval && py -m uml_eval.writer_ft_eval score --label uml-qwen3-8b-v1.1 --day <day the run started>
+cd ../../Web && npm run eval:writer-ft:summary -w e2e -- --label uml-qwen3-8b-v1.1 --day <day the run started>
+```
+
+The run recreates the AI service per arm (`AI_WRITER_PROMPT=writer-1.1` + check, then `writer-ft-1.0`) and back to
+its defaults at the end, purges LiteLLM's cache before each arm, raises the run account's token limit and appends every
+finished run to the CSVs: after a dropped tunnel, restart the notebook, `model:url` again, and the same command with
+`--day <same day>` continues. It stops when a draft reports another prompt version or a writer call another alias (a
+service that was not recreated, a key without `uml-writer-ft`). Expect about 3–4 hours (132 generations at about
+80 s, 44 drafts + 44 self-checks on `qwen3:8b`, 44 drafts on the 4B writer). Exit code 2 means a model call came from
+the cache: purge and run the affected arm again under a new label.
+
+| File                                         | Contents                                                                                        |
+| -------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `<day>-writer-ft-<label>-jobs.csv`           | one row per input and arm: outcome, first-attempt checks, repair rounds, counts, writer, times  |
+| `<day>-writer-ft-<label>-calls.csv`          | every model call: step, attempt, outcome, alias, model, cache hit, fallback, tokens, latency    |
+| `<day>-writer-ft-<label>-scores.csv`         | gold F1 values per run (use cases, actors, use case relations, classes, attributes, class rel.) |
+| `<day>-writer-ft-<label>-summary.*`          | per-arm table, by language and slice, paired comparisons; every number of the results below     |
+| `ml/eval/runs/writer-ft/<day>-<label>/` (\*) | `drafts.jsonl`, `ir.jsonl` (final IR per job), `diagrams/` (PlantUML)                           |
+
+(\*) Git-ignored: model outputs on test-split inputs stay off GitHub (owner decision of 2026-10-20); the CSVs hold
+numbers only.
+
+### Results
+
+**2026-12-05 — Kaggle T4 x2 (served from the notebook's interactive session), Ollama 0.40.21, `uml-qwen3-8b:v1.1`, `qwen3:8b`, `uml-writer-qwen3-4b:v1` (GGUF sha256 `4dea01128043ef5f287c484514cd77414500e06f03bcbba2fa645a48fe3f492d`, the adapter of epoch 1), cloudflared 2026.12.0; 132 runs from 11:09 to 14:53 (UTC+7), 422 model calls, no cache hit, no fallback, no infrastructure retry.** Numbers copied from [`2026-12-05-writer-ft-uml-qwen3-8b-v1.1-summary.md`](2026-12-05-writer-ft-uml-qwen3-8b-v1.1-summary.md) (from `-jobs.csv` and `-scores.csv`):
+
+| Metric (per arm, 44 inputs)               | direct | writer-1.1 | writer-ft |
+| ----------------------------------------- | -----: | ---------: | --------: |
+| Jobs succeeded                            |     37 |         42 |        40 |
+| Schema-valid first answer (both diagrams) |     34 |         40 |        41 |
+| Lint-clean without repair (both diagrams) |     29 |         37 |        40 |
+| Repair rounds, total                      |     10 |          6 |         3 |
+| **Use case F1 (primary)**, mean           |  0.118 |      0.109 |     0.187 |
+| Use case F1, median                       |  0.043 |      0.106 |     0.148 |
+| Use case F1, micro                        |  0.119 |      0.124 |     0.195 |
+| Actor F1, mean                            |  0.299 |      0.281 |     0.287 |
+| Class F1, mean                            |  0.213 |      0.237 |     0.228 |
+| Attribute F1, mean                        |  0.120 |      0.123 |     0.150 |
+| Near-duplicate use case pairs, total      |      6 |         11 |         5 |
+| Writer time, median s (self-check incl.)  |      – |       17.8 |       4.8 |
+| Writer calls per draft, median            |      – |          2 |         1 |
+| Writer tokens out, median                 |      – |        557 |       269 |
+| Time to diagram, median s                 |   57.8 |       80.3 |      52.9 |
+
+| Pair                   | Metric          | Wins | Ties | Losses |     p | Verdict (protocol §6)       |
+| ---------------------- | --------------- | ---: | ---: | -----: | ----: | --------------------------- |
+| writer-1.1 → writer-ft | **use case F1** |   22 |   12 |     10 | 0.050 | no evidence of a difference |
+| writer-1.1 → writer-ft | class F1        |   17 |   12 |     15 | 0.860 | no evidence of a difference |
+| writer-1.1 → writer-ft | succeeded       |    2 |   38 |      4 | 0.688 | no evidence of a difference |
+| direct → writer-ft     | **use case F1** |   20 |   11 |     13 | 0.296 | no evidence of a difference |
+| direct → writer-ft     | class F1        |   19 |    6 |     19 | 1.000 | no evidence of a difference |
+| direct → writer-ft     | succeeded       |    6 |   35 |      3 | 0.508 | no evidence of a difference |
+
+- **Main question: no verdict.** writer-ft won 22 inputs and lost 10 on use case F1; the exact two-sided p is
+  0.0501, just above the 0.05 fixed in advance (23 wins would have given 0.035). The wording stays "no evidence of a
+  difference"; the direction favours writer-ft, and it is not reinterpreted.
+- Description only: writer-ft writes its draft in 4.8 s instead of 17.8 s (one 4B call instead of two 8B calls), with
+  about half the output tokens; its diagrams have fewer near-duplicate use cases (5 pairs vs 11) and the highest mean
+  use case F1 in English, Vietnamese, seen and unseen domains — but not on the 8 golden sources (0.150 vs 0.177 for
+  writer-1.1 and 0.218 direct). Against `direct` there is no difference in F1; writer-ft gives more first answers that
+  are lint-clean (14 inputs vs 3) and fewer repair rounds.
+- **Demo default (protocol §6 rule):** neither the primary metric nor `succeeded` says "writer-1.1 better" and
+  writer-ft's median writer time is lower, so the rule recommends writer-ft. **The owner chose writer-ft on 2026-12-05:**
+  it is now the AI service's default (`AI_WRITER_PROMPT=writer-ft-1.0`; `writer-1.1` stays selectable). Not measured here: a
+  draft written with the user's answers to the clarifying questions (no clarify arm), which the product uses.
+- Deviations, none of them touching inputs, arms, metrics or decisions: the models were served from the notebook's
+  interactive session (its committed version stayed queued); the tunnel cell of the notebook was changed after the
+  protocol was fixed (retries, cloudflared's message printed); the run was paused once from 12:16 to 12:31 for a
+  manual test of the panel and resumed with the same command (AI service recreated with the arm's settings, cache
+  purged, the input in progress — `direct` t33 — run again in a new project).

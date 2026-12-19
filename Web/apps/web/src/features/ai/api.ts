@@ -113,6 +113,8 @@ export const JobSummarySchema = z.object({
   stage: z.string(),
   /** First 120 characters of the stored (masked) prompt. */
   prompt: z.string(),
+  /** The stored prompt is longer than `prompt`; {@link getJobPrompt} reads all of it. */
+  promptTruncated: z.boolean().optional(),
   createdAt: z.string(),
   finishedAt: z.string().nullable(),
 })
@@ -151,6 +153,12 @@ export const createJob = (request: GenerateRequest | EditRequest): Promise<strin
 export const getJob = (jobId: string): Promise<Job> => api(`/ai/jobs/${jobId}`, JobSchema)
 
 export const getJobDetail = (jobId: string): Promise<JobDetail> => api(`/ai/jobs/${jobId}`, JobDetailSchema)
+
+const JobPromptSchema = z.object({ prompt: z.string() })
+
+/** The whole stored (masked) prompt of a job, which the history only lists shortened. */
+export const getJobPrompt = (jobId: string): Promise<string> =>
+  api(`/ai/jobs/${jobId}`, JobPromptSchema).then((job) => job.prompt)
 
 /** The caller's own jobs in one project, newest first: other members' jobs are theirs to see. */
 export const listMyProjectJobs = (projectId: string, size: number): Promise<JobPage> =>

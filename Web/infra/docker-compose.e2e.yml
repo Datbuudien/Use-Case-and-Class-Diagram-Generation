@@ -61,6 +61,8 @@ services:
       PORT: '11434'
       # Requests for this model are answered as the requirements writer (`uml-writer`): fixed questions/requirements.
       MOCK_WRITER_MODEL: uml-mock-writer:latest
+      # … and these as the fine-tuned writer (`uml-writer-ft`): the fixed text with the request in its last bullet.
+      MOCK_WRITER_FT_MODEL: uml-mock-writer-ft:latest
     volumes:
       - ./mock-llm:/app:ro
       # Read where the samples live, never copied.
@@ -77,11 +79,19 @@ services:
       timeout: 5s
       retries: 30
 
+  # The full-flow writer specs exercise writer-1.1 and its self-check (mock markers such as `[mock:check-changes]`);
+  # the product's default writer is the fine-tuned one (writer-ft-1.0), which the evaluation dry runs cover.
+  ai:
+    environment:
+      AI_WRITER_PROMPT: writer-1.1
+      AI_WRITER_CHECK: 'true'
+
   litellm:
     environment:
       OLLAMA_BASE_URL: http://mock-llm:11434
       UML_LITELLM_MODEL: ollama_chat/uml-mock:latest
       UML_WRITER_MODEL: ollama_chat/uml-mock-writer:latest
+      UML_WRITER_FT_MODEL: ollama_chat/uml-mock-writer-ft:latest
       # No fallback in end-to-end runs: a failure must show as a failure, not as an answer from Gemini.
       GEMINI_API_KEY: ''
     depends_on:

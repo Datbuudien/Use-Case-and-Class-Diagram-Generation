@@ -6,6 +6,7 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import json
+from pathlib import Path
 from typing import Any
 from uuid import UUID
 
@@ -19,6 +20,7 @@ from app.usage.events import NoEvents
 from app.usage.meter import Meter, Prices
 from app.usage.quota import Quota, limit_key, quota_key
 from app.writer import prompts
+from app.writer.ft_prompt import WriterFtPromptError, load_ft_prompt
 from app.writer.output import word_count
 from app.writer.service import DraftInput, WriterService
 from tests.conftest import (
@@ -33,10 +35,12 @@ from tests.conftest import (
     new_ids,
     parse_sse,
 )
-from tests.model_fakes import FakeLLM
+from tests.model_fakes import REPO_ROOT, FakeLLM
 
-# The `model_info.id` of the writer's deployment in infra/litellm/config.yaml.
+# The `model_info.id` of the writer's deployment in infra/litellm/config.yaml, and of the fine-tuned writer's.
 WRITER_MODEL = "uml-writer-ollama"
+FT_MODEL = "uml-writer-ft-ollama"
+FT_PROMPT_FILE = REPO_ROOT / "ml" / "prompts" / "writer_ft.json"
 # What FakeLLM reports for a plain JSON answer.
 CALL_TOKENS = 1500
 
@@ -75,7 +79,7 @@ QUESTIONS = {
 }
 
 
-def sse_answer(*pieces: str, tokens: tuple[int, int] = (900, 250)) -> httpx.Response:
+def sse_answer(*pieces: str, tokens: tuple[int, int] = (900, 250), deployment: str = WRITER_MODEL) -> httpx.Response:
     """A streamed LiteLLM answer, in pieces, as the AI service receives it from the proxy."""
 
     chunks: list[dict[str, Any]] = [{"model": "uml-writer", "choices": [{"delta": {"content": p}}]} for p in pieces]
@@ -85,13 +89,25 @@ def sse_answer(*pieces: str, tokens: tuple[int, int] = (900, 250)) -> httpx.Resp
     body = "".join(f"data: {json.dumps(c)}\n\n" for c in chunks) + "data: [DONE]\n\n"
     return httpx.Response(
         200,
-        headers={"content-type": "text/event-stream", "x-litellm-model-id": WRITER_MODEL},
+        headers={"content-type": "text/event-stream", "x-litellm-model-id": deployment},
         content=body.encode("utf-8"),
     )
 
 
 def pieces_of(text: str, size: int = 37) -> list[str]:
     return [text[i : i + size] for i in range(0, len(text), size)]
+
+
+@pytest.fixture
+def harness(harness: HarnessFactory) -> HarnessFactory:
+    """Most tests below are about writer-1.1 (draft, retry, self-check), so they pin it: the service's default is the
+    fine-tuned writer since W15.4. A test that passes `writer_prompt` gets that writer instead."""
+
+    def start(*args: Any, **overrides: Any):
+        overrides.setdefault("writer_prompt", "writer-1.1")
+        return harness(*args, **overrides)
+
+    return start
 
 
 @pytest.fixture
@@ -379,7 +395,7 @@ async def test_quota_used_up_by_the_first_attempt_stops_the_retry(
 # --- writer-1.1: prompt version and self-check (W15.1) --------------------------------------------------------------
 
 
-async def test_default_is_writer_1_1_with_a_check_that_keeps_an_unchanged_draft(
+async def test_writer_1_1_checks_its_draft_and_keeps_an_unchanged_one(
     harness: HarnessFactory, mocked: FakeServices, llm: FakeLLM, signer: Signer
 ):
     # The check echoes the draft with other spacing and a trailing blank line: the same text.
@@ -530,6 +546,85 @@ async def test_writer_1_0_is_served_byte_for_byte_and_never_checked(
         assert sent["messages"] == expected
         assert "Write each function once" not in sent["messages"][0]["content"]
         assert [e["step"] for e in usage(h)] == ["draft"]
+
+
+# --- fine-tuned writer (W15.4) --------------------------------------------------------------------------------------
+
+FT = {"writer_prompt": "writer-ft-1.0"}
+
+
+async def test_writer_ft_drafts_on_its_own_alias_from_the_training_prompt_without_a_check(
+    harness: HarnessFactory, mocked: FakeServices, llm: FakeLLM, signer: Signer
+):
+    llm.queue(sse_answer(*pieces_of(DRAFT_EN), deployment=FT_MODEL))
+    project_id, user_id, headers = member(mocked, signer)
+    answers = [{"questionId": "q1", "question": "Who <uses> it?", "answer": "Members & staff"}]
+    # AI_WRITER_CHECK stays on: the fine-tuned writer is served as trained, without writer-1.1's check.
+    async with harness(**FT, writer_check=True) as h:
+        _, events = await draft(h, project_id, headers, prompt="A library <for> members", answers=answers)
+        assert [e.event for e in events if e.event != "delta"] == ["done"]
+        assert "".join(e.data["text"] for e in events[:-1]) == DRAFT_EN
+        done = events[-1].data
+        assert (done["text"], done["promptVersion"], done["check"], done["model"]) == (
+            DRAFT_EN,
+            "writer-ft-1.0",
+            None,
+            FT_MODEL,
+        )
+        (sent,) = llm.requests
+        assert sent["model"] == "uml-writer-ft" and sent["reasoning_effort"] == "none"
+        assert sent["max_tokens"] == 896 and sent["temperature"] == 0
+        expected = load_ft_prompt().render("A library <for> members", "en", [("Who <uses> it?", "Members & staff")])
+        assert sent["messages"] == expected
+        assert sent["messages"][1]["content"] == (
+            "<request>\nA library &lt;for&gt; members\n</request>\n<answers>\nQuestion: Who &lt;uses&gt; it?\n"
+            "Answer: Members &amp; staff\n</answers>\n/no_think"
+        )
+        (event,) = usage(h)
+        assert (event["step"], event["attempt"], event["outcome"], event["jobId"]) == ("draft", 0, "accepted", None)
+        assert (event["requestedModel"], event["model"]) == ("uml-writer-ft", FT_MODEL)
+        assert int(await h.redis.get(quota_key(user_id))) == 1150
+
+
+@pytest.mark.parametrize("answer", ['{"requirements": "Member Workflow: ..."}', "<think>\nHmm.\n</think>"])
+async def test_writer_ft_refused_answer_is_not_asked_again(
+    harness: HarnessFactory, mocked: FakeServices, llm: FakeLLM, signer: Signer, answer: str
+):
+    llm.queue(answer)
+    project_id, _, headers = member(mocked, signer)
+    async with harness(**FT) as h:
+        _, events = await draft(h, project_id, headers)
+        assert [e.event for e in events] == ["error"]
+        assert events[0].data == {
+            "code": "invalid-output",
+            "message": "the writer did not answer with a requirements text, in its one attempt",
+        }
+        assert len(llm.requests) == 1 and [e["outcome"] for e in usage(h)] == ["rejected"]
+
+
+async def test_clarify_stays_on_the_base_writer_when_the_fine_tuned_one_drafts(
+    harness: HarnessFactory, mocked: FakeServices, llm: FakeLLM, signer: Signer
+):
+    llm.queue(json.dumps(QUESTIONS))
+    project_id, _, headers = member(mocked, signer)
+    async with harness(**FT) as h:
+        response = await h.client.post("/ai/requirements/clarify", json=body(project_id), headers=headers)
+        assert response.json() == QUESTIONS
+        (sent,) = llm.requests
+        assert sent["model"] == "uml-writer" and sent["messages"] == prompts.clarify_messages(
+            "Create a library system", "en"
+        )
+
+
+async def test_start_up_refuses_an_altered_fine_tuned_prompt(harness: HarnessFactory, tmp_path: Path):
+    altered = tmp_path / "writer_ft.json"
+    altered.write_text(FT_PROMPT_FILE.read_text(encoding="utf-8").replace("plain text", "text"), encoding="utf-8")
+    with pytest.raises(WriterFtPromptError, match="SHA-256"):
+        async with harness(**FT, writer_ft_prompt_file=altered):
+            pass
+    # The other writers do not read the file at all.
+    async with harness(writer_ft_prompt_file=altered) as h:
+        assert h.settings.writer_prompt == "writer-1.1"
 
 
 # --- shared checks --------------------------------------------------------------------------------------------------

@@ -14,7 +14,10 @@
  * RabbitMQ (writer and model calls, latency, tokens, cache hits), the job's change set (element counts). The writer's
  * wall time is this script's clock around the clarify and draft calls. The writer is whatever the AI service serves —
  * since W15.1 writer-1.1 with its self-check (step `draft_check`, counted among the writer calls; the draft's wall time
- * includes it) — and the writer CSV records the prompt version and the check's outcome of every draft.
+ * includes it) — and the writer CSV records the prompt version and the check's outcome of every draft. The AI service's
+ * default writer is the fine-tuned one since W15.4, so the run recreates the AI service with writer-1.1 and its
+ * self-check (the protocol's writer) before the first arm, checks every draft's prompt version, and restores the
+ * defaults at the end.
  *
  *   npm run model:url -- https://<tunnel>.trycloudflare.com     # both models, see the README
  *   npx tsx eval/short-requests/run.ts --label uml-qwen3-8b-v1.1 --config kaggle-t4x2-tunnel
@@ -95,6 +98,9 @@ function parseOptions(argv: string[]): Options {
 }
 
 type RunOutcome = { jobRow: Cell[]; writerRow: Cell[] | null; calls: Usage[]; infraFailure: string | null }
+
+/** The writer protocol §2 names (writer-1.1 with its self-check), set explicitly since it is no longer the default. */
+const PROTOCOL_WRITER = { AI_WRITER_PROMPT: 'writer-1.1', AI_WRITER_CHECK: 'true' }
 
 const JOB_HEADER = [
   'label',
@@ -244,6 +250,9 @@ async function runOne(
     const draftWallMs = Date.now() - started
     writerWallMs += draftWallMs
     if (draft.ok) {
+      if (draft.done.promptVersion !== PROTOCOL_WRITER.AI_WRITER_PROMPT) {
+        throw new Error(`the AI service wrote with ${draft.done.promptVersion}, not writer-1.1: was it recreated?`)
+      }
       prompt = draft.done.text
       promptSource = 'draft'
     } else {
@@ -403,6 +412,8 @@ async function main(): Promise<void> {
   })
   events.userId = userId
   platform.raiseQuota(userId)
+  console.log("Recreating the AI service with the protocol's writer (writer-1.1 with its self-check)")
+  platform.recreateAi(PROTOCOL_WRITER)
 
   let cacheHits = 0
   try {
@@ -459,6 +470,8 @@ async function main(): Promise<void> {
     }
   } finally {
     await stop()
+    console.log('Recreating the AI service with its defaults')
+    platform.recreateAi(null)
   }
   console.log(`Wrote ${files.jobs}, ${files.writer}, ${files.calls} and ${diagramsDir}/`)
   console.log(`Next: npx tsx eval/short-requests/summarize.ts --label ${options.label} --day ${options.day}`)

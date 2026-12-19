@@ -91,6 +91,35 @@ Targeted repairs are structural: their `errors` are exactly the lint of the brok
 target is the accepted diagram. An orphan repair restores the association or include/extend that connected the use
 case; it never deletes the use case. Results and counts: `reports/w8-v3-data.md`.
 
+## Requirements writer pairs (W15.3)
+
+`writer-v1.0.0` trains the small model that turns what a user types into a requirements text. Targets are the real
+requirements texts of `uml-v1.1.0` (one per `sourceId`; train sources give train pairs, validation sources validation
+pairs, the test split is never opened); only the inputs are synthetic. A teacher reached through agy (print mode,
+stream-json on stdin, a new empty workspace per call; no API key) writes, for a batch of six sources of one language
+per call, a very short request (4–15 words) and a short request with a few details (15–40 words), and for half of the
+sources (fixed by hash per split and language) 1–3 clarifying questions with the user's answers. Each source gives the
+pairs `short`, `detailed` and, for that half, `short+answers` (the questions are asked about the short request).
+
+The filters were fixed before generating, in `writer/filters.json` (with the teacher prompt `writer/teacher.md`; a run
+refuses to resume when either changes): language, word limits, no run of 8 words copied from the text, no
+software-modelling words (a word the text itself uses, such as school classes, is allowed). A rejected source is asked
+again with the reasons, in a later batch, at most three times. Records are rendered from `ml/prompts/writer_ft.json`,
+the one prompt file that training reads and the serving side loads, copied byte for byte into the release.
+
+```powershell
+python -B -m pipeline writer env       # isolation checks, no model call
+python -B -m pipeline writer run --jobs 3 --wait   # resumable; parks on quota until agy's reset
+python -B -m pipeline writer status
+python -B -m pipeline writer release   # datasets/writer-v1.0.0: train/validation jsonl, writer_ft.json, report.md, manifest
+python -B -m pipeline writer verify    # hashes, rendering from writer_ft.json, targets = the source texts
+```
+
+The data pipeline's worker model (`config/agents.yaml`) is no longer offered by agy, so the teacher is set on the
+command line (`--model`, default `gemini-4-hydrogen-medium`; agy model names carry the effort and refuse `--effort`).
+`report.md` in the release holds the counts, the rejects per filter and ten random pairs. Training:
+`ml/finetune/kaggle_train_writer_v1.ipynb` (`ml/finetune/runs/writer-v1/README.md`).
+
 ## Retained pipeline v0 worker fallback
 
 This package builds English requirements and canonical UML IR through a resumable, auditable multi-model router. It never changes

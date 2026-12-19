@@ -148,7 +148,9 @@ describe('reviewing what the AI proposes before it is written', () => {
     stream.send({ stage: 'review', changeSet: PROPOSAL, diagrams: DIAGRAMS, expiresAt: '2026-12-01T10:30:00Z' })
 
     const card = await screen.findByTestId('ai-review')
-    expect(card).toHaveFocus()
+    // The card arrives with a stream event, outside any user action, and takes the focus in an effect that can run
+    // after the card is already in the page: wait for the focus instead of expecting it on the first look.
+    await waitFor(() => expect(card).toHaveFocus())
     expect(card).toHaveTextContent(review.title(5))
     expect(card).toHaveTextContent(review.hint)
     expect(screen.getByTestId('ai-progress')).toHaveAttribute('data-status', 'review')

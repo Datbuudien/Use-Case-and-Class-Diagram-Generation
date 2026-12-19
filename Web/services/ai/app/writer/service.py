@@ -9,6 +9,11 @@ With writer-1.1 (and AI_WRITER_CHECK on) an accepted draft gets one more call, t
 answer is not streamed as it comes: only when it changed the text does the client get `reset` and then the corrected
 text as `delta` events. A check that fails, answers unusably or finds the quota used up leaves the first draft — it
 never turns a good draft into an error.
+
+With writer-ft-1.0 (W15.4) the draft comes from the fine-tuned writer (its own `draft_llm`, alias uml-writer-ft) and
+its training prompt (app.writer.ft_prompt). It gets one attempt and no self-check: it was trained on a single turn,
+so a correction turn is outside what it learned, and a greedy re-ask of the same messages repeats the same answer; the
+self-check was written for writer-1.1's faults. A refused answer ends with `invalid-output`.
 """
 
 from __future__ import annotations
@@ -38,6 +43,7 @@ from app.domain.requirements import (
 from app.usage.meter import Meter
 from app.usage.quota import Quota
 from app.writer import prompts
+from app.writer.ft_prompt import WRITER_FT_VERSION, FtPrompt
 from app.writer.output import (
     MAX_WORDS,
     MIN_WORDS,
@@ -84,7 +90,10 @@ class WriterService:
         max_prompt_chars: int,
         prompt_version: WriterPromptVersion = WRITER_PROMPT_VERSION,
         self_check: bool = True,
+        ft_prompt: FtPrompt | None = None,
     ) -> None:
+        if prompt_version == WRITER_FT_VERSION and ft_prompt is None:
+            raise ValueError(f"{WRITER_FT_VERSION} needs the fine-tuned writer's prompt (load_ft_prompt)")
         self._projects = projects
         self._quota = quota
         self._meter = meter
@@ -92,8 +101,11 @@ class WriterService:
         self._draft_llm = draft_llm
         self._max_prompt_chars = max_prompt_chars
         self._prompt_version = prompt_version
-        # The self-check belongs to writer-1.1: writer-1.0 stays exactly what W14 measured.
-        self._self_check = self_check and prompt_version != "writer-1.0"
+        self._ft_prompt = ft_prompt if prompt_version == WRITER_FT_VERSION else None
+        # The self-check belongs to writer-1.1: writer-1.0 stays exactly what W14 measured, and the fine-tuned writer
+        # is measured as trained (W15.4).
+        self._self_check = self_check and prompt_version == "writer-1.1"
+        self._draft_attempts = 1 if self._ft_prompt is not None else ATTEMPTS
 
     async def _admit(self, principal: Principal, project_id: UUID, prompt: str) -> str:
         text = clean_prompt(prompt, self._max_prompt_chars)
@@ -190,8 +202,13 @@ class WriterService:
         """Streams deltas through `emit` and returns the closing event."""
 
         user, project = draft.user_id, draft.project_id
-        messages = prompts.draft_messages(draft.prompt, draft.language, draft.answers, self._prompt_version)
-        for attempt in range(ATTEMPTS):
+        if self._ft_prompt is not None:
+            pairs = [(qa.question, qa.answer) for qa in draft.answers]
+            messages = self._ft_prompt.render(draft.prompt, draft.language, pairs)
+        else:
+            messages = prompts.draft_messages(draft.prompt, draft.language, draft.answers, self._prompt_version)
+        attempts = self._draft_attempts
+        for attempt in range(attempts):
             if attempt and not await self._quota_left(user):
                 return _error(ErrorCode.QUOTA_EXCEEDED, "the daily AI token quota is used up")
             stream = DraftStream()
@@ -222,11 +239,12 @@ class WriterService:
                 return ("done", done.model_dump(by_alias=True))
             await self._record(user, project, DRAFT_STEP, attempt, completion, StepOutcome.REJECTED, refusal.code)
             log.info("Draft for project %s: answer refused (%s), attempt %d", project, refusal, attempt)
-            if attempt + 1 < ATTEMPTS:
+            if attempt + 1 < attempts:
                 if stream.shown:
                     emit(("reset", {"reason": refusal.code}))
                 messages = prompts.draft_retry(messages, completion.content, str(refusal))
-        return _error(ErrorCode.INVALID_OUTPUT, "the writer did not answer with a requirements text, twice")
+        times = "twice" if attempts == ATTEMPTS else "in its one attempt"
+        return _error(ErrorCode.INVALID_OUTPUT, f"the writer did not answer with a requirements text, {times}")
 
     async def _check(self, draft: DraftInput, text: str) -> tuple[str, DraftCheck, Completion | None]:
         """writer-1.1's self-check of an accepted draft: (final text, what happened, the check's completion)."""

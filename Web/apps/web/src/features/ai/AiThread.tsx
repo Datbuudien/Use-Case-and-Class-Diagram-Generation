@@ -1,11 +1,13 @@
+import { useQuery } from '@tanstack/react-query'
 import { Check, ChevronDown, ChevronRight, Loader2, Pencil, RotateCcw, Sparkles, X } from 'lucide-react'
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { cn } from 'cn'
 import type { AiBatch, Change } from '@/features/collab'
 import { messages } from '@/messages'
+import { queryKeys } from '@/shared/api/query-keys'
 import { formatTime } from '@/shared/lib/format-date'
 import { Button } from '@/shared/ui/button'
-import type { DiagramKind, EditStep, Proposal } from './api'
+import { getJobPrompt, type DiagramKind, type EditStep, type Proposal } from './api'
 import { changeRows } from './change-messages'
 import { FEW_SHOT_EXAMPLES, type FewShotExample } from './few-shot'
 import { JobDetailsLoader } from './JobDetails'
@@ -122,12 +124,22 @@ function Welcome({ onExample }: { onExample?: (example: FewShotExample) => void 
 /** Requirements run to pages; past this a request is folded to a few lines until asked for. */
 export const FOLDED_PROMPT_CHARS = 280
 
-export type UserBubbleProps = { prompt: string; task: Turn['task']; at: number }
+export type UserBubbleProps = {
+  prompt: string
+  task: Turn['task']
+  at: number
+  /** With `truncated`: the job whose whole prompt is read when the bubble is opened. */
+  jobId?: string | null
+  /** `prompt` is the history's shortened copy (after a reload): there is more to show than it holds. */
+  truncated?: boolean
+}
 
-export function UserBubble({ prompt, task, at }: UserBubbleProps) {
+export function UserBubble({ prompt, task, at, jobId = null, truncated = false }: UserBubbleProps) {
   const [expanded, setExpanded] = useState(false)
   const Icon = task === 'generate' ? Sparkles : Pencil
-  const long = prompt.length > FOLDED_PROMPT_CHARS
+  const shortened = truncated && jobId !== null
+  const long = shortened || prompt.length > FOLDED_PROMPT_CHARS
+  const text = shortened ? `${prompt.trimEnd()}…` : prompt
   return (
     <div className="flex flex-col items-end gap-1">
       <div className="bg-brand-500 flex max-w-[85%] flex-col items-start gap-1 rounded-2xl rounded-br-md px-3 py-2 text-white shadow-sm">
@@ -135,7 +147,7 @@ export function UserBubble({ prompt, task, at }: UserBubbleProps) {
           className={cn('text-xs leading-relaxed break-words whitespace-pre-wrap', long && !expanded && 'line-clamp-5')}
           data-testid="ai-user-message"
         >
-          {prompt}
+          {shortened && expanded ? <FullPrompt jobId={jobId} shortened={text} /> : text}
         </p>
         {long && (
           <button
@@ -155,6 +167,16 @@ export function UserBubble({ prompt, task, at }: UserBubbleProps) {
       </span>
     </div>
   )
+}
+
+/** The whole request of a job the history lists shortened; the shortened copy stays until it arrives. */
+function FullPrompt({ jobId, shortened }: { jobId: string; shortened: string }) {
+  const full = useQuery({
+    queryKey: queryKeys.aiJobPrompt(jobId),
+    queryFn: () => getJobPrompt(jobId),
+    staleTime: Infinity,
+  })
+  return <>{full.data ?? shortened}</>
 }
 
 export function AssistantBubble({ children, testId }: { children: ReactNode; testId?: string }) {
@@ -325,7 +347,13 @@ function TurnEntry({
 
   return (
     <li className="flex flex-col gap-2" data-testid="ai-turn" data-job-id={turn.jobId ?? ''}>
-      <UserBubble prompt={turn.prompt} task={turn.task} at={turn.at} />
+      <UserBubble
+        prompt={turn.prompt}
+        task={turn.task}
+        at={turn.at}
+        jobId={turn.jobId}
+        truncated={turn.promptTruncated}
+      />
       <AssistantBubble>
         {turn.live ? (
           <LiveAnswer

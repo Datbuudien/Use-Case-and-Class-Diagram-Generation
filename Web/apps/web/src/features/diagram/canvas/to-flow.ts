@@ -1,6 +1,6 @@
 // Document snapshot → React Flow elements. Keys of the document are the ids of nodes and edges.
 import { boundaryFrame, type DiagramSnapshot, type NodeSnapshot } from '@uml/diagram-core'
-import { boundaryBox, isInside, parallelOffset, type Box } from './geometry'
+import { boundaryBox, frameContent, isInside, parallelOffset, type Box } from './geometry'
 import type { UmlFlowEdge, UmlFlowNode } from './flow-types'
 
 /** Where nodes without stored layout are placed until a layout is written. */
@@ -86,7 +86,7 @@ const boxOf = (node: UmlFlowNode, fallback: { w: number; h: number }): Box => ({
 /**
  * Places the system boundary around the use cases (measured sizes when known, otherwise the stored layout size), or on
  * the frame the user sized by hand; it is never moved automatically then, and the use cases that are not entirely
- * inside it are flagged. A boundary being resized here keeps its local box until the new size is written.
+ * inside it, below its title, are flagged. A boundary being resized here keeps its local box until the new size is written.
  * The boundary is an ordinary node behind the others — never a parent — so use cases keep absolute coordinates.
  */
 export function placeBoundary(nodes: readonly UmlFlowNode[], snapshot: DiagramSnapshot): UmlFlowNode[] {
@@ -114,7 +114,7 @@ export function placeBoundary(nodes: readonly UmlFlowNode[], snapshot: DiagramSn
   let outside = 0
   const flagged = placed.map((node) => {
     if (node.type !== 'usecase') return node
-    const outsideFrame = custom && systemBox !== undefined && !isInside(useCaseBox(node), systemBox)
+    const outsideFrame = custom && systemBox !== undefined && !isInside(useCaseBox(node), frameContent(systemBox))
     if (outsideFrame) outside += 1
     return (node.data.outsideFrame ?? false) === outsideFrame ? node : { ...node, data: { ...node.data, outsideFrame } }
   })

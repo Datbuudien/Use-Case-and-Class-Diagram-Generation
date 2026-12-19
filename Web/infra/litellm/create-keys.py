@@ -2,7 +2,8 @@
 
 The key's value comes from LITELLM_AI_KEY in infra/.env, so the AI service knows it without reading it back. The key
 may only call the aliases in MODELS. Running this again finds the key and does nothing, so `stack:up` stays
-repeatable — unless the key predates an alias added to MODELS (uml-writer, W14), which is then added to it.
+repeatable — unless the key predates an alias added to MODELS (uml-writer, W14; uml-writer-ft, W15.4), which is then
+added to it.
 Standard library only.
 """
 
@@ -18,7 +19,7 @@ import urllib.request
 BASE = os.environ.get("LITELLM_URL", "http://litellm:4000").rstrip("/")
 MASTER = os.environ["LITELLM_MASTER_KEY"]
 KEY = os.environ["LITELLM_AI_KEY"]
-MODELS = ["uml-default", "uml-writer", "uml-fallback"]
+MODELS = ["uml-default", "uml-writer", "uml-writer-ft", "uml-fallback"]
 
 
 def call(method: str, path: str, body: dict | None = None) -> tuple[int, dict]:

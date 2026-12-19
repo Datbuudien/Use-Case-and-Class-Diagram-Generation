@@ -122,9 +122,9 @@ Failure codes (with `step` when a step of a split edit failed): `invalid-output`
 
 Settings (environment): `AI_MODEL_TIMEOUT_S` (180; 300 in compose), `AI_MAX_REPAIR_ROUNDS` (2), `AI_AUTOFIX` (true),
 `AI_PIPELINE` (`model`; `stub` walks through the stages without a model), `AI_REVIEW_TTL_S` (1 800),
-`AI_DAILY_TOKEN_QUOTA`, `REDIS_URL`, `RABBITMQ_URL`; for the requirements writer `AI_WRITER_PROMPT` (`writer-1.1`, or
-`writer-1.0`) and `AI_WRITER_CHECK` (true), both passed by the compose file from `infra/.env`; the evaluation scripts
-switch them per run through a temporary compose override.
+`AI_DAILY_TOKEN_QUOTA`, `REDIS_URL`, `RABBITMQ_URL`; for the requirements writer `AI_WRITER_PROMPT` (`writer-ft-1.0`,
+the fine-tuned writer, by default since W15.4; `writer-1.1` or `writer-1.0`) and `AI_WRITER_CHECK` (true), both passed by the compose
+file from `infra/.env`; the evaluation scripts switch them per run through a temporary compose override.
 
 The end-to-end stack (`npm run stack:e2e`) puts `infra/mock-llm` behind LiteLLM in place of Ollama: it answers from
 `ml/schema/samples/sample_011.json`; `[mock:prose]` in the requirements makes it answer with prose. It splits an
@@ -134,9 +134,10 @@ the steps JSON; `[mock:split-one]`: one step).
 ## Requirements writer
 
 The fine-tuned model was trained on requirements of 126–414 words; a six-word request leaves it guessing. For a short
-request the web app first asks a second model — the base Qwen3-8B behind the LiteLLM alias `uml-writer`
-(`AI_WRITER_ALIAS`), never the fine-tuned one — for clarifying questions, then for a full requirements text that the
-user reviews. Only the approved text becomes the prompt of a generate job; the generate/edit pipeline and its prompts
+request the web app first asks the base Qwen3-8B behind the LiteLLM alias `uml-writer` (`AI_WRITER_ALIAS`), never the
+fine-tuned diagram model, for clarifying questions, then a writer for a full requirements text that the user reviews:
+by default the fine-tuned writer (`writer-ft-1.0`, alias `uml-writer-ft`, below), chosen by the owner on 2026-12-05
+after the three-arm comparison (`docs/measurements/README.md`, "Writer comparison"), or `writer-1.1` on `uml-writer`. Only the approved text becomes the prompt of a generate job; the generate/edit pipeline and its prompts
 are untouched.
 
 - `POST /ai/requirements/clarify` `{projectId, prompt, language}` → `200 {questions: [{id, text, suggestions}]}`:
@@ -161,7 +162,7 @@ are untouched.
   the stream cancels the model call. Thinking is turned off per request (`reasoning_effort: none`, the same client
   code as the fine-tuned model) and `/no_think` closes the user turn.
 - Prompts: `app/writer/prompts.py`, two draft prompts chosen by `AI_WRITER_PROMPT` (logged at start-up with the
-  self-check setting): **`writer-1.1`** (default, W15.1) and `writer-1.0` (W14, kept byte for byte for comparisons — a
+  self-check setting): `writer-1.1` (W15.1, the default until W15.4) and `writer-1.0` (W14, kept byte for byte for comparisons — a
   test pins its SHA-256). User text is escaped inside `<request>` / `<answers>`. The draft prompt shows one example in
   the request's language, taken verbatim from the **train** split of `uml-v1.1.0` (`app/writer/fewshot.json`: source
   id, line, prompt and text SHA-256); the service refuses to start if an example no longer matches its hash, and
@@ -185,9 +186,23 @@ are untouched.
   about 27 ms to a draft (median; `docs/measurements/README.md`, "Writer dev set"); with the real model it is one more
   generation of a whole draft.
 
+- **Fine-tuned writer** (W15.4, `AI_WRITER_PROMPT=writer-ft-1.0`): the draft comes from `uml-writer-qwen3-4b:v1`
+  (Qwen3-4B trained on `writer-v1.0.0`, W15.3) behind the alias `uml-writer-ft` (`AI_WRITER_FT_ALIAS`); clarify and
+  the edit split stay on `uml-writer`. Its prompt is `ml/prompts/writer_ft.json`, the file training rendered every
+  record from, loaded unchanged (`app/writer/ft_prompt.py`; in the image `/app/prompts/writer_ft.json`, copied from
+  the `mlprompts` build context, `AI_WRITER_FT_PROMPT_FILE`): its SHA-256 (LF bytes) must be the pinned
+  `e0a0c4db…` or the service refuses to start, and it is rendered byte for byte as training did (a test renders the
+  1 129 train/validation records of the dataset where it is present). `max_tokens` 896 (the Modelfile's `num_predict`),
+  same draft timeout. One attempt and no self-check: the model learned one turn, and a
+  greedy re-ask repeats the answer — a JSON or empty answer ends with `invalid-output`. `done.promptVersion` is
+  `writer-ft-1.0`, `done.check` `null`, usage events name `uml-writer-ft` / `uml-writer-ft-ollama`. The start-up line
+  logs `draft uml-writer-ft prompt writer-ft-1.0 sha256 e0a0c4db9169`.
+
 On the e2e stack the mock behind LiteLLM answers `uml-writer` too (`infra/mock-llm`, markers `[mock:no-questions]`,
 `[mock:bad-json]`, `[mock:json-draft]`, `[mock:short-draft]`, `[mock:slow]`; for the self-check, which returns the
-draft unchanged by default, `[mock:check-changes]`, `[mock:check-json]`, `[mock:check-short]`).
+draft unchanged by default, `[mock:check-changes]`, `[mock:check-json]`, `[mock:check-short]`), and `uml-writer-ft`
+(the fixed text with the request quoted in its last bullet, so every request gets its own text; `[mock:json-draft]`,
+`[mock:short-draft]`).
 
 ## Quota and usage
 

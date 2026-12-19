@@ -275,6 +275,8 @@ async def test_list_mine_newest_first_with_short_prompt(harness: HarnessFactory,
     assert page["total"] == 2
     assert [item["id"] for item in page["items"]] == list(reversed(ids))
     assert all(len(item["prompt"]) == 120 for item in page["items"])
+    # A reloaded chat must know there is more to show than the shortened prompt.
+    assert all(item["promptTruncated"] for item in page["items"])
     assert page["items"][0]["prompt"].startswith("1 ")
     assert [item["id"] for item in second_page["items"]] == [ids[0]]
     assert not_mine.status_code == 400

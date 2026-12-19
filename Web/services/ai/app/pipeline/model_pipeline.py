@@ -150,10 +150,11 @@ class ModelPipeline:
 
     async def _usecase_context(self, ctx: JobContext, requirements: str) -> dict[str, Any]:
         """A class diagram is generated with a use case diagram in context: the project's own when it has a valid
-        one, otherwise one generated for the purpose and not applied."""
+        one, otherwise one generated for the purpose and not applied. The empty diagram every new project starts
+        with is lint-clean but counts as none: the model never saw an empty one in training and fails on it."""
 
         exported = await self._export(ctx, diagram_type="usecase")
-        if exported is not None:
+        if exported is not None and exported.ir.get("useCases"):
             try:
                 if judge("usecase", exported.ir, autofix_enabled=False).ok:
                     return exported.ir

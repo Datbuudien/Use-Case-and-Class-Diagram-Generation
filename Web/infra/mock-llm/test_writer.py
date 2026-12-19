@@ -121,10 +121,10 @@ def chat(url: str, body: dict) -> list[dict]:
         return [json.loads(line) for line in response.read().decode().splitlines() if line.strip()]
 
 
-def test_http_lists_both_models_and_routes_by_model(mock: ModuleType, url: str):
+def test_http_lists_the_models_and_routes_by_model(mock: ModuleType, url: str):
     with urllib.request.urlopen(f"{url}/api/tags", timeout=10) as response:  # noqa: S310 - local test server
         names = [m["name"] for m in json.load(response)["models"]]
-    assert names == [mock.MODEL, mock.WRITER_MODEL]
+    assert names == [mock.MODEL, mock.WRITER_MODEL, mock.WRITER_FT_MODEL]
     messages = ask("Write the requirements.", "<request>bikes</request>")
     lines = chat(url, {"model": mock.WRITER_MODEL, "messages": messages, "think": False, "stream": True})
     assert "".join(line["message"]["content"] for line in lines) == mock.WRITER_DRAFT["en"]
@@ -158,3 +158,45 @@ def test_split_markers(mock: ModuleType):
     with pytest.raises(json.JSONDecodeError):
         json.loads(bad)
     assert json.loads(one) == {"steps": ["add an actor; remove a class [mock:split-one]"]}
+
+
+# --- fine-tuned writer (alias uml-writer-ft, W15.4) ------------------------------------------------------------------
+
+PROMPT_FILE = Path(__file__).resolve().parents[3] / "ml" / "prompts" / "writer_ft.json"
+
+
+def ft_messages(request: str, language: str) -> list[dict[str, str]]:
+    """The fine-tuned writer's prompt as ml/prompts/writer_ft.json renders it (no answers)."""
+
+    spec = json.loads(PROMPT_FILE.read_text(encoding="utf-8"))
+    escaped = request.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+    system = spec["system"].replace("${language}", spec["languages"][language])
+    lines = [line.replace("${request}", escaped) for line in spec["user"]["request"]]
+    return ask(system, spec["user"]["join"].join([*lines, spec["user"]["last"]]))
+
+
+@pytest.mark.parametrize(("language", "request_text"), [("en", "a shop <for> bikes & parts"), ("vi", "tiệm sửa xe")])
+def test_ft_writer_answers_the_text_with_the_request_in_its_last_bullet(
+    mock: ModuleType, language: str, request_text: str
+):
+    task, content = mock.writer_ft_answer(ft_messages(request_text, language))
+    assert task == "draft-ft"
+    assert content.startswith(mock.WRITER_DRAFT[language])
+    assert content.splitlines()[-1] == mock.WRITER_FT_ECHO[language].format(request=request_text)
+    # Two requests, two texts: no cached prompt is shared by two jobs of an evaluation run.
+    assert mock.writer_ft_answer(ft_messages(request_text + " please", language))[1] != content
+
+
+def test_ft_writer_markers(mock: ModuleType):
+    task, content = mock.writer_ft_answer(ft_messages("bikes [mock:json-draft]", "en"))
+    assert task == "draft-ft" and json.loads(content)["requirements"] == mock.WRITER_DRAFT["en"]
+    assert mock.writer_ft_answer(ft_messages("bikes [mock:short-draft]", "en"))[1] == mock.WRITER_SHORT_DRAFT["en"]
+
+
+def test_http_ft_writer_is_routed_by_model_and_needs_think_false(mock: ModuleType, url: str):
+    messages = ft_messages("bike rental", "en")
+    lines = chat(url, {"model": mock.WRITER_FT_MODEL, "messages": messages, "think": False, "stream": True})
+    assert "".join(line["message"]["content"] for line in lines).endswith("* The system was asked for as: bike rental")
+    # Like the fine-tuned diagram model: junk first without think: false (KI-054).
+    (final,) = chat(url, {"model": mock.WRITER_FT_MODEL, "messages": messages})
+    assert final["message"]["content"].startswith("/json")

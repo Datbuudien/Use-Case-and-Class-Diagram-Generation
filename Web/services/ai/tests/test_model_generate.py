@@ -383,6 +383,24 @@ async def test_class_only_without_use_case_diagram_generates_one_for_context(
     assert job["status"] == "succeeded"
 
 
+async def test_class_only_with_an_empty_use_case_diagram_generates_one_for_context(
+    harness: HarnessFactory, mocked: FakeServices, signer: Signer, llm: FakeLLM, collab: FakeCollab
+):
+    """A new project has an empty use case tab: lint-clean, but no context the model can work from."""
+
+    empty = {**usecase_ir(), "actors": [], "useCases": [], "relations": [], "constraints": []}
+    collab.put("UcDiagram001", "usecase", empty)
+    uc = usecase_ir()
+    llm.queue(as_answer(uc), as_answer(class_ir()))
+    async with harness(model=True) as h:
+        job, events, _ = await run(h, mocked, signer, targets=["class"])
+    assert job["status"] == "succeeded"
+    assert stages(events) == ["queued", "generating_usecase", "generating_class", "applying", "done"]
+    assert llm.messages(1) == build_class_messages(PROMPT, uc)
+    # The user's empty tab stays as it is.
+    assert [d["type"] for d in collab.applied[0]["diagrams"]] == ["class"]
+
+
 async def test_apply_refused_by_collab_lint(
     harness: HarnessFactory, mocked: FakeServices, signer: Signer, llm: FakeLLM, collab: FakeCollab
 ):

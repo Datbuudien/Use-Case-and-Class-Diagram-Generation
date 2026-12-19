@@ -21,7 +21,9 @@
     "eval:writer-dev": "tsx eval/writer-dev/run.ts",
     "eval:writer-dev:novelty": "tsx eval/short-requests/check-novelty.ts --requests eval/writer-dev/requests.json --avoid eval/short-requests/requests.json",
     "eval:writer-dev:summary": "tsx eval/writer-dev/summarize.ts",
-    "test:eval": "tsx --test eval/short-requests/lib.test.ts eval/writer-dev/lib.test.ts"
+    "eval:writer-ft": "tsx eval/writer-ft/run.ts",
+    "eval:writer-ft:summary": "tsx eval/writer-ft/summarize.ts",
+    "test:eval": "tsx --test eval/short-requests/lib.test.ts eval/writer-dev/lib.test.ts eval/writer-ft/lib.test.ts"
   },
   "devDependencies": {
     "@hocuspocus/provider": "^4.7.0",

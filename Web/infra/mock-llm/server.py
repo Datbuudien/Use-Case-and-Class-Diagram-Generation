@@ -21,6 +21,11 @@ message into steps (W15.2: cut at line breaks, bullets and semicolons, each step
 can chain a create and a `[mock:rename]` in one message), see there. Without `think: false` the writer's answer
 starts with a `<think>` block, as the base model's does.
 
+And for the fine-tuned writer (alias `uml-writer-ft`, W15.4): a request for MOCK_WRITER_FT_MODEL is answered by
+`writer_ft_answer` — the same fixed requirements text with one last bullet that quotes the request, so every request
+gets its own text (two jobs of an evaluation run never share a cached prompt). Without `think: false` it emits junk
+first, as a fine-tuned Qwen3 does (KI-054).
+
 Standard library only: `python server.py` with SAMPLE_PATH and PORT in the environment.
 """
 
@@ -39,6 +44,8 @@ SAMPLE_PATH = os.environ.get("SAMPLE_PATH", "/samples/sample_011.json")
 MODEL = os.environ.get("MOCK_MODEL", "uml-mock:latest")
 # The model name LiteLLM sends for the `uml-writer` alias (UML_WRITER_MODEL without its `ollama_chat/` prefix).
 WRITER_MODEL = os.environ.get("MOCK_WRITER_MODEL", "uml-mock-writer:latest")
+# … and for the `uml-writer-ft` alias (UML_WRITER_FT_MODEL).
+WRITER_FT_MODEL = os.environ.get("MOCK_WRITER_FT_MODEL", "uml-mock-writer-ft:latest")
 SLOW_SECONDS = float(os.environ.get("MOCK_SLOW_SECONDS", "5"))
 
 
@@ -366,6 +373,26 @@ def writer_answer(messages: list[dict[str, Any]]) -> tuple[str, str]:
     return "draft", WRITER_DRAFT[language]
 
 
+# The last bullet of the fine-tuned writer's text: where the request is quoted.
+WRITER_FT_ECHO = {"en": "* The system was asked for as: {request}", "vi": "* Hệ thống được yêu cầu như sau: {request}"}
+
+
+def writer_ft_answer(messages: list[dict[str, Any]]) -> tuple[str, str]:
+    """(task, content) for the fine-tuned writer. Its prompt (ml/prompts/writer_ft.json) names the language in the
+    system turn ("Write the requirements in Vietnamese") and holds the request, escaped, in `<request>` of the user
+    turn. Markers: `[mock:json-draft]` a JSON object instead of text · `[mock:short-draft]` the 14-word text."""
+
+    system = next((str(m.get("content", "")) for m in messages if m.get("role") == "system"), "")
+    user = next((str(m.get("content", "")) for m in reversed(messages) if m.get("role") == "user"), "")
+    language = "vi" if "in Vietnamese" in system else "en"
+    request = " ".join((_block(user, "request") or "").split())
+    if "[mock:json-draft]" in user:
+        return "draft-ft", json.dumps({"requirements": WRITER_DRAFT[language]}, ensure_ascii=False)
+    if "[mock:short-draft]" in user:
+        return "draft-ft", WRITER_SHORT_DRAFT[language]
+    return "draft-ft", WRITER_DRAFT[language] + "\n" + WRITER_FT_ECHO[language].format(request=request)
+
+
 class Handler(BaseHTTPRequestHandler):
     sample: ClassVar[dict[str, Any]] = {}
 
@@ -379,7 +406,8 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self) -> None:
         if self.path == "/api/tags":
-            models = [{"name": m, "model": m, "size": 0, "details": {"family": "mock"}} for m in (MODEL, WRITER_MODEL)]
+            names = (MODEL, WRITER_MODEL, WRITER_FT_MODEL)
+            models = [{"name": m, "model": m, "size": 0, "details": {"family": "mock"}} for m in names]
             self._json(200, {"models": models})
         elif self.path == "/api/version":
             self._json(200, {"version": "0.0.0-mock"})
@@ -395,7 +423,10 @@ class Handler(BaseHTTPRequestHandler):
         body = json.loads(self.rfile.read(int(self.headers.get("Content-Length") or 0)) or b"{}")
         messages = body.get("messages") or []
         writer = body.get("model") == WRITER_MODEL
-        task, content = writer_answer(messages) if writer else answer(messages, self.sample)
+        if body.get("model") == WRITER_FT_MODEL:
+            task, content = writer_ft_answer(messages)
+        else:
+            task, content = writer_answer(messages) if writer else answer(messages, self.sample)
         if "[mock:slow]" in json.dumps(messages):
             time.sleep(SLOW_SECONDS)
         if body.get("think") is not False:

@@ -31,6 +31,16 @@ model_list:
       timeout: 180
     model_info:
       id: uml-writer-ollama
+  - model_name: uml-writer-ft
+    litellm_params:
+      # The fine-tuned requirements writer (W15.3, Qwen3-4B, `uml-writer-qwen3-4b:v1`) on the same Ollama server; the
+      # AI service drafts with it when AI_WRITER_PROMPT=writer-ft-1.0. Its prompt only works with this model, so it
+      # has no fallback: a failure shows as a failure. The e2e mock answers it too.
+      model: os.environ/UML_WRITER_FT_MODEL
+      api_base: os.environ/OLLAMA_BASE_URL
+      timeout: 180
+    model_info:
+      id: uml-writer-ft-ollama
   - model_name: uml-fallback
     litellm_params:
       model: gemini/gemini-2.5-flash

@@ -3,12 +3,14 @@
 from __future__ import annotations
 
 from functools import lru_cache
+from pathlib import Path
 from typing import Literal
 
 from pydantic import AliasChoices, Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-from app.writer.prompts import WRITER_PROMPT_VERSION, WriterPromptVersion
+from app.writer.ft_prompt import WRITER_FT_VERSION
+from app.writer.prompts import WriterPromptVersion
 
 
 class Settings(BaseSettings):
@@ -67,12 +69,25 @@ class Settings(BaseSettings):
     # 350 Vietnamese words are about 700 Qwen tokens; the margin lets a slightly long draft finish its sentence. The
     # self-check answers with a whole draft too, so it uses the same budget and timeout.
     writer_draft_max_tokens: int = Field(default=1_536, gt=0)
-    # Draft prompt (W15.1): writer-1.1 by default; writer-1.0 (W14) stays selectable for comparisons.
+    # Draft writer: the fine-tuned writer (writer-ft-1.0) by default since W15.4 — the owner's choice after the
+    # three-arm comparison (docs/measurements/2026-12-03-writer-ft-protocol.md §9); writer-1.1 (W15.1, the base model
+    # with its few-shot prompt and self-check) and writer-1.0 (W14) stay selectable.
     writer_prompt: WriterPromptVersion = Field(
-        default=WRITER_PROMPT_VERSION, validation_alias=AliasChoices("AI_WRITER_PROMPT", "writer_prompt")
+        default=WRITER_FT_VERSION, validation_alias=AliasChoices("AI_WRITER_PROMPT", "writer_prompt")
     )
-    # writer-1.1's self-check call after the draft; ignored with writer-1.0.
+    # writer-1.1's self-check call after the draft; ignored with writer-1.0 and writer-ft-1.0.
     writer_check: bool = Field(default=True, validation_alias=AliasChoices("AI_WRITER_CHECK", "writer_check"))
+    # W15.4: AI_WRITER_PROMPT=writer-ft-1.0 drafts with the fine-tuned writer (Qwen3-4B, uml-writer-qwen3-4b:v1)
+    # behind this alias, from ml/prompts/writer_ft.json loaded unchanged and checked by SHA-256 at start-up (the file
+    # of the repository, or this path: the image sets it). Clarify and the edit split stay on writer_alias.
+    writer_ft_alias: str = Field(
+        default="uml-writer-ft", validation_alias=AliasChoices("AI_WRITER_FT_ALIAS", "writer_ft_alias")
+    )
+    writer_ft_prompt_file: Path | None = Field(
+        default=None, validation_alias=AliasChoices("AI_WRITER_FT_PROMPT_FILE", "writer_ft_prompt_file")
+    )
+    # The Modelfile's num_predict: the longest training answer plus half (KI-107).
+    writer_ft_max_tokens: int = Field(default=896, gt=0)
     # W15.2: an edit message that looks like several instructions (pipeline.edit_split) is split into steps by the
     # writer and run step by step before one review. Off: every edit message is one instruction, as before.
     edit_split: bool = Field(default=True, validation_alias=AliasChoices("AI_EDIT_SPLIT", "edit_split"))

@@ -8,6 +8,8 @@ export const queryKeys = {
   /** The caller's own AI jobs in a project (the list query appends its page size). */
   aiJobs: (projectId: string) => ['projects', projectId, 'ai-jobs'] as const,
   aiJob: (jobId: string) => ['ai-jobs', jobId] as const,
+  /** The whole prompt of a job whose history entry is shortened. */
+  aiJobPrompt: (jobId: string) => ['ai-jobs', jobId, 'prompt'] as const,
   /** The caller's own AI jobs in every project (the list query appends its page size). */
   myAiJobs: ['ai-jobs', 'mine'] as const,
   myUsage: (from: string, to: string) => ['stats', 'me', 'usage', from, to] as const,

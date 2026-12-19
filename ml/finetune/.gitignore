@@ -5,3 +5,7 @@ lora-*/
 unsloth_compiled_cache/
 huggingface_tokenizers_cache/
 __huggingface_repos__.json
+
+# W15.3 writer: validation drafts and their summary quote dataset texts, which stay off GitHub like the datasets.
+runs/writer-v1/val_drafts.json
+runs/writer-v1/summary.md

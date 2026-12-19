@@ -246,6 +246,9 @@ class JobSummary(_CamelModel):
     status: JobStatus
     stage: Stage
     prompt: str = Field(description="First 120 characters of the stored prompt")
+    prompt_truncated: bool = Field(
+        default=False, description="The stored prompt is longer: GET /ai/jobs/{id} returns all of it"
+    )
     created_at: str
     finished_at: str | None
 

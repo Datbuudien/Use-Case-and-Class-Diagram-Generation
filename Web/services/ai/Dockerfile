@@ -24,7 +24,11 @@ RUN pip install --no-deps --force-reinstall ./services/ai \
 FROM ${PYTHON_IMAGE}
 RUN useradd --system --uid 10001 --no-create-home app
 COPY --from=build /opt/venv /opt/venv
-ENV PATH=/opt/venv/bin:$PATH PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
+# The fine-tuned writer's training prompt (W15.4), served unchanged: the service checks its SHA-256 at start-up when
+# AI_WRITER_PROMPT=writer-ft-1.0.
+COPY --from=mlprompts writer_ft.json /app/prompts/writer_ft.json
+ENV PATH=/opt/venv/bin:$PATH PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 \
+    AI_WRITER_FT_PROMPT_FILE=/app/prompts/writer_ft.json
 WORKDIR /app
 USER app
 EXPOSE 8000

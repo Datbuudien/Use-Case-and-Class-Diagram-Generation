@@ -2,9 +2,12 @@ import { describe, expect, it } from 'vitest'
 import {
   anchorAt,
   anchorPoint,
+  BOUNDARY_HEADER,
+  BOUNDARY_PADDING,
   boundaryBox,
   edgeGeometry,
   endLabelPoint,
+  frameContent,
   isInside,
   outlineDepth,
   outlinePoint,
@@ -72,8 +75,16 @@ describe('system boundary', () => {
         ],
         fallback,
       ),
-    ).toEqual({ x: 68, y: 18, w: 284, h: 278 })
+    ).toEqual({ x: 68, y: -10, w: 284, h: 306 })
     expect(boundaryBox([], fallback)).toBe(fallback)
+  })
+
+  it('keeps the title row of the frame free above the top use case', () => {
+    const top = { x: 100, y: 50, w: 160, h: 64 }
+    const frame = boundaryBox([top], { x: 0, y: 0, w: 10, h: 10 })
+    expect(top.y - frame.y).toBe(BOUNDARY_PADDING + BOUNDARY_HEADER)
+    expect(frameContent(frame)).toEqual({ x: 68, y: -10 + BOUNDARY_HEADER, w: 224, h: 64 + 2 * BOUNDARY_PADDING })
+    expect(isInside(top, frameContent(frame))).toBe(true)
   })
 
   it('tells whether a use case lies inside a frame', () => {

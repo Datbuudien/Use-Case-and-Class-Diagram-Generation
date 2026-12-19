@@ -17,6 +17,8 @@ export type Turn = {
   at: number
   task: Task
   prompt: string
+  /** `prompt` is the history's shortened copy of a longer request, which can be read in full. */
+  promptTruncated: boolean
   jobId: string | null
   /** The stored job, or null while the history has not listed it yet (or it was refused before it existed). */
   job: JobSummary | null
@@ -47,6 +49,7 @@ export function buildThread(
       at: Date.parse(job.createdAt),
       task: job.task,
       prompt: following ? pending!.prompt : job.prompt,
+      promptTruncated: !following && job.promptTruncated === true,
       jobId: job.id,
       job,
       batch: batchOf.get(job.id) ?? null,
@@ -60,6 +63,7 @@ export function buildThread(
       at: pending.at,
       task: pending.task,
       prompt: pending.prompt,
+      promptTruncated: false,
       jobId: live.jobId,
       job: null,
       batch: live.jobId ? (batchOf.get(live.jobId) ?? null) : null,

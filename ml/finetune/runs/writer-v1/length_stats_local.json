@@ -1,0 +1,60 @@
+{
+ "dataset": "writer-v1.0.0",
+ "trainJsonlSha256": "fc356ede79d2ce802c6d71b57442f33b51964e8f3c8782154b5b2d6159f31b00",
+ "tokenizer": {
+  "dir": "lora-uml-v1.1",
+  "sha256": "476870a1f2fb6f6a2759a6ede2383bf9d5d738f17844563b65c91965b722ae09",
+  "chatTemplateSha256": "96fd16d36fb085260f9eb1e717b2c4e6e8b9e75a5e6504f66c8d6b128d82784d",
+  "note": "Qwen3 tokenizer of the v1 adapter (same vocabulary and template as Qwen3-4B)"
+ },
+ "encoding": "chat template (enable_thinking=False, generation prompt) + answer + <|im_end|>\\n",
+ "train": {
+  "total": {
+   "records": 1016,
+   "p50": 505,
+   "p90": 654,
+   "p99": 777,
+   "max": 842,
+   "tokens": 516904
+  },
+  "prompt": {
+   "records": 1016,
+   "p50": 151,
+   "p90": 248,
+   "p99": 289,
+   "max": 303,
+   "tokens": 166262
+  }
+ },
+ "validation": {
+  "total": {
+   "records": 113,
+   "p50": 553,
+   "p90": 721,
+   "p99": 803,
+   "max": 833,
+   "tokens": 62652
+  },
+  "prompt": {
+   "records": 113,
+   "p50": 154,
+   "p90": 256,
+   "p99": 303,
+   "max": 313,
+   "tokens": 18983
+  }
+ },
+ "answerTokens": {
+  "records": 1129,
+  "p50": 345,
+  "p90": 482,
+  "p99": 546,
+  "max": 582,
+  "tokens": 394311
+ },
+ "limits": {
+  "maxLen": 1024,
+  "numPredict": 896,
+  "numCtx": 2048
+ }
+}

@@ -89,7 +89,7 @@ describe('snapshot → React Flow', () => {
 
   it('frames the use cases with the system boundary', () => {
     const [boundary] = placeBoundary(toFlowNodes(snapshot), snapshot)
-    expect(boundary).toMatchObject({ position: { x: 168, y: 18 }, width: 244, height: 278 })
+    expect(boundary).toMatchObject({ position: { x: 168, y: -10 }, width: 244, height: 306 })
   })
 
   it('prefers measured sizes and keeps measurements across updates', () => {
@@ -97,7 +97,7 @@ describe('snapshot → React Flow', () => {
       node.id === 'u2' ? { ...node, measured: { width: 300, height: 80 }, selected: true } : node,
     ) as UmlFlowNode[]
     const [boundary] = placeBoundary(measured, snapshot)
-    expect(boundary).toMatchObject({ width: 364, height: 294 })
+    expect(boundary).toMatchObject({ width: 364, height: 322 })
     const merged = mergeNodes(measured, toFlowNodes(snapshot))
     expect(merged[3]).toMatchObject({ measured: { width: 300, height: 80 }, selected: true })
     const same = placeBoundary(merged, snapshot)
@@ -127,6 +127,12 @@ describe('custom boundary frame', () => {
       ['u1', false],
       ['u2', true],
     ])
+  })
+
+  it('flags a use case dragged under the title of the frame', () => {
+    const underTitle = { ...custom, layout: { ...custom.layout, u1: { x: 200, y: 10, w: 160, h: 64 } } }
+    const placed = placeBoundary(toFlowNodes(underTitle), underTitle)
+    expect(outsideFlags(placed)).toContainEqual(['u1', true])
   })
 
   it('flags nothing while the frame fits the use cases', () => {

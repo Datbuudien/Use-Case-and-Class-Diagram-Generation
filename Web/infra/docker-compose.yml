@@ -102,6 +102,8 @@ services:
       UML_LITELLM_MODEL: ${UML_LITELLM_MODEL:-ollama_chat/qwen3:8b}
       # The requirements writer (`uml-writer`): the base model, on the same Ollama server as the fine-tuned one.
       UML_WRITER_MODEL: ${UML_WRITER_MODEL:-ollama_chat/qwen3:8b}
+      # The fine-tuned writer (`uml-writer-ft`, W15.4): Qwen3-4B on the same server; drafts when AI_WRITER_PROMPT says so.
+      UML_WRITER_FT_MODEL: ${UML_WRITER_FT_MODEL:-ollama_chat/uml-writer-qwen3-4b:v1}
       REDIS_HOST: redis
       REDIS_PORT: '6379'
     volumes:
@@ -368,7 +370,7 @@ services:
       AI_PIPELINE: ${AI_PIPELINE:-model}
       AI_STUB_STEP_DELAY_S: ${AI_STUB_STEP_DELAY_S:-0.5}
       # Requirements writer: draft prompt (writer-1.1, or writer-1.0 for comparisons) and writer-1.1's self-check.
-      AI_WRITER_PROMPT: ${AI_WRITER_PROMPT:-writer-1.1}
+      AI_WRITER_PROMPT: ${AI_WRITER_PROMPT:-writer-ft-1.0}
       AI_WRITER_CHECK: ${AI_WRITER_CHECK:-true}
     depends_on:
       postgres:

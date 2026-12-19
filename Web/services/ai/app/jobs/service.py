@@ -232,6 +232,7 @@ class JobService:
                     status=JobStatus(r.status),
                     stage=Stage(r.stage),
                     prompt=r.prompt[:SUMMARY_PROMPT_CHARS],
+                    prompt_truncated=len(r.prompt) > SUMMARY_PROMPT_CHARS,
                     created_at=_iso(r.created_at) or "",
                     finished_at=_iso(r.finished_at),
                 )

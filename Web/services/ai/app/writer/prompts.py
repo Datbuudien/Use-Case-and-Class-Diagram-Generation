@@ -33,7 +33,9 @@ from typing import Literal, get_args
 
 from app.domain.requirements import Language
 
-WriterPromptVersion = Literal["writer-1.0", "writer-1.1"]
+# writer-ft-1.0 (W15.4) is not a prompt of this module: it is ml/prompts/writer_ft.json, served by app.writer.ft_prompt
+# to the fine-tuned writer (alias uml-writer-ft). Choosing it chooses that model.
+WriterPromptVersion = Literal["writer-1.0", "writer-1.1", "writer-ft-1.0"]
 WRITER_PROMPT_VERSIONS: tuple[WriterPromptVersion, ...] = get_args(WriterPromptVersion)
 # The newest version, served unless AI_WRITER_PROMPT says otherwise.
 WRITER_PROMPT_VERSION: WriterPromptVersion = "writer-1.1"
@@ -266,6 +268,8 @@ def draft_messages(
     answers: Sequence[QA] = (),
     version: WriterPromptVersion = WRITER_PROMPT_VERSION,
 ) -> Messages:
+    if version == "writer-ft-1.0":
+        raise ValueError("writer-ft-1.0 is rendered by app.writer.ft_prompt from ml/prompts/writer_ft.json")
     example = _xml_text(few_shots()[language].text)
     if version == "writer-1.0":
         system = _DRAFT_SYSTEM.substitute(example=example, **_DRAFT_LANGUAGE[language])

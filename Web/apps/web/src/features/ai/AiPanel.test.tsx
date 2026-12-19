@@ -477,6 +477,40 @@ describe('the AI panel', () => {
     await waitFor(() => expect(api.calledWith('GET /api/ai/jobs/j1')).toBe(1))
   })
 
+  it('offers the whole of a long request after a reload, though the history lists it shortened', async () => {
+    const whole = `Quy trình của Người quản lý thư viện: ${'quản lý sách, độc giả và phiếu mượn. '.repeat(12)}Kết thúc.`
+    const api = fakeApi({
+      ...session,
+      [HISTORY]: () =>
+        json({
+          items: [
+            {
+              id: 'j1',
+              projectId: PROJECT_ID,
+              task: 'generate',
+              status: 'succeeded',
+              stage: 'done',
+              prompt: whole.slice(0, 120),
+              promptTruncated: true,
+              createdAt: new Date(Date.now() - 60_000).toISOString(),
+              finishedAt: null,
+            },
+          ],
+          page: 0,
+          size: 10,
+          total: 1,
+        }),
+      'GET /api/ai/jobs/j1': () => json({ id: 'j1', prompt: whole }),
+    })
+    const { user } = setup()
+
+    const message = await screen.findByTestId('ai-user-message')
+    expect(message).toHaveTextContent(`${whole.slice(0, 120).trimEnd()}…`)
+    await user.click(screen.getByTestId('ai-user-message-toggle'))
+    await waitFor(() => expect(message).toHaveTextContent('Kết thúc.'))
+    expect(api.calledWith('GET /api/ai/jobs/j1')).toBe(1)
+  })
+
   it('puts a request that failed back into the composer', async () => {
     fakeApi({
       ...session,

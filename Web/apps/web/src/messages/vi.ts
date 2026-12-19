@@ -244,7 +244,7 @@ export const vi = {
   nav: {
     label: 'Điều hướng chính',
     projects: 'Dự án',
-    usage: 'Sử dụng AI',
+    usage: 'Thống kê',
     admin: 'Quản trị',
   },
   stats: {
@@ -273,7 +273,7 @@ export const vi = {
       bannerResets: (time: string) => `Hạn mức được làm mới lúc ${time}.`,
     },
     usage: {
-      title: 'Sử dụng AI của bạn',
+      title: 'Thống kê sử dụng AI',
       description: 'Token đã dùng theo ngày (giờ Việt Nam). Lượt trả từ bộ nhớ đệm không tính token.',
       perDay: 'Token theo ngày',
       perDayEmpty: 'Chưa có lượt gọi model nào trong khoảng này.',
