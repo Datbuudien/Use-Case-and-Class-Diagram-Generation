@@ -6,6 +6,7 @@ import { renderWithProviders } from '@/test/render'
 import { UsageDashboard } from './UsageDashboard'
 
 const USER_ID = '6f1c2a5e-8d3b-4c1a-9e2f-0a1b2c3d4e5f'
+const EMAIL = 'an@uml.test'
 const zeros = { requests: 0, tokensIn: 0, tokensOut: 0, costUsd: 0, notionalCostUsd: 0, errors: 0 }
 const MONTH = 'GET /api/stats/me/usage?granularity=day&from=2026-09-23&to=2026-10-22'
 const WEEK = 'GET /api/stats/me/usage?granularity=day&from=2026-10-16&to=2026-10-22'
@@ -46,7 +47,7 @@ describe('UsageDashboard', () => {
           { ...zeros, requests: 3, tokensIn: 1830, tokensOut: 1422, errors: 1 },
         ),
     })
-    renderWithProviders(<UsageDashboard userId={USER_ID} />)
+    renderWithProviders(<UsageDashboard email={EMAIL} />)
 
     expect(await screen.findByTestId('usage-total-tokens-value')).toHaveTextContent('3.252')
     expect(screen.getByTestId('usage-requests-value')).toHaveTextContent('3')
@@ -64,7 +65,7 @@ describe('UsageDashboard', () => {
     expect(rows[0]).toHaveTextContent('23/09')
     expect(rows[29]).toHaveTextContent(/22\/10\s*1\.830\s*1\.422\s*3\s*1/)
 
-    expect(screen.getByTestId('account-id')).toHaveTextContent(USER_ID)
+    expect(screen.getByTestId('account-email')).toHaveTextContent(EMAIL)
   })
 
   it('asks for the last 7 days when that range is picked', async () => {
@@ -73,7 +74,7 @@ describe('UsageDashboard', () => {
       [MONTH]: () => usage('2026-09-23', '2026-10-22', []),
       [WEEK]: () => usage('2026-10-16', '2026-10-22', []),
     })
-    const { user } = renderWithProviders(<UsageDashboard userId={USER_ID} />)
+    const { user } = renderWithProviders(<UsageDashboard email={EMAIL} />)
     await screen.findByTestId('tokens-table')
 
     await user.click(screen.getByRole('button', { name: messages.stats.rangeDays(7) }))
@@ -92,7 +93,7 @@ describe('UsageDashboard', () => {
       'GET /api/stats/me/quota': () => json(quota),
       [MONTH]: () => (fail ? problem(503, 'service-unavailable') : usage('2026-09-23', '2026-10-22', [])),
     })
-    const { user } = renderWithProviders(<UsageDashboard userId={USER_ID} />)
+    const { user } = renderWithProviders(<UsageDashboard email={EMAIL} />)
 
     expect(await screen.findByText(messages.stats.loadFailed)).toBeInTheDocument()
     fail = false

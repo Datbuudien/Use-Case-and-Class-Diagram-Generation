@@ -8,12 +8,12 @@ export type RangeDays = (typeof RANGE_OPTIONS)[number]
 export const tableClass =
   'w-full border-collapse text-left text-xs [&_td]:border-t [&_td]:px-2 [&_td]:py-1.5 [&_th]:px-2 [&_th]:py-1.5 [&_th]:font-medium [&_th]:text-muted-foreground'
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
-/** An account id as the services take it (lower case), or null when it is not a UUID. */
-export function parseUserId(value: string): string | null {
+/** An email as typed, trimmed, or null when it cannot be one. The service compares emails case-insensitively. */
+export function parseEmail(value: string): string | null {
   const trimmed = value.trim()
-  return UUID.test(trimmed) ? trimmed.toLowerCase() : null
+  return trimmed.length <= 320 && EMAIL.test(trimmed) ? trimmed : null
 }
 
 /** A whole number of tokens within the service's bounds, or null. */

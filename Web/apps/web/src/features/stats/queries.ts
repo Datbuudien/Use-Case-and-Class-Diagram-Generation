@@ -1,13 +1,13 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { queryKeys } from '@/shared/api/query-keys'
 import {
-  clearUserQuota,
   getMyQuota,
   getMyUsage,
   getOverview,
+  getAdminUsers,
   getQuotaLimits,
-  getUserQuota,
-  setUserQuota,
+  resetQuotaByEmail,
+  setQuotaByEmail,
   type DayRange,
 } from './api'
 
@@ -41,31 +41,33 @@ export function useOverview(range: DayRange) {
   })
 }
 
+/** One page of every account; the previous page stays on screen while the next one loads. */
+export function useAdminUsers(range: DayRange, query: string, page: number) {
+  return useQuery({
+    queryKey: queryKeys.adminUsers(range.from, range.to, query, page),
+    queryFn: () => getAdminUsers(range, query, page),
+    staleTime: STATS_STALE_MS,
+    placeholderData: keepPreviousData,
+  })
+}
+
 /** Changed only through {@link useSaveQuota}, which invalidates it; picking another account must not ask again. */
 export function useQuotaLimits() {
   return useQuery({ queryKey: queryKeys.adminQuotas, queryFn: getQuotaLimits, staleTime: STATS_STALE_MS })
 }
 
-/** One user's quota today, for the editor; nothing is asked until a well-formed id has been entered. */
-export function useUserQuota(userId: string | null) {
-  return useQuery({
-    queryKey: queryKeys.adminUserQuota(userId ?? ''),
-    queryFn: () => getUserQuota(userId ?? ''),
-    enabled: userId !== null,
-  })
-}
-
-/** Sets (a number) or clears (null) one user's own limit. */
+/** Sets (a number) or clears (null) the own limit of the account with this email. */
 export function useSaveQuota() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: ({ userId, limit }: { userId: string; limit: number | null }) =>
-      limit === null ? clearUserQuota(userId) : setUserQuota(userId, limit),
-    onSuccess: async (quota) => {
-      queryClient.setQueryData(queryKeys.adminUserQuota(quota.userId), quota)
+    mutationFn: ({ email, limit }: { email: string; limit: number | null }) =>
+      limit === null ? resetQuotaByEmail(email) : setQuotaByEmail(email, limit),
+    onSuccess: async () => {
       // The overrides list, and the admin's own banner if they just changed their own limit.
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: queryKeys.adminQuotas, exact: true }),
+        // Every page of the user list shows limits.
+        queryClient.invalidateQueries({ queryKey: queryKeys.adminUsersAll }),
         queryClient.invalidateQueries({ queryKey: queryKeys.myQuota }),
       ])
     },

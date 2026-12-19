@@ -1,15 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { CallStats, Overview, Quota, Usage } from './api'
-import {
-  dayLabel,
-  kpis,
-  lastDays,
-  latencyByModel,
-  modelLabel,
-  quotaGauge,
-  tokensPerDay,
-  topUserRows,
-} from './chart-data'
+import { dayLabel, kpis, lastDays, latencyByModel, modelLabel, quotaGauge, tokensPerDay } from './chart-data'
 
 const zeros = { requests: 0, tokensIn: 0, tokensOut: 0, costUsd: 0, notionalCostUsd: 0, errors: 0 }
 
@@ -183,26 +174,6 @@ describe('kpis', () => {
       jobsFinished: 4,
       jobFailureRate: 0.25,
     })
-  })
-})
-
-describe('topUserRows', () => {
-  const ranked = overview({
-    topUsers: [
-      { ...zeros, userId: 'u-a', tokensIn: 900, tokensOut: 100, requests: 4, errors: 1 },
-      { ...zeros, userId: 'u-b', tokensIn: 50, tokensOut: 50, requests: 1 },
-    ],
-  })
-
-  it('shows each user with the limit they are held to: their own, or the default', () => {
-    expect(topUserRows(ranked, { defaultLimit: 200_000, overrides: [{ userId: 'u-b', dailyTokenLimit: 0 }] })).toEqual([
-      { userId: 'u-a', totalTokens: 1000, requests: 4, errors: 1, limit: 200_000, overridden: false },
-      { userId: 'u-b', totalTokens: 100, requests: 1, errors: 0, limit: 0, overridden: true },
-    ])
-  })
-
-  it('has no limit to show until the limits have loaded', () => {
-    expect(topUserRows(ranked, undefined).map((row) => row.limit)).toEqual([null, null])
   })
 })
 

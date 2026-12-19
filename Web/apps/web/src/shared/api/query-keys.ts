@@ -17,5 +17,7 @@ export const queryKeys = {
   adminOverview: (from: string, to: string) => ['stats', 'admin', 'overview', from, to] as const,
   /** The default limit and every override; a single user's quota hangs below it. */
   adminQuotas: ['stats', 'admin', 'quotas'] as const,
-  adminUserQuota: (userId: string) => ['stats', 'admin', 'quotas', userId] as const,
+  adminUsersAll: ['stats', 'admin', 'users'] as const,
+  adminUsers: (from: string, to: string, query: string, page: number) =>
+    ['stats', 'admin', 'users', from, to, query, page] as const,
 }

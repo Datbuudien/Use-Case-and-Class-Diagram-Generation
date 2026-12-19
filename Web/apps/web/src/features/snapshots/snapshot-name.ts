@@ -1,4 +1,4 @@
-import { shortAccount } from '@/features/projects'
+import { accountName } from '@/features/projects'
 import { messages } from '@/messages'
 import { formatTime } from '@/shared/lib/format-date'
 import type { Snapshot } from './api'
@@ -16,11 +16,15 @@ export const suggestedName = (reason: 'manual' | 'before_restore', now = Date.no
   messages.snapshots.autoName[reason](formatTime(now))
 
 /**
- * Who took a snapshot. Only account ids are known (there is no name lookup yet — the same limit as the member list),
- * so the signed-in account is "you", the service is "system" and anybody else is the first block of their id.
+ * Who took a snapshot: "you" for the signed-in account, "system" for the service, and anybody else by email (the
+ * members of the project, as the project service names them), or the first block of their id when it is unknown.
  */
-export const snapshotAuthor = (snapshot: Pick<Snapshot, 'createdBy'>, myId: string | undefined): string => {
+export const snapshotAuthor = (
+  snapshot: Pick<Snapshot, 'createdBy'>,
+  myId: string | undefined,
+  emails: ReadonlyMap<string, string> = new Map(),
+): string => {
   if (snapshot.createdBy === null) return messages.snapshots.bySystem
   if (snapshot.createdBy === myId) return messages.snapshots.byYou
-  return messages.snapshots.byAccount(shortAccount(snapshot.createdBy))
+  return messages.snapshots.byAccount(accountName(snapshot.createdBy, emails))
 }

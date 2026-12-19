@@ -2,6 +2,7 @@ import { UserMinus } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { messages } from '@/messages'
+import { cn } from '@/shared/lib/utils'
 import { errorMessage } from '@/shared/api/error-message'
 import { formatDateTime } from '@/shared/lib/format-date'
 import { Button } from '@/shared/ui/button'
@@ -76,7 +77,10 @@ export function MemberSection({
               />
             ))}
           </ul>
-          <p className="text-muted-foreground text-xs">{messages.share.membersHint}</p>
+          {/* Only when the auth service could not name somebody: then the short id stands in for the email. */}
+          {detail.data.members.some((member) => member.userId !== currentUserId && !member.email) && (
+            <p className="text-muted-foreground text-xs">{messages.share.membersHint}</p>
+          )}
         </>
       )}
     </section>
@@ -95,14 +99,14 @@ type MemberRowProps = {
 }
 
 function MemberRow({ member, isMe, busy, confirming, onRole, onAsk, onCancel, onConfirm }: MemberRowProps) {
-  const account = shortAccount(member.userId)
+  const account = member.email ?? shortAccount(member.userId)
 
   return (
     <li className="flex flex-wrap items-center justify-between gap-2 border-t py-2 text-sm" data-testid="member-row">
       <div className="min-w-0">
-        <p className="font-medium">
-          <span className="font-mono">{account}</span>
-          {isMe && <span className="text-muted-foreground font-normal"> · {messages.share.you}</span>}
+        {/* The account id only tells other members apart; you know which one is you. */}
+        <p className="font-medium break-all">
+          {isMe ? messages.share.you : <span className={cn(!member.email && 'font-mono')}>{account}</span>}
         </p>
         <p className="text-muted-foreground text-xs">{messages.share.joinedAt(formatDateTime(member.joinedAt))}</p>
       </div>

@@ -113,26 +113,48 @@ afterEach(() => vi.unstubAllGlobals())
 
 describe('the snapshot tree', () => {
   it('asks for nothing until it is opened, then draws the snapshots newest first with their branches', async () => {
-    const api = fakeApi({ ...session, [list]: () => json(TREE) })
+    const api = fakeApi({
+      ...session,
+      [list]: () => json(TREE),
+      [`GET /api/projects/${PROJECT_ID}`]: () =>
+        json({
+          id: PROJECT_ID,
+          name: 'Thư viện',
+          ownerId: 'aaaabbbb-0000-0000-0000-000000000000',
+          visibility: 'private',
+          role: 'editor',
+          createdAt: '2026-10-01T00:00:00Z',
+          updatedAt: '2026-10-01T00:00:00Z',
+          members: [
+            {
+              userId: 'aaaabbbb-0000-0000-0000-000000000000',
+              email: 'lan@uml.test',
+              role: 'owner',
+              joinedAt: '2026-10-01T00:00:00Z',
+            },
+          ],
+        }),
+    })
 
     const user = renderDialog()
     expect(api.calledWith(list)).toBe(0)
     const nodes = await openDialog(user)
 
-    expect(nodes.map((element) => element.dataset.snapshotId)).toEqual(['ai', 'C', 'B', 'A'])
+    // The snapshot taken before the AI run is not listed: only what people saved.
+    expect(nodes.map((element) => element.dataset.snapshotId)).toEqual(['C', 'B', 'A'])
     // C and B both hang under A, in two columns.
     expect(node('C').dataset.parentId).toBe('A')
     expect(node('B').dataset.parentId).toBe('A')
     expect(node('C').dataset.lane).not.toBe(node('B').dataset.lane)
-    // The automatic one is named from its reason and time; the current position is marked.
-    expect(within(node('ai')).getByTestId('snapshot-node-name')).toHaveTextContent(/^Trước lượt AI /)
-    expect(node('ai')).toHaveAttribute('aria-current', 'step')
-    expect(within(node('ai')).getByText(messages.snapshots.current)).toBeInTheDocument()
-    expect(within(node('C')).queryByText(messages.snapshots.current)).not.toBeInTheDocument()
-    // Authors: the service, this account, and somebody else known only by their account id.
-    expect(within(node('ai')).getByText(/hệ thống/)).toBeInTheDocument()
+    expect(screen.queryByText(/^Trước lượt AI /)).not.toBeInTheDocument()
+    // The document stands after the hidden AI snapshot, so the mark goes to the saved snapshot it hangs under.
+    expect(node('C')).toHaveAttribute('aria-current', 'step')
+    expect(within(node('C')).getByText(messages.snapshots.current)).toBeInTheDocument()
+    expect(within(node('B')).queryByText(messages.snapshots.current)).not.toBeInTheDocument()
+    // Authors: this account, and another member by their email — never by an account id.
     expect(within(node('A')).getByText(/· bạn$/)).toBeInTheDocument()
-    expect(within(node('B')).getByText(/tài khoản aaaabbbb/)).toBeInTheDocument()
+    expect(await within(node('B')).findByText(/· lan@uml\.test$/)).toBeInTheDocument()
+    expect(node('B')).not.toHaveTextContent('aaaabbbb')
     expect(api.calledWith(detail('A'))).toBe(0)
   })
 
@@ -298,7 +320,11 @@ describe('saving', () => {
   it('offers no overwrite when there is no manual snapshot', async () => {
     fakeApi({
       ...session,
-      [list]: () => json([snapshot('ai', 'before_ai', 40, { label: null, head: true, createdBy: null })]),
+      [list]: () =>
+        json([
+          snapshot('ai', 'before_ai', 40, { label: null, head: true, createdBy: null, parentId: 'kept' }),
+          snapshot('kept', 'before_restore', 30),
+        ]),
     })
     const user = renderDialog()
     await openDialog(user)

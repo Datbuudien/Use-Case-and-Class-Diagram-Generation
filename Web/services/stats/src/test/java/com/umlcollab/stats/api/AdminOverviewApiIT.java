@@ -111,7 +111,7 @@ class AdminOverviewApiIT extends ApiTestBase {
 
 	@Test
 	void totalsRankUsersByTokensAndCountJobsOnceEach() {
-		UUID heavy = UUID.randomUUID();
+		UUID heavy = auth.account("heavy-" + System.nanoTime() + "@uml.local");
 		UUID light = UUID.randomUUID();
 		String day = "2031-03-18T03:00:00Z";
 		record(call(heavy, day).tokens(1000, 500).cost("0", "0.25"));
@@ -140,6 +140,9 @@ class AdminOverviewApiIT extends ApiTestBase {
 		JsonNode top = body.path("topUsers");
 		assertThat(top).hasSize(2);
 		assertThat(top.get(0).path("userId").asString()).isEqualTo(heavy.toString());
+		// Named by email for the administrator; an account the directory does not know has none.
+		assertThat(top.get(0).path("email").asString()).startsWith("heavy-");
+		assertThat(top.get(1).path("email").isNull()).isTrue();
 		assertThat(top.get(0).path("tokensIn").asLong()).isEqualTo(3000);
 		assertThat(top.get(1).path("userId").asString()).isEqualTo(light.toString());
 		assertThat(top.get(1).path("requests").asLong()).isEqualTo(3);

@@ -3,6 +3,7 @@ package com.umlcollab.project.api;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.umlcollab.project.support.ApiTestBase;
+import com.umlcollab.project.support.FakeAuthServer;
 import com.umlcollab.project.support.HttpTestClient.Response;
 import java.time.Instant;
 import java.util.Map;
@@ -61,6 +62,23 @@ class ProjectApiIT extends ApiTestBase {
 		assertThat(StreamSupport.stream(detail.json().path("members").spliterator(), false)
 				.map(member -> member.path("userId").asString() + ":" + member.path("role").asString()))
 				.containsExactlyInAnyOrder(owner.id() + ":owner", editor.id() + ":editor");
+		// Members are named by email, which the auth service knows.
+		assertThat(StreamSupport.stream(detail.json().path("members").spliterator(), false)
+				.map(member -> member.path("email").asString()))
+				.containsExactlyInAnyOrder(FakeAuthServer.emailOf(owner.id()), FakeAuthServer.emailOf(editor.id()));
+	}
+
+	@Test
+	void stillListsTheMembersWhenTheAuthServiceCannotNameThem() {
+		TestUser owner = newUser();
+		UUID projectId = createProject(owner, "Offline names");
+		auth.breakDown();
+
+		Response detail = http.get("/projects/" + projectId, owner.headers());
+
+		assertThat(detail.status()).isEqualTo(200);
+		assertThat(detail.json().path("members").get(0).path("userId").asString()).isEqualTo(owner.id().toString());
+		assertThat(detail.json().path("members").get(0).path("email").isNull()).isTrue();
 	}
 
 	@Test

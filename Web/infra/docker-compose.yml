@@ -234,6 +234,7 @@ services:
       REDIS_HOST: redis
       REDIS_PORT: '6379'
       JWKS_URL: http://auth:8081/.well-known/jwks.json
+      AUTH_BASE_URL: http://auth:8081
       JWT_ISSUER: ${JWT_ISSUER:-uml-auth}
       # Per-project usage is shown to members only, as the project service's internal access check says.
       PROJECT_BASE_URL: http://project:8082

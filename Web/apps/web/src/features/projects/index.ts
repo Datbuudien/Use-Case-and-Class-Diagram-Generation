@@ -1,7 +1,7 @@
 export { ProjectCard } from './ProjectCard'
 export { ProjectNameDialog } from './ProjectNameDialog'
 export { ShareDialog } from './ShareDialog'
-export { shortAccount } from './account'
+export { accountName, shortAccount } from './account'
 export {
   PROJECT_NAME_MAX_LENGTH,
   fetchCollabToken,
@@ -12,4 +12,12 @@ export {
   type ProjectRole,
   type SharedRole,
 } from './api'
-export { ownedBy, sharedWith, useCreateProject, useProject, useProjects, useRedeemShare } from './queries'
+export {
+  ownedBy,
+  sharedWith,
+  useCreateProject,
+  useMemberEmails,
+  useProject,
+  useProjects,
+  useRedeemShare,
+} from './queries'

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Snapshot } from './api'
-import { buildSnapshotTree, latestManual } from './snapshot-tree'
+import { buildSnapshotTree, latestManual, savedByPeople } from './snapshot-tree'
 
 const at = (minute: number) => `2026-11-03T10:${String(minute).padStart(2, '0')}:00Z`
 
@@ -81,5 +81,34 @@ describe('the snapshot graph', () => {
     ]
     expect(latestManual(snapshots)?.id).toBe('m2')
     expect(latestManual([snapshot('ai', 3, null, 'before_ai')])).toBeUndefined()
+  })
+})
+
+describe('the snapshots people saved', () => {
+  it('leaves out the ones taken before AI runs and hangs the rest under the nearest saved ancestor', () => {
+    // A → ai1 → B → ai2 (head): the list shows B under A, and B is where the document stands.
+    const snapshots = [
+      snapshot('A', 1, null),
+      { ...snapshot('ai1', 2, 'A', 'before_ai'), label: null },
+      snapshot('B', 3, 'ai1'),
+      { ...snapshot('ai2', 4, 'B', 'before_ai'), head: true },
+    ]
+    const shown = savedByPeople(snapshots)
+
+    expect(shown.map((kept) => `${kept.id}<${kept.parentId ?? '-'}${kept.head ? '*' : ''}`)).toEqual(['A<-', 'B<A*'])
+    expect(shape(shown)).toEqual(['B@0<A', 'A@0<-'])
+  })
+
+  it('keeps a snapshot saved before a restore, and an unknown parent as it is', () => {
+    const shown = savedByPeople([snapshot('R', 2, 'gone', 'before_restore'), snapshot('A', 1, null)])
+
+    expect(shown.map((kept) => [kept.id, kept.parentId])).toEqual([
+      ['R', 'gone'],
+      ['A', null],
+    ])
+  })
+
+  it('leaves the list empty when the platform took every snapshot', () => {
+    expect(savedByPeople([{ ...snapshot('ai', 1, null, 'before_ai'), head: true }])).toEqual([])
   })
 })

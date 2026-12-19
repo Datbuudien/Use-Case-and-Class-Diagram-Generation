@@ -1,3 +1,4 @@
+import { useMemo } from 'react'
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { queryKeys } from '@/shared/api/query-keys'
 import {
@@ -25,6 +26,21 @@ export function useProjects() {
 /** One project, for the editor header. The role shown here is confirmed again by the collaboration socket. */
 export function useProject(projectId: string) {
   return useQuery({ queryKey: queryKeys.project(projectId), queryFn: () => getProject(projectId) })
+}
+
+/**
+ * The emails of a project's members by account id, to name the authors of snapshots and AI runs. It reads the same
+ * project the editor header does, so it costs no request of its own there.
+ */
+export function useMemberEmails(projectId: string): ReadonlyMap<string, string> {
+  const project = useProject(projectId)
+  return useMemo(
+    () =>
+      new Map(
+        project.data?.members.flatMap((member) => (member.email ? [[member.userId, member.email] as const] : [])),
+      ),
+    [project.data],
+  )
 }
 
 /** Only fetched while the share dialog is open: nobody else needs the invitation links of a project. */

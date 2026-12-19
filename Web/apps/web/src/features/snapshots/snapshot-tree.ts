@@ -58,6 +58,39 @@ export function buildSnapshotTree(snapshots: readonly Snapshot[]): SnapshotTree 
   return { rows, width }
 }
 
+/**
+ * The snapshots people saved: the ones the platform takes before every AI run are left out (the AI panel undoes a run
+ * with them, the list does not need them). A kept snapshot whose parent is left out hangs under the nearest kept
+ * ancestor, and the "you are here" mark of a left-out head moves up to that ancestor too.
+ */
+export function savedByPeople(snapshots: readonly Snapshot[]): Snapshot[] {
+  const byId = new Map(snapshots.map((snapshot) => [snapshot.id, snapshot]))
+  const hidden = (snapshot: Snapshot) => snapshot.reason === 'before_ai'
+  /** The nearest ancestor that is shown, or null; an unknown parent or a cycle ends the walk. */
+  const shownAncestor = (snapshot: Snapshot): string | null => {
+    const seen = new Set<string>([snapshot.id])
+    let parentId = snapshot.parentId
+    while (parentId !== null && !seen.has(parentId)) {
+      const parent = byId.get(parentId)
+      if (!parent) return parentId
+      if (!hidden(parent)) return parent.id
+      seen.add(parentId)
+      parentId = parent.parentId
+    }
+    return null
+  }
+  const hiddenHead = snapshots.find((snapshot) => snapshot.head && hidden(snapshot))
+  const headId = hiddenHead ? shownAncestor(hiddenHead) : null
+  return snapshots
+    .filter((snapshot) => !hidden(snapshot))
+    .map((snapshot) => {
+      const parentId =
+        snapshot.parentId !== null && byId.has(snapshot.parentId) ? shownAncestor(snapshot) : snapshot.parentId
+      const head = snapshot.head || snapshot.id === headId
+      return parentId === snapshot.parentId && head === snapshot.head ? snapshot : { ...snapshot, parentId, head }
+    })
+}
+
 /** The newest manual snapshot: the only one that may be overwritten. */
 export const latestManual = (snapshots: readonly Snapshot[]): Snapshot | undefined =>
   [...snapshots]

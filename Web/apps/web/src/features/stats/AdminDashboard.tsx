@@ -2,13 +2,13 @@ import { useRef, useState } from 'react'
 import { messages } from '@/messages'
 import { errorMessage } from '@/shared/api/error-message'
 import { formatInteger, formatPercent, formatSeconds, NO_VALUE } from '@/shared/lib/format-number'
-import { kpis, lastDays, latencyByModel, topUserRows, type Kpis } from './chart-data'
+import { kpis, lastDays, latencyByModel, type Kpis } from './chart-data'
 import type { RangeDays } from './helpers'
 import { LatencyChart } from './LatencyChart'
 import { LoadFailed, Panel, RangePicker, StatTile } from './parts'
 import { QuotaEditor } from './QuotaEditor'
-import { useOverview, useQuotaLimits } from './queries'
-import { TopUsersTable } from './TopUsersTable'
+import { useOverview } from './queries'
+import { UsersTable } from './UsersTable'
 
 const text = messages.stats.admin
 
@@ -17,14 +17,14 @@ const seconds = (ms: number | null) => (ms === null ? NO_VALUE : text.seconds(fo
 /** The platform-wide figures (F8, and the operations table of the report): KPIs, latency per model, top users. */
 export function AdminDashboard({ currentUserId }: { currentUserId: string }) {
   const [days, setDays] = useState<RangeDays>(30)
-  const overview = useOverview(lastDays(days))
-  const limits = useQuotaLimits()
-  // Each pick remounts the editor with the account filled in, whatever was typed there before.
-  const [pick, setPick] = useState({ userId: '', count: 0 })
+  const range = lastDays(days)
+  const overview = useOverview(range)
+  // Each pick remounts the editor with the email filled in, whatever was typed there before.
+  const [pick, setPick] = useState({ email: '', count: 0 })
   const editor = useRef<HTMLDivElement>(null)
 
-  const edit = (userId: string) => {
-    setPick({ userId, count: pick.count + 1 })
+  const edit = (email: string) => {
+    setPick({ email, count: pick.count + 1 })
     editor.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
 
@@ -45,11 +45,12 @@ export function AdminDashboard({ currentUserId }: { currentUserId: string }) {
           <Panel title={text.latency} testId="admin-latency">
             <LatencyChart rows={latencyByModel(overview.data)} />
           </Panel>
-          <Panel title={text.topUsers} testId="admin-top-users">
-            <TopUsersTable rows={topUserRows(overview.data, limits.data)} currentUserId={currentUserId} onEdit={edit} />
-          </Panel>
         </>
       )}
+
+      <Panel title={text.users} description={text.usersDescription} testId="admin-users-panel">
+        <UsersTable range={range} currentUserId={currentUserId} onEdit={edit} />
+      </Panel>
 
       <div ref={editor} className="scroll-mt-4">
         <Panel
@@ -57,7 +58,7 @@ export function AdminDashboard({ currentUserId }: { currentUserId: string }) {
           description={messages.stats.editor.description}
           testId="admin-quotas"
         >
-          <QuotaEditor key={pick.count} initialUserId={pick.userId} onSelect={edit} />
+          <QuotaEditor key={pick.count} initialEmail={pick.email} onSelect={edit} />
         </Panel>
       </div>
     </div>

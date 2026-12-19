@@ -2,6 +2,9 @@ package com.umlcollab.stats.api;
 
 import com.umlcollab.stats.api.dto.StatsDtos.ProjectUsageResponse;
 import com.umlcollab.stats.application.UsageReportService;
+import com.umlcollab.stats.application.UsageReportService.ProjectUsageReport;
+import com.umlcollab.stats.domain.AccountDirectory;
+import com.umlcollab.stats.domain.UsageReportRepository.UserUsage;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -24,9 +27,11 @@ import org.springframework.web.bind.annotation.RestController;
 class ProjectStatsController {
 
 	private final UsageReportService reports;
+	private final AccountDirectory accounts;
 
-	ProjectStatsController(UsageReportService reports) {
+	ProjectStatsController(UsageReportService reports, AccountDirectory accounts) {
 		this.reports = reports;
+		this.accounts = accounts;
 	}
 
 	@Operation(summary = "AI usage of a project per day, week or month, and per member",
@@ -40,7 +45,10 @@ class ProjectStatsController {
 			@Parameter(description = "day, week or month") @RequestParam(defaultValue = "day") String granularity,
 			@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
 			@RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to) {
-		return ProjectUsageResponse.of(reports.projectUsage(CurrentUser.id(token), projectId,
-				ReportParams.granularity(granularity), from, to));
+		ProjectUsageReport report = reports.projectUsage(CurrentUser.id(token), projectId,
+				ReportParams.granularity(granularity), from, to);
+		// The members name each other by email; the caller is one of them (checked above).
+		return ProjectUsageResponse.of(report,
+				accounts.emails(report.byUser().stream().map(UserUsage::userId).toList()));
 	}
 }

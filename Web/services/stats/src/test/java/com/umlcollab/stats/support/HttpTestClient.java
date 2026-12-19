@@ -36,6 +36,11 @@ public class HttpTestClient {
 			.PUT(HttpRequest.BodyPublishers.ofString(body)));
 	}
 
+	public Response postJson(String path, Object body, Map<String, String> headers) {
+		return send(request(path, headers).header("Content-Type", "application/json")
+			.POST(HttpRequest.BodyPublishers.ofString(JSON.writeValueAsString(body))));
+	}
+
 	public Response delete(String path, Map<String, String> headers) {
 		return send(request(path, headers).DELETE());
 	}

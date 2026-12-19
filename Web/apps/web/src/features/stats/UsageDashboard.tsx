@@ -1,11 +1,7 @@
-import { Copy } from 'lucide-react'
 import { useState } from 'react'
-import { toast } from 'sonner'
 import { messages } from '@/messages'
 import { errorMessage } from '@/shared/api/error-message'
-import { copyText } from '@/shared/lib/clipboard'
 import { formatInteger } from '@/shared/lib/format-number'
-import { Button } from '@/shared/ui/button'
 import { lastDays, quotaGauge, tokensPerDay } from './chart-data'
 import type { RangeDays } from './helpers'
 import { LoadFailed, Panel, RangePicker, StatTile } from './parts'
@@ -16,7 +12,7 @@ import { TokensChart } from './TokensChart'
 const text = messages.stats
 
 /** The signed-in user's own AI usage: today's quota, totals and tokens per day over a range (F8). */
-export function UsageDashboard({ userId }: { userId: string }) {
+export function UsageDashboard({ email }: { email: string }) {
   const [days, setDays] = useState<RangeDays>(30)
   const usage = useMyUsage(lastDays(days))
   const quota = useMyQuota()
@@ -31,7 +27,7 @@ export function UsageDashboard({ userId }: { userId: string }) {
         ) : (
           <p className="text-muted-foreground text-sm">{messages.app.loading}</p>
         )}
-        <AccountId userId={userId} />
+        {email && <Account email={email} />}
       </Panel>
 
       <Panel
@@ -72,28 +68,17 @@ export function UsageDashboard({ userId }: { userId: string }) {
   )
 }
 
-/** The account id, for asking an administrator to change the limit: stats knows accounts by id only. */
-function AccountId({ userId }: { userId: string }) {
+/** The account the figures belong to, by the email an administrator changes its quota with. */
+function Account({ email }: { email: string }) {
   return (
     <div className="flex flex-col gap-1 border-t pt-3 text-xs">
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="text-muted-foreground">{text.usage.accountId}:</span>
-        <code className="font-mono select-all" data-testid="account-id">
-          {userId}
-        </code>
-        <Button
-          variant="ghost"
-          size="icon-xs"
-          aria-label={text.usage.copy}
-          onClick={async () => {
-            if (await copyText(userId)) toast.success(text.usage.copied)
-            else toast.error(text.usage.copyFailed)
-          }}
-        >
-          <Copy />
-        </Button>
-      </div>
-      <p className="text-muted-foreground">{text.usage.accountIdHint}</p>
+      <p>
+        <span className="text-muted-foreground">{text.usage.account}:</span>{' '}
+        <span className="font-medium break-all" data-testid="account-email">
+          {email}
+        </span>
+      </p>
+      <p className="text-muted-foreground">{text.usage.accountHint}</p>
     </div>
   )
 }

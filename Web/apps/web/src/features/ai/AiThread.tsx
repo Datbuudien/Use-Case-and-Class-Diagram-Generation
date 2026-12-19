@@ -3,6 +3,7 @@ import { Check, ChevronDown, ChevronRight, Loader2, Pencil, RotateCcw, Sparkles,
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { cn } from 'cn'
 import type { AiBatch, Change } from '@/features/collab'
+import { accountName } from '@/features/projects'
 import { messages } from '@/messages'
 import { queryKeys } from '@/shared/api/query-keys'
 import { formatTime } from '@/shared/lib/format-date'
@@ -28,6 +29,8 @@ const OP_SIGN: Record<Change['op'], string> = {
 export type AiThreadProps = {
   items: ThreadItem[]
   currentUserId: string | null
+  /** Members' emails by account id, to say who made a change; an unknown account shows the start of its id. */
+  memberEmails?: ReadonlyMap<string, string>
   /** The newest batch of the document: the only one that can be undone. */
   newestBatchId: string | null
   /** An editor with no job running. */
@@ -47,6 +50,7 @@ export type AiThreadProps = {
 export function AiThread({
   items,
   currentUserId,
+  memberEmails,
   newestBatchId,
   canUndo,
   undoing,
@@ -80,7 +84,7 @@ export function AiThread({
             who={
               item.batch.userId && item.batch.userId === currentUserId
                 ? messages.ai.you
-                : messages.ai.member(item.batch.userId ?? '?')
+                : messages.ai.member(item.batch.userId ? accountName(item.batch.userId, memberEmails) : '?')
             }
             onUndo={undoFor(item.batch)}
             undoing={undoing}

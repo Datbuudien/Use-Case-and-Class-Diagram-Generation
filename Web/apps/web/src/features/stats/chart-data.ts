@@ -1,4 +1,4 @@
-import type { DayRange, Overview, Quota, QuotaLimits, Usage } from './api'
+import type { DayRange, Overview, Quota, Usage } from './api'
 
 // Pure mappings from the stats service's answers to what the charts, tiles and tables draw. Kept apart from the
 // components so the numbers on screen can be tested without rendering an SVG.
@@ -154,30 +154,4 @@ export function kpis(overview: Overview): Kpis {
     jobsFinished: overview.jobs.finished,
     jobFailureRate: overview.jobs.failureRate,
   }
-}
-
-export type TopUserRow = {
-  userId: string
-  totalTokens: number
-  requests: number
-  errors: number
-  /** The user's daily limit: their own when an administrator set one, else the default; null until limits load. */
-  limit: number | null
-  overridden: boolean
-}
-
-/** The overview's top users, with the daily limit each of them is held to. */
-export function topUserRows(overview: Overview, limits: QuotaLimits | undefined): TopUserRow[] {
-  const own = new Map(limits?.overrides.map((entry) => [entry.userId, entry.dailyTokenLimit]))
-  return overview.topUsers.map((user) => {
-    const override = own.get(user.userId)
-    return {
-      userId: user.userId,
-      totalTokens: user.tokensIn + user.tokensOut,
-      requests: user.requests,
-      errors: user.errors,
-      limit: override ?? limits?.defaultLimit ?? null,
-      overridden: override !== undefined,
-    }
-  })
 }

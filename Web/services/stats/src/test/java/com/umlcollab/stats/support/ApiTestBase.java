@@ -52,12 +52,14 @@ public abstract class ApiTestBase {
 	static void services(DynamicPropertyRegistry registry) {
 		registry.add("spring.security.oauth2.resourceserver.jwt.jwk-set-uri", FakeAuthServer.instance()::jwksUrl);
 		registry.add("app.project.base-url", FakeProjectServer.instance()::baseUrl);
+		registry.add("app.auth.base-url", FakeAuthServer.instance()::baseUrl);
 	}
 
 	@BeforeEach
 	void createClient() {
 		http = new HttpTestClient(port);
 		projects.reset();
+		auth.restore();
 	}
 
 	protected Map<String, String> as(UUID userId) {

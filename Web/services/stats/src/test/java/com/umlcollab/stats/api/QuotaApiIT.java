@@ -114,4 +114,73 @@ class QuotaApiIT extends ApiTestBase {
 		assertThat(http.putJson("/stats/admin/quotas/not-a-uuid", Map.of("dailyTokenLimit", 1), asAdmin()).status())
 			.isEqualTo(400);
 	}
+
+	@Test
+	void anAdministratorSetsAndResetsALimitByTheUsersEmail() {
+		String email = "quota+" + System.nanoTime() + "@uml.local";
+		UUID user = auth.account(email);
+		redis.opsForValue().set(QuotaKeys.tokens(user, Instant.now(), VIETNAM), "700");
+
+		// Typed with capitals, as an administrator might: the auth service compares emails case-insensitively.
+		Response set = http.putJson("/stats/admin/quota", Map.of("email", email.toUpperCase(), "dailyTokenLimit", 1500),
+				asAdmin());
+
+		assertThat(set.status()).as(set.body()).isEqualTo(200);
+		assertThat(set.json().path("userId").asString()).isEqualTo(user.toString());
+		assertThat(set.json().path("limit").asLong()).isEqualTo(1500);
+		assertThat(set.json().path("used").asLong()).isEqualTo(700);
+		assertThat(redis.opsForValue().get("quota:limit:" + user)).isEqualTo("1500");
+		// The overrides list names the account by email.
+		JsonNode listed = http.get("/stats/admin/quotas", asAdmin()).json();
+		assertThat(listed.path("overrides").valueStream()
+			.filter(entry -> entry.path("userId").asString().equals(user.toString()))
+			.map(entry -> entry.path("email").asString())).containsExactly(email);
+
+		assertThat(set.json().path("overridden").asBoolean()).isTrue();
+		assertThat(set.json().path("email").asString()).isEqualTo(email);
+
+		Response reset = http.postJson("/stats/admin/quota/reset", Map.of("email", email), asAdmin());
+
+		assertThat(reset.status()).as(reset.body()).isEqualTo(200);
+		assertThat(reset.json().path("limit").asLong()).isEqualTo(DEFAULT_LIMIT);
+		assertThat(redis.hasKey("quota:limit:" + user)).isFalse();
+	}
+
+	@Test
+	void answersNotFoundForAnEmailNobodyHas() {
+		Response set = http.putJson("/stats/admin/quota",
+				Map.of("email", "nobody-" + System.nanoTime() + "@uml.local", "dailyTokenLimit", 10), asAdmin());
+
+		assertThat(set.status()).isEqualTo(404);
+		assertThat(set.problemCode()).isEqualTo("not-found");
+	}
+
+	@Test
+	void refusesSomethingThatIsNotAnEmail() {
+		Response set = http.putJson("/stats/admin/quota", Map.of("email", "not an email", "dailyTokenLimit", 10),
+				asAdmin());
+
+		assertThat(set.status()).isEqualTo(400);
+	}
+
+	@Test
+	void saysTheAuthServiceIsDownRatherThanThatNobodyHasTheEmail() {
+		auth.breakDirectory();
+
+		Response set = http.putJson("/stats/admin/quota", Map.of("email", "someone@uml.local", "dailyTokenLimit", 10),
+				asAdmin());
+
+		assertThat(set.status()).isEqualTo(503);
+	}
+
+	@Test
+	void keepsSettingALimitByEmailForAdministrators() {
+		String email = "member-" + System.nanoTime() + "@uml.local";
+		auth.account(email);
+
+		Response set = http.putJson("/stats/admin/quota", Map.of("email", email, "dailyTokenLimit", 10),
+				as(UUID.randomUUID()));
+
+		assertThat(set.status()).isEqualTo(403);
+	}
 }

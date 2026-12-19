@@ -3,12 +3,15 @@ package com.umlcollab.project.api;
 import com.umlcollab.project.api.dto.ProjectDtos.ChangeMemberRoleRequest;
 import com.umlcollab.project.api.dto.ProjectDtos.MemberResponse;
 import com.umlcollab.project.application.ProjectService;
+import com.umlcollab.project.domain.AccountDirectory;
+import com.umlcollab.project.domain.ProjectMember;
 import com.umlcollab.project.domain.ProjectRole;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import java.util.List;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -27,9 +30,11 @@ import org.springframework.web.bind.annotation.RestController;
 class MemberController {
 
 	private final ProjectService projects;
+	private final AccountDirectory accounts;
 
-	MemberController(ProjectService projects) {
+	MemberController(ProjectService projects, AccountDirectory accounts) {
 		this.projects = projects;
+		this.accounts = accounts;
 	}
 
 	@Operation(summary = "Change the role of a member (owner only)")
@@ -40,8 +45,9 @@ class MemberController {
 	@PatchMapping("/{userId}")
 	MemberResponse changeRole(@AuthenticationPrincipal Jwt token, @PathVariable UUID projectId,
 			@PathVariable UUID userId, @Valid @RequestBody ChangeMemberRoleRequest request) {
-		return MemberResponse.of(projects.changeMemberRole(projectId, CurrentUser.id(token), userId,
-				ProjectRole.fromApi(request.role())));
+		ProjectMember member = projects.changeMemberRole(projectId, CurrentUser.id(token), userId,
+				ProjectRole.fromApi(request.role()));
+		return MemberResponse.of(member, accounts.emails(List.of(member.userId())));
 	}
 
 	@Operation(summary = "Remove a member (owner), or leave the project (anyone but its owner)")

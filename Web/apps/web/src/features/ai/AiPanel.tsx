@@ -5,6 +5,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { toast } from 'sonner'
 import { useSession } from '@/features/auth'
 import { useAiBatches, useCollab, useDiagramSnapshot, type AiBatch } from '@/features/collab'
+import { useMemberEmails } from '@/features/projects'
 import { listSnapshots, RestoreChoiceDialog, useRestoreSnapshot, type SnapshotText } from '@/features/snapshots'
 import { QuotaBanner } from '@/features/stats'
 import { messages } from '@/messages'
@@ -100,6 +101,7 @@ function ProjectAi({ projectId, activeDiagram, onShowDiagram, onGenerated }: Pro
   const batches = useAiBatches(doc)
   const job = useAiJob()
   const restore = useRestoreSnapshot(projectId)
+  const memberEmails = useMemberEmails(projectId)
   // Waiting for review counts as busy: the project holds one AI job at a time, and the card decides it.
   const busy = job.run.status === 'starting' || job.run.status === 'running' || job.run.status === 'review'
   const queryClient = useQueryClient()
@@ -323,6 +325,7 @@ function ProjectAi({ projectId, activeDiagram, onShowDiagram, onGenerated }: Pro
               <AiThread
                 items={items}
                 currentUserId={session.data?.id ?? null}
+                memberEmails={memberEmails}
                 newestBatchId={batches[0]?.id ?? null}
                 canUndo={canEdit && !busy}
                 undoing={restore.isPending}

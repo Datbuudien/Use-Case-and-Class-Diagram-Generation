@@ -83,6 +83,8 @@ type SnapshotTreeProps = {
   tree: Tree
   selectedId: string | null
   myId: string | undefined
+  /** Members' emails by account id, to name who took each snapshot. */
+  emails?: ReadonlyMap<string, string>
   onSelect: (snapshotId: string) => void
 }
 
@@ -91,7 +93,7 @@ type SnapshotTreeProps = {
  * hollow one a snapshot taken automatically; the ringed dot is where the document stands now. Each row is a button:
  * picking one shows its content beside the tree.
  */
-export function SnapshotTree({ tree, selectedId, myId, onSelect }: SnapshotTreeProps) {
+export function SnapshotTree({ tree, selectedId, myId, emails, onSelect }: SnapshotTreeProps) {
   return (
     <ol aria-label={messages.snapshots.tree} className="flex flex-col" data-testid="snapshot-tree">
       {tree.rows.map((row) => {
@@ -129,7 +131,7 @@ export function SnapshotTree({ tree, selectedId, myId, onSelect }: SnapshotTreeP
                 </span>
                 <span className="text-muted-foreground block truncate text-xs">
                   {formatDateTime(snapshot.createdAt)} · {messages.snapshots.reasons[snapshot.reason]} ·{' '}
-                  {snapshotAuthor(snapshot, myId)}
+                  {snapshotAuthor(snapshot, myId, emails)}
                 </span>
               </span>
             </button>

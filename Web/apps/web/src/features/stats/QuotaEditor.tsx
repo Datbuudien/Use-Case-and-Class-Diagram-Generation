@@ -8,37 +8,38 @@ import { Button } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/input'
 import { Label } from '@/shared/ui/label'
 import { MAX_DAILY_TOKENS } from './api'
-import { parseLimit, parseUserId } from './helpers'
-import { useQuotaLimits, useSaveQuota, useUserQuota } from './queries'
+import { parseEmail, parseLimit } from './helpers'
+import { useQuotaLimits, useSaveQuota } from './queries'
 
 const text = messages.stats.editor
 
 type QuotaEditorProps = {
-  /** The account picked elsewhere (top users, overrides); the editor is remounted with a new key on each pick. */
-  initialUserId?: string
-  onSelect: (userId: string) => void
+  /** The email picked elsewhere (top users, overrides); the editor is remounted with a new key on each pick. */
+  initialEmail?: string
+  onSelect: (email: string) => void
 }
 
 /**
- * Gives one account a daily token limit of its own, or puts it back on the default. The service applies the change on
- * the account's next AI request; 0 stops it from starting AI jobs.
+ * Gives the account of an email a daily token limit of its own, or puts it back on the default: the administrator
+ * types the email and acts, the service finds the account. The change applies on the account's next AI request; 0
+ * stops it from starting AI jobs.
  */
-export function QuotaEditor({ initialUserId = '', onSelect }: QuotaEditorProps) {
+export function QuotaEditor({ initialEmail = '', onSelect }: QuotaEditorProps) {
   const id = useId()
-  const [userId, setUserId] = useState(initialUserId)
+  const [email, setEmail] = useState(initialEmail)
   const [limit, setLimit] = useState('')
   const limits = useQuotaLimits()
-  const validId = parseUserId(userId)
-  const current = useUserQuota(validId)
   const save = useSaveQuota()
+  const validEmail = parseEmail(email)
   const parsedLimit = parseLimit(limit)
-  const showIdError = userId.trim() !== '' && validId === null
+  const showEmailError = email.trim() !== '' && validEmail === null
   const showLimitError = limit.trim() !== '' && parsedLimit === null
+  const result = save.data
 
   const submit = (next: number | null) => {
-    if (validId === null) return
+    if (validEmail === null) return
     save.mutate(
-      { userId: validId, limit: next },
+      { email: validEmail, limit: next },
       {
         onSuccess: () => {
           setLimit('')
@@ -64,20 +65,21 @@ export function QuotaEditor({ initialUserId = '', onSelect }: QuotaEditorProps) 
         }}
       >
         <div className="flex flex-col gap-1">
-          <Label htmlFor={`${id}-user`} className="text-xs">
-            {text.userId}
+          <Label htmlFor={`${id}-email`} className="text-xs">
+            {text.email}
           </Label>
           <Input
-            id={`${id}-user`}
-            value={userId}
+            id={`${id}-email`}
+            type="email"
+            value={email}
             autoComplete="off"
             spellCheck={false}
-            aria-invalid={showIdError}
-            data-testid="quota-user-id"
-            className="font-mono text-xs"
-            onChange={(event) => setUserId(event.target.value)}
+            placeholder={text.emailPlaceholder}
+            aria-invalid={showEmailError}
+            data-testid="quota-email"
+            onChange={(event) => setEmail(event.target.value)}
           />
-          {showIdError && <p className="text-destructive text-[11px]">{text.userIdInvalid}</p>}
+          {showEmailError && <p className="text-destructive text-[11px]">{text.emailInvalid}</p>}
         </div>
         <div className="flex flex-col gap-1">
           <Label htmlFor={`${id}-limit`} className="text-xs">
@@ -90,7 +92,6 @@ export function QuotaEditor({ initialUserId = '', onSelect }: QuotaEditorProps) 
             autoComplete="off"
             aria-invalid={showLimitError}
             data-testid="quota-limit"
-            placeholder={current.data ? String(current.data.limit) : undefined}
             onChange={(event) => setLimit(event.target.value)}
           />
           {showLimitError && (
@@ -101,7 +102,7 @@ export function QuotaEditor({ initialUserId = '', onSelect }: QuotaEditorProps) 
           <Button
             type="submit"
             size="sm"
-            disabled={validId === null || parsedLimit === null || save.isPending}
+            disabled={validEmail === null || parsedLimit === null || save.isPending}
             data-testid="quota-save"
           >
             {save.isPending ? text.saving : text.save}
@@ -110,7 +111,7 @@ export function QuotaEditor({ initialUserId = '', onSelect }: QuotaEditorProps) 
             type="button"
             size="sm"
             variant="outline"
-            disabled={validId === null || !current.data?.overridden || save.isPending}
+            disabled={validEmail === null || save.isPending}
             data-testid="quota-reset"
             onClick={() => submit(null)}
           >
@@ -118,13 +119,16 @@ export function QuotaEditor({ initialUserId = '', onSelect }: QuotaEditorProps) 
           </Button>
         </div>
       </form>
-      {current.data && (
-        <p className="text-xs tabular-nums" data-testid="quota-current" data-limit={current.data.limit}>
-          {text.current(formatInteger(current.data.used), formatInteger(current.data.limit))} ·{' '}
-          {current.data.overridden ? text.currentOwn : text.currentDefault}
+      {result && (
+        <p className="text-xs tabular-nums" data-testid="quota-current" data-limit={result.limit}>
+          {text.current(
+            result.email ?? shortAccount(result.userId),
+            formatInteger(result.used),
+            formatInteger(result.limit),
+          )}{' '}
+          · {result.overridden ? text.currentOwn : text.currentDefault}
         </p>
       )}
-      {current.isError && <p className="text-destructive text-xs">{errorMessage(current.error)}</p>}
       <div className="flex flex-col gap-1.5">
         <h3 className="text-xs font-medium">{text.overrides}</h3>
         {limits.data?.overrides.length === 0 ? (
@@ -136,11 +140,11 @@ export function QuotaEditor({ initialUserId = '', onSelect }: QuotaEditorProps) 
                 <Button
                   variant="outline"
                   size="xs"
-                  title={entry.userId}
-                  className="font-mono"
-                  onClick={() => onSelect(entry.userId)}
+                  disabled={!entry.email}
+                  className={entry.email ? undefined : 'font-mono'}
+                  onClick={() => entry.email && onSelect(entry.email)}
                 >
-                  {shortAccount(entry.userId)} · {formatInteger(entry.dailyTokenLimit)}
+                  {entry.email ?? shortAccount(entry.userId)} · {formatInteger(entry.dailyTokenLimit)}
                 </Button>
               </li>
             ))}

@@ -45,6 +45,10 @@ app:
   project:
     base-url: ${PROJECT_BASE_URL:http://localhost:8082}
     timeout: 2s
+  # The admin pages name accounts by email, and a quota is set by email; the auth service says who is who.
+  auth:
+    base-url: ${AUTH_BASE_URL:http://localhost:8081}
+    timeout: 2s
   internal-token: ${INTERNAL_TOKEN:}
   quota:
     # Tokens per user and day when an administrator has set no limit of their own. The gateway and the AI service

@@ -1,5 +1,6 @@
 package com.umlcollab.auth.api.dto;
 
+import com.umlcollab.auth.application.AccountDirectory;
 import com.umlcollab.auth.domain.UserAccount;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
@@ -45,5 +46,19 @@ public final class AuthDtos {
 	}
 
 	public record CollabTokenResponse(String token, long expiresIn) {
+	}
+
+	/** Who an account is, for showing it to people: never the password hash or the role. */
+	public record AccountSummary(UUID id, String email, String displayName) {
+
+		public static AccountSummary of(UserAccount user) {
+			return new AccountSummary(user.id(), user.email(), user.displayName());
+		}
+	}
+
+	public record EmailLookupRequest(@NotBlank @Size(max = 320) String email) {
+	}
+
+	public record AccountLookupRequest(@NotNull @Size(max = AccountDirectory.MAX_LOOKUP) List<@NotNull UUID> ids) {
 	}
 }

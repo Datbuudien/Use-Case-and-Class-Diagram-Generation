@@ -18,6 +18,8 @@ export const ProjectSchema = z.object({
 
 export const ProjectMemberSchema = z.object({
   userId: z.string(),
+  /** Null when the account no longer exists or the auth service could not be asked. */
+  email: z.string().nullable().optional(),
   role: ProjectRoleSchema,
   joinedAt: z.iso.datetime(),
 })

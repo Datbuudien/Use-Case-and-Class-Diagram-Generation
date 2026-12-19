@@ -213,7 +213,9 @@ describe('the share dialog', () => {
     await user.click(screen.getByTestId('project-share'))
     const rows = await screen.findAllByTestId('member-row')
 
-    expect(within(rows[0]!).getByText(new RegExp(messages.share.you))).toBeInTheDocument()
+    // Yourself by name only; the account id is for telling the other members apart.
+    expect(within(rows[0]!).getByText(messages.share.you, { selector: 'p' })).toBeInTheDocument()
+    expect(within(rows[0]!).queryByText(/^[0-9a-f]{8}$/)).not.toBeInTheDocument()
     expect(within(rows[0]!).queryByTestId('member-role')).not.toBeInTheDocument()
     expect(within(rows[0]!).queryByTestId('member-remove')).not.toBeInTheDocument()
     expect(within(rows[1]!).getByTestId('member-role')).toBeInTheDocument()

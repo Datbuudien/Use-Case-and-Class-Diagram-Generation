@@ -2,6 +2,7 @@ import { History, Save } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import { useSession } from '@/features/auth'
+import { useMemberEmails } from '@/features/projects'
 import { useCollab } from '@/features/collab'
 import { messages } from '@/messages'
 import { errorMessage } from '@/shared/api/error-message'
@@ -13,7 +14,7 @@ import { useRestoreSnapshot, useSaveSnapshot, useSnapshots, type SaveRequest } f
 import { RestoreChoiceForm } from './RestoreChoice'
 import { SaveSnapshotForm } from './SaveSnapshotForm'
 import { snapshotName } from './snapshot-name'
-import { buildSnapshotTree, latestManual } from './snapshot-tree'
+import { buildSnapshotTree, latestManual, savedByPeople } from './snapshot-tree'
 import { SnapshotPreview } from './SnapshotPreview'
 import { SnapshotTree } from './SnapshotTree'
 
@@ -37,11 +38,14 @@ export function SnapshotsDialog({ projectId }: { projectId: string }) {
   const restore = useRestoreSnapshot(projectId)
   const session = useSession()
   const myId = session.data?.id
+  const emails = useMemberEmails(projectId)
   const busy = save.isPending || restore.isPending
 
-  const tree = useMemo(() => buildSnapshotTree(snapshots.data ?? []), [snapshots.data])
-  const latest = useMemo(() => latestManual(snapshots.data ?? []), [snapshots.data])
-  const selected = snapshots.data?.find((snapshot) => snapshot.id === selectedId)
+  // Only what people saved: the snapshots taken before each AI run stay with the AI panel's undo.
+  const shown = useMemo(() => (snapshots.data ? savedByPeople(snapshots.data) : undefined), [snapshots.data])
+  const tree = useMemo(() => buildSnapshotTree(shown ?? []), [shown])
+  const latest = useMemo(() => latestManual(shown ?? []), [shown])
+  const selected = shown?.find((snapshot) => snapshot.id === selectedId)
 
   const saveNow = (request: SaveRequest) =>
     save.mutate(request, {
@@ -135,13 +139,17 @@ export function SnapshotsDialog({ projectId }: { projectId: string }) {
                 {messages.snapshots.loadFailed}
               </p>
             )}
-            {snapshots.data?.length === 0 && (
-              <p className="text-muted-foreground text-sm">{messages.snapshots.empty}</p>
-            )}
-            {snapshots.data && snapshots.data.length > 0 && (
+            {shown?.length === 0 && <p className="text-muted-foreground text-sm">{messages.snapshots.empty}</p>}
+            {shown && shown.length > 0 && (
               <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
                 <div className="max-h-[60vh] overflow-y-auto">
-                  <SnapshotTree tree={tree} selectedId={selectedId} myId={myId} onSelect={setSelectedId} />
+                  <SnapshotTree
+                    tree={tree}
+                    selectedId={selectedId}
+                    myId={myId}
+                    emails={emails}
+                    onSelect={setSelectedId}
+                  />
                 </div>
                 <div className="border-t pt-3 md:border-t-0 md:border-l md:pt-0 md:pl-4">
                   {selected ? (
@@ -152,6 +160,7 @@ export function SnapshotsDialog({ projectId }: { projectId: string }) {
                       canEdit={canEdit}
                       busy={busy}
                       myId={myId}
+                      emails={emails}
                       onRestore={() => setView({ kind: 'restore', snapshot: selected })}
                     />
                   ) : (

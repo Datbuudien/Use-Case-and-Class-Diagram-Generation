@@ -48,11 +48,12 @@ type SnapshotPreviewProps = {
   canEdit: boolean
   busy: boolean
   myId: string | undefined
+  emails?: ReadonlyMap<string, string>
   onRestore: () => void
 }
 
 /** The snapshot picked in the tree: who took it and when, what it holds, and the way to rename or restore it. */
-export function SnapshotPreview({ projectId, snapshot, canEdit, busy, myId, onRestore }: SnapshotPreviewProps) {
+export function SnapshotPreview({ projectId, snapshot, canEdit, busy, myId, emails, onRestore }: SnapshotPreviewProps) {
   const detail = useSnapshotDetail(projectId, snapshot.id)
   const [renaming, setRenaming] = useState(false)
   const overwritten = snapshot.updatedAt !== snapshot.createdAt
@@ -69,7 +70,7 @@ export function SnapshotPreview({ projectId, snapshot, canEdit, busy, myId, onRe
             </h3>
             <p className="text-muted-foreground text-xs">
               {formatDateTime(snapshot.createdAt)} · {messages.snapshots.reasons[snapshot.reason]} ·{' '}
-              {snapshotAuthor(snapshot, myId)}
+              {snapshotAuthor(snapshot, myId, emails)}
               {overwritten && ` · ${messages.snapshots.updatedAt(formatDateTime(snapshot.updatedAt))}`}
             </p>
           </div>

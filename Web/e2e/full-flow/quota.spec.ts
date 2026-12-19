@@ -39,7 +39,7 @@ test('usage page, an administrator lowers the limit, the AI panel and the platfo
     await generate(page, `A small library lends books to its members (run ${randomUUID()}).`)
   })
 
-  const accountId = await test.step('the usage page shows what the run spent and the job itself', async () => {
+  const email = await test.step('the usage page shows what the run spent and the job itself', async () => {
     await page.getByTestId('back-to-projects').click()
     await page.getByTestId('nav-usage').click()
     await page.waitForURL('**/usage')
@@ -59,9 +59,10 @@ test('usage page, an administrator lowers the limit, the AI panel and the platfo
     await expect(job).toHaveAttribute('data-status', 'succeeded')
     await expect(job.getByRole('link', { name: PROJECT })).toHaveAttribute('href', `/p/${projectId}`)
 
-    const id = (await page.getByTestId('account-id').textContent())?.trim() ?? ''
-    expect(id).toMatch(/^[0-9a-f-]{36}$/)
-    return id
+    // The account is shown by its email: that is what the administrator types.
+    const shown = (await page.getByTestId('account-email').textContent())?.trim() ?? ''
+    expect(shown).toContain('@')
+    return shown
   })
 
   const admin = await signInAdmin(browser)
@@ -74,13 +75,14 @@ test('usage page, an administrator lowers the limit, the AI panel and the platfo
     await expect(adminPage.getByTestId('kpi-tokens-value')).not.toHaveText('0')
 
     const editor = adminPage.getByTestId('quota-editor')
-    await editor.getByTestId('quota-user-id').fill(accountId)
-    await expect(editor.getByTestId('quota-current')).toContainText(vi.defaultLimit)
+    // Typed and acted on straight away: no lookup step before the change.
+    await editor.getByTestId('quota-email').fill(email)
     await editor.getByTestId('quota-limit').fill('1')
     await editor.getByTestId('quota-save').click()
     await expect(adminPage.getByText(vi.saved)).toBeVisible()
     await expect(editor.getByTestId('quota-current')).toHaveAttribute('data-limit', '1')
     await expect(editor.getByTestId('quota-current')).toContainText(vi.ownLimit)
+    await expect(editor.getByTestId('quota-current')).toContainText(email)
   })
 
   await test.step('back in the editor, the panel says the quota is used up', async () => {

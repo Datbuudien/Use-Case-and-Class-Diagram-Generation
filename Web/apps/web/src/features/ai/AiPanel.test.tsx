@@ -399,9 +399,23 @@ describe('the AI panel', () => {
   })
 
   it('shows every run of the project from the document, in words built from the change set', async () => {
-    fakeApi(session)
+    const OTHER = '99998888-0000-4000-8000-000000000000'
+    fakeApi({
+      ...session,
+      [`GET /api/projects/${PROJECT_ID}`]: () =>
+        json({
+          id: PROJECT_ID,
+          name: 'Thư viện',
+          ownerId: OTHER,
+          visibility: 'private',
+          role: 'editor',
+          createdAt: '2026-10-01T00:00:00Z',
+          updatedAt: '2026-10-01T00:00:00Z',
+          members: [{ userId: OTHER, email: 'lan@uml.test', role: 'owner', joinedAt: '2026-10-01T00:00:00Z' }],
+        }),
+    })
     const { doc } = setup()
-    writeBatch(doc, 'b-old', 'u-other', 'j0', CHANGES.slice(0, 1), new Date(Date.now() - 60_000))
+    writeBatch(doc, 'b-old', OTHER, 'j0', CHANGES.slice(0, 1), new Date(Date.now() - 60_000))
     writeBatch(doc, 'b-new', ME.id, 'j1', CHANGES)
 
     // Oldest first, as a chat reads; neither job is in the user's history, so both are notes.
@@ -409,7 +423,9 @@ describe('the AI panel', () => {
     expect(batches.map((batch) => batch.getAttribute('data-job-id'))).toEqual(['j0', 'j1'])
     const notes = screen.getAllByTestId('ai-note')
     await waitFor(() => expect(notes[1]).toHaveTextContent(messages.ai.you))
-    expect(notes[0]).toHaveTextContent(messages.ai.member('u-other'))
+    // Another member by their email, not by an account id.
+    await waitFor(() => expect(notes[0]).toHaveTextContent(messages.ai.member('lan@uml.test')))
+    expect(notes[0]).not.toHaveTextContent('99998888')
 
     const rows = within(batches[1]!).getAllByTestId('ai-change')
     expect(rows.map((row) => row.textContent)).toEqual([

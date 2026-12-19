@@ -15,6 +15,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CopyOnWriteArrayList;
 import org.springframework.security.oauth2.jose.jws.SignatureAlgorithm;
@@ -63,6 +64,7 @@ public final class FakeAuthServer {
 		}
 		server.createContext("/.well-known/jwks.json", this::jwks);
 		server.createContext("/internal/tokens/collab", this::collabToken);
+		server.createContext("/internal/users/lookup", this::lookup);
 		server.start();
 		Runtime.getRuntime().addShutdownHook(new Thread(() -> server.stop(0)));
 	}
@@ -98,7 +100,12 @@ public final class FakeAuthServer {
 		return Collections.unmodifiableList(collabCalls);
 	}
 
-	/** Makes the mint endpoint fail, the way an auth service that is down or overloaded would. */
+	/** The email the fake directory gives an account: every id is an account here. */
+	public static String emailOf(UUID userId) {
+		return "user-" + userId + "@uml.test";
+	}
+
+	/** Makes the mint endpoint and the directory fail, the way an auth service that is down or overloaded would. */
 	public void breakDown() {
 		this.reachable = false;
 	}
@@ -147,6 +154,24 @@ public final class FakeAuthServer {
 		String token = token(UUID.fromString(body.path("userId").asString()), COLLAB_AUDIENCE, COLLAB_TOKEN_TTL);
 		respond(exchange, 200,
 				"{\"token\":\"%s\",\"expiresIn\":%d}".formatted(token, COLLAB_TOKEN_TTL.toSeconds()));
+	}
+
+	private void lookup(HttpExchange exchange) throws IOException {
+		if (!reachable) {
+			respond(exchange, 503, "{\"detail\":\"down\"}");
+			return;
+		}
+		if (!INTERNAL_TOKEN.equals(exchange.getRequestHeaders().getFirst("X-Internal-Token"))) {
+			respond(exchange, 401, "{\"detail\":\"unauthorized\"}");
+			return;
+		}
+		JsonNode body = JSON.readTree(new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8));
+		List<Map<String, String>> accounts = body.path("ids")
+			.valueStream()
+			.map(id -> Map.of("id", id.asString(), "email", emailOf(UUID.fromString(id.asString())),
+					"displayName", "Người dùng"))
+			.toList();
+		respond(exchange, 200, JSON.writeValueAsString(accounts));
 	}
 
 	private static void respond(HttpExchange exchange, int status, String body) throws IOException {

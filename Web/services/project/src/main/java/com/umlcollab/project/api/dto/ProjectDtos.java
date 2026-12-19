@@ -20,6 +20,7 @@ import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.function.Function;
 import tools.jackson.databind.JsonNode;
@@ -55,10 +56,12 @@ public final class ProjectDtos {
 		}
 	}
 
-	public record MemberResponse(UUID userId, String role, Instant joinedAt) {
+	/** @param email null when the account no longer exists or the auth service could not be asked */
+	public record MemberResponse(UUID userId, String email, String role, Instant joinedAt) {
 
-		public static MemberResponse of(ProjectMember member) {
-			return new MemberResponse(member.userId(), member.role().api(), member.createdAt());
+		public static MemberResponse of(ProjectMember member, Map<UUID, String> emails) {
+			return new MemberResponse(member.userId(), emails.get(member.userId()), member.role().api(),
+					member.createdAt());
 		}
 	}
 
@@ -72,11 +75,12 @@ public final class ProjectDtos {
 			Instant createdAt,
 			Instant updatedAt) {
 
-		public static ProjectDetailResponse of(ProjectDetail detail) {
+		public static ProjectDetailResponse of(ProjectDetail detail, Map<UUID, String> emails) {
 			Project project = detail.project();
 			return new ProjectDetailResponse(project.id(), project.name(), project.ownerId(),
 					project.visibility().api(), detail.role().api(),
-					detail.members().stream().map(MemberResponse::of).toList(), project.createdAt(),
+					detail.members().stream().map(member -> MemberResponse.of(member, emails)).toList(),
+					project.createdAt(),
 					project.updatedAt());
 		}
 	}

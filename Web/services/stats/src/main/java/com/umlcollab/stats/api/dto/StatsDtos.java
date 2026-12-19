@@ -1,5 +1,7 @@
 package com.umlcollab.stats.api.dto;
 
+import com.umlcollab.stats.application.AdminUserService.UserPage;
+import com.umlcollab.stats.application.AdminUserService.UserRow;
 import com.umlcollab.stats.application.QuotaService;
 import com.umlcollab.stats.application.QuotaService.Limits;
 import com.umlcollab.stats.application.QuotaService.QuotaStatus;
@@ -11,13 +13,17 @@ import com.umlcollab.stats.domain.CallStats;
 import com.umlcollab.stats.domain.JobCounts;
 import com.umlcollab.stats.domain.UsageReportRepository.UserUsage;
 import com.umlcollab.stats.domain.UsageTotals;
+import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
+import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Size;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 /**
@@ -59,13 +65,43 @@ public final class StatsDtos {
 		}
 	}
 
-	public record UserUsageResponse(UUID userId, long requests, long tokensIn, long tokensOut, BigDecimal costUsd,
-			BigDecimal notionalCostUsd, long errors) {
+	/** @param email null when the account no longer exists or the auth service could not be asked */
+	public record UserUsageResponse(UUID userId, String email, long requests, long tokensIn, long tokensOut,
+			BigDecimal costUsd, BigDecimal notionalCostUsd, long errors) {
 
-		static UserUsageResponse of(UserUsage u) {
+		static UserUsageResponse of(UserUsage u, Map<UUID, String> emails) {
 			UsageTotals t = u.totals();
-			return new UserUsageResponse(u.userId(), t.requests(), t.tokensIn(), t.tokensOut(), t.costUsd(),
-					t.notionalCostUsd(), t.errors());
+			return new UserUsageResponse(u.userId(), emails.get(u.userId()), t.requests(), t.tokensIn(), t.tokensOut(),
+					t.costUsd(), t.notionalCostUsd(), t.errors());
+		}
+	}
+
+	/**
+	 * One account of the admin user list.
+	 * @param email null when the auth service could not name the account
+	 * @param limit the daily token limit the account is held to: its own, or the default
+	 */
+	public record AdminUserResponse(UUID userId, String email, long requests, long tokensIn, long tokensOut,
+			long errors, long limit, boolean overridden) {
+
+		static AdminUserResponse of(UserRow row) {
+			UsageTotals t = row.totals();
+			return new AdminUserResponse(row.userId(), row.email(), t.requests(), t.tokensIn(), t.tokensOut(),
+					t.errors(), row.limit(), row.overridden());
+		}
+	}
+
+	/**
+	 * A page of every account, most tokens in the range first, then by email.
+	 * @param total accounts that match the search, over all pages
+	 * @param named false when the auth service could not be asked: only accounts with usage are listed then
+	 */
+	public record AdminUsersResponse(LocalDate from, LocalDate to, int page, int size, int total, boolean named,
+			List<AdminUserResponse> users) {
+
+		public static AdminUsersResponse of(UserPage p) {
+			return new AdminUsersResponse(p.range().from(), p.range().to(), p.page(), p.size(), p.total(), p.named(),
+					p.users().stream().map(AdminUserResponse::of).toList());
 		}
 	}
 
@@ -73,11 +109,11 @@ public final class StatsDtos {
 	public record ProjectUsageResponse(UUID projectId, String granularity, LocalDate from, LocalDate to, String zone,
 			TotalsResponse totals, List<UsagePointResponse> points, List<UserUsageResponse> byUser) {
 
-		public static ProjectUsageResponse of(ProjectUsageReport r) {
+		public static ProjectUsageResponse of(ProjectUsageReport r, Map<UUID, String> emails) {
 			UsageResponse usage = UsageResponse.of(r.usage());
 			return new ProjectUsageResponse(r.projectId(), usage.granularity(), usage.from(), usage.to(),
 					usage.zone(), usage.totals(), usage.points(),
-					r.byUser().stream().map(UserUsageResponse::of).toList());
+					r.byUser().stream().map(u -> UserUsageResponse.of(u, emails)).toList());
 		}
 	}
 
@@ -86,30 +122,45 @@ public final class StatsDtos {
 	 * @param overridden an administrator set this user's limit; otherwise it is the default
 	 * @param resetsAt the next midnight in Vietnam, when today's counter stops counting
 	 */
-	public record QuotaResponse(UUID userId, long used, long limit, long remaining, long defaultLimit,
+	public record QuotaResponse(UUID userId, String email, long used, long limit, long remaining, long defaultLimit,
 			boolean overridden, Instant resetsAt) {
 
 		public static QuotaResponse of(QuotaStatus s) {
-			return new QuotaResponse(s.userId(), s.used(), s.limit(), s.remaining(), s.defaultLimit(), s.overridden(),
-					s.resetsAt());
+			return of(s, null);
 		}
+
+		/** @param email the account's email when it is known (an administrator typed it), otherwise null */
+		public static QuotaResponse of(QuotaStatus s, String email) {
+			return new QuotaResponse(s.userId(), email, s.used(), s.limit(), s.remaining(), s.defaultLimit(),
+					s.overridden(), s.resetsAt());
+		}
+	}
+
+	/** The account an administrator means, by the email people know it by. */
+	public record AccountEmailRequest(@NotBlank @Email @Size(max = 320) String email) {
+	}
+
+	/** @param dailyTokenLimit tokens in + out per day; 0 stops the user from starting AI jobs */
+	public record EmailQuotaLimitRequest(@NotBlank @Email @Size(max = 320) String email,
+			@NotNull @Min(0) @Max(QuotaService.MAX_DAILY_TOKENS) Long dailyTokenLimit) {
 	}
 
 	/** @param dailyTokenLimit tokens in + out per day; 0 stops the user from starting AI jobs */
 	public record QuotaLimitRequest(@NotNull @Min(0) @Max(QuotaService.MAX_DAILY_TOKENS) Long dailyTokenLimit) {
 	}
 
-	public record QuotaLimitResponse(UUID userId, long dailyTokenLimit) {
+	/** @param email null when the account no longer exists or the auth service could not be asked */
+	public record QuotaLimitResponse(UUID userId, String email, long dailyTokenLimit) {
 	}
 
 	public record QuotaLimitsResponse(long defaultLimit, List<QuotaLimitResponse> overrides) {
 
-		public static QuotaLimitsResponse of(Limits limits) {
+		public static QuotaLimitsResponse of(Limits limits, Map<UUID, String> emails) {
 			return new QuotaLimitsResponse(limits.defaultLimit(),
 					limits.overrides()
 						.entrySet()
 						.stream()
-						.map(e -> new QuotaLimitResponse(e.getKey(), e.getValue()))
+						.map(e -> new QuotaLimitResponse(e.getKey(), emails.get(e.getKey()), e.getValue()))
 						.toList());
 		}
 	}
@@ -157,13 +208,13 @@ public final class StatsDtos {
 			CallStatsResponse allModels, List<CallStatsResponse> byModel, List<UserUsageResponse> topUsers,
 			JobsResponse jobs) {
 
-		public static OverviewResponse of(Overview o) {
+		public static OverviewResponse of(Overview o, Map<UUID, String> emails) {
 			UsageTotals t = o.totals();
 			return new OverviewResponse(o.range().from(), o.range().to(), o.zone().getId(),
 					new OverviewTotalsResponse(t.requests(), t.tokensIn(), t.tokensOut(), t.costUsd(),
 							t.notionalCostUsd(), t.errors(), o.activeUsers()),
 					CallStatsResponse.of(o.allModels()), o.byModel().stream().map(CallStatsResponse::of).toList(),
-					o.topUsers().stream().map(UserUsageResponse::of).toList(), JobsResponse.of(o.jobs()));
+					o.topUsers().stream().map(u -> UserUsageResponse.of(u, emails)).toList(), JobsResponse.of(o.jobs()));
 		}
 	}
 

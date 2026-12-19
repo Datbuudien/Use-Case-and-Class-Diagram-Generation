@@ -5,6 +5,9 @@ import com.umlcollab.project.api.dto.ProjectDtos.ProjectDetailResponse;
 import com.umlcollab.project.api.dto.ProjectDtos.ProjectResponse;
 import com.umlcollab.project.api.dto.ProjectDtos.RenameProjectRequest;
 import com.umlcollab.project.application.ProjectService;
+import com.umlcollab.project.application.ProjectService.ProjectDetail;
+import com.umlcollab.project.domain.AccountDirectory;
+import com.umlcollab.project.domain.ProjectMember;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
@@ -31,9 +34,11 @@ import org.springframework.web.bind.annotation.RestController;
 class ProjectController {
 
 	private final ProjectService projects;
+	private final AccountDirectory accounts;
 
-	ProjectController(ProjectService projects) {
+	ProjectController(ProjectService projects, AccountDirectory accounts) {
 		this.projects = projects;
+		this.accounts = accounts;
 	}
 
 	@Operation(summary = "List the projects I own and the ones shared with me, most recently changed first")
@@ -59,7 +64,10 @@ class ProjectController {
 			@ApiResponse(responseCode = "404", description = "No such project, or the caller is not a member") })
 	@GetMapping("/{projectId}")
 	ProjectDetailResponse get(@AuthenticationPrincipal Jwt token, @PathVariable UUID projectId) {
-		return ProjectDetailResponse.of(projects.get(projectId, CurrentUser.id(token)));
+		ProjectDetail detail = projects.get(projectId, CurrentUser.id(token));
+		// Members name each other by email; the caller is one of them (checked by get).
+		return ProjectDetailResponse.of(detail,
+				accounts.emails(detail.members().stream().map(ProjectMember::userId).toList()));
 	}
 
 	@Operation(summary = "Rename a project (editor or owner)")
