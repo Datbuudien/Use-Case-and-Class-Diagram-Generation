@@ -1,6 +1,7 @@
-import { LayoutGrid, Loader2, Sparkles } from 'lucide-react'
+import { LayoutGrid, Sparkles } from 'lucide-react'
 import { messages } from '@/messages'
 import { Button } from '@/shared/ui/button'
+import { Spinner } from '@/shared/ui/spinner'
 import type { RevealView } from './reveal-plan'
 
 export type RevealPromptProps = {
@@ -22,20 +23,16 @@ export function RevealPrompt({ view, arranging, onArrange, onKeep }: RevealPromp
     <div
       data-testid="reveal-prompt"
       data-phase={view.phase}
-      className="export-exclude pointer-events-none absolute inset-x-0 bottom-6 z-10 flex justify-center px-4"
+      className="export-exclude pointer-events-none absolute inset-x-0 bottom-4 z-10 flex justify-center px-4"
     >
       <div
         role="status"
         aria-live="polite"
-        className="bg-card/95 animate-in fade-in slide-in-from-bottom-4 pointer-events-auto flex max-w-md flex-col gap-3 rounded-2xl border p-4 shadow-xl shadow-slate-900/10 backdrop-blur"
+        className="bg-card animate-in fade-in slide-in-from-bottom-2 pointer-events-auto flex max-w-md flex-col gap-3 rounded-xl border p-4 shadow-md duration-200 motion-reduce:animate-none"
       >
         <div className="flex items-start gap-3">
-          <span className="from-brand-500 to-brand-700 grid size-9 shrink-0 place-items-center rounded-full bg-gradient-to-br text-white shadow-sm">
-            {ready ? (
-              <Sparkles className="size-4" aria-hidden />
-            ) : (
-              <Loader2 className="size-4 animate-spin" aria-hidden />
-            )}
+          <span className="bg-ai-soft text-ai-text grid size-8 shrink-0 place-items-center rounded-lg">
+            {ready ? <Sparkles className="size-4" aria-hidden /> : <Spinner className="size-4" />}
           </span>
           <div className="grid gap-0.5">
             <p className="text-sm font-semibold">
@@ -46,18 +43,18 @@ export function RevealPrompt({ view, arranging, onArrange, onKeep }: RevealPromp
             </p>
           </div>
         </div>
-        <div className="bg-muted h-1 overflow-hidden rounded-full" aria-hidden>
+        <div className="bg-secondary h-1 overflow-hidden rounded-full" aria-hidden>
           <div
-            className="bg-brand-500 h-full rounded-full transition-[width] duration-150"
+            className="bg-ai h-full rounded-full transition-[width] duration-150"
             style={{ width: `${total === 0 ? 0 : (view.shown / total) * 100}%` }}
           />
         </div>
         <div className="flex flex-wrap justify-end gap-2">
-          <Button variant="ghost" size="sm" disabled={arranging} onClick={onKeep} data-testid="reveal-keep">
+          <Button variant="outline" disabled={arranging} onClick={onKeep} data-testid="reveal-keep">
             {messages.reveal.keep}
           </Button>
-          <Button size="sm" disabled={arranging} onClick={onArrange} data-testid="reveal-arrange">
-            {arranging ? <Loader2 className="animate-spin" /> : <LayoutGrid />} {messages.diagram.autoLayout}
+          <Button loading={arranging} onClick={onArrange} data-testid="reveal-arrange">
+            {!arranging && <LayoutGrid />} {messages.diagram.autoLayout}
           </Button>
         </div>
       </div>

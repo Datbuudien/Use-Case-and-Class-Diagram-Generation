@@ -1,4 +1,3 @@
-import { Loader2 } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { Navigate } from 'react-router'
 import { AuthLayout } from '@/features/auth/AuthLayout'
@@ -73,8 +72,7 @@ export function RegisterPage() {
           <FieldMessage id="password-message" error={errors.password} hint={messages.auth.passwordHint} />
         </div>
         {signUp.isError && <FormAlert>{errorMessage(signUp.error)}</FormAlert>}
-        <Button type="submit" size="lg" disabled={signUp.isPending}>
-          {signUp.isPending && <Loader2 className="animate-spin" aria-hidden />}
+        <Button type="submit" size="lg" loading={signUp.isPending}>
           {signUp.isPending ? messages.auth.signingUp : messages.auth.signUp}
         </Button>
       </form>

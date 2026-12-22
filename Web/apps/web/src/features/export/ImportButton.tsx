@@ -5,6 +5,7 @@ import { useCollab } from '@/features/collab'
 import { messages } from '@/messages'
 import { Button } from '@/shared/ui/button'
 import { Hint } from '@/shared/ui/hint'
+import { Spinner } from '@/shared/ui/spinner'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/shared/ui/dialog'
 import {
   applyImport,
@@ -95,7 +96,7 @@ export function ImportButton({ onImported }: ImportButtonProps) {
           data-testid="import-open"
           onClick={() => fileInput.current?.click()}
         >
-          <Upload />
+          {busy ? <Spinner /> : <Upload />}
         </Button>
       </Hint>
       <Dialog open={review !== null} onOpenChange={(open) => !open && setReview(null)}>
@@ -148,14 +149,14 @@ function ProblemList({ problems }: { problems: readonly ImportProblem[] }) {
   const shown = problems.slice(0, SHOWN_PROBLEMS)
   return (
     <div className="max-h-64 overflow-y-auto">
-      <ul className="space-y-1 text-sm" data-testid="import-problems">
+      <ul className="divide-y rounded-lg border text-sm" data-testid="import-problems">
         {shown.map((problem, index) => (
-          <li key={`${problem.code}-${problem.path}-${index}`} className="border-t py-1">
-            <span className="font-mono text-xs">
+          <li key={`${problem.code}-${problem.path}-${index}`} className="px-3 py-2 break-words">
+            <span className="font-mono text-xs font-medium">
               {problem.diagram && `${problem.diagram} · `}
               {problem.code}
             </span>{' '}
-            <span className="text-muted-foreground">{problem.path}</span>
+            <span className="text-muted-foreground font-mono text-xs">{problem.path}</span>
             <p>{problem.message}</p>
           </li>
         ))}

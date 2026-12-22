@@ -1,6 +1,7 @@
-export { ProjectCard } from './ProjectCard'
+export { ProjectItem } from './ProjectItem'
 export { ProjectNameDialog } from './ProjectNameDialog'
 export { ShareDialog } from './ShareDialog'
+export { arrangeProjects, type ProjectSort } from './arrange'
 export { accountName, shortAccount } from './account'
 export {
   PROJECT_NAME_MAX_LENGTH,

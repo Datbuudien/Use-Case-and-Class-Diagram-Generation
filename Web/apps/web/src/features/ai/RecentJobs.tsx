@@ -1,11 +1,24 @@
+import { Sparkles } from 'lucide-react'
 import { Link } from 'react-router'
 import { useProjects } from '@/features/projects'
 import { messages } from '@/messages'
 import { formatDateTime } from '@/shared/lib/format-date'
+import { Badge, type BadgeTone } from '@/shared/ui/badge'
+import { EmptyState, ErrorState, LoadingState } from '@/shared/ui/state-view'
+import { Table } from '@/shared/ui/table'
+import type { JobSummary } from './api'
 import { useMyJobs } from './queries'
 
 const text = messages.ai.recent
 const history = messages.ai.history
+
+const STATUS_TONE: Record<JobSummary['status'], BadgeTone> = {
+  queued: 'primary',
+  running: 'primary',
+  succeeded: 'success',
+  failed: 'danger',
+  cancelled: 'neutral',
+}
 
 /** Jobs shown on the usage page; the project panels page through the rest. */
 export const RECENT_JOBS = 20
@@ -20,55 +33,67 @@ export function RecentJobs() {
   const names = new Map(projects.data?.map((project) => [project.id, project.name]))
 
   return (
-    <section aria-label={text.title} className="flex flex-col gap-3 rounded-xl border p-4" data-testid="recent-jobs">
+    <section
+      aria-label={text.title}
+      className="bg-card flex flex-col gap-4 rounded-lg border p-4 sm:p-5"
+      data-testid="recent-jobs"
+    >
       <div className="flex flex-col gap-0.5">
         <h2 className="text-sm font-semibold">{text.title}</h2>
         <p className="text-muted-foreground text-xs">{text.description}</p>
       </div>
       {jobs.isPending ? (
-        <p className="text-muted-foreground text-sm">{messages.app.loading}</p>
+        <LoadingState label={messages.app.loading} />
       ) : jobs.isError ? (
-        <p className="text-destructive text-sm">{text.loadFailed}</p>
+        <ErrorState
+          compact
+          title={text.loadFailed}
+          retryLabel={messages.stats.retry}
+          onRetry={() => void jobs.refetch()}
+        />
       ) : jobs.data.items.length === 0 ? (
-        <p className="text-muted-foreground text-sm">{text.empty}</p>
+        <EmptyState compact icon={Sparkles} title={text.empty} />
       ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full border-collapse text-left text-xs [&_td]:border-t [&_td]:px-2 [&_td]:py-1.5 [&_td]:align-top [&_th]:px-2 [&_th]:py-1.5 [&_th]:font-medium [&_th]:text-muted-foreground">
-            <thead>
-              <tr>
-                <th>{text.columns.time}</th>
-                <th>{text.columns.project}</th>
-                <th>{text.columns.task}</th>
-                <th>{text.columns.status}</th>
-                <th>{text.columns.prompt}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {jobs.data.items.map((job) => {
-                const name = names.get(job.projectId)
-                return (
-                  <tr key={job.id} data-testid="recent-job" data-status={job.status} data-task={job.task}>
-                    <td className="whitespace-nowrap tabular-nums">{formatDateTime(job.createdAt)}</td>
-                    <td>
-                      {name === undefined ? (
-                        <span className="text-muted-foreground">{text.unknownProject}</span>
-                      ) : (
-                        <Link to={`/p/${job.projectId}`} className="underline-offset-4 hover:underline">
-                          {name}
-                        </Link>
-                      )}
-                    </td>
-                    <td className="whitespace-nowrap">{history.tasks[job.task]}</td>
-                    <td className="whitespace-nowrap">{history.statuses[job.status]}</td>
-                    <td className="text-muted-foreground max-w-80">
-                      <span className="line-clamp-2 break-words">{job.prompt}</span>
-                    </td>
-                  </tr>
-                )
-              })}
-            </tbody>
-          </table>
-        </div>
+        <Table>
+          <thead>
+            <tr>
+              <th>{text.columns.time}</th>
+              <th>{text.columns.project}</th>
+              <th>{text.columns.task}</th>
+              <th>{text.columns.status}</th>
+              <th>{text.columns.prompt}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {jobs.data.items.map((job) => {
+              const name = names.get(job.projectId)
+              return (
+                <tr key={job.id} data-testid="recent-job" data-status={job.status} data-task={job.task}>
+                  <td className="whitespace-nowrap tabular-nums">{formatDateTime(job.createdAt)}</td>
+                  <td className="min-w-40">
+                    {name === undefined ? (
+                      <span className="text-muted-foreground">{text.unknownProject}</span>
+                    ) : (
+                      <Link
+                        to={`/p/${job.projectId}`}
+                        className="hover:text-primary font-medium underline-offset-4 hover:underline"
+                      >
+                        {name}
+                      </Link>
+                    )}
+                  </td>
+                  <td className="whitespace-nowrap">{history.tasks[job.task]}</td>
+                  <td>
+                    <Badge tone={STATUS_TONE[job.status]}>{history.statuses[job.status]}</Badge>
+                  </td>
+                  <td className="text-muted-foreground max-w-80 min-w-56">
+                    <span className="line-clamp-2 break-words">{job.prompt}</span>
+                  </td>
+                </tr>
+              )
+            })}
+          </tbody>
+        </Table>
       )}
     </section>
   )

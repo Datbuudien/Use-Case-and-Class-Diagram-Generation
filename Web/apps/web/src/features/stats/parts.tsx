@@ -1,23 +1,21 @@
 import type { ReactNode } from 'react'
 import { messages } from '@/messages'
-import { Button } from '@/shared/ui/button'
+import { Segmented } from '@/shared/ui/segmented'
+import { Skeleton } from '@/shared/ui/skeleton'
+import { ErrorState } from '@/shared/ui/state-view'
 import { RANGE_OPTIONS, type RangeDays } from './helpers'
 
 export function RangePicker({ value, onChange }: { value: RangeDays; onChange: (days: RangeDays) => void }) {
   return (
-    <div role="group" aria-label={messages.stats.range} className="flex gap-1" data-testid="stats-range">
-      {RANGE_OPTIONS.map((days) => (
-        <Button
-          key={days}
-          size="sm"
-          variant={days === value ? 'secondary' : 'ghost'}
-          aria-pressed={days === value}
-          onClick={() => onChange(days)}
-        >
-          {messages.stats.rangeDays(days)}
-        </Button>
-      ))}
-    </div>
+    <Segmented
+      label={messages.stats.range}
+      value={String(value)}
+      options={RANGE_OPTIONS.map((days) => ({ value: String(days), label: messages.stats.rangeDays(days) }))}
+      onChange={(picked) => {
+        const days = RANGE_OPTIONS.find((option) => String(option) === picked)
+        if (days !== undefined) onChange(days)
+      }}
+    />
   )
 }
 
@@ -34,9 +32,9 @@ export function StatTile({
   testId?: string
 }) {
   return (
-    <div className="flex flex-col gap-1 rounded-lg border p-3" data-testid={testId}>
+    <div className="flex min-w-0 flex-col gap-1" data-testid={testId}>
       <span className="text-muted-foreground text-xs">{label}</span>
-      <span className="text-xl font-semibold tabular-nums" data-testid={testId ? `${testId}-value` : undefined}>
+      <span className="text-lg font-semibold tabular-nums" data-testid={testId ? `${testId}-value` : undefined}>
         {value}
       </span>
       {hint !== undefined && <span className="text-muted-foreground text-xs">{hint}</span>}
@@ -59,7 +57,11 @@ export function Panel({
   testId?: string
 }) {
   return (
-    <section aria-label={title} className="flex flex-col gap-3 rounded-xl border p-4" data-testid={testId}>
+    <section
+      aria-label={title}
+      className="bg-card flex flex-col gap-4 rounded-lg border p-4 sm:p-5"
+      data-testid={testId}
+    >
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="flex flex-col gap-0.5">
           <h2 className="text-sm font-semibold">{title}</h2>
@@ -87,12 +89,15 @@ export function TableView({ children }: { children: ReactNode }) {
 
 /** The failure of a dashboard query, with a way to ask again. */
 export function LoadFailed({ message, onRetry }: { message: string; onRetry: () => void }) {
+  return <ErrorState compact title={message} retryLabel={messages.stats.retry} onRetry={onRetry} />
+}
+
+/** Figures on their way: a block of the size they will take. */
+export function LoadingBlock({ className }: { className: string }) {
   return (
-    <div role="alert" className="flex flex-col items-start gap-2">
-      <p className="text-destructive text-sm">{message}</p>
-      <Button variant="outline" size="sm" onClick={onRetry}>
-        {messages.stats.retry}
-      </Button>
+    <div role="status">
+      <span className="sr-only">{messages.app.loading}</span>
+      <Skeleton className={className} />
     </div>
   )
 }

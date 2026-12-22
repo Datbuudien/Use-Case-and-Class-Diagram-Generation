@@ -1,4 +1,4 @@
-import { WifiOff } from 'lucide-react'
+import { CloudOff } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { messages } from '@/messages'
 import { Button } from '@/shared/ui/button'
@@ -42,10 +42,10 @@ export function ReconnectBanner({ state }: { state: CollabState }) {
     <div
       role="status"
       data-testid="reconnect-banner"
-      className="flex shrink-0 flex-wrap items-center gap-2 border-b border-amber-500/40 bg-amber-500/10 px-3 py-1.5 text-xs text-amber-900 dark:text-amber-200"
+      className="border-warning/30 bg-warning/10 text-foreground flex shrink-0 flex-wrap items-center gap-2 border-b px-3 py-1.5 text-xs"
     >
-      <WifiOff className="size-3.5 shrink-0" aria-hidden />
-      <span className="font-medium">{messages.collab.offlineTitle}</span>
+      <CloudOff className="text-warning size-3.5 shrink-0" aria-hidden />
+      <span className="font-semibold">{messages.collab.offlineTitle}</span>
       <span className="min-w-0 flex-1">{messages.collab.offlineBanner}</span>
       <Button size="xs" variant="outline" onClick={() => void provider.connect()}>
         {messages.collab.retryNow}

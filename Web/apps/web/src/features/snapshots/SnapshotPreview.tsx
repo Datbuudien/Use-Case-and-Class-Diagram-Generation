@@ -8,6 +8,7 @@ import { formatDateTime } from '@/shared/lib/format-date'
 import { Button } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/input'
 import { Label } from '@/shared/ui/label'
+import { LoadingState } from '@/shared/ui/state-view'
 import { Textarea } from '@/shared/ui/textarea'
 import { LABEL_MAX, NOTE_MAX, type Snapshot, type SnapshotDetail } from './api'
 import { useRenameSnapshot, useSnapshotDetail } from './queries'
@@ -65,7 +66,7 @@ export function SnapshotPreview({ projectId, snapshot, canEdit, busy, myId, emai
       ) : (
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0">
-            <h3 className="truncate font-medium" data-testid="snapshot-preview-name">
+            <h3 className="truncate font-semibold" data-testid="snapshot-preview-name">
               {snapshotName(snapshot)}
             </h3>
             <p className="text-muted-foreground text-xs">
@@ -88,7 +89,7 @@ export function SnapshotPreview({ projectId, snapshot, canEdit, busy, myId, emai
       )}
       {!renaming && snapshot.note && <p className="text-sm whitespace-pre-wrap">{snapshot.note}</p>}
 
-      {detail.isPending && <p className="text-muted-foreground text-sm">{messages.app.loading}</p>}
+      {detail.isPending && <LoadingState compact label={messages.app.loading} />}
       {detail.isError && (
         <p role="alert" className="text-destructive text-sm">
           {messages.snapshots.previewFailed}
@@ -121,7 +122,7 @@ function Content({ detail }: { detail: SnapshotDetail }) {
         {detail.ir.diagrams.map((diagram) => {
           const { counts, names } = summarise(diagram.ir)
           return (
-            <li key={diagram.id} className="bg-muted/40 rounded-lg border px-2.5 py-2 text-sm">
+            <li key={diagram.id} className="bg-muted rounded-md px-3 py-2 text-sm">
               <p className="font-medium">
                 {diagram.name}
                 {counts.length > 0 && (
@@ -135,7 +136,7 @@ function Content({ detail }: { detail: SnapshotDetail }) {
       </ul>
       <details className="text-xs">
         <summary className="text-muted-foreground cursor-pointer select-none">{messages.snapshots.showJson}</summary>
-        <pre className="bg-muted/40 mt-1 max-h-60 overflow-auto rounded-md border p-2 font-mono text-[11px]">
+        <pre className="bg-muted mt-1 max-h-60 overflow-auto rounded-md p-2 font-mono text-[11px]">
           {JSON.stringify(
             detail.ir.diagrams.map((diagram) => diagram.ir),
             null,

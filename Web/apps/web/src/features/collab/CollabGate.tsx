@@ -1,29 +1,34 @@
-import { Loader2 } from 'lucide-react'
 import { Link } from 'react-router'
 import { messages } from '@/messages'
+import { BrandLogo } from '@/shared/ui/brand-mark'
 import { Button } from '@/shared/ui/button'
+import { ErrorState } from '@/shared/ui/state-view'
+import { Spinner } from '@/shared/ui/spinner'
 import { useCollab } from './use-collab'
 
 function OpeningDocument({ detail }: { detail: string }) {
   return (
     <main
-      className="text-muted-foreground flex min-h-svh flex-col items-center justify-center gap-2 p-6 text-sm"
+      className="text-muted-foreground flex min-h-svh flex-col items-center justify-center gap-4 p-6 text-sm"
       data-testid="collab-opening"
     >
-      <p className="flex items-center gap-2" aria-busy="true">
-        <Loader2 className="size-4 animate-spin" aria-hidden />
-        {messages.collab.opening}
-      </p>
-      <p className="text-xs">{detail}</p>
+      <BrandLogo className="size-10" />
+      <div role="status" className="grid justify-items-center gap-1">
+        <p className="text-foreground flex items-center gap-2 font-medium" aria-busy="true">
+          <Spinner className="size-4" />
+          {messages.collab.opening}
+        </p>
+        <p className="text-xs">{detail}</p>
+      </div>
     </main>
   )
 }
 
 export function CollabProblem({ message }: { message: string }) {
   return (
-    <main className="flex min-h-svh flex-col items-center justify-center gap-4 p-6" role="alert">
-      <p className="text-destructive text-sm">{message}</p>
-      <Button asChild variant="outline" size="sm">
+    <main className="flex min-h-svh flex-col items-center justify-center gap-1 p-6">
+      <ErrorState compact title={messages.collab.openFailed} description={message} />
+      <Button asChild variant="outline">
         <Link to="/">{messages.collab.backToProjects}</Link>
       </Button>
     </main>

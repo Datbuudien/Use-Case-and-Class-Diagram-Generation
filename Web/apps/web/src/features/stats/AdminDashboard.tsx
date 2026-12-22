@@ -2,10 +2,11 @@ import { useRef, useState } from 'react'
 import { messages } from '@/messages'
 import { errorMessage } from '@/shared/api/error-message'
 import { formatInteger, formatPercent, formatSeconds, NO_VALUE } from '@/shared/lib/format-number'
+import { prefersReducedMotion } from '@/shared/lib/motion'
 import { kpis, lastDays, latencyByModel, type Kpis } from './chart-data'
 import type { RangeDays } from './helpers'
 import { LatencyChart } from './LatencyChart'
-import { LoadFailed, Panel, RangePicker, StatTile } from './parts'
+import { LoadFailed, LoadingBlock, Panel, RangePicker, StatTile } from './parts'
 import { QuotaEditor } from './QuotaEditor'
 import { useOverview } from './queries'
 import { UsersTable } from './UsersTable'
@@ -25,20 +26,19 @@ export function AdminDashboard({ currentUserId }: { currentUserId: string }) {
 
   const edit = (email: string) => {
     setPick({ email, count: pick.count + 1 })
-    editor.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    editor.current?.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'start' })
   }
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-muted-foreground text-xs">{text.description}</p>
+      <div className="flex justify-end">
         <RangePicker value={days} onChange={setDays} />
       </div>
 
       {overview.isError ? (
         <LoadFailed message={errorMessage(overview.error)} onRetry={() => void overview.refetch()} />
       ) : !overview.data ? (
-        <p className="text-muted-foreground text-sm">{messages.app.loading}</p>
+        <LoadingBlock className="h-44" />
       ) : (
         <>
           <KpiTiles values={kpis(overview.data)} />
@@ -67,7 +67,12 @@ export function AdminDashboard({ currentUserId }: { currentUserId: string }) {
 
 function KpiTiles({ values }: { values: Kpis }) {
   return (
-    <section aria-label={text.kpis} className="grid grid-cols-2 gap-2 md:grid-cols-4" data-testid="admin-kpis">
+    <section
+      aria-label={text.kpis}
+      // One table of figures rather than ten boxes: the rules between them are the gaps showing the border colour.
+      className="bg-border [&>*]:bg-card grid grid-cols-2 gap-px overflow-hidden rounded-lg border lg:grid-cols-5 [&>*]:p-4"
+      data-testid="admin-kpis"
+    >
       <StatTile label={text.totalTokens} value={formatInteger(values.totalTokens)} testId="kpi-tokens" />
       <StatTile label={text.requests} value={formatInteger(values.requests)} testId="kpi-requests" />
       <StatTile label={text.activeUsers} value={formatInteger(values.activeUsers)} testId="kpi-users" />

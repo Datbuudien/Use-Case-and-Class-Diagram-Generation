@@ -1,14 +1,16 @@
-import { Copy, Link2 } from 'lucide-react'
+import { Copy, Eye, Link2, Pencil } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { toast } from 'sonner'
 import { messages } from '@/messages'
 import { errorMessage } from '@/shared/api/error-message'
 import { copyText } from '@/shared/lib/clipboard'
 import { formatDateTime } from '@/shared/lib/format-date'
+import { Badge } from '@/shared/ui/badge'
 import { Button } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/input'
 import { Label } from '@/shared/ui/label'
 import { NativeSelect } from '@/shared/ui/native-select'
+import { Skeleton } from '@/shared/ui/skeleton'
 import { shareUrl, type CreatedShareLink, type ShareLink, type SharedRole } from './api'
 import { useCreateShareLink, useRevokeShareLink, useShareLinks } from './queries'
 
@@ -43,27 +45,26 @@ export function ShareLinkSection({ projectId, open }: { projectId: string; open:
 
   return (
     <section className="grid gap-3">
-      <h3 className="text-muted-foreground text-xs font-medium tracking-wide uppercase">{messages.share.linksTitle}</h3>
+      <h3 className="text-sm font-semibold">{messages.share.linksTitle}</h3>
 
-      <form className="flex flex-wrap items-end gap-2" onSubmit={submit}>
-        <div className="grid gap-1">
+      <form className="grid grid-cols-2 items-end gap-3 sm:grid-cols-[1fr_1fr_auto]" onSubmit={submit}>
+        <div className="grid gap-1.5">
           <Label htmlFor="share-role">{messages.share.role}</Label>
           <NativeSelect
             id="share-role"
             value={role}
-            className="w-36"
+            aria-describedby="share-role-hint"
             onChange={(event) => setRole(event.target.value as SharedRole)}
           >
             <option value="editor">{messages.projects.roles.editor}</option>
             <option value="viewer">{messages.projects.roles.viewer}</option>
           </NativeSelect>
         </div>
-        <div className="grid gap-1">
+        <div className="grid gap-1.5">
           <Label htmlFor="share-expiry">{messages.share.expiresIn}</Label>
           <NativeSelect
             id="share-expiry"
             value={String(expiresInDays)}
-            className="w-32"
             onChange={(event) => setExpiresInDays(Number(event.target.value))}
           >
             {EXPIRY_CHOICES.map((days) => (
@@ -73,14 +74,22 @@ export function ShareLinkSection({ projectId, open }: { projectId: string; open:
             ))}
           </NativeSelect>
         </div>
-        <Button type="submit" disabled={create.isPending} data-testid="share-create">
-          <Link2 /> {create.isPending ? messages.share.creating : messages.share.createLink}
+        <Button
+          type="submit"
+          loading={create.isPending}
+          className="col-span-2 sm:col-span-1"
+          data-testid="share-create"
+        >
+          {!create.isPending && <Link2 />} {create.isPending ? messages.share.creating : messages.share.createLink}
         </Button>
+        <p id="share-role-hint" className="text-muted-foreground col-span-full -mt-1 text-xs">
+          {messages.share.roleHints[role]}
+        </p>
       </form>
 
       {created !== null && <NewLinkBox link={created} />}
 
-      {links.isPending && <p className="text-muted-foreground text-sm">{messages.app.loading}</p>}
+      {links.isPending && <Skeleton className="h-10" />}
       {links.isError && (
         <p role="alert" className="text-destructive text-sm">
           {messages.share.linksLoadFailed}
@@ -88,15 +97,19 @@ export function ShareLinkSection({ projectId, open }: { projectId: string; open:
       )}
       {links.data?.length === 0 && <p className="text-muted-foreground text-sm">{messages.share.linksEmpty}</p>}
       {links.data && links.data.length > 0 && (
-        <ul className="max-h-40 overflow-y-auto" data-testid="share-link-list">
+        <ul className="max-h-44 divide-y overflow-y-auto rounded-lg border" data-testid="share-link-list">
           {links.data.map((link) => (
             <li
               key={link.id}
-              className="flex flex-wrap items-center justify-between gap-2 border-t py-2 text-sm"
+              className="flex min-h-11 items-center justify-between gap-2 px-3 py-1.5 text-sm"
               data-testid="share-link-row"
             >
-              <span>
-                {messages.projects.roles[link.role]} · <span className="text-muted-foreground">{status(link)}</span>
+              <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+                <Badge tone={link.active ? 'primary' : 'neutral'}>
+                  {link.role === 'editor' ? <Pencil aria-hidden /> : <Eye aria-hidden />}
+                  {messages.projects.roles[link.role]}
+                </Badge>
+                <span className="text-muted-foreground text-xs">{status(link)}</span>
               </span>
               {link.active && (
                 <Button
@@ -133,7 +146,7 @@ function NewLinkBox({ link }: { link: CreatedShareLink }) {
   }
 
   return (
-    <div className="grid gap-2 rounded-md border border-dashed p-3" data-testid="share-new-link">
+    <div className="border-ring bg-accent/50 grid gap-2 rounded-lg border p-3" data-testid="share-new-link">
       <Label htmlFor="share-new-url">{messages.share.newLinkLabel}</Label>
       <div className="flex gap-2">
         <Input
@@ -143,7 +156,7 @@ function NewLinkBox({ link }: { link: CreatedShareLink }) {
           onFocus={(event) => event.target.select()}
           className="font-mono text-xs"
         />
-        <Button variant="outline" data-testid="share-copy" onClick={() => void copy()}>
+        <Button data-testid="share-copy" onClick={() => void copy()}>
           <Copy /> {messages.share.copy}
         </Button>
       </div>

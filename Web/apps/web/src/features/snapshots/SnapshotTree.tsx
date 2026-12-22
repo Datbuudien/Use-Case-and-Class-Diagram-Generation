@@ -1,6 +1,7 @@
 import { cn } from 'cn'
 import { messages } from '@/messages'
 import { formatDateTime } from '@/shared/lib/format-date'
+import { Badge } from '@/shared/ui/badge'
 import { snapshotAuthor, snapshotName } from './snapshot-name'
 import type { SnapshotTree as Tree, TreeRow } from './snapshot-tree'
 
@@ -9,8 +10,8 @@ const MID = ROW / 2
 const LANE = 14
 const laneX = (lane: number) => LANE / 2 + lane * LANE
 
-/** One colour per column, so two branches running side by side can be told apart. */
-const LANE_COLOURS = ['text-sky-500', 'text-violet-500', 'text-emerald-500', 'text-amber-500', 'text-rose-500']
+/** One colour per column, so two branches running side by side can be told apart; the first is the usual one. */
+const LANE_COLOURS = ['text-primary', 'text-success', 'text-warning', 'text-destructive', 'text-muted-foreground']
 const colourOf = (lane: number) => LANE_COLOURS[lane % LANE_COLOURS.length]!
 
 /** A line between two points of a row: straight in one column, a soft S-bend when it changes column. */
@@ -104,8 +105,8 @@ export function SnapshotTree({ tree, selectedId, myId, emails, onSelect }: Snaps
             <button
               type="button"
               className={cn(
-                'hover:bg-muted/60 focus-visible:ring-ring/50 flex w-full items-center gap-2 rounded-md pr-2 text-left outline-none focus-visible:ring-3',
-                selected && 'bg-muted',
+                'hover:bg-muted focus-visible:ring-ring flex w-full items-center gap-2 rounded-md pr-2 pl-1 text-left transition-colors duration-150 outline-none focus-visible:ring-2 focus-visible:ring-inset',
+                selected && 'bg-accent hover:bg-accent',
               )}
               style={{ height: ROW }}
               aria-pressed={selected}
@@ -123,11 +124,7 @@ export function SnapshotTree({ tree, selectedId, myId, emails, onSelect }: Snaps
                   <span className="truncate text-sm font-medium" data-testid="snapshot-node-name">
                     {snapshotName(snapshot)}
                   </span>
-                  {snapshot.head && (
-                    <span className="bg-primary text-primary-foreground shrink-0 rounded px-1.5 py-px text-[10px] font-medium">
-                      {messages.snapshots.current}
-                    </span>
-                  )}
+                  {snapshot.head && <Badge tone="success">{messages.snapshots.current}</Badge>}
                 </span>
                 <span className="text-muted-foreground block truncate text-xs">
                   {formatDateTime(snapshot.createdAt)} · {messages.snapshots.reasons[snapshot.reason]} ·{' '}

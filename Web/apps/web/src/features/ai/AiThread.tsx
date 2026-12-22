@@ -1,5 +1,16 @@
 import { useQuery } from '@tanstack/react-query'
-import { Check, ChevronDown, ChevronRight, Loader2, Pencil, RotateCcw, Sparkles, X } from 'lucide-react'
+import {
+  Check,
+  ChevronDown,
+  ChevronRight,
+  CircleAlert,
+  CircleCheck,
+  Pencil,
+  RotateCcw,
+  Sparkles,
+  X,
+  type LucideIcon,
+} from 'lucide-react'
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
 import { cn } from 'cn'
 import type { AiBatch, Change } from '@/features/collab'
@@ -8,8 +19,10 @@ import { messages } from '@/messages'
 import { queryKeys } from '@/shared/api/query-keys'
 import { formatTime } from '@/shared/lib/format-date'
 import { Button } from '@/shared/ui/button'
+import { Spinner } from '@/shared/ui/spinner'
 import { getJobPrompt, type DiagramKind, type EditStep, type Proposal } from './api'
 import { changeRows } from './change-messages'
+import { CARD, CHOICE, choiceTone } from './choice-style'
 import { FEW_SHOT_EXAMPLES, type FewShotExample } from './few-shot'
 import { JobDetailsLoader } from './JobDetails'
 import type { Note, ThreadItem, Turn } from './thread'
@@ -21,8 +34,8 @@ const chat = messages.ai.chat
 export const VISIBLE_CHANGES = 8
 
 const OP_SIGN: Record<Change['op'], string> = {
-  added: "before:content-['+'] before:text-emerald-600 dark:before:text-emerald-400",
-  updated: "before:content-['~'] before:text-brand-500",
+  added: "before:content-['+'] before:text-success",
+  updated: "before:content-['~'] before:text-primary",
   deleted: "before:content-['−'] before:text-destructive",
 }
 
@@ -65,7 +78,7 @@ export function AiThread({
     batch !== null && batch.id === newestBatchId && canUndo ? () => onUndo(batch) : undefined
 
   return (
-    <ol className="flex flex-col gap-4" data-testid="ai-thread">
+    <ol className="flex flex-col gap-6" data-testid="ai-thread">
       {items.map((item) =>
         item.type === 'turn' ? (
           <TurnEntry
@@ -97,26 +110,44 @@ export function AiThread({
 
 function Welcome({ onExample }: { onExample?: (example: FewShotExample) => void }) {
   return (
-    <div className="flex flex-col items-center gap-3 px-2 pt-6 text-center" data-testid="ai-welcome">
-      <span className="from-brand-500 to-brand-700 grid size-11 place-items-center rounded-2xl bg-gradient-to-br text-white shadow-md">
-        <Sparkles className="size-5" aria-hidden />
-      </span>
-      <p className="text-sm font-semibold">{chat.welcomeTitle}</p>
-      <p className="text-muted-foreground text-xs leading-relaxed">{chat.welcomeBody}</p>
+    <div className="flex flex-col gap-4" data-testid="ai-welcome">
+      <div className="flex flex-col gap-1">
+        <p className="text-sm font-semibold">{chat.welcomeTitle}</p>
+        <p className="text-muted-foreground text-xs leading-relaxed">{chat.welcomeBody}</p>
+      </div>
+      <dl className="flex flex-col gap-3 text-xs">
+        {(['generate', 'edit'] as const).map((mode) => {
+          const Icon = mode === 'generate' ? Sparkles : Pencil
+          return (
+            <div key={mode} className="flex gap-2.5">
+              <span
+                aria-hidden
+                className="bg-ai-soft text-ai-text grid size-7 shrink-0 place-items-center rounded-md [&_svg]:size-3.5"
+              >
+                <Icon />
+              </span>
+              <div>
+                <dt className="font-medium">{mode === 'generate' ? chat.modeGenerate : chat.modeEdit}</dt>
+                <dd className="text-muted-foreground leading-relaxed">{chat.modeHints[mode]}</dd>
+              </div>
+            </div>
+          )
+        })}
+      </dl>
       {onExample && (
-        <div className="mt-2 flex w-full flex-col gap-1.5">
-          <p className="text-muted-foreground text-left text-[11px] font-medium">{chat.tryExample}</p>
+        <div className="flex w-full flex-col gap-1.5 border-t pt-4">
+          <p className="text-xs font-semibold">{chat.tryExample}</p>
           {FEW_SHOT_EXAMPLES.map((example) => (
             <button
               key={example.id}
               type="button"
               data-testid="ai-example"
               data-example={example.id}
-              className="hover:border-brand-500/50 hover:bg-brand-500/5 rounded-xl border px-3 py-2 text-left transition-colors"
+              className="hover:border-ai/50 hover:bg-ai-soft/50 focus-visible:ring-ring rounded-lg border px-3 py-2 text-left transition-colors duration-150 outline-none focus-visible:ring-2"
               onClick={() => onExample(example)}
             >
               <span className="block text-xs font-medium">{messages.ai.exampleLabel(example.domain)}</span>
-              <span className="text-muted-foreground line-clamp-2 text-[11px]">{example.requirements}</span>
+              <span className="text-muted-foreground line-clamp-2 text-xs">{example.requirements}</span>
             </button>
           ))}
         </div>
@@ -146,9 +177,12 @@ export function UserBubble({ prompt, task, at, jobId = null, truncated = false }
   const text = shortened ? `${prompt.trimEnd()}…` : prompt
   return (
     <div className="flex flex-col items-end gap-1">
-      <div className="bg-brand-500 flex max-w-[85%] flex-col items-start gap-1 rounded-2xl rounded-br-md px-3 py-2 text-white shadow-sm">
+      <div className="bg-secondary flex max-w-[90%] flex-col items-start gap-1 rounded-lg px-3 py-2">
         <p
-          className={cn('text-xs leading-relaxed break-words whitespace-pre-wrap', long && !expanded && 'line-clamp-5')}
+          className={cn(
+            'text-[13px] leading-relaxed break-words whitespace-pre-wrap',
+            long && !expanded && 'line-clamp-5',
+          )}
           data-testid="ai-user-message"
         >
           {shortened && expanded ? <FullPrompt jobId={jobId} shortened={text} /> : text}
@@ -156,7 +190,7 @@ export function UserBubble({ prompt, task, at, jobId = null, truncated = false }
         {long && (
           <button
             type="button"
-            className="text-[11px] font-medium text-white/80 underline-offset-2 hover:underline"
+            className="text-muted-foreground hover:text-foreground focus-visible:ring-ring rounded-sm text-xs font-medium underline-offset-2 outline-none hover:underline focus-visible:ring-2"
             aria-expanded={expanded}
             data-testid="ai-user-message-toggle"
             onClick={() => setExpanded(!expanded)}
@@ -165,7 +199,7 @@ export function UserBubble({ prompt, task, at, jobId = null, truncated = false }
           </button>
         )}
       </div>
-      <span className="text-muted-foreground flex items-center gap-1 text-[10px]">
+      <span className="text-muted-foreground flex items-center gap-1 text-[11px]">
         <Icon className="size-3" aria-hidden />
         {messages.ai.history.tasks[task]} · {formatTime(at)}
       </span>
@@ -186,30 +220,21 @@ function FullPrompt({ jobId, shortened }: { jobId: string; shortened: string }) 
 export function AssistantBubble({ children, testId }: { children: ReactNode; testId?: string }) {
   return (
     <div className="flex items-start gap-2" data-testid={testId}>
-      <span
-        className="from-brand-500 to-brand-700 mt-0.5 grid size-6 shrink-0 place-items-center rounded-full bg-gradient-to-br text-white"
-        aria-hidden
-      >
-        <Sparkles className="size-3" />
+      <span className="bg-ai-soft text-ai-text grid size-6 shrink-0 place-items-center rounded-md" aria-hidden>
+        <Sparkles className="size-3.5" />
       </span>
-      <div className="bg-muted/70 flex max-w-[calc(100%-2rem)] min-w-0 flex-col gap-1.5 rounded-2xl rounded-tl-md px-3 py-2 text-xs leading-relaxed">
-        {children}
-      </div>
+      <div className="flex min-w-0 flex-1 flex-col gap-2 pt-0.5 text-[13px] leading-relaxed">{children}</div>
     </div>
   )
 }
 
-export function TypingDots() {
+/** The outcome in one line, with a sign that does not depend on its colour. */
+function Outcome({ icon: Icon, tone, children }: { icon: LucideIcon; tone: string; children: ReactNode }) {
   return (
-    <span className="flex gap-0.5" aria-hidden>
-      {[0, 150, 300].map((delay) => (
-        <span
-          key={delay}
-          className="bg-muted-foreground/70 size-1.5 animate-bounce rounded-full"
-          style={{ animationDelay: `${delay}ms` }}
-        />
-      ))}
-    </span>
+    <p className="flex gap-1.5 font-medium">
+      <Icon aria-hidden className={cn('mt-0.5 size-4 shrink-0', tone)} />
+      <span className="min-w-0">{children}</span>
+    </p>
   )
 }
 
@@ -251,19 +276,17 @@ function LiveAnswer({
       data-testid="ai-progress"
       data-status={run.status}
       data-stage={run.stage ?? ''}
-      className="flex flex-col gap-1.5"
+      className="flex flex-col gap-2"
     >
       {running && (
         <span className="flex items-center gap-2">
-          <TypingDots />
-          <span className="text-muted-foreground" data-testid="ai-progress-label">
-            {stageLabel(run)}
-          </span>
+          <Spinner className="text-ai size-4" />
+          <span data-testid="ai-progress-label">{stageLabel(run)}</span>
         </span>
       )}
       {running && run.editStep && (
         <p
-          className="text-muted-foreground border-brand-500/40 border-l-2 pl-2 text-[11px] break-words"
+          className="text-muted-foreground border-ai/40 border-l-2 pl-2 text-xs break-words"
           data-testid="ai-progress-step"
           data-index={run.editStep.index}
         >
@@ -273,9 +296,17 @@ function LiveAnswer({
       {run.status === 'review' && run.proposal && onApprove && onDiscard && (
         <ReviewCard proposal={run.proposal} onApprove={onApprove} onDiscard={onDiscard} />
       )}
-      {run.status === 'succeeded' && <p>{chat.doneSummary(run.changeSet.length)}</p>}
+      {run.status === 'succeeded' && (
+        <Outcome icon={CircleCheck} tone="text-success">
+          {chat.doneSummary(run.changeSet.length)}
+        </Outcome>
+      )}
       {run.status === 'cancelled' && <p className="text-muted-foreground">{messages.ai.stages.cancelled}</p>}
-      {run.status === 'failed' && <p className="font-medium">{messages.ai.stages.failed}</p>}
+      {run.status === 'failed' && (
+        <Outcome icon={CircleAlert} tone="text-destructive">
+          {messages.ai.stages.failed}
+        </Outcome>
+      )}
       {run.problem && (
         <p
           className={run.status === 'failed' ? 'text-destructive' : 'text-muted-foreground'}
@@ -293,7 +324,7 @@ function LiveAnswer({
         </p>
       )}
       {(run.status === 'failed' || run.status === 'cancelled') && (
-        <Button size="sm" variant="outline" className="h-7 self-start text-xs" data-testid="ai-retry" onClick={onRetry}>
+        <Button size="sm" variant="outline" className="self-start" data-testid="ai-retry" onClick={onRetry}>
           <Pencil /> {chat.retry}
         </Button>
       )}
@@ -306,8 +337,8 @@ function StoredAnswer({ turn, changes }: { turn: Turn; changes: ReactNode }) {
   const status = turn.job?.status ?? 'queued'
   if (status === 'queued' || status === 'running') {
     return (
-      <span className="text-muted-foreground flex items-center gap-1.5">
-        <Loader2 className="size-3.5 animate-spin" aria-hidden />
+      <span className="text-muted-foreground flex items-center gap-2">
+        <Spinner className="text-ai size-4" />
         {chat.running}
       </span>
     )
@@ -315,7 +346,10 @@ function StoredAnswer({ turn, changes }: { turn: Turn; changes: ReactNode }) {
   if (status === 'succeeded') {
     return (
       <>
-        <p>{chat.doneSummary(turn.batch?.changeSet.length ?? 0)}</p>
+        <Outcome icon={CircleCheck} tone="text-success">
+          {/* The document keeps only the latest runs: without its record there is no telling what one changed. */}
+          {turn.batch ? chat.doneSummary(turn.batch.changeSet.length) : messages.ai.history.statuses.succeeded}
+        </Outcome>
         {changes}
       </>
     )
@@ -374,7 +408,7 @@ function TurnEntry({
           <>
             <button
               type="button"
-              className="text-muted-foreground hover:text-foreground flex items-center gap-0.5 self-start text-[11px]"
+              className="text-muted-foreground hover:text-foreground focus-visible:ring-ring flex min-h-6 items-center gap-0.5 self-start rounded-sm text-xs outline-none focus-visible:ring-2"
               aria-expanded={details}
               data-testid="ai-job-toggle"
               onClick={() => setDetails(!details)}
@@ -387,7 +421,7 @@ function TurnEntry({
               {details ? chat.hideDetails : chat.details}
             </button>
             {details && (
-              <div className="border-t pt-2 text-[11px]">
+              <div className="border-t pt-2">
                 <JobDetailsLoader jobId={turn.jobId} />
               </div>
             )}
@@ -401,13 +435,15 @@ function TurnEntry({
 function NoteEntry({ note, who, onUndo, undoing }: { note: Note; who: string; onUndo?: () => void; undoing: boolean }) {
   return (
     <li className="flex flex-col gap-2" data-testid="ai-note">
-      <p className="text-muted-foreground flex items-center gap-2 text-[10px]">
+      <p className="text-muted-foreground flex items-center gap-2 text-[11px]">
         <span className="bg-border h-px flex-1" />
         {chat.memberRan(who, formatTime(note.at))}
         <span className="bg-border h-px flex-1" />
       </p>
       <AssistantBubble>
-        <p>{chat.doneSummary(note.batch.changeSet.length)}</p>
+        <Outcome icon={CircleCheck} tone="text-success">
+          {chat.doneSummary(note.batch.changeSet.length)}
+        </Outcome>
         <ChangeList batch={note.batch} changes={note.batch.changeSet} onUndo={onUndo} undoing={undoing} />
       </AssistantBubble>
     </li>
@@ -433,12 +469,12 @@ function ChangeList({ batch, changes, onUndo, undoing, testId }: ChangeListProps
 
   return (
     <div
-      className="flex flex-col gap-1"
+      className="flex flex-col gap-2"
       data-testid={testId ?? (batch ? 'ai-batch' : 'ai-run-changes')}
       data-job-id={batch?.jobId ?? ''}
     >
       {rows.length > 0 && (
-        <ul className="bg-background/70 flex flex-col gap-0.5 rounded-lg border px-2 py-1.5">
+        <ul className="bg-muted/70 flex flex-col gap-1 rounded-md px-2.5 py-2 text-xs">
           {shown.map((row) => (
             <li
               key={row.key}
@@ -448,7 +484,10 @@ function ChangeList({ batch, changes, onUndo, undoing, testId }: ChangeListProps
               data-ref={row.refs.join(' ')}
               data-diagram={row.diagram}
               // The sign is drawn by CSS: the row's text stays the sentence itself.
-              className={cn('flex gap-1.5 break-words before:w-2 before:shrink-0', OP_SIGN[row.op])}
+              className={cn(
+                'flex gap-1.5 break-words before:w-2 before:shrink-0 before:font-semibold',
+                OP_SIGN[row.op],
+              )}
             >
               {row.text}
             </li>
@@ -458,7 +497,7 @@ function ChangeList({ batch, changes, onUndo, undoing, testId }: ChangeListProps
               <Button
                 variant="link"
                 size="sm"
-                className="h-auto p-0 text-[11px]"
+                className="h-auto p-0 text-xs"
                 data-testid="ai-changes-toggle"
                 onClick={() => setExpanded(!expanded)}
               >
@@ -469,19 +508,10 @@ function ChangeList({ batch, changes, onUndo, undoing, testId }: ChangeListProps
         </ul>
       )}
       {onUndo && (
-        <div className="flex flex-wrap items-center gap-2">
-          {/* The question (save the current state first?) is asked by the panel, as for every restore. */}
-          <Button
-            size="sm"
-            variant="outline"
-            className="h-7 text-xs"
-            disabled={undoing}
-            data-testid="ai-undo"
-            onClick={onUndo}
-          >
-            <RotateCcw /> {messages.ai.undo}
-          </Button>
-        </div>
+        // The question (save the current state first?) is asked by the panel, as for every restore.
+        <Button variant="outline" className="w-full" disabled={undoing} data-testid="ai-undo" onClick={onUndo}>
+          <RotateCcw /> {messages.ai.undo}
+        </Button>
       )}
     </div>
   )
@@ -491,8 +521,8 @@ function ChangeList({ batch, changes, onUndo, undoing, testId }: ChangeListProps
 function EditSteps({ steps }: { steps: EditStep[] }) {
   return (
     <div className="flex flex-col gap-1">
-      <p className="text-muted-foreground text-[11px]">{messages.ai.review.steps(steps.length)}</p>
-      <ol className="flex list-decimal flex-col gap-0.5 pl-5 text-[11px]" data-testid="ai-review-steps">
+      <p className="text-muted-foreground text-xs">{messages.ai.review.steps(steps.length)}</p>
+      <ol className="flex list-decimal flex-col gap-0.5 pl-5 text-xs" data-testid="ai-review-steps">
         {steps.map((step) => (
           <li key={step.index} data-testid="ai-review-step" data-status={step.status} className="break-words">
             {step.text}
@@ -540,13 +570,13 @@ function ReviewCard({
       role="group"
       aria-labelledby={titleId}
       data-testid="ai-review"
-      className="flex flex-col gap-2 outline-none"
+      className={cn(CARD, 'border-ai/40 flex flex-col gap-3 outline-none')}
     >
       <div>
-        <p id={titleId} className="font-medium">
+        <p id={titleId} className="font-semibold">
           {messages.ai.review.title(proposal.changeSet.length)}
         </p>
-        <p className="text-muted-foreground text-[11px]">{messages.ai.review.hint}</p>
+        <p className="text-muted-foreground text-xs">{messages.ai.review.hint}</p>
       </div>
       {proposal.editSteps && proposal.editSteps.length > 1 && <EditSteps steps={proposal.editSteps} />}
       {kinds.length > 1 && (
@@ -559,13 +589,9 @@ function ReviewCard({
               disabled={sent}
               data-testid={`ai-review-diagram-${kind}`}
               onClick={() => toggle(kind)}
-              className={cn(
-                'rounded-full border px-2 py-0.5 text-[11px] transition-colors disabled:opacity-50',
-                chosen.includes(kind)
-                  ? 'border-brand-500/50 bg-brand-500/10 text-brand-600 dark:text-brand-300'
-                  : 'text-muted-foreground hover:bg-muted line-through',
-              )}
+              className={cn(CHOICE, choiceTone(chosen.includes(kind)))}
             >
+              {chosen.includes(kind) && <Check aria-hidden className="size-3" />}
               {messages.ai.review.diagram(
                 KIND_LABEL[kind],
                 proposal.changeSet.filter((change) => change.diagram === kind).length,
@@ -575,10 +601,9 @@ function ReviewCard({
         </div>
       )}
       <ChangeList batch={null} changes={changes} undoing={false} testId="ai-review-changes" />
-      <div className="flex gap-2">
+      <div className="grid grid-cols-2 gap-2">
         <Button
-          size="sm"
-          className="h-7 text-xs"
+          variant="ai"
           disabled={sent || chosen.length === 0}
           data-testid="ai-review-apply"
           onClick={() => {
@@ -589,9 +614,7 @@ function ReviewCard({
           <Check /> {messages.ai.review.apply}
         </Button>
         <Button
-          size="sm"
-          variant="ghost"
-          className="h-7 text-xs"
+          variant="outline"
           disabled={sent}
           data-testid="ai-review-discard"
           onClick={() => {

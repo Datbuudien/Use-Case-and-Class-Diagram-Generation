@@ -3,6 +3,7 @@ import {
   changeRelationType,
   deleteElements,
   readDiagramSnapshot,
+  type DiagramSnapshot,
   type EdgeSnapshot,
   type RelationType,
 } from '@uml/diagram-core'
@@ -10,7 +11,13 @@ import { toast } from 'sonner'
 import type * as Y from 'yjs'
 import { messages } from '@/messages'
 import { runAction } from './actions'
-import type { ConditionRequest } from './editor-store'
+import type { ConditionRequest, Selection } from './editor-store'
+
+/** What "delete the selection" removes: the boundary is drawn around the use cases, so it never goes with them. */
+export function deletableKeys(snapshot: DiagramSnapshot, selection: Selection): string[] {
+  const boundary = new Set(snapshot.nodes.filter((node) => node.nodeType === 'system').map((node) => node.key))
+  return [...selection.nodes.filter((key) => !boundary.has(key)), ...selection.edges]
+}
 
 /** Deletes elements in one undo step and explains when a derived enum dependency comes straight back. */
 export function deleteSelection(doc: Y.Doc, diagramId: string, keys: readonly string[]): void {

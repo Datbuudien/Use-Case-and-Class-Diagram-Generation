@@ -38,7 +38,7 @@ export function QuotaMeter({ gauge, className }: QuotaMeterProps) {
         aria-valuemax={gauge.limit}
         aria-valuenow={Math.min(gauge.used, gauge.limit)}
         aria-valuetext={text.usedOf(used, limit)}
-        className="bg-muted h-2 w-full overflow-hidden rounded-full"
+        className="bg-secondary h-2 w-full overflow-hidden rounded-full"
       >
         <div
           className={cn('h-full rounded-full transition-[width]', FILL[gauge.level])}

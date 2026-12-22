@@ -74,7 +74,7 @@ function NameEditor({ nodeKey, value, role }: Omit<InlineNameProps, 'className'>
         )}
       />
       {hint && (
-        <span role="status" className={cn('text-[10px] leading-3', blankError ? 'text-destructive' : 'text-amber-600')}>
+        <span role="status" className={cn('text-[10px] leading-3', blankError ? 'text-destructive' : 'text-warning')}>
           {hint}
         </span>
       )}

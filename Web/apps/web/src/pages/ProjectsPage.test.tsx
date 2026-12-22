@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react'
+import { screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { messages } from '@/messages'
 import { resetAccessTokenForTests } from '@/shared/api/access-token'
@@ -126,5 +126,68 @@ describe('the dashboard', () => {
     expect(screen.getAllByTestId('project-card')).toHaveLength(2)
     // Sharing belongs to the owned one only.
     expect(screen.getAllByTestId('project-share')).toHaveLength(1)
+  })
+
+  describe('with several projects', () => {
+    const NAMES = ['Hệ thống bán vé', 'Quản lý thư viện', 'Đặt lịch khám']
+    const cards = () => screen.getAllByTestId('project-card')
+
+    beforeEach(() => {
+      localStorage.clear()
+      fakeApi({
+        ...signedIn,
+        'GET /api/projects': () =>
+          json([
+            project('p1', NAMES[0]!, 'owner'),
+            project('p2', NAMES[1]!, 'viewer'),
+            project('p3', NAMES[2]!, 'owner'),
+          ]),
+      })
+    })
+    afterEach(() => localStorage.clear())
+
+    it('finds a project by name and says so when there is none', async () => {
+      const { user } = openDashboard()
+      const search = await screen.findByRole('searchbox', { name: messages.projects.search })
+
+      await user.type(search, 'thu vien')
+      expect(cards()).toHaveLength(1)
+      expect(cards()[0]).toHaveTextContent('Quản lý thư viện')
+
+      await user.type(search, ' xyz')
+      expect(screen.getByText(messages.projects.noMatch('thu vien xyz'))).toBeInTheDocument()
+
+      await user.keyboard('{Escape}')
+      expect(search).toHaveValue('')
+      expect(cards()).toHaveLength(3)
+    })
+
+    it('narrows the list to the own or the shared projects', async () => {
+      const { user } = openDashboard()
+      const filter = await screen.findByRole('group', { name: messages.projects.filter })
+
+      await user.click(within(filter).getByRole('button', { name: messages.projects.filterShared }))
+      expect(cards()).toHaveLength(1)
+      expect(cards()[0]).toHaveTextContent('Quản lý thư viện')
+
+      await user.click(within(filter).getByRole('button', { name: messages.projects.filterMine }))
+      expect(cards()).toHaveLength(2)
+    })
+
+    it('sorts by name and remembers that the list was asked for as rows', async () => {
+      const { user } = openDashboard()
+      await user.selectOptions(await screen.findByTestId('project-sort'), 'name')
+      const owned = screen.getByRole('heading', { name: messages.projects.mine }).closest('section')!
+      expect(
+        within(owned)
+          .getAllByRole('listitem')
+          .map((row) => row.textContent),
+      ).toEqual([expect.stringContaining('Đặt lịch khám'), expect.stringContaining('Hệ thống bán vé')])
+
+      const view = screen.getByRole('group', { name: messages.projects.view })
+      await user.click(within(view).getByRole('button', { name: messages.projects.viewList }))
+      expect(cards()).toHaveLength(3)
+      expect(localStorage.getItem('uml-projects-list')).not.toBeNull()
+    })
   })
 })

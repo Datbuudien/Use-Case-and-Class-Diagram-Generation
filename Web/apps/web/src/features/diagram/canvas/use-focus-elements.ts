@@ -1,5 +1,6 @@
 import { useReactFlow, useStoreApi } from '@xyflow/react'
 import { useCallback } from 'react'
+import { motionMs } from '@/shared/lib/motion'
 import type { ProblemTarget } from '../lint/problem-map'
 import type { UmlFlowEdge, UmlFlowNode } from './flow-types'
 
@@ -23,7 +24,7 @@ export function useFocusElements() {
       else if (edges.length > 0) addSelectedEdges(edges.map((edge) => edge.id))
       else return false
       const shown = nodes.length > 0 ? nodes : edges.flatMap((edge) => [edge.source, edge.target])
-      void fitView({ nodes: shown.map((id) => ({ id })), padding: 0.4, maxZoom: 1, duration: 200 })
+      void fitView({ nodes: shown.map((id) => ({ id })), padding: 0.4, maxZoom: 1, duration: motionMs(200) })
       return true
     },
     [store, fitView, getNode, getEdge],

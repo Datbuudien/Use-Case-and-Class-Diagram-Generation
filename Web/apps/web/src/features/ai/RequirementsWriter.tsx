@@ -3,7 +3,9 @@ import { useEffect, useId, useRef, useState, type HTMLAttributes, type KeyboardE
 import { cn } from 'cn'
 import { messages } from '@/messages'
 import { Button } from '@/shared/ui/button'
-import { AssistantBubble, TypingDots, UserBubble } from './AiThread'
+import { Spinner } from '@/shared/ui/spinner'
+import { AssistantBubble, UserBubble } from './AiThread'
+import { CARD, CHOICE, choiceTone } from './choice-style'
 import type { DraftAnswer, Question } from './requirements-api'
 import type { WriterSession } from './use-requirements-writer'
 import { wordCount } from './writer-routing'
@@ -43,13 +45,13 @@ export function RequirementsWriter({
   )
   const asked = session.questions.length > 0 && phase !== 'clarifying'
   return (
-    <section className="flex flex-col gap-2" data-testid="ai-writer" data-phase={phase}>
+    <section className="flex flex-col gap-3" data-testid="ai-writer" data-phase={phase}>
       <UserBubble prompt={session.original} task="generate" at={session.at} />
       {phase === 'clarifying' && (
         <AssistantBubble testId="ai-writer-clarifying">
           <FocusOnMount className="flex flex-col gap-1.5">
             <span role="status" className="text-muted-foreground flex items-center gap-2">
-              <TypingDots />
+              <Spinner className="text-ai size-3.5" />
               {writer.clarifying}
             </span>
             {direct}
@@ -113,7 +115,7 @@ function DirectLink({ children, disabled, onClick }: { children: ReactNode; disa
       type="button"
       variant="link"
       size="sm"
-      className="text-muted-foreground hover:text-foreground h-auto self-start p-0 text-[11px]"
+      className="text-muted-foreground hover:text-foreground h-auto self-start p-0 text-xs"
       disabled={disabled}
       data-testid="ai-writer-direct"
       onClick={onClick}
@@ -165,12 +167,12 @@ function QuestionCard({ questions, answered, canAct, onContinue, onSkip, direct 
 
   return (
     <AssistantBubble testId="ai-questions">
-      <FocusOnMount className="flex flex-col gap-2.5" role="group" aria-labelledby={titleId}>
-        <p id={titleId} className="flex items-center gap-1.5 font-medium">
-          <MessageCircleQuestion className="size-3.5 shrink-0" aria-hidden />
+      <FocusOnMount className={cn(CARD, 'flex flex-col gap-3')} role="group" aria-labelledby={titleId}>
+        <p id={titleId} className="flex items-center gap-1.5 font-semibold">
+          <MessageCircleQuestion className="text-ai size-4 shrink-0" aria-hidden />
           {writer.questionsTitle}
         </p>
-        {open && <p className="text-muted-foreground text-[11px]">{writer.questionsHint}</p>}
+        {open && <p className="text-muted-foreground text-xs">{writer.questionsHint}</p>}
         {questions.map((question) => {
           const chosen = picked[question.id] ?? []
           const given = answered?.find((answer) => answer.questionId === question.id)?.answer
@@ -182,7 +184,7 @@ function QuestionCard({ questions, answered, canAct, onContinue, onSkip, direct 
               data-question-id={question.id}
               disabled={!editable}
             >
-              <legend className="mb-1 text-xs">{question.text}</legend>
+              <legend className="mb-1.5 text-xs font-medium">{question.text}</legend>
               {open ? (
                 <>
                   {question.suggestions.length > 0 && (
@@ -196,12 +198,7 @@ function QuestionCard({ questions, answered, canAct, onContinue, onSkip, direct 
                             aria-pressed={pressed}
                             data-testid="ai-suggestion"
                             onClick={() => toggle(question, suggestion)}
-                            className={cn(
-                              'rounded-full border px-2 py-0.5 text-left text-[11px] transition-colors disabled:opacity-50',
-                              pressed
-                                ? 'border-brand-500/50 bg-brand-500/10 text-brand-600 dark:text-brand-300'
-                                : 'bg-background hover:bg-muted',
-                            )}
+                            className={cn(CHOICE, choiceTone(pressed))}
                           >
                             {suggestion}
                           </button>
@@ -218,11 +215,11 @@ function QuestionCard({ questions, answered, canAct, onContinue, onSkip, direct 
                     data-testid="ai-answer"
                     onChange={(event) => setTyped({ ...typed, [question.id]: event.target.value })}
                     onKeyDown={onKeyDown}
-                    className="bg-background placeholder:text-muted-foreground focus-visible:border-brand-500/60 h-7 w-full rounded-lg border px-2 text-[11px] outline-none"
+                    className="bg-card border-input placeholder:text-muted-foreground focus-visible:border-ai focus-visible:ring-ai/25 h-7 w-full rounded-md border px-2 text-xs outline-none focus-visible:ring-3"
                   />
                 </>
               ) : (
-                <p className="text-muted-foreground text-[11px]" data-testid="ai-question-answer">
+                <p className="text-muted-foreground text-xs" data-testid="ai-question-answer">
                   {given ?? '—'}
                 </p>
               )}
@@ -230,12 +227,12 @@ function QuestionCard({ questions, answered, canAct, onContinue, onSkip, direct 
           )
         })}
         {open && (
-          <div className="flex flex-col gap-1.5">
+          <div className="flex flex-col gap-2">
             <div className="flex flex-wrap gap-2">
               <Button
                 type="button"
                 size="sm"
-                className="h-7 text-xs"
+                variant="ai"
                 disabled={!canAct}
                 data-testid="ai-questions-continue"
                 onClick={() => onContinue(answers)}
@@ -246,7 +243,6 @@ function QuestionCard({ questions, answered, canAct, onContinue, onSkip, direct 
                 type="button"
                 size="sm"
                 variant="ghost"
-                className="h-7 text-xs"
                 disabled={!canAct}
                 data-testid="ai-questions-skip"
                 onClick={onSkip}
@@ -278,32 +274,32 @@ function ProposalCard({ session, canAct, direct, onUse, onEdit, onOriginal }: Pr
   const longOrShort = session.done?.warnings.some((warning) => warning.code === 'length') ?? false
   return (
     <AssistantBubble testId="ai-draft-bubble">
-      <FocusOnMount className="flex flex-col gap-2" role="group" aria-labelledby={titleId}>
+      <FocusOnMount className={cn(CARD, 'flex flex-col gap-3')} role="group" aria-labelledby={titleId}>
         <div
           className="flex flex-col gap-2"
           data-testid="ai-draft"
           data-status={streaming ? 'streaming' : 'done'}
           aria-busy={streaming}
         >
-          <p id={titleId} className="flex items-center justify-between gap-2 font-medium">
+          <p id={titleId} className="flex items-center justify-between gap-2 font-semibold">
             <span className="flex items-center gap-1.5">
-              <FileText className="size-3.5 shrink-0" aria-hidden />
+              <FileText className="text-ai size-4 shrink-0" aria-hidden />
               {writer.proposalTitle}
             </span>
-            <span className="text-muted-foreground text-[10px] font-normal tabular-nums" data-testid="ai-draft-words">
+            <span className="text-muted-foreground text-xs font-normal tabular-nums" data-testid="ai-draft-words">
               {writer.words(words)}
             </span>
           </p>
           <p
-            className="bg-background/70 max-h-72 overflow-y-auto rounded-lg border px-2 py-1.5 text-[11px] leading-relaxed break-words whitespace-pre-wrap"
+            className="bg-muted max-h-72 overflow-y-auto rounded-md px-2.5 py-2 text-xs leading-relaxed break-words whitespace-pre-wrap"
             data-testid="ai-draft-text"
           >
             {session.text}
-            {streaming && <span className="bg-brand-500 ml-0.5 inline-block h-3 w-1 animate-pulse align-middle" />}
+            {streaming && <span className="bg-ai ml-0.5 inline-block h-3 w-0.5 animate-pulse align-middle" />}
           </p>
           {streaming ? (
             <span className="text-muted-foreground flex items-center gap-2" role="status">
-              <TypingDots />
+              <Spinner className="text-ai size-3.5" />
               {writer.drafting}
             </span>
           ) : (
@@ -312,7 +308,7 @@ function ProposalCard({ session, canAct, direct, onUse, onEdit, onOriginal }: Pr
             </p>
           )}
           {longOrShort && (
-            <p className="text-amber-700 dark:text-amber-400" data-testid="ai-draft-warning">
+            <p className="text-warning text-xs" data-testid="ai-draft-warning">
               {writer.lengthWarning}
             </p>
           )}
@@ -324,7 +320,8 @@ function ProposalCard({ session, canAct, direct, onUse, onEdit, onOriginal }: Pr
             <Button
               type="button"
               size="sm"
-              className="h-7 text-xs"
+              variant="ai"
+              className="w-full"
               disabled={!canAct}
               data-testid="ai-draft-use"
               onClick={onUse}
@@ -335,7 +332,6 @@ function ProposalCard({ session, canAct, direct, onUse, onEdit, onOriginal }: Pr
               type="button"
               size="sm"
               variant="outline"
-              className="h-7 text-xs"
               disabled={!canAct}
               data-testid="ai-draft-edit"
               onClick={onEdit}
@@ -346,7 +342,6 @@ function ProposalCard({ session, canAct, direct, onUse, onEdit, onOriginal }: Pr
               type="button"
               size="sm"
               variant="ghost"
-              className="h-7 text-xs"
               disabled={!canAct}
               data-testid="ai-draft-original"
               onClick={onOriginal}

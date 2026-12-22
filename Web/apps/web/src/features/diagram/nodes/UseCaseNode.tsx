@@ -48,7 +48,7 @@ export const UseCaseNode = memo(function UseCaseNode({
           aria-label={messages.systemFrame.outsideHint}
           title={messages.systemFrame.outsideHint}
           data-testid="usecase-outside-frame"
-          className="export-exclude absolute -top-2 -left-2 grid size-5 place-items-center rounded-full bg-amber-400 text-amber-950 shadow"
+          className="export-exclude absolute -top-2 -left-2 grid size-5 place-items-center rounded-full bg-warning text-background shadow-sm"
         >
           <TriangleAlert className="size-3" />
         </span>

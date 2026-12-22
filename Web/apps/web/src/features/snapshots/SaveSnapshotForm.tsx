@@ -69,6 +69,7 @@ export function SaveSnapshotForm({ latest, busy, onSubmit, onCancel }: SaveSnaps
         <label className="flex items-center gap-2 text-sm">
           <input
             type="radio"
+            className="accent-primary"
             name="snapshot-mode"
             checked={mode === 'new'}
             data-testid="snapshot-mode-new"
@@ -79,6 +80,7 @@ export function SaveSnapshotForm({ latest, busy, onSubmit, onCancel }: SaveSnaps
         <label className="flex items-center gap-2 text-sm has-disabled:opacity-50">
           <input
             type="radio"
+            className="accent-primary"
             name="snapshot-mode"
             checked={mode === 'overwrite'}
             disabled={!latest}
@@ -127,20 +129,14 @@ export function SaveSnapshotForm({ latest, busy, onSubmit, onCancel }: SaveSnaps
       {confirming && latest ? (
         <div
           role="alert"
-          className="border-destructive/40 bg-destructive/5 flex flex-col gap-2 rounded-lg border px-2.5 py-2 text-sm"
+          className="border-destructive/40 bg-destructive/5 flex flex-col gap-3 rounded-lg border p-3 text-sm"
         >
           <p>{messages.snapshots.overwriteConfirm(snapshotName(latest))}</p>
           <div className="flex justify-end gap-2">
             <Button type="button" variant="ghost" size="sm" disabled={busy} onClick={() => setConfirming(false)}>
               {messages.snapshots.back}
             </Button>
-            <Button
-              type="submit"
-              variant="destructive"
-              size="sm"
-              disabled={busy}
-              data-testid="snapshot-overwrite-confirm"
-            >
+            <Button type="submit" variant="danger" size="sm" loading={busy} data-testid="snapshot-overwrite-confirm">
               {busy ? messages.snapshots.saving : messages.snapshots.confirmOverwrite}
             </Button>
           </div>
@@ -150,7 +146,7 @@ export function SaveSnapshotForm({ latest, busy, onSubmit, onCancel }: SaveSnaps
           <Button type="button" variant="ghost" disabled={busy} onClick={onCancel}>
             {messages.snapshots.cancel}
           </Button>
-          <Button type="submit" disabled={busy} data-testid="snapshot-save-submit">
+          <Button type="submit" loading={busy} data-testid="snapshot-save-submit">
             {busy ? messages.snapshots.saving : messages.snapshots.submit}
           </Button>
         </div>

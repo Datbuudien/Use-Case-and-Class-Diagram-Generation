@@ -9,6 +9,7 @@ import { errorMessage } from '@/shared/api/error-message'
 import { Button } from '@/shared/ui/button'
 import { Hint } from '@/shared/ui/hint'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/shared/ui/dialog'
+import { EmptyState, ErrorState, LoadingState } from '@/shared/ui/state-view'
 import type { Snapshot, SnapshotText } from './api'
 import { useRestoreSnapshot, useSaveSnapshot, useSnapshots, type SaveRequest } from './queries'
 import { RestoreChoiceForm } from './RestoreChoice'
@@ -133,13 +134,16 @@ export function SnapshotsDialog({ projectId }: { projectId: string }) {
               </Button>
             </div>
 
-            {snapshots.isPending && <p className="text-muted-foreground text-sm">{messages.app.loading}</p>}
+            {snapshots.isPending && <LoadingState label={messages.app.loading} />}
             {snapshots.isError && (
-              <p role="alert" className="text-destructive text-sm">
-                {messages.snapshots.loadFailed}
-              </p>
+              <ErrorState
+                compact
+                title={messages.snapshots.loadFailed}
+                retryLabel={messages.app.retry}
+                onRetry={() => void snapshots.refetch()}
+              />
             )}
-            {shown?.length === 0 && <p className="text-muted-foreground text-sm">{messages.snapshots.empty}</p>}
+            {shown?.length === 0 && <EmptyState compact icon={History} title={messages.snapshots.empty} />}
             {shown && shown.length > 0 && (
               <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
                 <div className="max-h-[60vh] overflow-y-auto">
@@ -164,7 +168,7 @@ export function SnapshotsDialog({ projectId }: { projectId: string }) {
                       onRestore={() => setView({ kind: 'restore', snapshot: selected })}
                     />
                   ) : (
-                    <p className="text-muted-foreground text-sm">{messages.snapshots.pickHint}</p>
+                    <EmptyState compact title={messages.snapshots.pickHint} />
                   )}
                 </div>
               </div>

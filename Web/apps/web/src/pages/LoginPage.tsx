@@ -1,4 +1,3 @@
-import { Loader2 } from 'lucide-react'
 import { useState, type FormEvent } from 'react'
 import { Navigate, useSearchParams } from 'react-router'
 import { AuthLayout } from '@/features/auth/AuthLayout'
@@ -71,8 +70,7 @@ export function LoginPage() {
           <FieldMessage id="password-message" error={errors.password} />
         </div>
         {signIn.isError && <FormAlert>{errorMessage(signIn.error)}</FormAlert>}
-        <Button type="submit" size="lg" disabled={signIn.isPending}>
-          {signIn.isPending && <Loader2 className="animate-spin" aria-hidden />}
+        <Button type="submit" size="lg" loading={signIn.isPending}>
           {signIn.isPending ? messages.auth.signingIn : messages.auth.signIn}
         </Button>
       </form>

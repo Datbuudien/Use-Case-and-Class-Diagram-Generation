@@ -1,6 +1,6 @@
-import { Loader2 } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { messages } from '@/messages'
+import { Spinner } from '@/shared/ui/spinner'
 import type { JobDetail, LintIssue } from './api'
 import { changeSummary, digestJob, formatCount, formatLatency } from './job-details'
 import { useJobDetail } from './queries'
@@ -38,7 +38,7 @@ function Issues({ issues, testId }: { issues: LintIssue[]; testId: string }) {
           data-code={issue.code}
           className="break-words"
         >
-          <code className="bg-muted rounded px-1">{issue.code}</code>
+          <code className="bg-muted rounded px-1 text-[11px]">{issue.code}</code>
           {issue.path && <span className="text-muted-foreground"> {issue.path}</span>}
           {issue.message && <span> — {issue.message}</span>}
         </li>
@@ -58,10 +58,10 @@ export function JobDetails({ job }: { job: JobDetail }) {
   const summary = changeSummary(digest.counts)
 
   return (
-    <div className="flex flex-col gap-2 text-[11px]" data-testid="job-details" data-status={job.status}>
+    <div className="flex flex-col gap-3 text-xs" data-testid="job-details" data-status={job.status}>
       {active && (
         <p role="status" className="flex items-center gap-1.5" data-testid="job-running">
-          <Loader2 className="size-3.5 animate-spin" aria-hidden />
+          <Spinner className="size-3.5" />
           {stageText(job) ?? history.running}
         </p>
       )}
@@ -70,7 +70,7 @@ export function JobDetails({ job }: { job: JobDetail }) {
           {jobProblem(job.error)}
         </p>
       )}
-      <dl className="grid grid-cols-[auto_1fr] gap-x-2 gap-y-1">
+      <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
         <Row label={history.attempts} testId="job-attempts">
           {digest.attempts.length === 0 ? (
             history.noCalls
@@ -160,7 +160,7 @@ export function JobDetails({ job }: { job: JobDetail }) {
 /** The details of one job, fetched when its history entry is opened and kept fresh while it runs. */
 export function JobDetailsLoader({ jobId }: { jobId: string }) {
   const detail = useJobDetail(jobId)
-  if (detail.isPending) return <p className="text-muted-foreground text-[11px]">{history.loading}</p>
-  if (detail.isError) return <p className="text-destructive text-[11px]">{history.detailsFailed}</p>
+  if (detail.isPending) return <p className="text-muted-foreground text-xs">{history.loading}</p>
+  if (detail.isError) return <p className="text-destructive text-xs">{history.detailsFailed}</p>
   return <JobDetails job={detail.data} />
 }

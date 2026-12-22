@@ -9,12 +9,13 @@ import { Plus, Trash2 } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { messages } from '@/messages'
 import { Button } from '@/shared/ui/button'
+import { IconButton } from '@/shared/ui/icon-button'
 import { Input } from '@/shared/ui/input'
 import { runAction } from '../actions'
 import { useDiagramContext } from '../canvas/diagram-context'
 import { deleteSelection } from '../element-actions'
 import { isBlank } from '../naming-hints'
-import { CommitField, IconButton, NativeSelectField, Section, type SelectGroup } from './fields'
+import { CommitField, NativeSelectField, Section, type SelectGroup } from './fields'
 
 const CATEGORY_OPTIONS = CONSTRAINT_CATEGORIES.map((value) => ({ value, label: value }))
 const categoryHint = (category: ConstraintCategory) => messages.inspector.constraintCategories[category]
@@ -51,32 +52,33 @@ export function ConstraintList({ target, untitled = false }: { target?: string; 
   const Frame = untitled ? UntitledFrame : Section
 
   return (
-    <Frame title={messages.inspector.constraints}>
-      {constraints.length === 0 && <p className="text-[11px] text-muted-foreground">{messages.inspector.none}</p>}
+    <Frame title={messages.inspector.constraints} count={constraints.length}>
+      {constraints.length === 0 && <p className="text-xs text-muted-foreground">{messages.inspector.none}</p>}
       {constraints.map((constraint) => (
         <div key={constraint.key} data-testid="constraint-row" className="flex flex-col gap-2 rounded-md border p-2">
-          <NativeSelectField
-            label="target"
-            value={constraint.target}
-            groups={groups}
-            disabled={!canEdit}
-            // A constraint whose element was deleted elsewhere keeps showing that, until it is pointed somewhere
-            // else or removed: the lint panel reports it as `missing-target`.
-            unknownLabel={messages.inspector.constraintTargetMissing}
-            onChange={(value) => runAction(() => updateConstraint(doc, diagramId, constraint.key, { target: value }))}
-          />
-          <NativeSelectField
-            label="category"
-            value={constraint.category}
-            options={CATEGORY_OPTIONS}
-            hint={categoryHint(constraint.category)}
-            disabled={!canEdit}
-            onChange={(value) =>
-              runAction(() =>
-                updateConstraint(doc, diagramId, constraint.key, { category: value as ConstraintCategory }),
-              )
-            }
-          />
+          <div className="grid grid-cols-2 gap-2">
+            <NativeSelectField
+              label="target"
+              value={constraint.target}
+              groups={groups}
+              disabled={!canEdit}
+              // A constraint whose element was deleted elsewhere keeps showing that, until it is pointed somewhere
+              // else or removed: the lint panel reports it as `missing-target`.
+              unknownLabel={messages.inspector.constraintTargetMissing}
+              onChange={(value) => runAction(() => updateConstraint(doc, diagramId, constraint.key, { target: value }))}
+            />
+            <NativeSelectField
+              label="category"
+              value={constraint.category}
+              options={CATEGORY_OPTIONS}
+              disabled={!canEdit}
+              onChange={(value) =>
+                runAction(() =>
+                  updateConstraint(doc, diagramId, constraint.key, { category: value as ConstraintCategory }),
+                )
+              }
+            />
+          </div>
           <CommitField
             label="text"
             multiline
@@ -84,12 +86,14 @@ export function ConstraintList({ target, untitled = false }: { target?: string; 
             value={constraint.text}
             onCommit={(text) => runAction(() => updateConstraint(doc, diagramId, constraint.key, { text }))}
           />
-          <div className="flex justify-end">
+          <div className="flex items-start justify-between gap-2">
+            <p className="text-muted-foreground text-[11px] leading-snug">{categoryHint(constraint.category)}</p>
             <IconButton
+              size="icon-xs"
               label={messages.inspector.remove}
               disabled={!canEdit}
               onClick={() => deleteSelection(doc, diagramId, [constraint.key])}
-              className="text-destructive"
+              className="text-destructive hover:bg-destructive/10 hover:text-destructive"
             >
               <Trash2 />
             </IconButton>
@@ -100,13 +104,13 @@ export function ConstraintList({ target, untitled = false }: { target?: string; 
         (groups.length > 0 ? (
           <NewConstraint key={target ?? 'diagram'} target={target} groups={groups} />
         ) : (
-          <p className="text-[11px] text-muted-foreground">{messages.inspector.constraintNoTarget}</p>
+          <p className="text-xs text-muted-foreground">{messages.inspector.constraintNoTarget}</p>
         ))}
     </Frame>
   )
 }
 
-function UntitledFrame({ children }: { title: string; children: ReactNode }) {
+function UntitledFrame({ children }: { title: string; count: number; children: ReactNode }) {
   return <div className="flex flex-col gap-2 pt-2">{children}</div>
 }
 
@@ -143,7 +147,7 @@ function NewConstraint({ target, groups }: { target?: string; groups: readonly S
         aria-label={messages.inspector.newConstraintText}
         placeholder={messages.inspector.newConstraintText}
         value={text}
-        className="h-7 text-xs"
+        className="h-7 rounded-md px-2 text-xs md:text-xs"
         onChange={(event) => setText(event.target.value)}
         onKeyDown={(event) => {
           if (event.key === 'Enter' && !isBlank(text)) add()

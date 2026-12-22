@@ -1,3 +1,4 @@
+import { messages } from '@/messages'
 import { localeTag } from './locale'
 
 /** One formatter for the whole app: building an Intl formatter per render is slow and drifts between screens. */
@@ -11,6 +12,26 @@ const time = new Intl.DateTimeFormat(localeTag, { timeStyle: 'short' })
 export const formatTime = (value: string | number): string => {
   const date = new Date(value)
   return date.toDateString() === new Date().toDateString() ? time.format(date) : dateTime.format(date)
+}
+
+const relative = new Intl.RelativeTimeFormat(localeTag, { numeric: 'auto' })
+const date = new Intl.DateTimeFormat(localeTag, { dateStyle: 'medium' })
+
+const MINUTE = 60_000
+const HOUR = 60 * MINUTE
+const DAY = 24 * HOUR
+
+/** Some languages start "yesterday" with a capital; here it always follows another word. */
+const inSentence = (text: string): string => text.charAt(0).toLocaleLowerCase(localeTag) + text.slice(1)
+
+/** How long ago, in words ("2 giờ trước"); after a month the date says more than a count of days. */
+export function formatRelative(iso: string, now: number = Date.now()): string {
+  const elapsed = Math.max(0, now - new Date(iso).getTime())
+  if (elapsed < MINUTE) return messages.app.justNow
+  if (elapsed < HOUR) return relative.format(-Math.floor(elapsed / MINUTE), 'minute')
+  if (elapsed < DAY) return relative.format(-Math.floor(elapsed / HOUR), 'hour')
+  if (elapsed < 30 * DAY) return inSentence(relative.format(-Math.floor(elapsed / DAY), 'day'))
+  return date.format(new Date(iso))
 }
 
 const vietnam = new Intl.DateTimeFormat(localeTag, {

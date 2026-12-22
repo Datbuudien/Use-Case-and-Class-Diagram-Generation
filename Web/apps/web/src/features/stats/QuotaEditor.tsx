@@ -4,6 +4,7 @@ import { shortAccount } from '@/features/projects'
 import { messages } from '@/messages'
 import { errorMessage } from '@/shared/api/error-message'
 import { formatInteger } from '@/shared/lib/format-number'
+import { cn } from '@/shared/lib/utils'
 import { Button } from '@/shared/ui/button'
 import { Input } from '@/shared/ui/input'
 import { Label } from '@/shared/ui/label'
@@ -101,15 +102,14 @@ export function QuotaEditor({ initialEmail = '', onSelect }: QuotaEditorProps) {
         <div className="flex gap-2 sm:pt-5">
           <Button
             type="submit"
-            size="sm"
-            disabled={validEmail === null || parsedLimit === null || save.isPending}
+            loading={save.isPending}
+            disabled={validEmail === null || parsedLimit === null}
             data-testid="quota-save"
           >
             {save.isPending ? text.saving : text.save}
           </Button>
           <Button
             type="button"
-            size="sm"
             variant="outline"
             disabled={validEmail === null || save.isPending}
             data-testid="quota-reset"
@@ -136,15 +136,17 @@ export function QuotaEditor({ initialEmail = '', onSelect }: QuotaEditorProps) {
         ) : (
           <ul className="flex flex-wrap gap-1.5" data-testid="quota-overrides">
             {limits.data?.overrides.map((entry) => (
-              <li key={entry.userId}>
+              <li key={entry.userId} className="max-w-full">
                 <Button
                   variant="outline"
                   size="xs"
                   disabled={!entry.email}
-                  className={entry.email ? undefined : 'font-mono'}
+                  className={cn('max-w-full', !entry.email && 'font-mono')}
+                  title={entry.email ?? undefined}
                   onClick={() => entry.email && onSelect(entry.email)}
                 >
-                  {entry.email ?? shortAccount(entry.userId)} · {formatInteger(entry.dailyTokenLimit)}
+                  <span className="truncate">{entry.email ?? shortAccount(entry.userId)}</span>{' '}
+                  <span className="shrink-0">· {formatInteger(entry.dailyTokenLimit)}</span>
                 </Button>
               </li>
             ))}

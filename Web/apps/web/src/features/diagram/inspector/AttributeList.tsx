@@ -3,19 +3,25 @@ import {
   deleteMember,
   moveMember,
   updateAttribute,
-  VISIBILITIES,
   type AttributeInput,
   type AttributeSnapshot,
 } from '@uml/diagram-core'
-import { ArrowDown, ArrowUp, Plus, Trash2 } from 'lucide-react'
+import { useState } from 'react'
 import { messages } from '@/messages'
 import { runAction } from '../actions'
 import { useDiagramContext } from '../canvas/diagram-context'
 import { namingHint } from '../naming-hints'
-import { CheckField, CommitField, IconButton, Section, SelectField } from './fields'
+import { CheckField, CommitField, Section } from './fields'
+import { MemberRow, VisibilityField } from './MemberRow'
 import { TYPE_LIST_ID } from './Suggestions'
 
-const VISIBILITY_OPTIONS = VISIBILITIES.map((value) => ({ value, label: value }))
+const FLAGS = ['isStatic', 'isNullable', 'isDerived'] as const
+
+const summaryOf = (attribute: AttributeSnapshot): string =>
+  [
+    ...FLAGS.filter((flag) => attribute[flag]),
+    ...(attribute.defaultValue === undefined ? [] : [`= ${attribute.defaultValue}`]),
+  ].join(' · ')
 
 export function AttributeList({
   classKey,
@@ -25,109 +31,77 @@ export function AttributeList({
   attributes: readonly AttributeSnapshot[]
 }) {
   const { doc, diagramId, canEdit } = useDiagramContext()
+  const [added, setAdded] = useState<string | null>(null)
   const update = (memberKey: string, patch: AttributeInput) =>
     runAction(() => updateAttribute(doc, diagramId, classKey, memberKey, patch))
 
   return (
     <Section
       title={messages.inspector.attributes}
-      action={
-        <IconButton
-          label={messages.inspector.add}
-          disabled={!canEdit}
-          onClick={() => runAction(() => addAttribute(doc, diagramId, classKey))}
-        >
-          <Plus />
-        </IconButton>
-      }
+      count={attributes.length}
+      addLabel={messages.inspector.addAttribute}
+      disabled={!canEdit}
+      onAdd={() => setAdded(runAction(() => addAttribute(doc, diagramId, classKey)) ?? null)}
     >
-      {attributes.length === 0 && <p className="text-[11px] text-muted-foreground">{messages.inspector.none}</p>}
+      {attributes.length === 0 && <p className="text-muted-foreground text-xs">{messages.inspector.none}</p>}
       {attributes.map((attribute, index) => (
-        <div key={attribute.key} data-testid="attribute-row" className="flex flex-col gap-2 rounded-md border p-2">
-          <div className="grid grid-cols-2 gap-2">
-            <CommitField
-              label="name"
-              value={attribute.name}
-              hint={namingHint(attribute.isStatic ? 'staticAttribute' : 'attribute', attribute.name)}
-              onCommit={(name) => update(attribute.key, { name })}
-            />
-            <CommitField
-              label="type"
-              value={attribute.type}
-              list={TYPE_LIST_ID}
-              onCommit={(type) => update(attribute.key, { type })}
-            />
-          </div>
-          <SelectField
-            label="visibility"
-            value={attribute.visibility}
-            options={VISIBILITY_OPTIONS}
-            onChange={(value) => update(attribute.key, { visibility: value as AttributeSnapshot['visibility'] })}
-          />
-          <div className="flex flex-wrap gap-x-3 gap-y-1">
-            <CheckField
-              label="isStatic"
-              checked={attribute.isStatic}
-              onChange={(isStatic) => update(attribute.key, { isStatic })}
-            />
-            <CheckField
-              label="isNullable"
-              checked={attribute.isNullable}
-              onChange={(isNullable) => update(attribute.key, { isNullable })}
-            />
-            <CheckField
-              label="isDerived"
-              checked={attribute.isDerived}
-              onChange={(isDerived) => update(attribute.key, { isDerived })}
-            />
-          </div>
-          <CommitField
-            label="defaultValue"
-            value={attribute.defaultValue ?? ''}
-            disabled={!attribute.isStatic && attribute.defaultValue === undefined}
-            onCommit={(value) => update(attribute.key, { defaultValue: value.trim() === '' ? null : value })}
-          />
-          <MemberActions
-            index={index}
-            count={attributes.length}
-            onMove={(offset) =>
-              runAction(() => moveMember(doc, diagramId, classKey, 'attributes', attribute.key, offset))
-            }
-            onDelete={() => runAction(() => deleteMember(doc, diagramId, classKey, 'attributes', attribute.key))}
-          />
-        </div>
+        <MemberRow
+          key={attribute.key}
+          testId="attribute-row"
+          index={index}
+          count={attributes.length}
+          onMove={(offset) =>
+            runAction(() => moveMember(doc, diagramId, classKey, 'attributes', attribute.key, offset))
+          }
+          onDelete={() => runAction(() => deleteMember(doc, diagramId, classKey, 'attributes', attribute.key))}
+          summary={summaryOf(attribute)}
+          main={
+            <>
+              <VisibilityField
+                value={attribute.visibility}
+                onChange={(visibility) => update(attribute.key, { visibility })}
+              />
+              <CommitField
+                label="name"
+                hideLabel
+                placeholder="name"
+                startHere={attribute.key === added}
+                value={attribute.name}
+                hint={namingHint(attribute.isStatic ? 'staticAttribute' : 'attribute', attribute.name)}
+                onCommit={(name) => update(attribute.key, { name })}
+              />
+              <CommitField
+                label="type"
+                hideLabel
+                placeholder="type"
+                value={attribute.type}
+                list={TYPE_LIST_ID}
+                onCommit={(type) => update(attribute.key, { type })}
+              />
+            </>
+          }
+          options={
+            <>
+              <div className="grid grid-cols-2 gap-x-2">
+                {FLAGS.map((flag) => (
+                  <CheckField
+                    key={flag}
+                    label={flag}
+                    checked={attribute[flag]}
+                    onChange={(checked) => update(attribute.key, { [flag]: checked })}
+                  />
+                ))}
+              </div>
+              <CommitField
+                label="defaultValue"
+                value={attribute.defaultValue ?? ''}
+                disabled={!attribute.isStatic && attribute.defaultValue === undefined}
+                onCommit={(value) => update(attribute.key, { defaultValue: value.trim() === '' ? null : value })}
+              />
+            </>
+          }
+        />
       ))}
     </Section>
-  )
-}
-
-export function MemberActions({
-  index,
-  count,
-  onMove,
-  onDelete,
-}: {
-  index: number
-  count: number
-  onMove: (offset: -1 | 1) => void
-  onDelete: () => void
-}) {
-  const { canEdit } = useDiagramContext()
-  return (
-    <div className="flex justify-end gap-1">
-      <IconButton label={messages.inspector.moveUp} disabled={!canEdit || index === 0} onClick={() => onMove(-1)}>
-        <ArrowUp />
-      </IconButton>
-      <IconButton
-        label={messages.inspector.moveDown}
-        disabled={!canEdit || index === count - 1}
-        onClick={() => onMove(1)}
-      >
-        <ArrowDown />
-      </IconButton>
-      <IconButton label={messages.inspector.remove} disabled={!canEdit} onClick={onDelete} className="text-destructive">
-        <Trash2 />
-      </IconButton>
-    </div>
   )
 }

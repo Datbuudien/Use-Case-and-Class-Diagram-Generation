@@ -58,10 +58,10 @@ export function RestoreChoiceForm({ busy, onChoose, onCancel }: RestoreChoiceFor
         )}
       </div>
       <p
-        className="flex items-start gap-2 rounded-lg border border-amber-500/40 bg-amber-500/10 px-2.5 py-2 text-xs"
+        className="flex items-start gap-2 border-warning/40 bg-warning/10 rounded-lg border px-3 py-2 text-xs leading-relaxed"
         data-testid="restore-discard-warning"
       >
-        <TriangleAlert className="mt-0.5 size-3.5 shrink-0 text-amber-600 dark:text-amber-400" aria-hidden />
+        <TriangleAlert className="mt-0.5 size-3.5 shrink-0 text-warning" aria-hidden />
         {messages.snapshots.restoreDiscardWarning}
       </p>
       <div className="flex flex-wrap justify-end gap-2">
@@ -78,7 +78,7 @@ export function RestoreChoiceForm({ busy, onChoose, onCancel }: RestoreChoiceFor
         >
           {messages.snapshots.restoreDiscard}
         </Button>
-        <Button type="submit" disabled={busy} data-testid="restore-choice-save">
+        <Button type="submit" loading={busy} data-testid="restore-choice-save">
           {busy ? messages.snapshots.restoring : messages.snapshots.restoreSave}
         </Button>
       </div>

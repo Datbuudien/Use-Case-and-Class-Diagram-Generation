@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react'
+import { act, fireEvent, screen, within } from '@testing-library/react'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import { messages } from '@/messages'
 import { fakeApi, json, problem, type Route } from '@/test/fake-api'
@@ -228,6 +228,23 @@ describe('AdminPage', () => {
     await user.clear(screen.getByTestId('admin-users-search'))
     await user.type(screen.getByTestId('admin-users-search'), 'nobody')
     expect(await screen.findByText(messages.stats.admin.usersNoMatch)).toBeInTheDocument()
+  })
+
+  it('stays on the page turned to right after the list appeared', async () => {
+    const many = Array.from({ length: 20 }, (_, i) => row(`u-${i}`, `user${i}@uml.test`, 0))
+    fakeApi({
+      ...session(ADMIN),
+      [OVERVIEW]: () => json(overview),
+      [usersKey()]: () => usersPage(many, { total: 45 }),
+      [usersKey(1)]: () => usersPage([row(IDLE, IDLE_EMAIL, 0)], { total: 45, page: 1 }),
+      'GET /api/stats/admin/quotas': () => json({ defaultLimit: 200_000, overrides: [] }),
+    })
+    renderRoutes(routes, '/admin')
+
+    fireEvent.click(await screen.findByTestId('admin-users-next'))
+    // Longer than the pause after typing: nothing was typed, so nothing may send the list back to its first page.
+    await act(() => new Promise((resolve) => setTimeout(resolve, 400)))
+    expect(screen.getByTestId('admin-users-page')).toHaveTextContent('Trang 2/3')
   })
 
   it('says when only the accounts with usage could be listed', async () => {

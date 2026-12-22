@@ -1,8 +1,10 @@
 import { Suspense } from 'react'
-import { AppHeader } from '@/app/AppHeader'
+import { AppShell } from '@/app/AppShell'
 import { isAdmin, useSession } from '@/features/auth'
 import { AdminDashboard } from '@/features/stats'
 import { messages } from '@/messages'
+import { PageHeader } from '@/shared/ui/page-header'
+import { LoadingState } from '@/shared/ui/state-view'
 
 /**
  * Platform-wide AI usage and per-user quota limits. The page only checks the role to avoid a screen of 403s; the
@@ -11,12 +13,11 @@ import { messages } from '@/messages'
 export function AdminPage() {
   const session = useSession()
   return (
-    <div className="min-h-svh">
-      <AppHeader />
-      <main className="mx-auto grid max-w-6xl gap-6 px-4 py-8 sm:px-6">
-        <h1 className="text-2xl font-semibold tracking-tight">{messages.stats.admin.title}</h1>
+    <AppShell>
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-6">
+        <PageHeader title={messages.stats.admin.title} description={messages.stats.admin.description} />
         {isAdmin(session.data) ? (
-          <Suspense fallback={<p className="text-muted-foreground text-sm">{messages.app.loading}</p>}>
+          <Suspense fallback={<LoadingState label={messages.app.loading} />}>
             <AdminDashboard currentUserId={session.data?.id ?? ''} />
           </Suspense>
         ) : (
@@ -24,7 +25,7 @@ export function AdminPage() {
             {messages.stats.forbidden}
           </p>
         )}
-      </main>
-    </div>
+      </div>
+    </AppShell>
   )
 }

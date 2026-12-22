@@ -10,7 +10,15 @@ import { errorMessage } from '@/shared/api/error-message'
 import { downloadBlob, downloadUrl } from '@/shared/lib/download'
 import { Button } from '@/shared/ui/button'
 import { Hint } from '@/shared/ui/hint'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/shared/ui/dropdown-menu'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/shared/ui/dropdown-menu'
+import { Spinner } from '@/shared/ui/spinner'
 import { renderDiagramImage, type ImageFormat } from './export-image'
 import { irJsonFile } from './export-json'
 import { fileNameFor } from './file-name'
@@ -88,22 +96,20 @@ export function ExportMenu({ diagram, projectName, projectId }: ExportMenuProps)
       <Hint label={messages.export.menu}>
         <DropdownMenuTrigger asChild>
           <Button
-            variant="ghost"
-            size="icon-sm"
+            variant="outline"
+            size="icon"
             aria-label={messages.export.menu}
             disabled={!diagram || busy}
             data-testid="export-menu"
           >
-            <Download />
+            {busy ? <Spinner /> : <Download />}
           </Button>
         </DropdownMenuTrigger>
       </Hint>
-      <DropdownMenuContent align="end">
+      <DropdownMenuContent align="end" className="w-56">
+        <DropdownMenuLabel>{messages.export.diagramGroup}</DropdownMenuLabel>
         <DropdownMenuItem data-testid="export-json" onSelect={exportJson}>
           <FileJson /> {messages.export.json}
-        </DropdownMenuItem>
-        <DropdownMenuItem data-testid="export-project" onSelect={exportProject}>
-          <FolderDown /> {messages.export.project}
         </DropdownMenuItem>
         <DropdownMenuItem data-testid="export-png" onSelect={() => void exportImage('png')}>
           <ImageIcon /> {messages.export.png}
@@ -116,6 +122,10 @@ export function ExportMenu({ diagram, projectName, projectId }: ExportMenuProps)
             <FileCode /> {messages.export.plantuml}
           </DropdownMenuItem>
         )}
+        <DropdownMenuSeparator />
+        <DropdownMenuItem data-testid="export-project" onSelect={exportProject}>
+          <FolderDown /> {messages.export.project}
+        </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>
   )

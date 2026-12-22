@@ -1,9 +1,12 @@
 import type { DiagramInfo } from '@uml/diagram-core'
-import { ArrowUp, Loader2, Pencil, Sparkles, Square } from 'lucide-react'
+import { ArrowUp, Check, Pencil, Sparkles, Square } from 'lucide-react'
 import { useEffect, useId, useRef, type KeyboardEvent, type ReactNode } from 'react'
 import { cn } from 'cn'
 import { messages } from '@/messages'
 import { Button } from '@/shared/ui/button'
+import { Segmented } from '@/shared/ui/segmented'
+import { Spinner } from '@/shared/ui/spinner'
+import { CHOICE, choiceTone } from './choice-style'
 import { chosenTargets, type GenerateTargets, type Placement } from './generate-plan'
 import type { Task } from './thread'
 
@@ -44,35 +47,16 @@ export type AiComposerProps = {
   focusRequest?: number
 }
 
-function Chip({
-  pressed,
-  onClick,
-  children,
-  testId,
-  disabled,
-}: {
-  pressed: boolean
-  onClick: () => void
-  children: ReactNode
-  testId: string
-  disabled?: boolean
-}) {
+/** One line of the request's options: what is being chosen, then the choices. */
+function Option({ label, children }: { label: string; children: ReactNode }) {
+  const id = useId()
   return (
-    <button
-      type="button"
-      aria-pressed={pressed}
-      disabled={disabled}
-      data-testid={testId}
-      onClick={onClick}
-      className={cn(
-        'flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] transition-colors disabled:opacity-50',
-        pressed
-          ? 'border-brand-500/50 bg-brand-500/10 text-brand-600 dark:text-brand-300'
-          : 'text-muted-foreground hover:bg-muted',
-      )}
-    >
-      {children}
-    </button>
+    <div role="group" aria-labelledby={id} className="flex min-h-7 items-center justify-between gap-2">
+      <span id={id} className="text-muted-foreground shrink-0 text-xs">
+        {label}
+      </span>
+      <div className="flex min-w-0 items-center gap-1">{children}</div>
+    </div>
   )
 }
 
@@ -134,126 +118,135 @@ export function AiComposer({
     task === 'generate' ? chat.placeholderGenerate : chat.placeholderEdit[activeDiagram?.type ?? 'usecase']
 
   return (
-    <div className="flex shrink-0 flex-col gap-1.5">
+    <div className="flex shrink-0 flex-col gap-2">
       {confirming && <ConfirmReplace onConfirm={onConfirm} onDismiss={onDismissConfirm} />}
       <form
         data-testid="ai-composer"
         data-task={task}
-        className="bg-background focus-within:border-brand-500/60 focus-within:ring-brand-500/15 flex flex-col gap-1.5 rounded-2xl border p-2 shadow-sm transition-shadow focus-within:ring-3"
+        className="flex flex-col gap-2"
         onSubmit={(event) => {
           event.preventDefault()
           submit()
         }}
       >
-        <textarea
-          ref={input}
-          rows={1}
-          value={text}
+        <Segmented
+          label={chat.modeLabel}
+          value={task}
           disabled={busy}
-          aria-label={placeholder}
-          aria-invalid={tooLong}
-          aria-describedby={writerHint ? hintId : undefined}
-          placeholder={placeholder}
-          data-testid="ai-input"
-          className="placeholder:text-muted-foreground field-sizing-content max-h-40 min-h-9 w-full resize-none bg-transparent px-1.5 py-1 text-xs leading-relaxed outline-none disabled:opacity-60"
-          onChange={(event) => {
-            onTextChange(event.target.value)
+          className="flex w-full"
+          options={[
+            { value: 'generate', label: chat.modeGenerate, icon: Sparkles, testId: 'ai-mode-generate' },
+            {
+              value: 'edit',
+              label: chat.modeEdit,
+              icon: Pencil,
+              disabled: !activeDiagram,
+              testId: 'ai-mode-edit',
+            },
+          ]}
+          onChange={(value) => {
+            onTaskChange(value)
             if (confirming) onDismissConfirm()
           }}
-          onKeyDown={onKeyDown}
         />
-        {task === 'generate' && (
-          <div className="flex flex-wrap items-center gap-1 px-1" data-testid="ai-generate-options">
-            {(['usecase', 'class'] as const).map((kind) => (
-              <Chip
-                key={kind}
-                pressed={targets[kind]}
-                disabled={busy}
-                testId={`ai-target-${kind}`}
-                onClick={() => {
-                  onTargetsChange({ ...targets, [kind]: !targets[kind] })
-                  if (confirming) onDismissConfirm()
-                }}
-              >
-                {kind === 'usecase' ? messages.ai.targetUsecase : messages.ai.targetClass}
-              </Chip>
-            ))}
-            <span className="bg-border mx-0.5 h-3.5 w-px" aria-hidden />
-            {(['replace', 'new-tabs'] as const).map((value) => (
-              <Chip
-                key={value}
-                pressed={placement === value}
-                disabled={busy}
-                testId={`ai-placement-${value}`}
-                onClick={() => {
-                  onPlacementChange(value)
-                  if (confirming) onDismissConfirm()
-                }}
-              >
-                {value === 'replace' ? chat.placementReplace : chat.placementNewTabs}
-              </Chip>
-            ))}
-          </div>
-        )}
-        <div className="flex items-center justify-between gap-2">
-          <div className="bg-muted flex rounded-full p-0.5" role="group" aria-label={chat.modeLabel}>
-            {(['generate', 'edit'] as const).map((value) => {
-              const Icon = value === 'generate' ? Sparkles : Pencil
-              const selected = task === value
-              return (
+        {task === 'generate' ? (
+          <div className="flex flex-col gap-1" data-testid="ai-generate-options">
+            <Option label={chat.targetsLabel}>
+              {(['usecase', 'class'] as const).map((kind) => (
+                <button
+                  key={kind}
+                  type="button"
+                  aria-pressed={targets[kind]}
+                  disabled={busy}
+                  data-testid={`ai-target-${kind}`}
+                  className={cn(CHOICE, choiceTone(targets[kind]))}
+                  onClick={() => {
+                    onTargetsChange({ ...targets, [kind]: !targets[kind] })
+                    if (confirming) onDismissConfirm()
+                  }}
+                >
+                  {targets[kind] && <Check aria-hidden className="size-3" />}
+                  {kind === 'usecase' ? messages.ai.targetUsecase : messages.ai.targetClass}
+                </button>
+              ))}
+            </Option>
+            <Option label={chat.placementLabel}>
+              {(['replace', 'new-tabs'] as const).map((value) => (
                 <button
                   key={value}
                   type="button"
-                  aria-pressed={selected}
-                  disabled={busy || (value === 'edit' && !activeDiagram)}
-                  data-testid={`ai-mode-${value}`}
+                  aria-pressed={placement === value}
+                  disabled={busy}
+                  data-testid={`ai-placement-${value}`}
+                  className={cn(CHOICE, choiceTone(placement === value))}
                   onClick={() => {
-                    onTaskChange(value)
+                    onPlacementChange(value)
                     if (confirming) onDismissConfirm()
                   }}
-                  className={cn(
-                    'flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors disabled:opacity-50',
-                    selected
-                      ? 'bg-background text-foreground shadow-sm'
-                      : 'text-muted-foreground hover:text-foreground',
-                  )}
                 >
-                  <Icon className="size-3" aria-hidden />
-                  {value === 'generate' ? chat.modeGenerate : chat.modeEdit}
+                  {value === 'replace' ? chat.placementReplace : chat.placementNewTabs}
                 </button>
-              )
-            })}
+              ))}
+            </Option>
           </div>
-          <div className="flex items-center gap-2">
-            {text.length > MAX_PROMPT_CHARS * 0.8 && (
-              <span className={cn('text-[10px] tabular-nums', tooLong ? 'text-destructive' : 'text-muted-foreground')}>
-                {messages.ai.characters(text.length, MAX_PROMPT_CHARS)}
-              </span>
-            )}
+        ) : (
+          activeDiagram && (
+            <p className="text-muted-foreground truncate text-xs" title={activeDiagram.name}>
+              {chat.editing(activeDiagram.name)}
+            </p>
+          )
+        )}
+        <div className="bg-card border-input focus-within:border-ai focus-within:ring-ai/25 flex flex-col rounded-lg border shadow-xs transition-shadow duration-150 focus-within:ring-3">
+          <textarea
+            ref={input}
+            rows={3}
+            value={text}
+            disabled={busy}
+            aria-label={placeholder}
+            aria-invalid={tooLong}
+            aria-describedby={writerHint ? hintId : undefined}
+            placeholder={placeholder}
+            data-testid="ai-input"
+            className="placeholder:text-muted-foreground field-sizing-content max-h-48 min-h-18 w-full resize-none bg-transparent px-3 pt-2.5 pb-1 text-[13px] leading-relaxed outline-none disabled:opacity-60"
+            onChange={(event) => {
+              onTextChange(event.target.value)
+              if (confirming) onDismissConfirm()
+            }}
+            onKeyDown={onKeyDown}
+          />
+          <div className="flex items-center justify-between gap-2 py-1.5 pr-1.5 pl-3">
+            <span
+              className={cn('min-w-0 truncate text-[11px]', tooLong ? 'text-destructive' : 'text-muted-foreground')}
+            >
+              {text.length > MAX_PROMPT_CHARS * 0.8 ? (
+                <span className="tabular-nums">{messages.ai.characters(text.length, MAX_PROMPT_CHARS)}</span>
+              ) : (
+                chat.sendHint
+              )}
+            </span>
             {busy ? (
               cancellable ? (
                 <Button
                   type="button"
-                  size="icon-sm"
+                  size="sm"
                   variant="outline"
-                  className="rounded-full"
                   aria-label={stopLabel}
                   title={stopLabel}
                   data-testid="ai-cancel"
                   onClick={onCancel}
                 >
-                  <Square className="size-3 fill-current" />
+                  <Square className="size-2.5 fill-current" /> {chat.stopShort}
                 </Button>
               ) : (
-                <Button type="button" size="icon-sm" className="rounded-full" disabled aria-label={chat.send}>
-                  <Loader2 className="animate-spin" />
+                <Button type="button" size="icon-sm" variant="ai" disabled aria-label={chat.send}>
+                  <Spinner />
                 </Button>
               )
             ) : (
               <Button
                 type="submit"
                 size="icon-sm"
-                className="rounded-full"
+                variant="ai"
                 disabled={!ready}
                 aria-label={chat.send}
                 title={chat.sendHint}
@@ -267,7 +260,7 @@ export function AiComposer({
       </form>
       {/* Only the way out shows; what the writer will do is the input's description, read by a screen reader. */}
       {writerHint && (
-        <div className="flex items-center px-1" data-testid="ai-writer-hint">
+        <div className="flex items-center" data-testid="ai-writer-hint">
           <span id={hintId} className="sr-only">
             {messages.ai.writer.shortHint}
           </span>
@@ -275,7 +268,7 @@ export function AiComposer({
             type="button"
             variant="link"
             size="sm"
-            className="h-auto p-0 text-[11px]"
+            className="text-ai-text h-auto p-0 text-xs"
             disabled={!ready}
             title={messages.ai.writer.shortHint}
             data-testid="ai-direct"
@@ -296,24 +289,17 @@ function ConfirmReplace({ onConfirm, onDismiss }: { onConfirm: () => void; onDis
   useEffect(() => yes.current?.focus(), [])
   return (
     <div
-      className="flex flex-col gap-2 rounded-xl border border-amber-500/40 bg-amber-500/10 p-2.5"
+      className="border-warning/40 bg-warning/10 flex flex-col gap-2.5 rounded-lg border p-3"
       data-testid="ai-confirm-replace"
       role="alertdialog"
       aria-label={messages.ai.confirmReplace}
     >
-      <p className="text-xs">{messages.ai.confirmReplace}</p>
+      <p className="text-xs leading-relaxed">{messages.ai.confirmReplace}</p>
       <div className="flex gap-2">
-        <Button
-          ref={yes}
-          size="sm"
-          className="h-7 text-xs"
-          data-testid="ai-confirm-replace-yes"
-          type="button"
-          onClick={onConfirm}
-        >
+        <Button ref={yes} size="sm" variant="ai" data-testid="ai-confirm-replace-yes" type="button" onClick={onConfirm}>
           {messages.ai.generate}
         </Button>
-        <Button size="sm" variant="ghost" className="h-7 text-xs" type="button" onClick={onDismiss}>
+        <Button size="sm" variant="ghost" type="button" onClick={onDismiss}>
           {messages.ai.cancel}
         </Button>
       </div>

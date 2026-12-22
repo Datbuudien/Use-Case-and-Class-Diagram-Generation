@@ -493,6 +493,34 @@ describe('the AI panel', () => {
     await waitFor(() => expect(api.calledWith('GET /api/ai/jobs/j1')).toBe(1))
   })
 
+  it('does not claim that an old job changed nothing once its record has left the document', async () => {
+    fakeApi({
+      ...session,
+      [HISTORY]: () =>
+        json({
+          items: [
+            {
+              id: 'j1',
+              projectId: PROJECT_ID,
+              task: 'edit',
+              status: 'succeeded',
+              stage: 'done',
+              prompt: 'Thêm actor Thủ thư',
+              createdAt: '2026-10-30T03:00:00Z',
+              finishedAt: null,
+            },
+          ],
+          page: 0,
+          size: 10,
+          total: 1,
+        }),
+    })
+    setup()
+    const turn = await screen.findByTestId('ai-turn')
+    expect(turn).toHaveTextContent(messages.ai.history.statuses.succeeded)
+    expect(turn).not.toHaveTextContent(messages.ai.chat.doneSummary(0))
+  })
+
   it('offers the whole of a long request after a reload, though the history lists it shortened', async () => {
     const whole = `Quy trình của Người quản lý thư viện: ${'quản lý sách, độc giả và phiếu mượn. '.repeat(12)}Kết thúc.`
     const api = fakeApi({

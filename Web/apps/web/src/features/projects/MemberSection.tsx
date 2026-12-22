@@ -5,8 +5,12 @@ import { messages } from '@/messages'
 import { cn } from '@/shared/lib/utils'
 import { errorMessage } from '@/shared/api/error-message'
 import { formatDateTime } from '@/shared/lib/format-date'
+import { Avatar } from '@/shared/ui/avatar'
+import { Badge } from '@/shared/ui/badge'
 import { Button } from '@/shared/ui/button'
+import { IconButton } from '@/shared/ui/icon-button'
 import { NativeSelect } from '@/shared/ui/native-select'
+import { Skeleton } from '@/shared/ui/skeleton'
 import { shortAccount } from './account'
 import type { ProjectMember, ProjectRole } from './api'
 import { useChangeMemberRole, useProjectDetail, useRemoveMember } from './queries'
@@ -34,11 +38,9 @@ export function MemberSection({
 
   return (
     <section className="grid gap-3">
-      <h3 className="text-muted-foreground text-xs font-medium tracking-wide uppercase">
-        {messages.share.membersTitle}
-      </h3>
+      <h3 className="text-sm font-semibold">{messages.share.membersTitle}</h3>
 
-      {detail.isPending && <p className="text-muted-foreground text-sm">{messages.app.loading}</p>}
+      {detail.isPending && <Skeleton className="h-24" />}
       {detail.isError && (
         <p role="alert" className="text-destructive text-sm">
           {messages.share.membersLoadFailed}
@@ -46,7 +48,7 @@ export function MemberSection({
       )}
       {detail.data && (
         <>
-          <ul data-testid="member-list">
+          <ul className="max-h-60 divide-y overflow-y-auto rounded-lg border" data-testid="member-list">
             {detail.data.members.map((member) => (
               <MemberRow
                 key={member.userId}
@@ -102,8 +104,9 @@ function MemberRow({ member, isMe, busy, confirming, onRole, onAsk, onCancel, on
   const account = member.email ?? shortAccount(member.userId)
 
   return (
-    <li className="flex flex-wrap items-center justify-between gap-2 border-t py-2 text-sm" data-testid="member-row">
-      <div className="min-w-0">
+    <li className="flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2 text-sm" data-testid="member-row">
+      <Avatar name={account} initials={account.slice(0, 2).toUpperCase()} aria-hidden />
+      <div className="min-w-0 flex-1 basis-40">
         {/* The account id only tells other members apart; you know which one is you. */}
         <p className="font-medium break-all">
           {isMe ? messages.share.you : <span className={cn(!member.email && 'font-mono')}>{account}</span>}
@@ -112,30 +115,23 @@ function MemberRow({ member, isMe, busy, confirming, onRole, onAsk, onCancel, on
       </div>
 
       {isMe ? (
-        <span className="text-muted-foreground">{messages.projects.roles[member.role]}</span>
+        <Badge>{messages.projects.roles[member.role]}</Badge>
       ) : confirming ? (
         <div className="flex items-center gap-2">
           <span className="text-xs">{messages.share.removeMemberTitle}</span>
-          <Button
-            size="sm"
-            variant="destructive"
-            disabled={busy}
-            data-testid="member-remove-confirm"
-            onClick={onConfirm}
-          >
+          <Button size="sm" variant="danger" loading={busy} data-testid="member-remove-confirm" onClick={onConfirm}>
             {messages.share.removeMemberConfirm}
           </Button>
-          <Button size="sm" variant="ghost" disabled={busy} onClick={onCancel}>
+          <Button size="sm" variant="outline" disabled={busy} onClick={onCancel}>
             {messages.projects.cancel}
           </Button>
         </div>
       ) : (
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1">
           <NativeSelect
             aria-label={messages.share.memberRole(account)}
             value={member.role}
             disabled={busy}
-            className="w-36"
             data-testid="member-role"
             onChange={(event) => onRole(event.target.value as ProjectRole)}
           >
@@ -145,16 +141,15 @@ function MemberRow({ member, isMe, busy, confirming, onRole, onAsk, onCancel, on
               </option>
             ))}
           </NativeSelect>
-          <Button
-            size="sm"
-            variant="ghost"
+          <IconButton
+            label={messages.share.removeMember}
             disabled={busy}
-            aria-label={messages.share.removeMember}
+            className="hover:text-destructive"
             data-testid="member-remove"
             onClick={onAsk}
           >
             <UserMinus />
-          </Button>
+          </IconButton>
         </div>
       )}
     </li>

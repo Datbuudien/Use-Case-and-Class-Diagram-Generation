@@ -1,7 +1,9 @@
-import { Eye, Wifi, WifiOff } from 'lucide-react'
+import { CloudCheck, CloudOff, CloudUpload, Eye } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { messages } from '@/messages'
 import { cn } from '@/shared/lib/utils'
+import { Badge } from '@/shared/ui/badge'
+import { Spinner } from '@/shared/ui/spinner'
 import type { CollabState } from './collab-context'
 
 const STATUS_LABEL: Record<CollabState['status'], string> = {
@@ -40,39 +42,51 @@ function useSettled(value: number, delayMs: number): number {
   return overdue && pending ? value : 0
 }
 
+const STATUS_STYLE: Record<CollabState['status'], string> = {
+  connecting: 'text-warning',
+  connected: 'text-muted-foreground',
+  disconnected: 'text-destructive',
+}
+
+function StatusIcon({ status }: { status: CollabState['status'] }) {
+  if (status === 'connecting') return <Spinner className="size-3.5" />
+  return status === 'connected' ? (
+    <CloudCheck aria-hidden className="text-success size-3.5" />
+  ) : (
+    <CloudOff aria-hidden className="size-3.5" />
+  )
+}
+
 /**
  * Connection of this tab to the collaboration server. In local mode there is no server to report on, so nothing is
- * shown; a viewer is told why the editor is inert.
+ * shown; a viewer is told why the editor is inert. On a narrow screen the words of a good connection give way to
+ * their icon, while anything wrong stays spelled out.
  */
 export function CollabStatusBadge({ state }: { state: CollabState }) {
   const { provider, status, unsynced, role } = state
-  const offline = status !== 'connected'
   const pending = useSettled(unsynced, UNSYNCED_GRACE_MS)
 
   return (
-    <div className="flex items-center gap-2 text-xs" data-testid="collab-status">
+    <div className="flex shrink-0 items-center gap-2 text-xs" data-testid="collab-status">
       {role === 'viewer' && (
-        <span
-          title={messages.collab.viewerHint}
-          className="border-border text-muted-foreground flex items-center gap-1 rounded border px-1.5 py-0.5"
-        >
-          <Eye className="size-3" /> {messages.collab.viewer}
-        </span>
+        <Badge tone="warning" title={messages.collab.viewerHint}>
+          <Eye aria-hidden /> {messages.collab.viewer}
+        </Badge>
       )}
       {provider && (
         <span
           data-status={status}
-          title={offline ? messages.collab.offlineHint : undefined}
-          className={cn('flex items-center gap-1', offline ? 'text-destructive' : 'text-muted-foreground')}
+          title={status === 'connected' ? messages.collab.connectedHint : messages.collab.offlineHint}
+          className={cn('flex items-center gap-1.5', STATUS_STYLE[status])}
         >
-          {offline ? <WifiOff className="size-3" /> : <Wifi className="size-3" />}
-          {STATUS_LABEL[status]}
+          <StatusIcon status={status} />
+          <span className={status === 'connected' ? 'max-md:sr-only' : 'max-sm:sr-only'}>{STATUS_LABEL[status]}</span>
         </span>
       )}
       {provider && pending > 0 && (
-        <span className="flex items-center gap-1 text-amber-600 dark:text-amber-400" data-testid="collab-unsynced">
-          <span className="size-1.5 rounded-full bg-current" aria-hidden />
-          {messages.collab.unsynced(pending)}
+        <span className="text-warning flex items-center gap-1.5" data-testid="collab-unsynced">
+          <CloudUpload aria-hidden className="size-3.5" />
+          <span className="max-lg:sr-only">{messages.collab.unsynced(pending)}</span>
         </span>
       )}
     </div>

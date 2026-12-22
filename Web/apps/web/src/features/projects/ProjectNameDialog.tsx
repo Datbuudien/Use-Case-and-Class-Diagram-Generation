@@ -2,7 +2,8 @@ import { useState, type FormEvent, type ReactNode } from 'react'
 import { messages } from '@/messages'
 import { errorMessage } from '@/shared/api/error-message'
 import { Button } from '@/shared/ui/button'
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/shared/ui/dialog'
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from '@/shared/ui/dialog'
+import { FormAlert } from '@/shared/ui/form-alert'
 import { Input } from '@/shared/ui/input'
 import { Label } from '@/shared/ui/label'
 import { PROJECT_NAME_MAX_LENGTH } from './api'
@@ -87,25 +88,21 @@ export function ProjectNameDialog({
               aria-invalid={touched && invalid !== null}
               onChange={(event) => setName(event.target.value)}
             />
+            {touched && invalid !== null && (
+              <p role="alert" className="text-destructive text-xs">
+                {invalid}
+              </p>
+            )}
           </div>
-          {touched && invalid !== null && (
-            <p role="alert" className="text-destructive text-sm">
-              {invalid}
-            </p>
-          )}
-          {error !== null && (
-            <p role="alert" className="text-destructive text-sm">
-              {errorMessage(error)}
-            </p>
-          )}
-          <div className="flex justify-end gap-2">
-            <Button type="button" variant="ghost" disabled={pending} onClick={() => onOpenChange(false)}>
+          {error !== null && <FormAlert>{errorMessage(error)}</FormAlert>}
+          <DialogFooter>
+            <Button type="button" variant="outline" disabled={pending} onClick={() => onOpenChange(false)}>
               {messages.projects.cancel}
             </Button>
-            <Button type="submit" disabled={pending} data-testid={`${testId}-submit`}>
+            <Button type="submit" loading={pending} data-testid={`${testId}-submit`}>
               {pending ? pendingLabel : submitLabel}
             </Button>
-          </div>
+          </DialogFooter>
         </form>
       </DialogContent>
     </Dialog>

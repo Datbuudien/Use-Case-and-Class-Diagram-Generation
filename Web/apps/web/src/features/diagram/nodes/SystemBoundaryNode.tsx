@@ -80,7 +80,7 @@ export const SystemBoundaryNode = memo(function SystemBoundaryNode({
           {data.outside > 0 && (
             <span
               data-testid="boundary-outside"
-              className="inline-flex items-center gap-1 rounded-md bg-amber-100 px-1.5 py-0.5 text-[11px] font-medium text-amber-900 dark:bg-amber-950 dark:text-amber-200"
+              className="inline-flex items-center gap-1 rounded-md border border-warning/40 bg-[var(--uml-node-bg)] px-1.5 py-0.5 text-[11px] font-medium text-warning"
             >
               <TriangleAlert className="size-3" />
               {messages.systemFrame.outside(data.outside)}

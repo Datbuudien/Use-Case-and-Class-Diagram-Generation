@@ -4,7 +4,7 @@ import { errorMessage } from '@/shared/api/error-message'
 import { formatInteger } from '@/shared/lib/format-number'
 import { lastDays, quotaGauge, tokensPerDay } from './chart-data'
 import type { RangeDays } from './helpers'
-import { LoadFailed, Panel, RangePicker, StatTile } from './parts'
+import { LoadFailed, LoadingBlock, Panel, RangePicker, StatTile } from './parts'
 import { QuotaMeter } from './QuotaMeter'
 import { useMyQuota, useMyUsage } from './queries'
 import { TokensChart } from './TokensChart'
@@ -25,14 +25,14 @@ export function UsageDashboard({ email }: { email: string }) {
         ) : quota.isError ? (
           <LoadFailed message={errorMessage(quota.error)} onRetry={() => void quota.refetch()} />
         ) : (
-          <p className="text-muted-foreground text-sm">{messages.app.loading}</p>
+          <LoadingBlock className="h-14" />
         )}
       </Panel>
 
       <Panel title={text.usage.perDay} actions={<RangePicker value={days} onChange={setDays} />} testId="usage-tokens">
         {usage.data ? (
           <>
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
               <StatTile
                 label={text.usage.totalTokens}
                 value={formatInteger(usage.data.totals.tokensIn + usage.data.totals.tokensOut)}
@@ -55,7 +55,7 @@ export function UsageDashboard({ email }: { email: string }) {
         ) : usage.isError ? (
           <LoadFailed message={text.loadFailed} onRetry={() => void usage.refetch()} />
         ) : (
-          <p className="text-muted-foreground text-sm">{messages.app.loading}</p>
+          <LoadingBlock className="h-80" />
         )}
       </Panel>
     </div>

@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { messages } from '@/messages'
 import { Button } from '@/shared/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/shared/ui/dialog'
+import { IconButton } from '@/shared/ui/icon-button'
 import { MemberSection } from './MemberSection'
 import { ShareLinkSection } from './ShareLinkSection'
 import type { Project } from './api'
@@ -12,7 +13,16 @@ import type { Project } from './api'
  * revoking a link and changing a role are all owner-only, so the whole dialog is — the service refuses those calls
  * from anybody else anyway, and offering them would promise something that cannot happen.
  */
-export function ShareDialog({ project, currentUserId }: { project: Project; currentUserId: string }) {
+export function ShareDialog({
+  project,
+  currentUserId,
+  iconOnly = false,
+}: {
+  project: Project
+  currentUserId: string
+  /** Where there is no room for the word: the icon, with the word as its name and tooltip. */
+  iconOnly?: boolean
+}) {
   const [open, setOpen] = useState(false)
 
   if (project.role !== 'owner') return null
@@ -20,13 +30,19 @@ export function ShareDialog({ project, currentUserId }: { project: Project; curr
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button variant="ghost" size="sm" data-testid="project-share">
-          <Share2 /> {messages.share.action}
-        </Button>
+        {iconOnly ? (
+          <IconButton label={messages.share.action} data-testid="project-share">
+            <Share2 />
+          </IconButton>
+        ) : (
+          <Button variant="outline" data-testid="project-share">
+            <Share2 /> <span className="max-md:sr-only">{messages.share.action}</span>
+          </Button>
+        )}
       </DialogTrigger>
-      <DialogContent className="sm:max-w-xl">
+      <DialogContent className="gap-5 sm:max-w-xl">
         <DialogHeader>
-          <DialogTitle>{messages.share.title(project.name)}</DialogTitle>
+          <DialogTitle className="line-clamp-2 break-words">{messages.share.title(project.name)}</DialogTitle>
           <DialogDescription>{messages.share.description}</DialogDescription>
         </DialogHeader>
         <ShareLinkSection projectId={project.id} open={open} />

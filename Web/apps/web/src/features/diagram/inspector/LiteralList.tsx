@@ -1,11 +1,10 @@
 import { addLiteral, deleteLiteral, moveLiteral, renameLiteral } from '@uml/diagram-core'
-import { Plus } from 'lucide-react'
 import { messages } from '@/messages'
 import { runAction } from '../actions'
 import { useDiagramContext } from '../canvas/diagram-context'
 import { namingHint } from '../naming-hints'
-import { MemberActions } from './AttributeList'
-import { CommitField, IconButton, Section } from './fields'
+import { CommitField, Section } from './fields'
+import { MemberActions } from './MemberRow'
 
 /** Enum literals, addressed by value (unique by lint). */
 export function LiteralList({ classKey, literals }: { classKey: string; literals: readonly string[] }) {
@@ -13,21 +12,21 @@ export function LiteralList({ classKey, literals }: { classKey: string; literals
   return (
     <Section
       title={messages.inspector.literals}
-      action={
-        <IconButton
-          label={messages.inspector.add}
-          disabled={!canEdit}
-          onClick={() => runAction(() => addLiteral(doc, diagramId, classKey))}
-        >
-          <Plus />
-        </IconButton>
-      }
+      count={literals.length}
+      addLabel={messages.inspector.addLiteral}
+      disabled={!canEdit}
+      onAdd={() => runAction(() => addLiteral(doc, diagramId, classKey))}
     >
-      {literals.length === 0 && <p className="text-[11px] text-muted-foreground">{messages.inspector.none}</p>}
+      {literals.length === 0 && <p className="text-muted-foreground text-xs">{messages.inspector.none}</p>}
       {literals.map((literal, index) => (
-        <div key={literal} data-testid="literal-row" className="flex flex-col gap-1 rounded-md border p-2">
+        <div
+          key={literal}
+          data-testid="literal-row"
+          className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-1 [&>:last-child]:h-7"
+        >
           <CommitField
             label="literal"
+            hideLabel
             value={literal}
             hint={namingHint('literal', literal)}
             onCommit={(next) => runAction(() => renameLiteral(doc, diagramId, classKey, literal, next))}

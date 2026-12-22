@@ -3,8 +3,6 @@ import {
   Background,
   BackgroundVariant,
   ConnectionMode,
-  ControlButton,
-  Controls,
   MiniMap,
   ReactFlow,
   SelectionMode,
@@ -17,7 +15,6 @@ import {
   type FinalConnectionState,
   type OnSelectionChangeParams,
 } from '@xyflow/react'
-import { Map as MapIcon, SquareDashedMousePointer, Trash2 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useState, type DragEvent, type PointerEvent } from 'react'
 import { toast } from 'sonner'
 import { RemoteCursors, useAiHighlight, useCollab, usePeerSelection, usePublishPresence } from '@/features/collab'
@@ -27,7 +24,7 @@ import { runAction } from '../actions'
 import { EdgeContextMenu, type EdgeMenuState } from '../edges/EdgeContextMenu'
 import { UmlMarkerDefs } from '../edges/UmlMarkerDefs'
 import { useEditorStore } from '../editor-store'
-import { deleteSelection } from '../element-actions'
+import { deletableKeys, deleteSelection } from '../element-actions'
 import { addPaletteNode, isPaletteKind, PALETTE_MIME } from '../palette/palette-items'
 import { stageEdges, stageNodes } from '../reveal/reveal-plan'
 import { RevealPrompt } from '../reveal/RevealPrompt'
@@ -42,6 +39,7 @@ import {
   type ConnectionPlan,
   type DropCandidate,
 } from './connection'
+import { FIT_VIEW } from './fit-view'
 import { decorateEdges, decorateNodes } from './decorate'
 import { useDiagramContext } from './diagram-context'
 import { EmptyDiagramHint } from './EmptyDiagramHint'
@@ -62,7 +60,7 @@ function FitOnOpen({ hasContent }: { hasContent: boolean }) {
   useEffect(() => {
     if (!pending || !initialized) return
     const frame = requestAnimationFrame(() => {
-      void fitView({ padding: 0.1, maxZoom: 1 })
+      void fitView(FIT_VIEW)
       setPending(false)
     })
     return () => cancelAnimationFrame(frame)
@@ -102,25 +100,33 @@ function FitOnAiBatch({ touched, staging }: { touched: ReadonlySet<string>; stag
   return null
 }
 
+/** Where a diagram nobody has drawn in yet starts: its system frame a little off the corner of the canvas. */
+const START_VIEWPORT = { x: 40, y: 40, zoom: 1 }
+
 /** Room for the panel to take its width before the view is measured against it. */
 const PANEL_FIT_MS = 250
 
 /**
- * The AI panel takes its width from the canvas, which would leave the right of the diagram behind it. When it opens
- * and something no longer fits, the view zooms out just enough — never in, and not at all when everything still fits.
+ * The panel on the right takes its width from the canvas, which would leave that side of the diagram behind it. When
+ * the canvas gets narrower that way and something no longer fits, the view zooms out just enough — never in, and not
+ * at all when everything still fits.
  */
-function FitBesideAiPanel() {
-  const open = useEditorStore((state) => state.aiPanelOpen)
+function FitBesidePanel() {
+  // The assistant is the wider of the two, so it also counts as a step up from the properties.
+  const taken = useEditorStore((state) => (state.aiPanelOpen ? 2 : state.inspectorOpen ? 1 : 0))
   const { fitView, getNodes, getNodesBounds, getViewport } = useReactFlow()
   const size = useStoreApi()
-  const [wasOpen, setWasOpen] = useState(open)
+  const [wasTaken, setWasTaken] = useState(taken)
   useEffect(() => {
-    if (open === wasOpen) return
+    if (taken === wasTaken) return
+    // Still the old width here: the canvas is measured again after this. On a small screen the panel lies over the
+    // canvas instead, which keeps its width and its view.
+    const before = size.getState().width
     const timer = setTimeout(() => {
-      setWasOpen(open)
+      setWasTaken(taken)
       const nodes = getNodes()
-      if (!open || nodes.length === 0) return
       const { width, height } = size.getState()
+      if (width >= before || nodes.length === 0) return
       const { x, y, zoom } = getViewport()
       const bounds = getNodesBounds(nodes)
       const fits =
@@ -131,7 +137,7 @@ function FitBesideAiPanel() {
       if (!fits) void fitView({ padding: 0.1, maxZoom: zoom, duration: PANEL_FIT_MS })
     }, PANEL_FIT_MS)
     return () => clearTimeout(timer)
-  }, [open, wasOpen, fitView, getNodes, getNodesBounds, getViewport, size])
+  }, [taken, wasTaken, fitView, getNodes, getNodesBounds, getViewport, size])
   return null
 }
 
@@ -179,7 +185,6 @@ export function DiagramCanvas() {
   const selectMode = useEditorStore((state) => state.selectMode)
   const setSelectMode = useEditorStore((state) => state.setSelectMode)
   const minimapOpen = useEditorStore((state) => state.minimapOpen)
-  const setMinimapOpen = useEditorStore((state) => state.setMinimapOpen)
   const [menu, setMenu] = useState<EdgeMenuState | null>(null)
 
   const peerSelection = usePeerSelection(provider, diagramId)
@@ -274,11 +279,8 @@ export function DiagramCanvas() {
     runAction(() => addPaletteNode(doc, diagramId, kind, center))
   }
 
-  const systemKeys = new Set(snapshot.nodes.filter((node) => node.nodeType === 'system').map((node) => node.key))
-  // The boundary is drawn around the use cases, not drawn by hand, so it is never deleted with them.
-  const deletable = [...selection.nodes.filter((key) => !systemKeys.has(key)), ...selection.edges]
   const removeSelected = () => {
-    if (canEdit && deletable.length > 0) deleteSelection(doc, diagramId, deletable)
+    if (canEdit) deleteSelection(doc, diagramId, deletableKeys(snapshot, selection))
   }
   useEditorShortcuts({
     delete: removeSelected,
@@ -296,7 +298,7 @@ export function DiagramCanvas() {
 
   return (
     <div
-      className="relative min-h-0 min-w-0 flex-1 bg-[var(--uml-canvas-bg)]"
+      className="absolute inset-0 bg-[var(--uml-canvas-bg)]"
       data-testid="diagram-canvas"
       data-diagram-type={snapshot.type}
       onDragOver={onDragOver}
@@ -335,6 +337,7 @@ export function DiagramCanvas() {
         multiSelectionKeyCode={['Control', 'Meta']}
         deleteKeyCode={null}
         zoomOnDoubleClick={false}
+        defaultViewport={START_VIEWPORT}
         minZoom={0.1}
         maxZoom={2}
         className={cn('uml-canvas', selectMode && 'uml-select-mode')}
@@ -344,40 +347,7 @@ export function DiagramCanvas() {
           <UmlMarkerDefs />
         </ViewportPortal>
         <RemoteCursors provider={provider} diagramId={diagramId} />
-        <Background variant={BackgroundVariant.Lines} gap={32} color="var(--uml-grid)" />
-        <Controls showInteractive={false} position="bottom-left">
-          <ControlButton
-            className={cn('uml-control-icon', selectMode && 'uml-control-active')}
-            aria-label={messages.canvas.selectMode}
-            aria-pressed={selectMode}
-            title={selectMode ? messages.canvas.selectModeOn : messages.canvas.selectModeOff}
-            data-testid="toggle-select-mode"
-            onClick={() => setSelectMode(!selectMode)}
-          >
-            <SquareDashedMousePointer />
-          </ControlButton>
-          <ControlButton
-            className={cn('uml-control-icon', minimapOpen && 'uml-control-active')}
-            aria-label={messages.canvas.minimap}
-            aria-pressed={minimapOpen}
-            title={minimapOpen ? messages.canvas.minimapHide : messages.canvas.minimapShow}
-            data-testid="toggle-minimap"
-            onClick={() => setMinimapOpen(!minimapOpen)}
-          >
-            <MapIcon />
-          </ControlButton>
-          {canEdit && deletable.length > 0 && (
-            <ControlButton
-              className="uml-control-icon uml-control-danger"
-              aria-label={messages.canvas.deleteSelected(deletable.length)}
-              title={messages.canvas.deleteSelected(deletable.length)}
-              data-testid="delete-selected"
-              onClick={removeSelected}
-            >
-              <Trash2 />
-            </ControlButton>
-          )}
-        </Controls>
+        <Background variant={BackgroundVariant.Dots} gap={20} size={1.5} color="var(--uml-grid)" />
         {minimapOpen && (
           <MiniMap
             pannable
@@ -388,7 +358,7 @@ export function DiagramCanvas() {
         )}
         <FitOnOpen hasContent={!flow.isEmpty} />
         <FitOnAiBatch touched={aiTouched} staging={reveal.view !== null} />
-        <FitBesideAiPanel />
+        <FitBesidePanel />
       </ReactFlow>
       <EdgeContextMenu state={menu} onClose={() => setMenu(null)} />
       <RevealPrompt

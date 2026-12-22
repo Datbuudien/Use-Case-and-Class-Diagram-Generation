@@ -1,6 +1,7 @@
 import { useReactFlow, useStore, type ReactFlowState } from '@xyflow/react'
 import { useEffect, useMemo, useState } from 'react'
 import { useAiBatches, useAiHighlight, useCollab } from '@/features/collab'
+import { motionMs } from '@/shared/lib/motion'
 import type { UmlFlowNode } from '../canvas/flow-types'
 import { arrangeMs, dropStepMs, SETTLE_MS, WAIT_LIMIT_MS, type RevealPhase, type RevealView } from './reveal-plan'
 import { useRevealStore } from './reveal-store'
@@ -94,7 +95,7 @@ export function useAiReveal(diagramId: string, nodes: readonly UmlFlowNode[]) {
     if (phase !== 'arranging') return
     const timer = setTimeout(() => {
       setRun((current) => (current === null ? current : { ...current, phase: 'settling' }))
-      void fitView({ padding: 0.12, maxZoom: 1, duration: 600 })
+      void fitView({ padding: 0.12, maxZoom: 1, duration: motionMs(600) })
     }, arrangeMs(count))
     return () => clearTimeout(timer)
   }, [phase, count, fitView])

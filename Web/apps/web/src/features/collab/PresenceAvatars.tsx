@@ -1,4 +1,5 @@
 import { messages } from '@/messages'
+import { Avatar } from '@/shared/ui/avatar'
 import { uniquePeople, type Peer } from './presence'
 
 /** Beyond this many people the row shows a count instead of growing. */
@@ -12,20 +13,26 @@ export function PresenceAvatars({ peers }: { peers: readonly Peer[] }) {
   const hidden = people.length - shown.length
 
   return (
-    <div className="flex items-center -space-x-1.5" aria-label={messages.collab.people}>
+    <div role="group" className="flex items-center -space-x-1.5" aria-label={messages.collab.people}>
       {shown.map((peer) => (
-        <span
+        <Avatar
           key={peer.userId}
+          name={peer.name}
+          initials={peer.initials}
           title={peer.name}
           data-testid={`presence-${peer.userId}`}
-          className="ring-background grid size-6 place-items-center rounded-full text-[10px] font-semibold text-white ring-2"
+          className="ring-surface text-white ring-2"
           style={{ backgroundColor: peer.color }}
-        >
-          {peer.initials}
-        </span>
+        />
       ))}
       {hidden > 0 && (
-        <span className="ring-background bg-muted text-muted-foreground grid size-6 place-items-center rounded-full text-[10px] font-semibold ring-2">
+        <span
+          title={people
+            .slice(SHOWN)
+            .map((peer) => peer.name)
+            .join(', ')}
+          className="ring-surface bg-secondary text-muted-foreground grid size-7 place-items-center rounded-full text-[11px] font-semibold ring-2"
+        >
           +{hidden}
         </span>
       )}

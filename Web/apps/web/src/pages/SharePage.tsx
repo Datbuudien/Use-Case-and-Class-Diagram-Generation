@@ -1,9 +1,12 @@
+import { CircleAlert } from 'lucide-react'
 import { useEffect, useRef } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { toast } from 'sonner'
 import { useRedeemShare } from '@/features/projects'
 import { messages } from '@/messages'
+import { BrandMark } from '@/shared/ui/brand-mark'
 import { Button } from '@/shared/ui/button'
+import { Spinner } from '@/shared/ui/spinner'
 
 /**
  * Where an invitation link lands (F4). The visitor has to be signed in for the membership to belong to an account,
@@ -30,22 +33,32 @@ export function SharePage() {
   }, [mutate, navigate, token])
 
   return (
-    <div className="grid min-h-svh place-items-center p-6">
-      <div className="grid max-w-md gap-4 text-center">
-        <h1 className="text-lg font-semibold">{messages.redeem.title}</h1>
+    <div className="flex min-h-svh flex-col items-center justify-center gap-6 p-6">
+      <BrandMark />
+      <main className="bg-card grid w-full max-w-sm justify-items-center gap-4 rounded-xl border p-8 text-center shadow-sm">
         {redeem.isError ? (
           <>
-            <p role="alert" className="text-destructive">
-              {messages.redeem.failed}
-            </p>
-            <Button asChild variant="outline">
+            <CircleAlert aria-hidden className="text-destructive size-8" />
+            <div className="grid gap-1.5">
+              <h1 className="text-base font-semibold">{messages.redeem.failedTitle}</h1>
+              <p role="alert" className="text-muted-foreground text-sm">
+                {messages.redeem.failed} {messages.redeem.failedHint}
+              </p>
+            </div>
+            <Button asChild className="w-full" size="lg">
               <Link to="/">{messages.redeem.backToProjects}</Link>
             </Button>
           </>
         ) : (
-          <p className="text-muted-foreground">{messages.redeem.pending}</p>
+          <>
+            <Spinner className="text-primary size-8" />
+            <div className="grid gap-1.5" role="status">
+              <h1 className="text-base font-semibold">{messages.redeem.title}</h1>
+              <p className="text-muted-foreground text-sm">{messages.redeem.pending}</p>
+            </div>
+          </>
         )}
-      </div>
+      </main>
     </div>
   )
 }

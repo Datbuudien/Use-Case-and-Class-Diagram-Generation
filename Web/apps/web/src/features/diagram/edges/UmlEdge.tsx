@@ -77,7 +77,7 @@ function EndGrip({
       aria-valuenow={Math.round(anchor * 100)}
       title={side === 'from' ? messages.edgeEnd.from : messages.edgeEnd.to}
       data-testid={`edge-grip-${side}`}
-      className="export-exclude nodrag nopan pointer-events-auto absolute grid size-5 cursor-move place-items-center rounded-full focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:outline-none"
+      className="export-exclude nodrag nopan pointer-events-auto absolute grid size-5 cursor-move place-items-center rounded-full focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
       style={{ transform: `translate(-50%, -50%) translate(${at.x}px, ${at.y}px)` }}
       onPointerDown={(event) => {
         event.stopPropagation()
@@ -100,7 +100,7 @@ function EndGrip({
         onNudge(delta)
       }}
     >
-      <span className="size-2.5 rounded-full border-2 border-brand-500 bg-[var(--uml-node-bg)]" />
+      <span className="size-2.5 rounded-full border-2 border-[var(--uml-selection)] bg-[var(--uml-node-bg)]" />
     </div>
   )
 }

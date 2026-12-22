@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query'
 import type { DiagramInfo } from '@uml/diagram-core'
-import { Sparkles, X } from 'lucide-react'
+import { Eye, Sparkles, X } from 'lucide-react'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { useSession } from '@/features/auth'
@@ -12,6 +12,9 @@ import { messages } from '@/messages'
 import { errorMessage } from '@/shared/api/error-message'
 import { queryKeys } from '@/shared/api/query-keys'
 import { Button } from '@/shared/ui/button'
+import { IconButton } from '@/shared/ui/icon-button'
+import { Spinner } from '@/shared/ui/spinner'
+import { EmptyState } from '@/shared/ui/state-view'
 import { AiComposer } from './AiComposer'
 import { AiThread } from './AiThread'
 import type { DiagramKind } from './api'
@@ -65,18 +68,16 @@ export function AiPanel({ projectId, activeDiagram, onShowDiagram, onGenerated, 
       aria-label={messages.ai.title}
       data-testid="ai-panel"
       hidden={!open}
-      className="bg-card animate-in fade-in slide-in-from-right-8 my-2 mr-2 flex w-[24rem] shrink-0 flex-col overflow-hidden rounded-tl-[30px] rounded-tr-xl rounded-br-xl rounded-bl-xl border shadow-xl shadow-slate-900/10 duration-300 ease-[cubic-bezier(0.4,0,0.2,1)] [&[hidden]]:hidden"
+      className="bg-surface z-30 col-start-4 row-span-3 row-start-1 flex w-90 min-w-0 flex-col border-l max-lg:absolute max-lg:inset-y-0 max-lg:right-0 max-lg:shadow-lg max-sm:w-screen 2xl:w-96 [&[hidden]]:hidden"
     >
-      <div className="from-brand-500/10 flex shrink-0 items-center justify-between gap-2 rounded-tl-[30px] rounded-tr-xl border-b bg-gradient-to-r to-transparent px-4 py-3">
-        <h2 className="flex items-center gap-2 text-sm font-semibold">
-          <span className="from-brand-500 to-brand-700 grid size-7 place-items-center rounded-full bg-gradient-to-br text-white shadow-sm">
-            <Sparkles className="size-3.5" aria-hidden />
-          </span>
+      <div className="flex h-10 shrink-0 items-center justify-between gap-2 border-b pr-1.5 pl-4">
+        <h2 className="flex items-center gap-2 text-xs font-semibold">
+          <Sparkles className="text-ai size-4" aria-hidden />
           {messages.ai.title}
         </h2>
-        <Button variant="ghost" size="icon-sm" aria-label={messages.ai.closePanel} onClick={onClose}>
+        <IconButton size="icon-sm" label={messages.ai.closePanel} onClick={onClose}>
           <X />
-        </Button>
+        </IconButton>
       </div>
       {projectId ? (
         <ProjectAi
@@ -84,17 +85,18 @@ export function AiPanel({ projectId, activeDiagram, onShowDiagram, onGenerated, 
           activeDiagram={activeDiagram}
           onShowDiagram={onShowDiagram}
           onGenerated={onGenerated}
+          open={open}
         />
       ) : (
-        <p className="text-muted-foreground p-4 text-xs">{messages.ai.projectOnly}</p>
+        <EmptyState compact icon={Sparkles} title={messages.ai.projectOnly} />
       )}
     </aside>
   )
 }
 
-type ProjectAiProps = Omit<AiPanelProps, 'onClose' | 'projectId' | 'open'> & { projectId: string }
+type ProjectAiProps = Omit<AiPanelProps, 'onClose' | 'projectId' | 'open'> & { projectId: string; open: boolean }
 
-function ProjectAi({ projectId, activeDiagram, onShowDiagram, onGenerated }: ProjectAiProps) {
+function ProjectAi({ projectId, activeDiagram, onShowDiagram, onGenerated, open }: ProjectAiProps) {
   const { doc, role } = useCollab()
   const canEdit = role !== 'viewer'
   const session = useSession()
@@ -152,13 +154,14 @@ function ProjectAi({ projectId, activeDiagram, onShowDiagram, onGenerated }: Pro
     [jobs.data, batches, job.run, pending],
   )
 
-  // A chat follows its newest message, unless the user has scrolled up to read.
+  // A chat follows its newest message, unless the user has scrolled up to read. A hidden panel has no height to
+  // scroll in, so opening it catches up.
   const scroller = useRef<HTMLDivElement>(null)
   const pinned = useRef(true)
   useLayoutEffect(() => {
     const element = scroller.current
     if (element && pinned.current) element.scrollTop = element.scrollHeight
-  }, [items, writer.session])
+  }, [items, writer.session, open])
 
   // Undoing an AI turn is a restore of the snapshot taken just before it, so it asks the same question as any other
   // restore: keep the current state (the AI's result and whatever came after) or not.
@@ -294,7 +297,7 @@ function ProjectAi({ projectId, activeDiagram, onShowDiagram, onGenerated }: Pro
       )}
       <div
         ref={scroller}
-        className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 py-3"
+        className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 py-4"
         data-testid="ai-scroller"
         onScroll={(event) => {
           const element = event.currentTarget
@@ -305,7 +308,7 @@ function ProjectAi({ projectId, activeDiagram, onShowDiagram, onGenerated }: Pro
           <Button
             variant="link"
             size="sm"
-            className="h-auto self-center p-0 text-[11px]"
+            className="h-auto self-center p-0 text-xs"
             data-testid="ai-history-more"
             disabled={jobs.isFetching}
             onClick={() => {
@@ -317,10 +320,13 @@ function ProjectAi({ projectId, activeDiagram, onShowDiagram, onGenerated }: Pro
           </Button>
         )}
         {jobs.isPending && items.length === 0 && !writing ? (
-          <p className="text-muted-foreground pt-6 text-center text-xs">{chat.loading}</p>
+          <p className="text-muted-foreground flex items-center justify-center gap-2 pt-6 text-xs">
+            <Spinner className="size-3.5" />
+            {chat.loading}
+          </p>
         ) : (
           <>
-            {jobs.isError && <p className="text-destructive text-center text-[11px]">{chat.loadFailed}</p>}
+            {jobs.isError && <p className="text-destructive text-center text-xs">{chat.loadFailed}</p>}
             {(items.length > 0 || !writing) && (
               <AiThread
                 items={items}
@@ -358,7 +364,7 @@ function ProjectAi({ projectId, activeDiagram, onShowDiagram, onGenerated }: Pro
           </>
         )}
       </div>
-      <div className="shrink-0 border-t px-3 pt-2 pb-3">
+      <div className="shrink-0 border-t p-3">
         {canEdit ? (
           <AiComposer
             text={text}
@@ -388,7 +394,10 @@ function ProjectAi({ projectId, activeDiagram, onShowDiagram, onGenerated }: Pro
             focusRequest={focusRequest}
           />
         ) : (
-          <p className="text-muted-foreground text-xs">{messages.ai.viewerHint}</p>
+          <p className="text-muted-foreground flex gap-2 text-xs">
+            <Eye className="mt-px size-3.5 shrink-0" aria-hidden />
+            {messages.ai.viewerHint}
+          </p>
         )}
       </div>
       <RestoreChoiceDialog

@@ -16,13 +16,13 @@ export function ShortcutsDialog() {
           <DialogTitle>{messages.shortcuts.title}</DialogTitle>
           <DialogDescription>{messages.shortcuts.description}</DialogDescription>
         </DialogHeader>
-        <table className="w-full text-left text-xs">
-          <thead className="text-muted-foreground">
+        <table className="w-full text-left text-[13px]">
+          <thead className="text-muted-foreground text-xs">
             <tr>
-              <th scope="col" className="w-56 pb-1 font-medium">
+              <th scope="col" className="w-1/2 pb-1.5 font-medium">
                 {messages.shortcuts.keyColumn}
               </th>
-              <th scope="col" className="pb-1 font-medium">
+              <th scope="col" className="pb-1.5 font-medium">
                 {messages.shortcuts.actionColumn}
               </th>
             </tr>
@@ -30,10 +30,10 @@ export function ShortcutsDialog() {
           <tbody>
             {SHORTCUT_ROWS.map((row) => (
               <tr key={row} className="border-t">
-                <th scope="row" className="py-1 pr-3 font-mono font-normal">
+                <th scope="row" className="py-1.5 pr-3 font-medium">
                   {messages.shortcuts.keys[row]}
                 </th>
-                <td className="py-1">{messages.shortcuts.actions[row]}</td>
+                <td className="text-muted-foreground py-1.5">{messages.shortcuts.actions[row]}</td>
               </tr>
             ))}
           </tbody>

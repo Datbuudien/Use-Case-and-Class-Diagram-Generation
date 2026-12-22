@@ -43,10 +43,12 @@ export function RelationForm({ edge }: { edge: EdgeSnapshot }) {
 
   return (
     <div className="flex flex-col gap-3" data-testid="relation-form">
-      <p className="text-xs">
-        <span className="text-muted-foreground">{messages.inspector.from}</span> <strong>{nameOf(edge.from)}</strong>{' '}
-        <span className="text-muted-foreground">{messages.inspector.to}</span> <strong>{nameOf(edge.to)}</strong>
-      </p>
+      <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1 text-xs">
+        <dt className="text-muted-foreground">{messages.inspector.from}</dt>
+        <dd className="truncate font-medium">{nameOf(edge.from)}</dd>
+        <dt className="text-muted-foreground">{messages.inspector.to}</dt>
+        <dd className="truncate font-medium">{nameOf(edge.to)}</dd>
+      </dl>
       <SelectField
         label="type"
         value={edge.type}
@@ -87,11 +89,10 @@ export function RelationForm({ edge }: { edge: EdgeSnapshot }) {
           onCommit={(condition) => runAction(() => updateEdge(doc, diagramId, edge.key, { condition }))}
         />
       )}
-      <div className="flex flex-wrap gap-2">
+      <div className="grid grid-cols-2 gap-2">
         <Button
           type="button"
           variant="outline"
-          size="sm"
           disabled={!canEdit}
           onClick={() => runAction(() => reverseEdge(doc, diagramId, edge.key))}
         >
@@ -100,7 +101,6 @@ export function RelationForm({ edge }: { edge: EdgeSnapshot }) {
         <Button
           type="button"
           variant="destructive"
-          size="sm"
           disabled={!canEdit}
           onClick={() => deleteSelection(doc, diagramId, [edge.key])}
         >

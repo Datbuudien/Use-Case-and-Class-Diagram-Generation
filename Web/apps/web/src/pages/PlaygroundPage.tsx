@@ -6,7 +6,13 @@ import { messages } from '@/messages'
 function PlaygroundEditor() {
   const { doc } = useCollab()
   useEffect(() => ensureDefaultDiagrams(doc), [doc])
-  return <DiagramEditor title={messages.playground.title} titleHint={messages.playground.hint} />
+  return (
+    <DiagramEditor
+      title={messages.playground.title}
+      titleHint={messages.playground.hint}
+      notice={messages.playground.banner}
+    />
+  )
 }
 
 /** Development-only editor on a local document: nothing is sent to a server or stored in the browser. */

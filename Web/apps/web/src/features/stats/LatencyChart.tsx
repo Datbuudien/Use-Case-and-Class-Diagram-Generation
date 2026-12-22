@@ -2,7 +2,7 @@ import { Bar, BarChart, CartesianGrid, Legend, Tooltip, XAxis, YAxis } from 'rec
 import { messages } from '@/messages'
 import { formatInteger, formatSeconds, formatSecondsTick } from '@/shared/lib/format-number'
 import type { ModelLatency } from './chart-data'
-import { tableClass } from './helpers'
+import { chartClass, tableClass } from './helpers'
 import { TableView } from './parts'
 
 const text = messages.stats.admin
@@ -23,7 +23,7 @@ const tooltipStyle = {
 export function LatencyChart({ rows }: { rows: ModelLatency[] }) {
   if (rows.length === 0) return <p className="text-muted-foreground text-sm">{text.latencyEmpty}</p>
   return (
-    <div className="flex flex-col gap-2" data-testid="latency-chart">
+    <div className={chartClass} data-testid="latency-chart">
       <BarChart
         responsive
         accessibilityLayer

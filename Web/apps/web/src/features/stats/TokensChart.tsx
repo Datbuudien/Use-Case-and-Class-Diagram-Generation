@@ -2,7 +2,7 @@ import { Bar, BarChart, CartesianGrid, Legend, Tooltip, XAxis, YAxis } from 'rec
 import { messages } from '@/messages'
 import { formatCompact, formatInteger } from '@/shared/lib/format-number'
 import type { TokenDay } from './chart-data'
-import { tableClass } from './helpers'
+import { chartClass, tableClass } from './helpers'
 import { TableView } from './parts'
 
 const text = messages.stats
@@ -20,7 +20,7 @@ const tooltipStyle = {
 export function TokensChart({ days }: { days: TokenDay[] }) {
   const empty = days.every((day) => day.total === 0)
   return (
-    <div className="flex flex-col gap-2" data-testid="tokens-chart">
+    <div className={chartClass} data-testid="tokens-chart">
       {empty ? (
         <p className="text-muted-foreground text-sm">{messages.stats.usage.perDayEmpty}</p>
       ) : (
@@ -47,7 +47,7 @@ export function TokensChart({ days }: { days: TokenDay[] }) {
             name={text.tokensIn}
             stackId="tokens"
             fill="var(--viz-series-1)"
-            stroke="var(--background)"
+            stroke="var(--card)"
             strokeWidth={1}
             maxBarSize={28}
           />
@@ -56,7 +56,7 @@ export function TokensChart({ days }: { days: TokenDay[] }) {
             name={text.tokensOut}
             stackId="tokens"
             fill="var(--viz-series-2)"
-            stroke="var(--background)"
+            stroke="var(--card)"
             strokeWidth={1}
             radius={[4, 4, 0, 0]}
             maxBarSize={28}
