@@ -63,6 +63,19 @@ describe('the application shell', () => {
     expect(screen.queryByRole('button', { name: 'Đăng nhập' })).not.toBeInTheDocument()
   })
 
+  it('opens preferences from the collapsed sidebar and closes with Escape', async () => {
+    fakeApi(signedIn)
+    renderApp('/')
+    await userEvent.click(await screen.findByRole('button', { name: messages.nav.collapse }))
+    const account = await screen.findByRole('button', { name: new RegExp(OWNER.displayName) })
+    await userEvent.click(account)
+    await userEvent.click(screen.getByText(messages.nav.language))
+    expect(await screen.findByRole('menuitemradio', { name: 'English' })).toBeInTheDocument()
+    await userEvent.keyboard('{Escape}')
+    expect(account).toHaveAttribute('aria-expanded', 'false')
+    await userEvent.click(screen.getByRole('button', { name: messages.nav.expand }))
+  })
+
   it('shows owned and shared projects apart', async () => {
     fakeApi(signedIn)
 
@@ -150,7 +163,11 @@ describe('the application shell', () => {
     const router = renderApp('/')
     await screen.findByText('Hệ thống bán vé')
 
-    await userEvent.click(screen.getByRole('button', { name: 'Đăng xuất' }))
+    await userEvent.click(screen.getByRole('button', { name: /Tài khoản/ }))
+    expect(screen.getByText(OWNER.email)).toBeInTheDocument()
+    expect(screen.getByText(messages.nav.appearance)).toBeInTheDocument()
+    expect(screen.getByText(messages.nav.language)).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Đăng xuất' }))
 
     expect(await screen.findByRole('button', { name: 'Đăng nhập' })).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/login')

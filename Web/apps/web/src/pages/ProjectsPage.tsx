@@ -1,4 +1,4 @@
-import { FolderPlus, LayoutGrid, List, Plus, Search, SearchX, X } from 'lucide-react'
+import { FolderPlus, LayoutGrid, List, Plus, Search, SearchX, Users, X } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router'
 import { toast } from 'sonner'
@@ -40,8 +40,8 @@ export function ProjectsPage() {
   const navigate = useNavigate()
 
   return (
-    <AppShell>
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-6">
+    <AppShell wide>
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-7 [&_h1]:text-2xl sm:[&_h1]:text-[1.75rem]">
         <PageHeader title={messages.projects.title} description={messages.projects.subtitle}>
           <ProjectNameDialog
             open={creating}
@@ -110,7 +110,8 @@ function ProjectBrowser({
   const [sort, setSort] = useState<ProjectSort>('updated')
   const [asList, setAsList] = useStoredFlag('uml-projects-list', false)
 
-  const found = arrangeProjects(projects, query, sort)
+  const visible = scope === 'mine' ? ownedBy(projects) : scope === 'shared' ? sharedWith(projects) : projects
+  const found = arrangeProjects(visible, query, sort)
   const mine = ownedBy(found)
   const shared = sharedWith(found)
   const searching = query.trim() !== ''
@@ -118,8 +119,8 @@ function ProjectBrowser({
   return (
     <>
       {projects.length > 0 && (
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="relative min-w-52 flex-1 sm:max-w-xs">
+        <div className="flex flex-wrap items-center gap-3 border-b pb-5">
+          <div className="relative w-full sm:min-w-52 sm:flex-1 sm:max-w-sm">
             <Search aria-hidden className="text-muted-foreground pointer-events-none absolute top-2 left-2.5 size-4" />
             <Input
               type="text"
@@ -200,14 +201,17 @@ function ProjectBrowser({
               </EmptyState>
             </ProjectGroup>
           )}
-          {scope !== 'mine' && !(searching && shared.length === 0) && (
+          {scope !== 'mine' && (shared.length > 0 || scope === 'shared' || projects.length === 0) && (
             <ProjectGroup
               title={messages.projects.shared}
               projects={shared}
               asList={asList}
               currentUserId={currentUserId}
             >
-              <p className="text-muted-foreground text-sm">{messages.projects.emptyShared}</p>
+              <p className="text-muted-foreground flex items-center gap-3 rounded-xl border border-dashed p-5 text-sm">
+                <Users aria-hidden className="size-5 shrink-0" />
+                {messages.projects.emptyShared}
+              </p>
             </ProjectGroup>
           )}
         </div>
@@ -228,16 +232,20 @@ type ProjectGroupProps = {
 function ProjectGroup({ title, projects, asList, currentUserId, children }: ProjectGroupProps) {
   return (
     <section className="grid grid-cols-[minmax(0,1fr)] gap-3">
-      <div className="flex items-baseline gap-2">
-        <h2 className="text-sm font-semibold">{title}</h2>
-        <span className="text-muted-foreground text-sm tabular-nums">{projects.length}</span>
+      <div className="flex items-center gap-2">
+        <h2 className="text-base font-semibold">{title}</h2>
+        <span className="bg-muted text-muted-foreground rounded-md px-2 py-0.5 text-xs tabular-nums">
+          {projects.length}
+        </span>
       </div>
       {projects.length === 0 ? (
         children
       ) : (
         <ul
           className={cn(
-            asList ? 'bg-card flex flex-col divide-y rounded-lg border' : 'grid gap-3 sm:grid-cols-2 xl:grid-cols-3',
+            asList
+              ? 'bg-card flex flex-col divide-y rounded-lg border'
+              : 'grid gap-5 grid-cols-[repeat(auto-fill,minmax(min(100%,18rem),1fr))]',
           )}
         >
           {projects.map((project) => (
@@ -260,10 +268,10 @@ function ProjectsLoading() {
     <div aria-busy="true" className="grid gap-3">
       <p className="sr-only">{messages.app.loading}</p>
       <Skeleton className="h-8 w-full max-w-xs" />
-      <div aria-hidden className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+      <div aria-hidden className="mt-3 grid gap-5 grid-cols-[repeat(auto-fill,minmax(min(100%,18rem),1fr))]">
         {[0, 1, 2, 3, 4, 5].map((index) => (
-          <div key={index} className="bg-card flex h-28 gap-3 rounded-lg border p-4">
-            <Skeleton className="size-9" />
+          <div key={index} className="bg-card flex h-56 flex-col gap-3 rounded-xl border p-4">
+            <Skeleton className="h-32" />
             <div className="grid flex-1 content-start gap-2">
               <Skeleton className="h-4 w-2/3" />
               <Skeleton className="h-3 w-1/2" />

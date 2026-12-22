@@ -58,18 +58,22 @@ export function ProjectItem({ project, currentUserId, layout = 'card' }: Project
         'group relative flex gap-3 transition-colors duration-150',
         row
           ? 'hover:bg-muted/60 items-center px-3 py-2.5 first:rounded-t-lg last:rounded-b-lg'
-          : 'bg-card hover:border-ring items-start rounded-lg border p-4 hover:shadow-sm',
+          : 'bg-card hover:border-primary/60 flex-wrap content-start items-start rounded-xl border px-4 pb-4 hover:shadow-md',
       )}
       data-testid="project-card"
       data-project-id={project.id}
       data-role={project.role}
     >
-      <span
-        aria-hidden
-        className="bg-accent text-accent-foreground grid size-9 shrink-0 place-items-center rounded-lg text-sm font-semibold"
-      >
-        {project.name.trim()[0]?.toUpperCase()}
-      </span>
+      {row ? (
+        <span
+          aria-hidden
+          className="bg-accent text-accent-foreground grid size-9 shrink-0 place-items-center rounded-lg text-sm font-semibold"
+        >
+          {project.name.trim()[0]?.toUpperCase()}
+        </span>
+      ) : (
+        <ProjectCover project={project} />
+      )}
 
       <div className={cn('min-w-0 flex-1', row && 'sm:flex sm:items-center sm:gap-4')}>
         <Link
@@ -79,12 +83,17 @@ export function ProjectItem({ project, currentUserId, layout = 'card' }: Project
           className={cn(
             'after:absolute after:inset-0 after:rounded-lg focus-visible:outline-none focus-visible:after:ring-2',
             'focus-visible:after:ring-ring group-hover:text-primary text-sm font-medium transition-colors',
-            row ? 'block truncate sm:flex-1' : 'line-clamp-2 min-h-10 break-words',
+            row ? 'block truncate sm:flex-1' : 'line-clamp-2 break-words text-base font-semibold',
           )}
         >
           {project.name}
         </Link>
-        <div className={cn('text-muted-foreground mt-1 flex items-center gap-2 text-xs', row && 'sm:mt-0 sm:w-64')}>
+        <div
+          className={cn(
+            'text-muted-foreground mt-1 flex items-center gap-2 text-xs',
+            row ? 'sm:mt-0 sm:w-64' : 'mt-2 flex-wrap',
+          )}
+        >
           <Badge tone={ROLE_TONE[project.role]} className={cn(row && 'sm:w-22 sm:justify-center')}>
             {messages.projects.roles[project.role]}
           </Badge>
@@ -202,5 +211,55 @@ export function ProjectItem({ project, currentUserId, layout = 'card' }: Project
         }
       />
     </li>
+  )
+}
+
+const coverColors = [
+  'text-blue-600 dark:text-blue-400',
+  'text-teal-600 dark:text-teal-400',
+  'text-violet-600 dark:text-violet-400',
+  'text-rose-600 dark:text-rose-400',
+]
+
+// Decorative monogram, independent of the project's diagram contents.
+function ProjectCover({ project }: { project: Project }) {
+  const color = coverColors[(project.id.charCodeAt(0) || 0) % coverColors.length]
+  return (
+    <div
+      aria-hidden
+      className={cn(
+        '-mx-4 -mt-px grid h-36 basis-[calc(100%+2rem)] shrink-0 place-items-center overflow-hidden rounded-t-xl border-b bg-current/10',
+        color,
+      )}
+      style={{
+        backgroundImage: 'radial-gradient(color-mix(in srgb,currentColor 22%, transparent) 1px, transparent 1px)',
+        backgroundSize: '16px 16px',
+        backgroundPosition: 'center',
+      }}
+    >
+      <svg
+        viewBox="0 0 280 144"
+        className="col-start-1 row-start-1 h-36 w-full"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="1.6"
+      >
+        <path
+          d="M62 41 H80 Q88 41 88 49 V64 Q88 72 96 72 H184 Q192 72 192 80 V96 Q192 104 200 104 H218"
+          opacity=".75"
+        />
+        <path d="M88 72V105H57 M192 72V39H222" strokeDasharray="4 4" opacity=".55" />
+        <g className="fill-card">
+          <rect x="20" y="25" width="42" height="32" rx="5" />
+          <path d="M20 36H62 M28 43H50 M28 49H41" />
+          <ellipse cx="237" cy="104" rx="21" ry="13" />
+          <circle cx="53" cy="105" r="5" />
+          <circle cx="227" cy="39" r="5" />
+        </g>
+      </svg>
+      <span className="bg-card col-start-1 row-start-1 grid size-14 place-items-center rounded-xl border-2 border-current text-2xl font-semibold shadow-sm">
+        {Array.from(project.name.trim())[0]?.toUpperCase()}
+      </span>
+    </div>
   )
 }

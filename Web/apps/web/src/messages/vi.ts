@@ -258,6 +258,12 @@ export const vi = {
     },
   },
   nav: {
+    account: 'Tài khoản',
+    appearance: 'Giao diện',
+    light: 'Sáng',
+    dark: 'Tối',
+    language: 'Ngôn ngữ',
+    workspace: 'Không gian làm việc',
     label: 'Điều hướng chính',
     skip: 'Tới nội dung chính',
     open: 'Mở menu điều hướng',

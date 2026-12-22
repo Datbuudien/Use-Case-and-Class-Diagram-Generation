@@ -218,7 +218,11 @@ describe('the share dialog', () => {
     expect(within(rows[0]!).queryByText(/^[0-9a-f]{8}$/)).not.toBeInTheDocument()
     expect(within(rows[0]!).queryByTestId('member-role')).not.toBeInTheDocument()
     expect(within(rows[0]!).queryByTestId('member-remove')).not.toBeInTheDocument()
-    expect(within(rows[1]!).getByTestId('member-role')).toBeInTheDocument()
+    const select = within(rows[1]!).getByTestId('member-role')
+    expect(within(select).getAllByRole('option').map((option) => option.getAttribute('value'))).toEqual([
+      'editor',
+      'viewer',
+    ])
   })
 
   it('reports each list that cannot be loaded on its own', async () => {

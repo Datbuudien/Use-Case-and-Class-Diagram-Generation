@@ -12,10 +12,10 @@ import { IconButton } from '@/shared/ui/icon-button'
 import { NativeSelect } from '@/shared/ui/native-select'
 import { Skeleton } from '@/shared/ui/skeleton'
 import { shortAccount } from './account'
-import type { ProjectMember, ProjectRole } from './api'
+import { SharedRoleSchema, type ProjectMember, type SharedRole } from './api'
 import { useChangeMemberRole, useProjectDetail, useRemoveMember } from './queries'
 
-const ROLES: ProjectRole[] = ['owner', 'editor', 'viewer']
+const ROLES = SharedRoleSchema.options
 
 /**
  * Who can open the project, and with which role (F4). Only an owner reaches this; the account that is signed in is
@@ -94,7 +94,7 @@ type MemberRowProps = {
   isMe: boolean
   busy: boolean
   confirming: boolean
-  onRole: (role: ProjectRole) => void
+  onRole: (role: SharedRole) => void
   onAsk: () => void
   onCancel: () => void
   onConfirm: () => void
@@ -114,7 +114,7 @@ function MemberRow({ member, isMe, busy, confirming, onRole, onAsk, onCancel, on
         <p className="text-muted-foreground text-xs">{messages.share.joinedAt(formatDateTime(member.joinedAt))}</p>
       </div>
 
-      {isMe ? (
+      {isMe || member.role === 'owner' ? (
         <Badge>{messages.projects.roles[member.role]}</Badge>
       ) : confirming ? (
         <div className="flex items-center gap-2">
@@ -133,7 +133,10 @@ function MemberRow({ member, isMe, busy, confirming, onRole, onAsk, onCancel, on
             value={member.role}
             disabled={busy}
             data-testid="member-role"
-            onChange={(event) => onRole(event.target.value as ProjectRole)}
+            onChange={(event) => {
+              const role = SharedRoleSchema.safeParse(event.target.value)
+              if (role.success) onRole(role.data)
+            }}
           >
             {ROLES.map((role) => (
               <option key={role} value={role}>

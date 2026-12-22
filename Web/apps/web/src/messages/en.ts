@@ -269,6 +269,12 @@ export const en: Messages = {
     },
   },
   nav: {
+    account: 'Account',
+    appearance: 'Appearance',
+    light: 'Light',
+    dark: 'Dark',
+    language: 'Language',
+    workspace: 'Workspace',
     label: 'Main navigation',
     skip: 'Skip to main content',
     open: 'Open navigation menu',
