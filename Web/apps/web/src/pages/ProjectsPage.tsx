@@ -34,7 +34,7 @@ export function ProjectsPage() {
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="grid gap-1">
             <h1 className="text-2xl font-semibold tracking-tight">{messages.projects.title}</h1>
-            <p className="text-muted-foreground text-sm">{messages.app.tagline}</p>
+            <p className="text-muted-foreground text-sm">{messages.projects.subtitle}</p>
           </div>
           <ProjectNameDialog
             open={creating}

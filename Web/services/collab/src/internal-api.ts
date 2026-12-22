@@ -76,6 +76,9 @@ export const RenameSnapshotBody = z.strictObject({ userId: UUID, label: Label, n
  */
 export const RestoreBody = z.strictObject({ userId: UUID, save: SnapshotText.nullable() })
 
+/** Which documents the project list asks about. */
+export const UpdatedAtBody = z.strictObject({ projectIds: z.array(UUID).max(500) })
+
 export type InternalApiDeps = { config: Config; db: Db; server: CollabServer; peers: Peers }
 
 class HttpError extends Error {
@@ -191,6 +194,19 @@ async function withLiveDocument<T>(
 }
 
 const ROUTES: Route[] = [
+  {
+    // When each document was last changed, for the project list. A project without a stored document is left out.
+    method: 'POST',
+    pattern: /^\/internal\/docs\/updated-at$/,
+    handle: async ({ deps, body }) => {
+      const { projectIds } = parse(UpdatedAtBody, await body())
+      const result = await deps.db.query<{ project_id: string; updated_at: Date }>(
+        'SELECT project_id, updated_at FROM collab.documents WHERE project_id = ANY($1::uuid[])',
+        [projectIds],
+      )
+      return { updatedAt: Object.fromEntries(result.rows.map((row) => [row.project_id, row.updated_at.toISOString()])) }
+    },
+  },
   {
     method: 'GET',
     pattern: /^\/internal\/docs\/([0-9a-f-]{36})\/ir$/i,

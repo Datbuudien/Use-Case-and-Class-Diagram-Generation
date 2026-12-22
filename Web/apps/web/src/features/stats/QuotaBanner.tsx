@@ -2,7 +2,7 @@ import { cn } from 'cn'
 import { AlertTriangle, Ban } from 'lucide-react'
 import { messages } from '@/messages'
 import { formatInteger } from '@/shared/lib/format-number'
-import { formatTime } from '@/shared/lib/format-date'
+import { formatVietnamTime } from '@/shared/lib/format-date'
 import { quotaGauge } from './chart-data'
 import { useMyQuota } from './queries'
 
@@ -38,7 +38,7 @@ export function QuotaBanner() {
       <div className="flex flex-col gap-0.5">
         <p className="font-medium">{exceeded ? (gauge.limit === 0 ? text.blocked : text.exceeded) : text.warning}</p>
         <p className="tabular-nums">
-          {usedOf} · {text.bannerResets(formatTime(gauge.resetsAt))}
+          {usedOf} · {text.bannerResets(formatVietnamTime(gauge.resetsAt))}
         </p>
       </div>
     </div>

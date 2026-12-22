@@ -13,19 +13,27 @@ import { messages } from '@/messages'
 import { cn } from '@/shared/lib/utils'
 import { runAction } from '../actions'
 import { useDiagramContext } from '../canvas/diagram-context'
-import { anchorAt, edgeGeometry, endLabelPoint, outlineOf, type EdgeEnd, type Point } from '../canvas/geometry'
+import {
+  anchorAt,
+  edgeGeometry,
+  edgeShape,
+  endLabelPoint,
+  outlineOf,
+  type EdgeEnd,
+  type Point,
+} from '../canvas/geometry'
 import type { UmlFlowEdge, UmlFlowNode } from '../canvas/flow-types'
 import { useElementProblems } from '../lint/lint-context'
 import { LintBadge } from '../lint/LintBadge'
 import { edgeStroke, edgeStyle } from './edge-style'
 
 const endOf = (node: InternalNode<UmlFlowNode>, anchor: number | undefined): EdgeEnd => ({
-  box: {
+  box: edgeShape(node.type, {
     x: node.internals.positionAbsolute.x,
     y: node.internals.positionAbsolute.y,
     w: node.measured.width ?? 0,
     h: node.measured.height ?? 0,
-  },
+  }),
   outline: outlineOf(node.type),
   ...(anchor === undefined ? {} : { anchor }),
 })

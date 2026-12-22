@@ -1,5 +1,6 @@
 import { ReactFlowProvider } from '@xyflow/react'
 import { ArrowLeft, Workflow } from 'lucide-react'
+import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 import {
   AiHighlightProvider,
@@ -31,10 +32,12 @@ export type DiagramEditorProps = {
   projectId?: string
   /** The project name on its own, for the exported project file (the title may be a sentence). */
   projectName?: string
+  /** What the page adds to the header, next to the people who are here (sharing the project). */
+  headerActions?: ReactNode
 }
 
 /** Tabs over the diagrams of the shared document, a toolbar, and the workspace of the active diagram. */
-export function DiagramEditor({ title, titleHint, projectId, projectName }: DiagramEditorProps) {
+export function DiagramEditor({ title, titleHint, projectId, projectName, headerActions }: DiagramEditorProps) {
   const collab = useCollab()
   const { doc, undo, provider } = collab
   const diagrams = useDiagramList(doc)
@@ -89,6 +92,7 @@ export function DiagramEditor({ title, titleHint, projectId, projectName }: Diag
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <PresenceAvatars peers={people} />
+              {headerActions}
               <CollabStatusBadge state={collab} />
               <ThemeToggle />
               <DiagramToolbar

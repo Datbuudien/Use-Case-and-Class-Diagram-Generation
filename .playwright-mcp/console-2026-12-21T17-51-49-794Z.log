@@ -1,0 +1,24 @@
+[    2256ms] [INFO] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold @ http://localhost:5173/node_modules/.vite/deps/react-dom_client.js?v=963adfd4:15804
+[  204507ms] [ERROR] Failed to load resource: the server responded with a status of 503 (Service Unavailable) @ http://localhost:5173/api/ai/jobs?mine=true&size=20:0
+[  220947ms] [ERROR] Failed to load resource: the server responded with a status of 503 (Service Unavailable) @ http://localhost:5173/api/ai/jobs?mine=true&size=20:0
+[  232906ms] [ERROR] Failed to load resource: the server responded with a status of 401 (Unauthorized) @ http://localhost:5173/api/auth/refresh:0
+[  259425ms] [INFO] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold @ http://localhost:5173/node_modules/.vite/deps/react-dom_client.js?v=963adfd4:15804
+[  260440ms] [WARNING] WebSocket connection to 'ws://localhost:5173/ws/collab' failed: WebSocket is closed before the connection is established. @ http://localhost:5173/node_modules/.vite/deps/@hocuspocus_provider.js?v=963adfd4:830
+[  262696ms] [WARNING] React Flow: It seems like you are hiding the attribution. Please only do this when you are subscribed to React Flow Pro: https://reactflow.dev/remove-attr
+%cYou can ignore this warning if you are subscribed. font-style: italic; @ http://localhost:5173/@vite/client:298
+[  265769ms] [ERROR] Failed to load resource: the server responded with a status of 503 (Service Unavailable) @ http://localhost:5173/api/ai/jobs?mine=true&projectId=25ca3c69-32aa-4808-88d8-e49eb044dcca&size=10:0
+[  805637ms] [INFO] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold @ http://localhost:5173/node_modules/.vite/deps/react-dom_client.js?v=963adfd4:15804
+[  808215ms] [INFO] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold @ http://localhost:5173/node_modules/.vite/deps/react-dom_client.js?v=963adfd4:15804
+[  811456ms] [INFO] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold @ http://localhost:5173/node_modules/.vite/deps/react-dom_client.js?v=963adfd4:15804
+[  812091ms] [WARNING] WebSocket connection to 'ws://localhost:5173/ws/collab' failed: WebSocket is closed before the connection is established. @ http://localhost:5173/node_modules/.vite/deps/@hocuspocus_provider.js?v=963adfd4:830
+[  813639ms] [WARNING] React Flow: It seems like you are hiding the attribution. Please only do this when you are subscribed to React Flow Pro: https://reactflow.dev/remove-attr
+%cYou can ignore this warning if you are subscribed. font-style: italic; @ http://localhost:5173/@vite/client:298
+[  816666ms] [ERROR] Failed to load resource: the server responded with a status of 503 (Service Unavailable) @ http://localhost:5173/api/ai/jobs?mine=true&projectId=6a7b0816-1b07-4dad-a407-2e7468456aa0&size=10:0
+[  843954ms] [INFO] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold @ http://localhost:5173/node_modules/.vite/deps/react-dom_client.js?v=963adfd4:15804
+[  848303ms] [ERROR] Failed to load resource: the server responded with a status of 503 (Service Unavailable) @ http://localhost:5173/api/ai/jobs?mine=true&size=20:0
+[  851295ms] [INFO] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold @ http://localhost:5173/node_modules/.vite/deps/react-dom_client.js?v=963adfd4:15804
+[  856988ms] [INFO] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold @ http://localhost:5173/node_modules/.vite/deps/react-dom_client.js?v=963adfd4:15804
+[  857322ms] [WARNING] WebSocket connection to 'ws://localhost:5173/ws/collab' failed: WebSocket is closed before the connection is established. @ http://localhost:5173/node_modules/.vite/deps/@hocuspocus_provider.js?v=963adfd4:830
+[  858568ms] [WARNING] React Flow: It seems like you are hiding the attribution. Please only do this when you are subscribed to React Flow Pro: https://reactflow.dev/remove-attr
+%cYou can ignore this warning if you are subscribed. font-style: italic; @ http://localhost:5173/@vite/client:298
+[  861310ms] [INFO] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold @ http://localhost:5173/node_modules/.vite/deps/react-dom_client.js?v=963adfd4:15804

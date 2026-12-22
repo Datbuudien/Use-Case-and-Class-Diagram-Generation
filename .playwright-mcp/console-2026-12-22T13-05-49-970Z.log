@@ -1,0 +1,16 @@
+[    1454ms] [INFO] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold @ http://localhost:5173/node_modules/.vite/deps/react-dom_client.js?v=963adfd4:15804
+[    5625ms] [WARNING] WebSocket connection to 'ws://localhost:5173/ws/collab' failed: WebSocket is closed before the connection is established. @ http://localhost:5173/node_modules/.vite/deps/@hocuspocus_provider.js?v=963adfd4:830
+[    7164ms] [WARNING] React Flow: It seems like you are hiding the attribution. Please only do this when you are subscribed to React Flow Pro: https://reactflow.dev/remove-attr
+%cYou can ignore this warning if you are subscribed. font-style: italic; @ http://localhost:5173/@vite/client:298
+[   10219ms] [ERROR] Failed to load resource: the server responded with a status of 503 (Service Unavailable) @ http://localhost:5173/api/ai/jobs?mine=true&projectId=6a7b0816-1b07-4dad-a407-2e7468456aa0&size=10:0
+[   24915ms] [INFO] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold @ http://localhost:5173/node_modules/.vite/deps/react-dom_client.js?v=963adfd4:15804
+[ 3812339ms] [ERROR] Failed to load resource: the server responded with a status of 401 (Unauthorized) @ http://localhost:5173/api/projects/6a7b0816-1b07-4dad-a407-2e7468456aa0:0
+[ 3812874ms] [WARNING] WebSocket connection to 'ws://localhost:5173/ws/collab' failed: WebSocket is closed before the connection is established. @ http://localhost:5173/node_modules/.vite/deps/@hocuspocus_provider.js?v=963adfd4:830
+[ 3814283ms] [WARNING] React Flow: It seems like you are hiding the attribution. Please only do this when you are subscribed to React Flow Pro: https://reactflow.dev/remove-attr
+%cYou can ignore this warning if you are subscribed. font-style: italic; @ http://localhost:5173/@vite/client:298
+[ 3817337ms] [ERROR] Failed to load resource: the server responded with a status of 503 (Service Unavailable) @ http://localhost:5173/api/ai/jobs?mine=true&projectId=6a7b0816-1b07-4dad-a407-2e7468456aa0&size=10:0
+[ 3985382ms] [INFO] %cDownload the React DevTools for a better development experience: https://react.dev/link/react-devtools font-weight:bold @ http://localhost:5173/node_modules/.vite/deps/react-dom_client.js?v=963adfd4:15804
+[ 3985823ms] [WARNING] WebSocket connection to 'ws://localhost:5173/ws/collab' failed: WebSocket is closed before the connection is established. @ http://localhost:5173/node_modules/.vite/deps/@hocuspocus_provider.js?v=963adfd4:830
+[ 3987133ms] [WARNING] React Flow: It seems like you are hiding the attribution. Please only do this when you are subscribed to React Flow Pro: https://reactflow.dev/remove-attr
+%cYou can ignore this warning if you are subscribed. font-style: italic; @ http://localhost:5173/@vite/client:298
+[ 3990184ms] [ERROR] Failed to load resource: the server responded with a status of 503 (Service Unavailable) @ http://localhost:5173/api/ai/jobs?mine=true&projectId=6a7b0816-1b07-4dad-a407-2e7468456aa0&size=10:0

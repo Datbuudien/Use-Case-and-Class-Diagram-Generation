@@ -2,7 +2,7 @@ import { cn } from 'cn'
 import { AlertTriangle, Ban } from 'lucide-react'
 import { messages } from '@/messages'
 import { formatInteger } from '@/shared/lib/format-number'
-import { formatTime } from '@/shared/lib/format-date'
+import { formatVietnamTime } from '@/shared/lib/format-date'
 import type { QuotaGauge, QuotaLevel } from './chart-data'
 
 const text = messages.stats.quota
@@ -29,7 +29,7 @@ export function QuotaMeter({ gauge, className }: QuotaMeterProps) {
     <div className={cn('flex flex-col gap-1.5', className)} data-testid="quota-meter" data-level={gauge.level}>
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5 text-sm">
         <span className="font-medium tabular-nums">{text.usedOf(used, limit)}</span>
-        <span className="text-muted-foreground text-xs">{text.resets(formatTime(gauge.resetsAt))}</span>
+        <span className="text-muted-foreground text-xs">{text.resets(formatVietnamTime(gauge.resetsAt))}</span>
       </div>
       <div
         role="meter"

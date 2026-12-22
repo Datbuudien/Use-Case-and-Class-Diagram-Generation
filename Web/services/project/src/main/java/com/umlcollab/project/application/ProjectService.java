@@ -10,10 +10,12 @@ import com.umlcollab.project.domain.ProjectMember;
 import com.umlcollab.project.domain.ProjectMemberRepository;
 import com.umlcollab.project.domain.ProjectRepository;
 import com.umlcollab.project.domain.ProjectRole;
+import com.umlcollab.project.infra.collab.CollabClient;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
@@ -28,20 +30,30 @@ public class ProjectService {
 	private final ProjectAccessService access;
 	private final ApplicationEventPublisher events;
 	private final Clock clock;
+	private final CollabClient collab;
 
 	ProjectService(ProjectRepository projects, ProjectMemberRepository members, ProjectAccessService access,
-			ApplicationEventPublisher events, Clock clock) {
+			ApplicationEventPublisher events, Clock clock, CollabClient collab) {
 		this.projects = projects;
 		this.members = members;
 		this.access = access;
 		this.events = events;
 		this.clock = clock;
+		this.collab = collab;
 	}
 
-	/** Projects the user owns and projects shared with them, most recently changed first. */
-	@Transactional(readOnly = true)
+	/**
+	 * Projects the user owns and projects shared with them, most recently changed first. An edit of the diagrams is a
+	 * change too, and only the collaboration service knows when that was. Not transactional on purpose: no database
+	 * connection is held while it is being asked.
+	 */
 	public List<MemberProject> listForUser(UUID userId) {
-		return projects.findAllForMember(userId);
+		List<MemberProject> found = projects.findAllForMember(userId);
+		Map<UUID, Instant> edited = collab.documentTimes(found.stream().map(MemberProject::id).toList());
+		return found.stream()
+				.map(project -> project.editedAt(edited.get(project.id())))
+				.sorted(Comparator.comparing(MemberProject::updatedAt).reversed())
+				.toList();
 	}
 
 	@Transactional

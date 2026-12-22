@@ -98,6 +98,34 @@ describe('the internal API', () => {
   })
 })
 
+describe('when documents were last edited', () => {
+  const editedAt = async (projectId: string) => {
+    const response = await stack.internal('POST', '/internal/docs/updated-at', { projectIds: [projectId] })
+    expect(response.status).toBe(200)
+    return ((await response.json()) as { updatedAt: Record<string, string> }).updatedAt[projectId]
+  }
+
+  it('moves with an edit, not with a read, and leaves out a project without a document', async () => {
+    const { projectId, client, diagrams } = await openProject()
+    const { value: opened } = await waitFor(() => editedAt(projectId))
+    client.close()
+
+    // Reading loads the stored document and writes it back when the connection closes.
+    expect((await stack.internal('GET', `/internal/docs/${projectId}/ir?type=class`)).status).toBe(200)
+    expect(await editedAt(projectId)).toBe(opened)
+
+    await apply(projectId, [
+      { type: 'usecase', diagramId: diagramOf(diagrams, 'usecase'), ir: libraryIr, mode: 'replace' },
+    ])
+    const { value: edited } = await waitFor(async () => {
+      const at = await editedAt(projectId)
+      return at !== opened ? at : undefined
+    })
+    expect(Date.parse(edited!)).toBeGreaterThan(Date.parse(opened!))
+    expect(await editedAt(randomUUID())).toBeUndefined()
+  })
+})
+
 describe('reading the IR', () => {
   it('returns the live diagram, by id and by type', async () => {
     const { projectId, client, diagrams } = await openProject()

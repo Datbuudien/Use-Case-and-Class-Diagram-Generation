@@ -1,7 +1,8 @@
 // Pure geometry for floating UML edges and the system boundary (no React, no DOM).
 
 export type Point = { x: number; y: number }
-export type Box = { x: number; y: number; w: number; h: number }
+/** `hubY` is where edges aim on a figure whose visual middle is not the middle of its box (the arms of an actor). */
+export type Box = { x: number; y: number; w: number; h: number; hubY?: number }
 export type Outline = 'rect' | 'ellipse'
 
 /** Distance between parallel edges of the same node pair. */
@@ -17,7 +18,35 @@ export const BOUNDARY_HEADER = 28
 /** Use cases are ellipses; every other node meets its edges on its bounding box. */
 export const outlineOf = (nodeType: string | undefined): Outline => (nodeType === 'usecase' ? 'ellipse' : 'rect')
 
-export const centerOf = (box: Box): Point => ({ x: box.x + box.w / 2, y: box.y + box.h / 2 })
+/** The stick figure inside an actor node: half the width of its arms and their height below the top of the node. */
+const ACTOR_ARMS = { halfWidth: 15, y: 28 }
+
+/** The part of a node's box its edges meet: the whole box, except for an actor, whose figure is narrower. */
+export function edgeShape(nodeType: string | undefined, box: Box): Box {
+  if (nodeType !== 'actor' || box.w <= 0 || box.h <= 0) return box
+  return {
+    x: box.x + box.w / 2 - ACTOR_ARMS.halfWidth,
+    y: box.y,
+    w: 2 * ACTOR_ARMS.halfWidth,
+    // The full height stays, so a line leaving downwards never crosses the name under the figure.
+    h: box.h,
+    hubY: box.y + ACTOR_ARMS.y,
+  }
+}
+
+export const centerOf = (box: Box): Point => ({ x: box.x + box.w / 2, y: box.hubY ?? box.y + box.h / 2 })
+
+/** Height at fraction `f` of a vertical side: the middle of the side sits on the hub, so a side anchor meets it. */
+function sideY(box: Box, f: number): number {
+  const hub = centerOf(box).y
+  return f <= 0.5 ? box.y + 2 * f * (hub - box.y) : hub + (2 * f - 1) * (box.y + box.h - hub)
+}
+
+/** The inverse of `sideY`. */
+function sideFraction(box: Box, y: number): number {
+  const hub = centerOf(box).y
+  return y <= hub ? (y - box.y) / (2 * (hub - box.y)) : 0.5 + (y - hub) / (2 * (box.y + box.h - hub))
+}
 
 /** Point where the ray from the centre of `box` towards `toward` leaves its outline. */
 export function outlinePoint(box: Box, outline: Outline, toward: Point): Point {
@@ -27,10 +56,12 @@ export function outlinePoint(box: Box, outline: Outline, toward: Point): Point {
   if ((dx === 0 && dy === 0) || box.w <= 0 || box.h <= 0) return center
   const halfW = box.w / 2
   const halfH = box.h / 2
+  // A rectangle's ray may start off-middle (hubY): the room up and down then differs.
+  const roomY = dy < 0 ? center.y - box.y : box.y + box.h - center.y
   const scale =
     outline === 'ellipse'
       ? 1 / Math.sqrt((dx * dx) / (halfW * halfW) + (dy * dy) / (halfH * halfH))
-      : Math.min(dx === 0 ? Infinity : halfW / Math.abs(dx), dy === 0 ? Infinity : halfH / Math.abs(dy))
+      : Math.min(dx === 0 ? Infinity : halfW / Math.abs(dx), dy === 0 ? Infinity : roomY / Math.abs(dy))
   return { x: center.x + dx * scale, y: center.y + dy * scale }
 }
 
@@ -57,11 +88,11 @@ export function anchorPoint(box: Box, outline: Outline, t: number): Point {
     case 0:
       return { x: box.x + f * box.w, y: box.y }
     case 1:
-      return { x: box.x + box.w, y: box.y + f * box.h }
+      return { x: box.x + box.w, y: sideY(box, f) }
     case 2:
       return { x: box.x + box.w - f * box.w, y: box.y + box.h }
     default:
-      return { x: box.x, y: box.y + box.h - f * box.h }
+      return { x: box.x, y: sideY(box, 1 - f) }
   }
 }
 
@@ -81,7 +112,8 @@ export function anchorAt(box: Box, outline: Outline, point: Point): number {
   const y = clamp(point.y, box.y, box.y + box.h)
   const distances = [y - box.y, box.x + box.w - x, box.y + box.h - y, x - box.x]
   const side = distances.indexOf(Math.min(...distances))
-  const along = [(x - box.x) / box.w, (y - box.y) / box.h, (box.x + box.w - x) / box.w, (box.y + box.h - y) / box.h]
+  const down = sideFraction(box, y)
+  const along = [(x - box.x) / box.w, down, (box.x + box.w - x) / box.w, 1 - down]
   return wrap((side + (along[side] as number)) / 4)
 }
 

@@ -428,7 +428,8 @@ function ChangeList({ batch, changes, onUndo, undoing, testId }: ChangeListProps
   if (changes.length === 0 && !onUndo) return null
   const rows = changeRows(changes)
   const shown = expanded ? rows : rows.slice(0, VISIBLE_CHANGES)
-  const hidden = rows.length - shown.length
+  // Counted in changes, not rows (one row may stand for several relations), so it adds up to the total in the summary.
+  const hidden = rows.slice(shown.length).reduce((count, row) => count + row.refs.length, 0)
 
   return (
     <div

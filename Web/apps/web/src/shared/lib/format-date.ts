@@ -12,3 +12,12 @@ export const formatTime = (value: string | number): string => {
   const date = new Date(value)
   return date.toDateString() === new Date().toDateString() ? time.format(date) : dateTime.format(date)
 }
+
+const vietnam = new Intl.DateTimeFormat(localeTag, {
+  dateStyle: 'short',
+  timeStyle: 'short',
+  timeZone: 'Asia/Ho_Chi_Minh',
+})
+
+/** A moment of the daily quota, which follows the days of Vietnam: in that zone whatever the computer's, and saying so. */
+export const formatVietnamTime = (value: string | number): string => `${vietnam.format(new Date(value))} (GMT+7)`

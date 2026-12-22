@@ -19,7 +19,7 @@ export function UsageDashboard({ email }: { email: string }) {
 
   return (
     <div className="flex flex-col gap-4">
-      <Panel title={text.quota.title} testId="usage-quota">
+      <Panel title={text.quota.title} actions={email && <Account email={email} />} testId="usage-quota">
         {quota.data ? (
           <QuotaMeter gauge={quotaGauge(quota.data)} />
         ) : quota.isError ? (
@@ -27,15 +27,9 @@ export function UsageDashboard({ email }: { email: string }) {
         ) : (
           <p className="text-muted-foreground text-sm">{messages.app.loading}</p>
         )}
-        {email && <Account email={email} />}
       </Panel>
 
-      <Panel
-        title={text.usage.perDay}
-        description={text.usage.description}
-        actions={<RangePicker value={days} onChange={setDays} />}
-        testId="usage-tokens"
-      >
+      <Panel title={text.usage.perDay} actions={<RangePicker value={days} onChange={setDays} />} testId="usage-tokens">
         {usage.data ? (
           <>
             <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
@@ -71,14 +65,11 @@ export function UsageDashboard({ email }: { email: string }) {
 /** The account the figures belong to, by the email an administrator changes its quota with. */
 function Account({ email }: { email: string }) {
   return (
-    <div className="flex flex-col gap-1 border-t pt-3 text-xs">
-      <p>
-        <span className="text-muted-foreground">{text.usage.account}:</span>{' '}
-        <span className="font-medium break-all" data-testid="account-email">
-          {email}
-        </span>
-      </p>
-      <p className="text-muted-foreground">{text.usage.accountHint}</p>
-    </div>
+    <p className="text-xs">
+      <span className="text-muted-foreground">{text.usage.account}:</span>{' '}
+      <span className="font-medium break-all" data-testid="account-email">
+        {email}
+      </span>
+    </p>
   )
 }

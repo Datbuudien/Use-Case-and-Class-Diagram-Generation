@@ -6,10 +6,14 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
+import java.time.Instant;
 import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.stream.Collectors;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -31,6 +35,8 @@ public final class FakeCollabServer {
 
 	private final HttpServer server;
 	private final List<Call> calls = new CopyOnWriteArrayList<>();
+
+	private final Map<UUID, Instant> documentTimes = new ConcurrentHashMap<>();
 
 	private volatile boolean reachable = true;
 	private volatile boolean snapshotExists = true;
@@ -74,8 +80,14 @@ public final class FakeCollabServer {
 		this.snapshotExists = false;
 	}
 
+	/** Says the diagrams of a project were last edited at `at`; projects without one have no document. */
+	public void documentEditedAt(UUID projectId, Instant at) {
+		documentTimes.put(projectId, at);
+	}
+
 	public void reset() {
 		calls.clear();
+		documentTimes.clear();
 		this.reachable = true;
 		this.snapshotExists = true;
 	}
@@ -86,7 +98,11 @@ public final class FakeCollabServer {
 		String internalToken = exchange.getRequestHeaders().getFirst("X-Internal-Token");
 		String body = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
 		Call call = new Call(method, path, internalToken, body.isBlank() ? null : JSON.readTree(body));
-		calls.add(call);
+		// Every project list asks this; it is a read, and not one of the calls the permission tests count.
+		boolean times = path.endsWith("/updated-at");
+		if (!times) {
+			calls.add(call);
+		}
 
 		if (!reachable) {
 			respond(exchange, 503, "{\"code\":\"unavailable\"}");
@@ -94,6 +110,12 @@ public final class FakeCollabServer {
 		}
 		if (!FakeAuthServer.INTERNAL_TOKEN.equals(internalToken)) {
 			respond(exchange, 401, "{\"code\":\"unauthorized\"}");
+			return;
+		}
+		if (times) {
+			respond(exchange, 200, JSON.writeValueAsString(Map.of("updatedAt", documentTimes.entrySet()
+					.stream()
+					.collect(Collectors.toMap(entry -> entry.getKey().toString(), entry -> entry.getValue().toString())))));
 			return;
 		}
 		if (path.endsWith("/disconnect")) {

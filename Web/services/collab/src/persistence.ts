@@ -22,11 +22,14 @@ export function createPersistence(db: Db): Database {
 
     async store({ documentName, state, document }) {
       const snapshot = buildSnapshot(document, documentName)
+      // A store also follows a mere read (closing a direct connection writes unconditionally), so `updated_at` moves
+      // only when the state differs: the project list shows it as the last time the diagrams were edited.
       await db.query(
         `INSERT INTO collab.documents (project_id, state, snapshot_json, updated_at)
          VALUES ($1, $2, $3, now())
          ON CONFLICT (project_id)
-         DO UPDATE SET state = EXCLUDED.state, snapshot_json = EXCLUDED.snapshot_json, updated_at = now()`,
+         DO UPDATE SET state = EXCLUDED.state, snapshot_json = EXCLUDED.snapshot_json,
+           updated_at = CASE WHEN documents.state = EXCLUDED.state THEN documents.updated_at ELSE now() END`,
         [documentName, state, JSON.stringify(snapshot)],
       )
       log.info('stored document', {

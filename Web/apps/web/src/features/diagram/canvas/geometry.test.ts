@@ -6,6 +6,7 @@ import {
   BOUNDARY_PADDING,
   boundaryBox,
   edgeGeometry,
+  edgeShape,
   endLabelPoint,
   frameContent,
   isInside,
@@ -18,6 +19,35 @@ import {
 } from './geometry'
 
 const box = { x: 0, y: 0, w: 100, h: 50 }
+
+describe('the figure of an actor', () => {
+  // A 96 × 88 actor node: the arms of the figure are at y = 28, between x = 33 and x = 63.
+  const actor = edgeShape('actor', { x: 0, y: 0, w: 96, h: 88 })
+
+  it('meets a level line at the tip of its arm, not at the edge of the node', () => {
+    expect(outlinePoint(actor, 'rect', { x: 500, y: 28 })).toEqual({ x: 63, y: 28 })
+    expect(outlinePoint(actor, 'rect', { x: -500, y: 28 })).toEqual({ x: 33, y: 28 })
+  })
+
+  it('leaves downwards below its name, and upwards at the top of the node', () => {
+    expect(outlinePoint(actor, 'rect', { x: 48, y: 500 })).toEqual({ x: 48, y: 88 })
+    expect(outlinePoint(actor, 'rect', { x: 48, y: -500 })).toEqual({ x: 48, y: 0 })
+  })
+
+  it('puts the side anchors on the arms and reads them back', () => {
+    for (const side of ['left', 'right'] as const) {
+      const point = anchorPoint(actor, 'rect', SIDE_ANCHORS[side])
+      expect(point).toEqual({ x: side === 'left' ? 33 : 63, y: 28 })
+      expect(anchorAt(actor, 'rect', point)).toBeCloseTo(SIDE_ANCHORS[side])
+    }
+    const low = anchorPoint(actor, 'rect', 0.45)
+    expect(anchorAt(actor, 'rect', low)).toBeCloseTo(0.45)
+  })
+
+  it('leaves every other node on its whole box', () => {
+    expect(edgeShape('class', box)).toBe(box)
+  })
+})
 
 describe('outline intersection', () => {
   it('meets the rectangle border towards the target', () => {

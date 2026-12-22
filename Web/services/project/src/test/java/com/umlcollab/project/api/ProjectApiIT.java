@@ -6,6 +6,7 @@ import com.umlcollab.project.support.ApiTestBase;
 import com.umlcollab.project.support.FakeAuthServer;
 import com.umlcollab.project.support.HttpTestClient.Response;
 import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.Map;
 import java.util.UUID;
 import java.util.stream.StreamSupport;
@@ -45,6 +46,35 @@ class ProjectApiIT extends ApiTestBase {
 		Response shared = http.get("/projects", member.headers());
 		assertThat(ids(shared)).containsExactly(first.toString());
 		assertThat(shared.json().get(0).path("role").asString()).isEqualTo("viewer");
+	}
+
+	@Test
+	void countsAnEditOfTheDiagramsAsAChangeOfTheProject() {
+		TestUser owner = newUser();
+		UUID first = createProject(owner, "First");
+		UUID second = createProject(owner, "Second");
+		Instant edited = Instant.now().plusSeconds(3600).truncatedTo(ChronoUnit.SECONDS);
+		collab.documentEditedAt(first, edited);
+		// Older than the project itself: the later of the two dates wins.
+		collab.documentEditedAt(second, edited.minusSeconds(86_400));
+
+		Response list = http.get("/projects", owner.headers());
+
+		assertThat(ids(list)).containsExactly(first.toString(), second.toString());
+		assertThat(Instant.parse(list.json().get(0).path("updatedAt").asString())).isEqualTo(edited);
+		assertThat(Instant.parse(list.json().get(1).path("updatedAt").asString())).isAfter(edited.minusSeconds(86_400));
+	}
+
+	@Test
+	void stillListsProjectsWhenTheCollaborationServiceIsDown() {
+		TestUser owner = newUser();
+		UUID project = createProject(owner, "First");
+		collab.breakDown();
+
+		Response list = http.get("/projects", owner.headers());
+
+		assertThat(list.status()).isEqualTo(200);
+		assertThat(ids(list)).containsExactly(project.toString());
 	}
 
 	@Test

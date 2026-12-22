@@ -6,7 +6,9 @@ import com.umlcollab.project.domain.ProjectExceptions.ConflictException;
 import com.umlcollab.project.domain.ProjectExceptions.NotFoundException;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.function.Supplier;
 import org.slf4j.Logger;
@@ -34,6 +36,7 @@ public class CollabClient {
 
 	private static final Logger log = LoggerFactory.getLogger(CollabClient.class);
 	private static final String INTERNAL_TOKEN_HEADER = "X-Internal-Token";
+	private static final int DOCUMENT_TIMES_BATCH = 500;
 
 	private final RestClient client;
 
@@ -113,6 +116,29 @@ public class CollabClient {
 				() -> client.post().uri(snapshotPath(projectId, snapshotId) + "/restore").headers(this::internal)
 						.contentType(MediaType.APPLICATION_JSON).body(new RestoreCall(userId, save)).retrieve()
 						.body(RestoreResult.class));
+	}
+
+	/**
+	 * When the diagrams of each project were last edited. It decorates a list somebody is waiting for, so it has the
+	 * short deadline and never fails: without an answer the list shows the dates this service knows itself.
+	 */
+	public Map<UUID, Instant> documentTimes(List<UUID> projectIds) {
+		Map<UUID, Instant> times = new HashMap<>();
+		try {
+			for (int from = 0; from < projectIds.size(); from += DOCUMENT_TIMES_BATCH) {
+				List<UUID> batch = projectIds.subList(from, Math.min(from + DOCUMENT_TIMES_BATCH, projectIds.size()));
+				DocumentTimes answer = signal.post().uri("/internal/docs/updated-at").headers(this::internal)
+						.contentType(MediaType.APPLICATION_JSON).body(new DocumentTimesCall(batch)).retrieve()
+						.body(DocumentTimes.class);
+				if (answer != null && answer.updatedAt() != null) {
+					times.putAll(answer.updatedAt());
+				}
+			}
+		}
+		catch (RestClientException e) {
+			log.warn("The collaboration service could not say when documents were last changed", e);
+		}
+		return times;
 	}
 
 	/**
@@ -238,5 +264,11 @@ public class CollabClient {
 	}
 
 	record SnapshotList(List<SnapshotSummary> snapshots) {
+	}
+
+	record DocumentTimesCall(List<UUID> projectIds) {
+	}
+
+	record DocumentTimes(Map<UUID, Instant> updatedAt) {
 	}
 }

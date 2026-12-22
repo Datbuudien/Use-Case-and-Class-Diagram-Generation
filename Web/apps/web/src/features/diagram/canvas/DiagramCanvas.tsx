@@ -10,6 +10,7 @@ import {
   SelectionMode,
   useNodesInitialized,
   useReactFlow,
+  useStoreApi,
   ViewportPortal,
   type Connection,
   type Edge,
@@ -98,6 +99,39 @@ function FitOnAiBatch({ touched, staging }: { touched: ReadonlySet<string>; stag
     })
     return () => cancelAnimationFrame(frame)
   }, [fresh, staging, initialized, touched, fitView, getNodes])
+  return null
+}
+
+/** Room for the panel to take its width before the view is measured against it. */
+const PANEL_FIT_MS = 250
+
+/**
+ * The AI panel takes its width from the canvas, which would leave the right of the diagram behind it. When it opens
+ * and something no longer fits, the view zooms out just enough — never in, and not at all when everything still fits.
+ */
+function FitBesideAiPanel() {
+  const open = useEditorStore((state) => state.aiPanelOpen)
+  const { fitView, getNodes, getNodesBounds, getViewport } = useReactFlow()
+  const size = useStoreApi()
+  const [wasOpen, setWasOpen] = useState(open)
+  useEffect(() => {
+    if (open === wasOpen) return
+    const timer = setTimeout(() => {
+      setWasOpen(open)
+      const nodes = getNodes()
+      if (!open || nodes.length === 0) return
+      const { width, height } = size.getState()
+      const { x, y, zoom } = getViewport()
+      const bounds = getNodesBounds(nodes)
+      const fits =
+        bounds.x * zoom + x >= 0 &&
+        bounds.y * zoom + y >= 0 &&
+        (bounds.x + bounds.width) * zoom + x <= width &&
+        (bounds.y + bounds.height) * zoom + y <= height
+      if (!fits) void fitView({ padding: 0.1, maxZoom: zoom, duration: PANEL_FIT_MS })
+    }, PANEL_FIT_MS)
+    return () => clearTimeout(timer)
+  }, [open, wasOpen, fitView, getNodes, getNodesBounds, getViewport, size])
   return null
 }
 
@@ -354,6 +388,7 @@ export function DiagramCanvas() {
         )}
         <FitOnOpen hasContent={!flow.isEmpty} />
         <FitOnAiBatch touched={aiTouched} staging={reveal.view !== null} />
+        <FitBesideAiPanel />
       </ReactFlow>
       <EdgeContextMenu state={menu} onClose={() => setMenu(null)} />
       <RevealPrompt

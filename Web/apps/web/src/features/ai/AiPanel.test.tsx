@@ -595,6 +595,19 @@ describe('the AI panel', () => {
     expect(screen.getAllByTestId('ai-change')).toHaveLength(12)
   })
 
+  it('counts the folded changes, not the folded rows, so they add up to the summary', async () => {
+    fakeApi(session)
+    const { doc, user } = setup()
+    const actors = Array.from({ length: 8 }, (_, n) => ({ ...CHANGES[0]!, ref: `a${n}`, name: `Actor ${n}` }))
+    // Five relations are told in one row.
+    const relations = Array.from({ length: 5 }, (_, n) => ({ ...CHANGES[0]!, kind: 'relation' as const, ref: `r${n}` }))
+    writeBatch(doc, 'b1', ME.id, 'j1', [...actors, ...relations])
+    expect(await screen.findAllByTestId('ai-change')).toHaveLength(8)
+    expect(screen.getByTestId('ai-changes-toggle')).toHaveTextContent('Xem thêm 5 thay đổi')
+    await user.click(screen.getByTestId('ai-changes-toggle'))
+    expect(screen.getAllByTestId('ai-change')).toHaveLength(9)
+  })
+
   it('keeps the tabs made for a run when the panel goes away before the job has ended', async () => {
     fakeApi({
       ...session,
