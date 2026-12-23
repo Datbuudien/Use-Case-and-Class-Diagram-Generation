@@ -141,6 +141,17 @@ describe('the AI panel', () => {
     expect(screen.getByTestId('ai-composer')).toHaveAttribute('data-task', 'generate')
   })
 
+  it('offers edit starters that focus the draft without submitting it', async () => {
+    fakeApi(session)
+    const { user } = setup({ content: true })
+    const starters = await screen.findAllByTestId('ai-starter')
+    expect(screen.queryByTestId('ai-example')).toBeNull()
+    await user.click(starters[0]!)
+    expect(screen.getByTestId('ai-input')).toHaveFocus()
+    expect(screen.getByTestId('ai-input')).toHaveValue(messages.ai.chat.starters.usecase[0] + ' ')
+    expect(screen.getByTestId('ai-composer')).toHaveAttribute('data-task', 'edit')
+  })
+
   it('generates into an empty diagram and edits one that has content, unless the user picks', async () => {
     fakeApi(session)
     const { user } = setup({ content: true })

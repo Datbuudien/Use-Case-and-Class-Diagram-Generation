@@ -71,7 +71,7 @@ export function AiPanel({ projectId, activeDiagram, onShowDiagram, onGenerated, 
       className="bg-surface z-30 col-start-4 row-span-3 row-start-1 flex w-90 min-w-0 flex-col border-l max-lg:absolute max-lg:inset-y-0 max-lg:right-0 max-lg:shadow-lg max-sm:w-screen 2xl:w-96 [&[hidden]]:hidden"
     >
       <div className="flex h-10 shrink-0 items-center justify-between gap-2 border-b pr-1.5 pl-4">
-        <h2 className="flex items-center gap-2 text-xs font-semibold">
+        <h2 className="flex items-center gap-2 text-sm font-semibold">
           <Sparkles className="text-ai size-4" aria-hidden />
           {messages.ai.title}
         </h2>
@@ -339,9 +339,26 @@ function ProjectAi({ projectId, activeDiagram, onShowDiagram, onGenerated, open 
                 onRetry={retry}
                 onApprove={(diagrams) => void job.approve(diagrams)}
                 onDiscard={() => void job.discard()}
+                editKind={task === 'edit' ? activeDiagram?.type : undefined}
+                onStarter={
+                  canEdit && !busy
+                    ? (starter) => {
+                        if (text.trim() && !window.confirm(messages.ai.chat.replaceDraft)) return
+                        setText(starter + ' ')
+                        setLanguage(null)
+                        setFromDraft(false)
+                        setConfirm(null)
+                        setFocusRequest((count) => count + 1)
+                      }
+                    : undefined
+                }
                 onExample={
                   canEdit && !busy
                     ? (example) => {
+                        if (text.trim() && !window.confirm(messages.ai.chat.replaceDraft)) return
+                        setFromDraft(false)
+                        setConfirm(null)
+                        setFocusRequest((count) => count + 1)
                         setText(example.requirements)
                         setLanguage(example.language)
                         setChosenTask('generate')
@@ -364,7 +381,7 @@ function ProjectAi({ projectId, activeDiagram, onShowDiagram, onGenerated, open 
           </>
         )}
       </div>
-      <div className="shrink-0 border-t p-3">
+      <div className="max-h-[70%] shrink-0 overflow-y-auto border-t p-3">
         {canEdit ? (
           <AiComposer
             text={text}

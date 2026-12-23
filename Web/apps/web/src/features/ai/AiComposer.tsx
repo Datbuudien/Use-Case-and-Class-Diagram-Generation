@@ -51,7 +51,7 @@ export type AiComposerProps = {
 function Option({ label, children }: { label: string; children: ReactNode }) {
   const id = useId()
   return (
-    <div role="group" aria-labelledby={id} className="flex min-h-7 items-center justify-between gap-2">
+    <div role="group" aria-labelledby={id} className="flex min-h-7 flex-wrap items-center justify-between gap-2">
       <span id={id} className="text-muted-foreground shrink-0 text-xs">
         {label}
       </span>
@@ -149,27 +149,98 @@ export function AiComposer({
             if (confirming) onDismissConfirm()
           }}
         />
+        <div className="bg-card border-input focus-within:border-ai focus-within:ring-ai/25 flex flex-col rounded-xl border shadow-xs transition-shadow duration-150 focus-within:ring-3">
+          <textarea
+            ref={input}
+            rows={3}
+            value={text}
+            disabled={busy}
+            aria-label={placeholder}
+            aria-invalid={tooLong}
+            aria-describedby={writerHint ? hintId : undefined}
+            placeholder={placeholder}
+            data-testid="ai-input"
+            className="placeholder:text-muted-foreground field-sizing-content max-h-[min(24vh,13rem)] min-h-20 w-full resize-none bg-transparent px-3 pt-2.5 pb-1 text-sm leading-relaxed outline-none disabled:opacity-60"
+            onChange={(event) => {
+              onTextChange(event.target.value)
+              if (confirming) onDismissConfirm()
+            }}
+            onKeyDown={onKeyDown}
+          />
+          <div className="mx-2 flex items-center justify-between gap-2 border-t py-2">
+            {task === 'generate' ? (
+              <div role="group" aria-label={chat.targetsLabel} className="flex items-center gap-1.5">
+                {(['usecase', 'class'] as const).map((kind) => (
+                  <button
+                    key={kind}
+                    type="button"
+                    aria-pressed={targets[kind]}
+                    disabled={busy}
+                    data-testid={`ai-target-${kind}`}
+                    className={cn(CHOICE, choiceTone(targets[kind]))}
+                    onClick={() => {
+                      onTargetsChange({ ...targets, [kind]: !targets[kind] })
+                      if (confirming) onDismissConfirm()
+                    }}
+                  >
+                    {targets[kind] && <Check aria-hidden className="size-3" />}
+                    {kind === 'usecase' ? messages.ai.targetUsecase : messages.ai.targetClass}
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <span
+                className={cn('min-w-0 truncate text-[11px]', tooLong ? 'text-destructive' : 'text-muted-foreground')}
+              >
+                {text.length > MAX_PROMPT_CHARS * 0.8 ? (
+                  <span className="tabular-nums">{messages.ai.characters(text.length, MAX_PROMPT_CHARS)}</span>
+                ) : (
+                  chat.sendHint
+                )}
+              </span>
+            )}
+            {busy ? (
+              cancellable ? (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  aria-label={stopLabel}
+                  title={stopLabel}
+                  data-testid="ai-cancel"
+                  onClick={onCancel}
+                >
+                  <Square className="size-2.5 fill-current" /> {chat.stopShort}
+                </Button>
+              ) : (
+                <Button type="button" size="icon-sm" variant="ai" disabled aria-label={chat.send}>
+                  <Spinner />
+                </Button>
+              )
+            ) : (
+              <Button
+                type="submit"
+                size="icon"
+                variant="ai"
+                disabled={!ready}
+                aria-label={chat.send}
+                title={chat.sendHint}
+                data-testid="ai-send"
+              >
+                <ArrowUp />
+              </Button>
+            )}
+          </div>
+        </div>
+        {task === 'generate' && text.length > MAX_PROMPT_CHARS * 0.8 && (
+          <span
+            className={cn('text-right text-xs tabular-nums', tooLong ? 'text-destructive' : 'text-muted-foreground')}
+          >
+            {messages.ai.characters(text.length, MAX_PROMPT_CHARS)}
+          </span>
+        )}
         {task === 'generate' ? (
           <div className="flex flex-col gap-1" data-testid="ai-generate-options">
-            <Option label={chat.targetsLabel}>
-              {(['usecase', 'class'] as const).map((kind) => (
-                <button
-                  key={kind}
-                  type="button"
-                  aria-pressed={targets[kind]}
-                  disabled={busy}
-                  data-testid={`ai-target-${kind}`}
-                  className={cn(CHOICE, choiceTone(targets[kind]))}
-                  onClick={() => {
-                    onTargetsChange({ ...targets, [kind]: !targets[kind] })
-                    if (confirming) onDismissConfirm()
-                  }}
-                >
-                  {targets[kind] && <Check aria-hidden className="size-3" />}
-                  {kind === 'usecase' ? messages.ai.targetUsecase : messages.ai.targetClass}
-                </button>
-              ))}
-            </Option>
             <Option label={chat.placementLabel}>
               {(['replace', 'new-tabs'] as const).map((value) => (
                 <button
@@ -196,67 +267,6 @@ export function AiComposer({
             </p>
           )
         )}
-        <div className="bg-card border-input focus-within:border-ai focus-within:ring-ai/25 flex flex-col rounded-lg border shadow-xs transition-shadow duration-150 focus-within:ring-3">
-          <textarea
-            ref={input}
-            rows={3}
-            value={text}
-            disabled={busy}
-            aria-label={placeholder}
-            aria-invalid={tooLong}
-            aria-describedby={writerHint ? hintId : undefined}
-            placeholder={placeholder}
-            data-testid="ai-input"
-            className="placeholder:text-muted-foreground field-sizing-content max-h-48 min-h-18 w-full resize-none bg-transparent px-3 pt-2.5 pb-1 text-[13px] leading-relaxed outline-none disabled:opacity-60"
-            onChange={(event) => {
-              onTextChange(event.target.value)
-              if (confirming) onDismissConfirm()
-            }}
-            onKeyDown={onKeyDown}
-          />
-          <div className="flex items-center justify-between gap-2 py-1.5 pr-1.5 pl-3">
-            <span
-              className={cn('min-w-0 truncate text-[11px]', tooLong ? 'text-destructive' : 'text-muted-foreground')}
-            >
-              {text.length > MAX_PROMPT_CHARS * 0.8 ? (
-                <span className="tabular-nums">{messages.ai.characters(text.length, MAX_PROMPT_CHARS)}</span>
-              ) : (
-                chat.sendHint
-              )}
-            </span>
-            {busy ? (
-              cancellable ? (
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  aria-label={stopLabel}
-                  title={stopLabel}
-                  data-testid="ai-cancel"
-                  onClick={onCancel}
-                >
-                  <Square className="size-2.5 fill-current" /> {chat.stopShort}
-                </Button>
-              ) : (
-                <Button type="button" size="icon-sm" variant="ai" disabled aria-label={chat.send}>
-                  <Spinner />
-                </Button>
-              )
-            ) : (
-              <Button
-                type="submit"
-                size="icon-sm"
-                variant="ai"
-                disabled={!ready}
-                aria-label={chat.send}
-                title={chat.sendHint}
-                data-testid="ai-send"
-              >
-                <ArrowUp />
-              </Button>
-            )}
-          </div>
-        </div>
       </form>
       {/* Only the way out shows; what the writer will do is the input's description, read by a screen reader. */}
       {writerHint && (

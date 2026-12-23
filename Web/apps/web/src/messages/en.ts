@@ -146,9 +146,21 @@ export const en: Messages = {
     warningsCount: (count: number) =>
       `Written to the diagram, with ${count} minor check ${count === 1 ? 'warning' : 'warnings'} left.`,
     chat: {
-      welcomeTitle: 'Describe a system, the AI draws it',
-      welcomeBody: 'The AI always shows its changes first; the diagram only changes when you press Apply.',
-      tryExample: 'Try an example',
+      welcomeTitle: 'What would you like to design?',
+      welcomeEdit: 'What would you like to change?',
+      welcomeBody: 'Preview the proposed changes and select Apply when you’re ready.',
+      tryExample: 'Start with an example',
+      editStarter: 'Start an edit',
+      replaceDraft: 'Replace your current draft with this suggestion?',
+      samples: {
+        sample_001: 'Library management',
+        sample_003: 'Online food delivery',
+        sample_007: 'E-learning platform',
+      },
+      starters: {
+        usecase: ['Add an actor', 'Rename a use case', 'Remove a relationship'],
+        class: ['Add a class', 'Rename an attribute', 'Remove a method'],
+      },
       modeLabel: 'Kind of request',
       modeGenerate: 'Generate',
       modeEdit: 'Edit diagram',
@@ -159,8 +171,7 @@ export const en: Messages = {
       targetsLabel: 'Diagrams to generate',
       placementLabel: 'Put the result in',
       editing: (name: string) => `Editing “${name}”`,
-      placeholderGenerate:
-        'Describe the system to design. For example: Readers search, reserve and borrow books; librarians approve loans…',
+      placeholderGenerate: 'Describe the system you want to design…',
       placeholderEdit: {
         usecase: 'What should change? For example: add a Librarian actor who manages the catalogue',
         class: 'What should change? For example: add a Fine class with amount and paidAt, linked to Loan',

@@ -1,5 +1,11 @@
 import { useQuery } from '@tanstack/react-query'
 import {
+  ArrowUpRight,
+  BookOpen,
+  GraduationCap,
+  Utensils,
+  Plus,
+  Minus,
   Check,
   ChevronDown,
   ChevronRight,
@@ -53,6 +59,8 @@ export type AiThreadProps = {
   /** Puts a request that did not go through back into the composer. */
   onRetry: (turn: Turn) => void
   /** Present for an editor on an empty thread: an example fills the composer. */
+  editKind?: DiagramKind
+  onStarter?: (starter: string) => void
   onExample?: (example: FewShotExample) => void
   /** Write the proposal of the run waiting for review (only these diagrams, when named). */
   onApprove?: (diagrams?: DiagramKind[]) => void
@@ -70,10 +78,12 @@ export function AiThread({
   onUndo,
   onRetry,
   onExample,
+  editKind,
+  onStarter,
   onApprove,
   onDiscard,
 }: AiThreadProps) {
-  if (items.length === 0) return <Welcome onExample={onExample} />
+  if (items.length === 0) return <Welcome onExample={onExample} editKind={editKind} onStarter={onStarter} />
   const undoFor = (batch: AiBatch | null) =>
     batch !== null && batch.id === newestBatchId && canUndo ? () => onUndo(batch) : undefined
 
@@ -108,46 +118,66 @@ export function AiThread({
   )
 }
 
-function Welcome({ onExample }: { onExample?: (example: FewShotExample) => void }) {
+const sampleIcons: Record<string, LucideIcon> = {
+  sample_001: BookOpen,
+  sample_003: Utensils,
+  sample_007: GraduationCap,
+}
+
+function Welcome({ onExample, editKind, onStarter }: Pick<AiThreadProps, 'onExample' | 'editKind' | 'onStarter'>) {
+  const labels: Record<string, string> = chat.samples
+  const suggestions =
+    editKind && onStarter
+      ? chat.starters[editKind].map((title, index) => ({
+          title,
+          Icon: [Plus, Pencil, Minus][index] ?? Pencil,
+          id: undefined,
+          choose: () => onStarter(title),
+        }))
+      : onExample
+        ? FEW_SHOT_EXAMPLES.map((example) => ({
+            title: labels[example.id] ?? example.domain,
+            Icon: sampleIcons[example.id] ?? BookOpen,
+            id: example.id,
+            choose: () => onExample(example),
+          }))
+        : []
+
   return (
-    <div className="flex flex-col gap-4" data-testid="ai-welcome">
-      <div className="flex flex-col gap-1">
-        <p className="text-sm font-semibold">{chat.welcomeTitle}</p>
-        <p className="text-muted-foreground text-xs leading-relaxed">{chat.welcomeBody}</p>
+    <div className="my-auto flex flex-col gap-6 py-3" data-testid="ai-welcome">
+      <div className="flex flex-col items-center gap-2 text-center">
+        <span className="bg-ai-soft text-ai-text mb-1 grid size-11 place-items-center rounded-2xl">
+          <Sparkles aria-hidden className="size-6" />
+        </span>
+        <h3 className="text-lg font-semibold tracking-tight text-balance">
+          {!onExample ? messages.ai.title : editKind ? chat.welcomeEdit : chat.welcomeTitle}
+        </h3>
+        {onExample && (
+          <p className="text-muted-foreground max-w-72 text-[13px] leading-relaxed text-balance">{chat.welcomeBody}</p>
+        )}
       </div>
-      <dl className="flex flex-col gap-3 text-xs">
-        {(['generate', 'edit'] as const).map((mode) => {
-          const Icon = mode === 'generate' ? Sparkles : Pencil
-          return (
-            <div key={mode} className="flex gap-2.5">
-              <span
-                aria-hidden
-                className="bg-ai-soft text-ai-text grid size-7 shrink-0 place-items-center rounded-md [&_svg]:size-3.5"
-              >
-                <Icon />
-              </span>
-              <div>
-                <dt className="font-medium">{mode === 'generate' ? chat.modeGenerate : chat.modeEdit}</dt>
-                <dd className="text-muted-foreground leading-relaxed">{chat.modeHints[mode]}</dd>
-              </div>
-            </div>
-          )
-        })}
-      </dl>
-      {onExample && (
-        <div className="flex w-full flex-col gap-1.5 border-t pt-4">
-          <p className="text-xs font-semibold">{chat.tryExample}</p>
-          {FEW_SHOT_EXAMPLES.map((example) => (
+      {suggestions.length > 0 && (
+        <div className="flex flex-col gap-2">
+          <p className="text-muted-foreground mb-0.5 text-xs font-medium">
+            {editKind ? chat.editStarter : chat.tryExample}
+          </p>
+          {suggestions.map(({ title, Icon, id, choose }) => (
             <button
-              key={example.id}
               type="button"
-              data-testid="ai-example"
-              data-example={example.id}
-              className="hover:border-ai/50 hover:bg-ai-soft/50 focus-visible:ring-ring rounded-lg border px-3 py-2 text-left transition-colors duration-150 outline-none focus-visible:ring-2"
-              onClick={() => onExample(example)}
+              key={title}
+              onClick={choose}
+              data-testid={id ? 'ai-example' : 'ai-starter'}
+              data-example={id}
+              className="group bg-card hover:border-ai/50 focus-visible:ring-ai flex items-center gap-3 rounded-xl border p-2.5 text-left text-sm font-medium transition-colors outline-none focus-visible:ring-2"
             >
-              <span className="block text-xs font-medium">{messages.ai.exampleLabel(example.domain)}</span>
-              <span className="text-muted-foreground line-clamp-2 text-xs">{example.requirements}</span>
+              <span className="bg-ai-soft text-ai-text grid size-8 shrink-0 place-items-center rounded-lg">
+                <Icon aria-hidden className="size-4" />
+              </span>
+              {title}
+              <ArrowUpRight
+                aria-hidden
+                className="text-muted-foreground group-hover:text-ai-text ml-auto size-4 shrink-0"
+              />
             </button>
           ))}
         </div>
