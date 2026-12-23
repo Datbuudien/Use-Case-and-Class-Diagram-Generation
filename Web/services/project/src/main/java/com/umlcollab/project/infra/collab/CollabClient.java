@@ -141,14 +141,10 @@ public class CollabClient {
 		return times;
 	}
 
-	/**
-	 * Closes every socket of a project, used when somebody loses access. Staying out is not this call's doing: the
-	 * ticket they would reconnect with is minted here, from the membership that has just changed.
-	 */
-	public void disconnect(UUID projectId) {
-		call("disconnect the sockets of a project",
-				() -> signal.post().uri(docPath(projectId) + "/disconnect").headers(this::internal).retrieve()
-						.toBodilessEntity());
+	public void disconnect(UUID projectId, UUID userId) {
+		call("refresh member connections",
+				() -> signal.post().uri(docPath(projectId) + "/members/" + userId + "/disconnect")
+						.headers(this::internal).retrieve().toBodilessEntity());
 	}
 
 	private void internal(HttpHeaders headers) {

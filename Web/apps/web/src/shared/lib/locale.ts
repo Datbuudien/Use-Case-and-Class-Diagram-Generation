@@ -1,7 +1,4 @@
-// Language of the interface. Vietnamese is the default; a choice made with the language switch is remembered in
-// this browser only. Every string is picked once at start-up (messages/index.ts), so a switch reloads the page — it
-// is offered outside the editor only, where a reload loses nothing.
-
+// Switching language reloads the page. The editor checks for pending changes first.
 export type Locale = 'vi' | 'en'
 
 const STORAGE_KEY = 'uml-locale'

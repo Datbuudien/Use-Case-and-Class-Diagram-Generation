@@ -288,6 +288,14 @@ const ROUTES: Route[] = [
   },
   {
     method: 'POST',
+    pattern: /^\/internal\/docs\/([0-9a-f-]{36})\/members\/([0-9a-f-]{36})\/disconnect$/i,
+    handle: async ({ deps, params }) => {
+      await deps.peers.closeConnections(params[0]!, parse(UUID, params[1]))
+      return undefined
+    },
+  },
+  {
+    method: 'POST',
     pattern: /^\/internal\/docs\/([0-9a-f-]{36})\/disconnect$/i,
     handle: async ({ deps, params }) => {
       // Used when someone loses access: their socket is closed and the next one is refused, because the token they

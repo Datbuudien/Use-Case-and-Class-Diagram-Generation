@@ -100,7 +100,7 @@ describe('a viewer', () => {
   it('cannot edit the properties of an element', async () => {
     const { book } = renderEditorAs('viewer')
     useEditorStore.setState({ selection: { nodes: [book], edges: [] } })
-    const name = await screen.findByLabelText('name')
+    const name = await screen.findByLabelText(messages.inspector.fields.name)
     expect(name).toBeDisabled()
     expect(screen.getByRole('button', { name: messages.inspector.deleteElement })).toBeDisabled()
   })
@@ -111,7 +111,8 @@ describe('a viewer', () => {
     act(() => useEditorStore.getState().setSelection({ nodes: [book], edges: [] }))
 
     const row = await within(screen.getByTestId('inspector')).findByTestId('constraint-row')
-    for (const field of ['target', 'category', 'text']) expect(within(row).getByLabelText(field)).toBeDisabled()
+    const { target, category, text } = messages.inspector.fields
+    for (const field of [target, category, text]) expect(within(row).getByLabelText(field)).toBeDisabled()
   })
 
   it('cannot drag a node', () => {

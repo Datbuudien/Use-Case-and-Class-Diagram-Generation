@@ -9,16 +9,20 @@ import type { CollabServer } from './server'
 
 const CHANNEL = 'collab:control'
 
-const Control = z.object({
-  type: z.literal('close-connections'),
+const Base = z.object({
   projectId: z.string().min(1),
   /** The instance that published it, which has already done the work itself. */
   from: z.string(),
 })
 
+const Control = z.discriminatedUnion('type', [
+  Base.extend({ type: z.literal('close-connections') }),
+  Base.extend({ type: z.literal('refresh-member'), userId: z.string().min(1) }),
+])
+
 export type Peers = {
-  /** Closes every socket of a project: this instance's at once, the others' as soon as Redis delivers the message. */
-  closeConnections: (projectId: string) => Promise<void>
+  /** Optionally limits the reset to one authenticated member of a project: this instance's at once, the others' as soon as Redis delivers the message. */
+  closeConnections: (projectId: string, userId?: string) => Promise<void>
   stop: () => Promise<void>
 }
 
@@ -34,10 +38,22 @@ export function redisOf(server: CollabServer): Redis | undefined {
  */
 export async function createPeers(server: CollabServer): Promise<Peers> {
   const { hocuspocus } = server
+  const closeLocal = (projectId: string, userId?: string) => {
+    if (userId === undefined) return hocuspocus.closeConnections(projectId)
+    const doc = hocuspocus.documents.get(projectId)
+    if (!doc) return
+    // The web editor opens one dedicated socket per project. A document-level CLOSE alone
+    // leaves the transport open, so the provider would not immediately request a fresh ticket.
+    for (const connection of doc.connections.keys()) {
+      if (connection.context.userId !== userId) continue
+      connection.readOnly = true
+      connection.webSocket.close(4000, 'Membership changed')
+    }
+  }
   const redis = redisOf(server)
   if (redis === undefined) {
     return {
-      closeConnections: async (projectId) => hocuspocus.closeConnections(projectId),
+      closeConnections: async (projectId, userId) => closeLocal(projectId, userId),
       stop: async () => {},
     }
   }
@@ -53,7 +69,7 @@ export async function createPeers(server: CollabServer): Promise<Peers> {
     }
     // Redis hands a publisher its own messages back; that instance closed its sockets before publishing.
     if (message.data.from === self) return
-    hocuspocus.closeConnections(message.data.projectId)
+    closeLocal(message.data.projectId, message.data.type === 'refresh-member' ? message.data.userId : undefined)
     log.info('closed the connections of a document at the request of another instance', {
       projectId: message.data.projectId,
     })
@@ -61,9 +77,13 @@ export async function createPeers(server: CollabServer): Promise<Peers> {
   await subscriber.subscribe(CHANNEL)
 
   return {
-    closeConnections: async (projectId) => {
-      hocuspocus.closeConnections(projectId)
-      await redis.pub.publish(CHANNEL, JSON.stringify({ type: 'close-connections', projectId, from: self }))
+    closeConnections: async (projectId, userId) => {
+      closeLocal(projectId, userId)
+      const message =
+        userId === undefined
+          ? { type: 'close-connections', projectId, from: self }
+          : { type: 'refresh-member', projectId, userId, from: self }
+      await redis.pub.publish(CHANNEL, JSON.stringify(message))
     },
     stop: async () => {
       await subscriber.unsubscribe(CHANNEL)

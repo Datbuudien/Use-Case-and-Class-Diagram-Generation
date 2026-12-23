@@ -1,10 +1,11 @@
 import type { DiagramInfo } from '@uml/diagram-core'
-import { Keyboard, LayoutGrid, PanelRight, Redo2, SquareDashedMousePointer, Undo2 } from 'lucide-react'
+import { Keyboard, Languages, LayoutGrid, PanelRight, Redo2, Undo2 } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { useCollab, useUndoState } from '@/features/collab'
 import { ImportButton, type ImportResult } from '@/features/export'
 import { SnapshotsDialog } from '@/features/snapshots'
 import { messages } from '@/messages'
+import { locale, setLocale } from '@/shared/lib/locale'
 import { IconButton } from '@/shared/ui/icon-button'
 import { Spinner } from '@/shared/ui/spinner'
 import { ThemeToggle } from '@/shared/ui/theme-toggle'
@@ -23,35 +24,22 @@ export type DiagramToolbarProps = {
   projectId?: string
 }
 
-/** The tools of the open diagram, by what they are for: select, change, files and versions, the editor itself. */
+/** The tools of the open diagram, by what they are for: change, files and versions, the editor itself. */
 export function DiagramToolbar({ activeDiagram, onImported, projectId }: DiagramToolbarProps) {
   const activeDiagramId = activeDiagram?.id
-  const { undo, role } = useCollab()
+  const { undo, role, provider, status, unsynced, synced } = useCollab()
+  const waiting = !!provider && (status !== 'connected' || !synced || unsynced > 0)
   const { canUndo, canRedo } = useUndoState(undo)
   // A viewer must not write even locally: the server drops the update and only acknowledges what it applied, so a
   // rejected change would leave this tab reporting unsynced work forever (KI-033).
   const canEdit = role !== 'viewer'
   const openShortcuts = useEditorStore((state) => state.setShortcutsOpen)
-  const selectMode = useEditorStore((state) => state.selectMode)
-  const setSelectMode = useEditorStore((state) => state.setSelectMode)
   const inspectorShown = useEditorStore((state) => state.inspectorOpen && !state.aiPanelOpen)
   const setInspectorOpen = useEditorStore((state) => state.setInspectorOpen)
   const layout = useAutoLayout(activeDiagramId)
 
   return (
     <div className="flex shrink-0 items-center gap-1.5" role="toolbar" aria-label={messages.editor.toolbar}>
-      <Group>
-        <IconButton
-          size="icon-sm"
-          label={messages.canvas.selectMode}
-          hint={selectMode ? messages.canvas.selectModeOn : messages.canvas.selectModeOff}
-          aria-pressed={selectMode}
-          data-testid="toggle-select-mode"
-          onClick={() => setSelectMode(!selectMode)}
-        >
-          <SquareDashedMousePointer />
-        </IconButton>
-      </Group>
       <Group>
         <IconButton
           size="icon-sm"
@@ -95,6 +83,20 @@ export function DiagramToolbar({ activeDiagram, onImported, projectId }: Diagram
           onClick={() => openShortcuts(true)}
         >
           <Keyboard />
+        </IconButton>
+        <IconButton
+          size="icon-sm"
+          label={messages.language.switchTo}
+          hint={waiting ? messages.language.waitForSync : messages.language.switchTo}
+          data-testid="language-toggle"
+          aria-disabled={waiting}
+          className="aria-disabled:opacity-50"
+          onClick={() => {
+            if (waiting || (!provider && !window.confirm(messages.language.reloadLocal))) return
+            setLocale(locale === 'vi' ? 'en' : 'vi')
+          }}
+        >
+          <Languages />
         </IconButton>
         <ThemeToggle size="icon-sm" />
         <IconButton

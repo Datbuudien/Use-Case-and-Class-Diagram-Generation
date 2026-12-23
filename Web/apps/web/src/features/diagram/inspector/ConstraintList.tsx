@@ -4,6 +4,7 @@ import {
   updateConstraint,
   type ConstraintCategory,
   type DiagramSnapshot,
+  type DiagramType,
 } from '@uml/diagram-core'
 import { Plus, Trash2 } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
@@ -17,7 +18,16 @@ import { deleteSelection } from '../element-actions'
 import { isBlank } from '../naming-hints'
 import { CommitField, NativeSelectField, Section, type SelectGroup } from './fields'
 
-const CATEGORY_OPTIONS = CONSTRAINT_CATEGORIES.map((value) => ({ value, label: value }))
+/**
+ * The categories to choose from. `derivation` says how a derived attribute is computed, and a use case diagram has no
+ * attributes, so it is not offered there — unless `current` already is one (imported, or written by the AI): the row
+ * has to show what the document holds.
+ */
+const categoryOptions = (type: DiagramType, current?: ConstraintCategory) =>
+  CONSTRAINT_CATEGORIES.filter((value) => value !== 'derivation' || type === 'class' || value === current).map(
+    (value) => ({ value, label: value }),
+  )
+
 const categoryHint = (category: ConstraintCategory) => messages.inspector.constraintCategories[category]
 
 /**
@@ -58,7 +68,7 @@ export function ConstraintList({ target, untitled = false }: { target?: string; 
         <div key={constraint.key} data-testid="constraint-row" className="flex flex-col gap-2 rounded-md border p-2">
           <div className="grid grid-cols-2 gap-2">
             <NativeSelectField
-              label="target"
+              label={messages.inspector.fields.target}
               value={constraint.target}
               groups={groups}
               disabled={!canEdit}
@@ -68,9 +78,9 @@ export function ConstraintList({ target, untitled = false }: { target?: string; 
               onChange={(value) => runAction(() => updateConstraint(doc, diagramId, constraint.key, { target: value }))}
             />
             <NativeSelectField
-              label="category"
+              label={messages.inspector.fields.category}
               value={constraint.category}
-              options={CATEGORY_OPTIONS}
+              options={categoryOptions(snapshot.type, constraint.category)}
               disabled={!canEdit}
               onChange={(value) =>
                 runAction(() =>
@@ -80,7 +90,7 @@ export function ConstraintList({ target, untitled = false }: { target?: string; 
             />
           </div>
           <CommitField
-            label="text"
+            label={messages.inspector.fields.text}
             multiline
             disabled={!canEdit}
             value={constraint.text}
@@ -102,7 +112,8 @@ export function ConstraintList({ target, untitled = false }: { target?: string; 
       ))}
       {canEdit &&
         (groups.length > 0 ? (
-          <NewConstraint key={target ?? 'diagram'} target={target} groups={groups} />
+          // One form per diagram: what was picked in a class diagram may not be on offer in a use case diagram.
+          <NewConstraint key={`${diagramId}:${target ?? ''}`} target={target} groups={groups} />
         ) : (
           <p className="text-xs text-muted-foreground">{messages.inspector.constraintNoTarget}</p>
         ))}
@@ -115,7 +126,7 @@ function UntitledFrame({ children }: { title: string; count: number; children: R
 }
 
 function NewConstraint({ target, groups }: { target?: string; groups: readonly SelectGroup[] }) {
-  const { doc, diagramId } = useDiagramContext()
+  const { doc, diagramId, snapshot } = useDiagramContext()
   const [chosenTarget, setChosenTarget] = useState(target ?? firstTarget(groups))
   const [category, setCategory] = useState<ConstraintCategory>('invariant')
   const [text, setText] = useState('')
@@ -129,7 +140,7 @@ function NewConstraint({ target, groups }: { target?: string; groups: readonly S
     <div className="flex flex-col gap-2 rounded-md border border-dashed p-2">
       {target === undefined && (
         <NativeSelectField
-          label="target"
+          label={messages.inspector.fields.target}
           value={chosenTarget}
           groups={groups}
           unknownLabel={messages.inspector.constraintTargetMissing}
@@ -137,9 +148,9 @@ function NewConstraint({ target, groups }: { target?: string; groups: readonly S
         />
       )}
       <NativeSelectField
-        label="category"
+        label={messages.inspector.fields.category}
         value={category}
-        options={CATEGORY_OPTIONS}
+        options={categoryOptions(snapshot.type)}
         hint={categoryHint(category)}
         onChange={(value) => setCategory(value as ConstraintCategory)}
       />

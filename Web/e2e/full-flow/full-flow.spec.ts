@@ -44,7 +44,7 @@ test('two people sign up, draw a diagram together and export it', async ({ brows
 
     // A use case without a description is not valid IR, and the editor says so before the export does.
     await namedNode(owner.page, 'usecase', BORROW).click()
-    await setInspectorField(owner.page, 'description', 'Độc giả mượn một cuốn sách của thư viện.')
+    await setInspectorField(owner.page, 'Mô tả', 'Độc giả mượn một cuốn sách của thư viện.')
 
     await chooseRelation(owner.page, 'association')
     await drawRelation(owner.page, namedNode(owner.page, 'actor', READER), namedNode(owner.page, 'usecase', BORROW))
@@ -78,7 +78,7 @@ test('two people sign up, draw a diagram together and export it', async ({ brows
   await test.step('what the second person adds shows up for the owner', async () => {
     await addNamedNode(guest.page, 'usecase', RETURN)
     await namedNode(guest.page, 'usecase', RETURN).click()
-    await setInspectorField(guest.page, 'description', 'Độc giả trả lại cuốn sách đã mượn.')
+    await setInspectorField(guest.page, 'Mô tả', 'Độc giả trả lại cuốn sách đã mượn.')
     await chooseRelation(guest.page, 'association')
     await drawRelation(guest.page, namedNode(guest.page, 'actor', READER), namedNode(guest.page, 'usecase', RETURN))
 

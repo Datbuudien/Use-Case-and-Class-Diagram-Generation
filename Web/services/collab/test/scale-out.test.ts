@@ -103,6 +103,47 @@ const within = (promise: Promise<void>, ms: number) =>
   Promise.race([promise.then(() => true), new Promise<boolean>((resolve) => setTimeout(() => resolve(false), ms))])
 
 describe('two collaboration instances', () => {
+  it('refreshes both sessions of only the changed member across instances', async () => {
+    const projectId = randomUUID()
+    const userId = randomUUID()
+    let role: 'editor' | 'viewer' = 'viewer'
+    const ticket = () => first.auth.token({ projectId, userId, role })
+    const local = await openDocument(first, projectId, ticket)
+    const remote = await openDocument(second, projectId, ticket)
+    const other = await editorOn(second, projectId)
+    const otherProject = randomUUID()
+    const elsewhere = await openDocument(
+      first,
+      otherProject,
+      await first.auth.token({ projectId: otherProject, userId, role }),
+    )
+    let unrelatedCloses = 0
+    for (const client of [other.client, elsewhere])
+      client.provider.on('close', () => {
+        unrelatedCloses++
+      })
+    try {
+      for (const next of ['editor', 'viewer'] as const) {
+        role = next
+        const scope = next === 'editor' ? 'read-write' : 'readonly'
+        const start = performance.now()
+        const response = await first.internal('POST', `/internal/docs/${projectId}/members/${userId}/disconnect`)
+        expect(response.status).toBe(204)
+        await waitFor(
+          () =>
+            [local, remote].every(({ provider }) => provider.authorizedScope === scope && provider.synced)
+              ? true
+              : undefined,
+          5000,
+        )
+        console.info('Member refresh ms', next, Math.round(performance.now() - start))
+        expect(unrelatedCloses).toBe(0)
+      }
+    } finally {
+      for (const client of [local, remote, other.client, elsewhere]) client.close()
+    }
+  })
+
   it('hang up on a socket held by the instance that did not receive the disconnect call', async () => {
     const projectId = randomUUID()
     const target = await editorOn(second, projectId)

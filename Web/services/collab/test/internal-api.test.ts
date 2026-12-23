@@ -496,6 +496,35 @@ describe('snapshots', () => {
 })
 
 describe('closing the connections of a document', () => {
+  it('refreshes only the selected member without Redis', async () => {
+    const { projectId, client } = await openProject()
+    const userId = randomUUID()
+    let role: 'editor' | 'viewer' = 'editor'
+    const member = await openDocument(stack, projectId, () => stack.auth.token({ projectId, userId, role }))
+    let closed = false
+    client.provider.on('close', () => {
+      closed = true
+    })
+    try {
+      for (const next of ['viewer', 'editor'] as const) {
+        role = next
+        const start = performance.now()
+        const response = await stack.internal('POST', `/internal/docs/${projectId}/members/${userId}/disconnect`)
+        expect(response.status).toBe(204)
+        const scope = next === 'viewer' ? 'readonly' : 'read-write'
+        await waitFor(
+          () => (member.provider.authorizedScope === scope && member.provider.synced ? true : undefined),
+          5000,
+        )
+        console.info('Local member refresh ms', next, Math.round(performance.now() - start))
+        expect(closed).toBe(false)
+      }
+    } finally {
+      member.close()
+      client.close()
+    }
+  })
+
   it('hangs up on everyone open on the project', async () => {
     const { projectId, client } = await openProject()
     // The provider reconnects on its own, so what is asserted is that the socket was closed, not that it stayed

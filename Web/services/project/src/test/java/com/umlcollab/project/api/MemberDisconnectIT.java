@@ -10,16 +10,10 @@ import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
-/**
- * Losing access has to reach the browser that is already editing. Changing the membership alone would not: the
- * collaboration token in that tab is good for another five minutes and the socket it opened stays open. So the
- * sockets of the project are closed, every client reconnects, and the ticket they come back with is minted from the
- * membership as it is now.
- */
 class MemberDisconnectIT extends ApiTestBase {
 
 	@Test
-	void removingAMemberClosesTheSocketsOfTheProject() {
+	void removingAMemberClosesOnlyTheirSockets() {
 		TestUser owner = newUser();
 		TestUser member = newUser();
 		UUID projectId = createProject(owner, "Thư viện");
@@ -28,7 +22,7 @@ class MemberDisconnectIT extends ApiTestBase {
 		assertThat(http.delete(memberPath(projectId, member), owner.headers()).status()).isEqualTo(204);
 
 		assertThat(disconnects()).singleElement().satisfies(call -> {
-			assertThat(call.path()).isEqualTo("/internal/docs/" + projectId + "/disconnect");
+			assertThat(call.path()).isEqualTo("/internal/docs/" + projectId + "/members/" + member.id() + "/disconnect");
 			assertThat(call.internalToken()).isEqualTo(FakeAuthServer.INTERNAL_TOKEN);
 		});
 	}
@@ -59,7 +53,7 @@ class MemberDisconnectIT extends ApiTestBase {
 	}
 
 	@Test
-	void raisingARoleDoesNotCloseThem() {
+	void raisingARoleRefreshesOnlyThatMember() {
 		TestUser owner = newUser();
 		TestUser member = newUser();
 		UUID projectId = createProject(owner, "Thư viện");
@@ -68,8 +62,11 @@ class MemberDisconnectIT extends ApiTestBase {
 		assertThat(http.patchJson(memberPath(projectId, member), Map.of("role", "editor"), owner.headers()).status())
 				.isEqualTo(200);
 
-		// Nothing was taken away: the new role is picked up when their ticket is next renewed, within five minutes.
-		assertThat(disconnects()).isEmpty();
+		assertThat(disconnects()).singleElement().satisfies(call -> assertThat(call.path())
+				.isEqualTo("/internal/docs/" + projectId + "/members/" + member.id() + "/disconnect"));
+		assertThat(http.patchJson(memberPath(projectId, member), Map.of("role", "editor"), owner.headers()).status())
+				.isEqualTo(200);
+		assertThat(disconnects()).hasSize(1);
 	}
 
 	@Test

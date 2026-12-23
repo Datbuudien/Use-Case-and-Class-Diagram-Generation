@@ -19,6 +19,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -32,9 +33,11 @@ public class ShareLinkService {
 	private final ProjectAccessService access;
 	private final AppProperties properties;
 	private final Clock clock;
+	private final ApplicationEventPublisher events;
 
 	ShareLinkService(ShareLinkRepository links, ProjectRepository projects, ProjectMemberRepository members,
-			ProjectAccessService access, AppProperties properties, Clock clock) {
+			ProjectAccessService access, AppProperties properties, Clock clock, ApplicationEventPublisher events) {
+		this.events = events;
 		this.links = links;
 		this.projects = projects;
 		this.members = members;
@@ -92,7 +95,12 @@ public class ShareLinkService {
 				.map(current -> ProjectRole.strongest(current, link.role()))
 				.orElse(link.role());
 		members.findByIdProjectIdAndIdUserId(project.id(), userId)
-				.ifPresentOrElse(member -> member.changeRole(granted, now),
+				.ifPresentOrElse(member -> {
+					if (member.role() != granted) {
+						member.changeRole(granted, now);
+						events.publishEvent(new ProjectAccessChangedEvent(project.id(), userId));
+					}
+				},
 						() -> members.save(new ProjectMember(project.id(), userId, granted, now)));
 		return new RedeemResult(project.id(), project.name(), granted);
 	}

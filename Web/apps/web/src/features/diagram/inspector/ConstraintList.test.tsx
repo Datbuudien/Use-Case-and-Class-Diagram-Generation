@@ -1,7 +1,9 @@
 import {
   addClassifier,
   addConstraint,
+  addUseCase,
   connect,
+  CONSTRAINT_CATEGORIES,
   createDiagram,
   deleteElements,
   readDiagramSnapshot,
@@ -45,6 +47,18 @@ function renderList(
   return { ...view, rerender, user: userEvent.setup() }
 }
 
+/** A use case diagram with one use case. */
+function useCaseDiagram() {
+  const doc = new Y.Doc()
+  const diagramId = createDiagram(doc, { type: 'usecase', name: 'Library', systemName: 'Library' })
+  return { doc, diagramId, borrow: addUseCase(doc, diagramId, { name: 'Borrow Book' }) }
+}
+
+const categoriesIn = (container: HTMLElement) =>
+  within(within(container).getByLabelText(messages.inspector.fields.category))
+    .getAllByRole('option')
+    .map((option) => (option as HTMLOptionElement).value)
+
 const constraintsOf = (doc: Y.Doc, diagramId: string) => readDiagramSnapshot(doc, diagramId).constraints
 
 describe('the constraint editor', () => {
@@ -52,7 +66,7 @@ describe('the constraint editor', () => {
     const { doc, diagramId, book, loan, edge } = classDiagram()
     renderList(doc, diagramId)
 
-    const picker = screen.getByLabelText('target')
+    const picker = screen.getByLabelText(messages.inspector.fields.target)
     expect(
       within(picker)
         .getAllByRole('group')
@@ -73,7 +87,7 @@ describe('the constraint editor', () => {
     expect(snapshot.nodes.some((node) => node.nodeType === 'system')).toBe(true)
     renderList(doc, diagramId)
 
-    expect(screen.queryByLabelText('target')).toBeNull()
+    expect(screen.queryByLabelText(messages.inspector.fields.target)).toBeNull()
     expect(screen.getByText(messages.inspector.constraintNoTarget)).toBeInTheDocument()
   })
 
@@ -85,7 +99,7 @@ describe('the constraint editor', () => {
     const row = screen.getByTestId('constraint-row')
     expect(within(row).getByText(messages.inspector.constraintCategories.invariant)).toBeInTheDocument()
 
-    await user.selectOptions(within(row).getByLabelText('category'), 'derivation')
+    await user.selectOptions(within(row).getByLabelText(messages.inspector.fields.category), 'derivation')
     expect(constraintsOf(doc, diagramId)[0]?.category).toBe('derivation')
     rerender()
     expect(
@@ -93,12 +107,47 @@ describe('the constraint editor', () => {
     ).toBeInTheDocument()
   })
 
+  it('offers every category in a class diagram', () => {
+    const { doc, diagramId, book } = classDiagram()
+    renderList(doc, diagramId, { target: book })
+
+    const form = screen.getByText(messages.inspector.addConstraint).closest('div')!
+    expect(categoriesIn(form)).toEqual([...CONSTRAINT_CATEGORIES])
+  })
+
+  it('leaves derivation out in a use case diagram, which has no derived attribute', () => {
+    const { doc, diagramId, borrow } = useCaseDiagram()
+    addConstraint(doc, diagramId, { target: borrow, category: 'precondition', text: 'member is signed in' })
+    renderList(doc, diagramId, { target: borrow })
+
+    const others = CONSTRAINT_CATEGORIES.filter((category) => category !== 'derivation')
+    const form = screen.getByText(messages.inspector.addConstraint).closest('div')!
+    expect(categoriesIn(form)).toEqual(others)
+    expect(categoriesIn(screen.getByTestId('constraint-row'))).toEqual(others)
+  })
+
+  it('still shows a derivation that a use case diagram already holds, and lets it be changed', async () => {
+    const { doc, diagramId, borrow } = useCaseDiagram()
+    addConstraint(doc, diagramId, { target: borrow, category: 'derivation', text: 'fine = days late * rate' })
+    const { user } = renderList(doc, diagramId, { target: borrow })
+
+    const picker = within(screen.getByTestId('constraint-row')).getByLabelText(messages.inspector.fields.category)
+    expect(picker).toHaveValue('derivation')
+    expect(constraintsOf(doc, diagramId)[0]?.category).toBe('derivation')
+
+    await user.selectOptions(picker, 'postcondition')
+    expect(constraintsOf(doc, diagramId)[0]?.category).toBe('postcondition')
+  })
+
   it('moves a constraint to another element through the target picker', async () => {
     const { doc, diagramId, book, edge } = classDiagram()
     addConstraint(doc, diagramId, { target: book, category: 'invariant', text: 'copies >= 0' })
     const { user } = renderList(doc, diagramId)
 
-    await user.selectOptions(within(screen.getByTestId('constraint-row')).getByLabelText('target'), edge)
+    await user.selectOptions(
+      within(screen.getByTestId('constraint-row')).getByLabelText(messages.inspector.fields.target),
+      edge,
+    )
     expect(constraintsOf(doc, diagramId)[0]?.target).toBe(edge)
   })
 
@@ -127,7 +176,7 @@ describe('the constraint editor', () => {
     const { user } = renderList(doc, diagramId, { target: book })
 
     const form = screen.getByText(messages.inspector.addConstraint).closest('div')!
-    await user.selectOptions(within(form).getByLabelText('category'), 'precondition')
+    await user.selectOptions(within(form).getByLabelText(messages.inspector.fields.category), 'precondition')
     await user.type(within(form).getByLabelText(messages.inspector.newConstraintText), 'member is signed in')
     await user.click(within(form).getByRole('button', { name: new RegExp(messages.inspector.addConstraint) }))
 
@@ -146,8 +195,8 @@ describe('the constraint editor', () => {
     // Refused by the component itself, not only by the disabled fieldset the inspector puts around it: a write a
     // viewer gets through would be dropped by the server and leave this tab unsynced for good (KI-033).
     const row = screen.getByTestId('constraint-row')
-    expect(within(row).getByLabelText('target')).toBeDisabled()
-    expect(within(row).getByLabelText('category')).toBeDisabled()
-    expect(within(row).getByLabelText('text')).toBeDisabled()
+    expect(within(row).getByLabelText(messages.inspector.fields.target)).toBeDisabled()
+    expect(within(row).getByLabelText(messages.inspector.fields.category)).toBeDisabled()
+    expect(within(row).getByLabelText(messages.inspector.fields.text)).toBeDisabled()
   })
 })

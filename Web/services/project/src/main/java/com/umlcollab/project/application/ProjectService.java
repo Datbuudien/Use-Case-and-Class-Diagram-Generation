@@ -105,9 +105,8 @@ public class ProjectService {
 		Instant now = clock.instant();
 		member.changeRole(role, now);
 		keepOwnerPointer(granted.project(), now);
-		if (!role.atLeast(previous)) {
-			// Weaker than before: the socket they have open still carries the old role until they reconnect.
-			events.publishEvent(new ProjectAccessRevokedEvent(projectId, memberId));
+		if (role != previous) {
+			events.publishEvent(new ProjectAccessChangedEvent(projectId, memberId));
 		}
 		return member;
 	}
@@ -129,7 +128,7 @@ public class ProjectService {
 		}
 		members.delete(member);
 		keepOwnerPointer(granted.project(), clock.instant());
-		events.publishEvent(new ProjectAccessRevokedEvent(projectId, memberId));
+		events.publishEvent(new ProjectAccessChangedEvent(projectId, memberId));
 	}
 
 	private ProjectMember member(UUID projectId, UUID memberId) {

@@ -1,5 +1,5 @@
 import { useReactFlow, useStore, type ReactFlowState } from '@xyflow/react'
-import { Map as MapIcon, Maximize, Minus, Plus, Trash2 } from 'lucide-react'
+import { Map as MapIcon, Maximize, Minus, Plus, SquareDashedMousePointer, Trash2 } from 'lucide-react'
 import { messages } from '@/messages'
 import { Button } from '@/shared/ui/button'
 import { Hint } from '@/shared/ui/hint'
@@ -26,6 +26,8 @@ export function CanvasControls() {
   const smallest = useStore(atMinimum)
   const largest = useStore(atMaximum)
   const selection = useEditorStore((state) => state.selection)
+  const selectMode = useEditorStore((state) => state.selectMode)
+  const setSelectMode = useEditorStore((state) => state.setSelectMode)
   const minimapOpen = useEditorStore((state) => state.minimapOpen)
   const setMinimapOpen = useEditorStore((state) => state.setMinimapOpen)
   const deletable = deletableKeys(snapshot, selection)
@@ -48,17 +50,39 @@ export function CanvasControls() {
           <Trash2 />
         </IconButton>
       )}
-      <IconButton
-        size="icon-sm"
-        label={messages.canvas.minimap}
-        hint={minimapOpen ? messages.canvas.minimapHide : messages.canvas.minimapShow}
-        hintSide="top"
-        aria-pressed={minimapOpen}
-        data-testid="toggle-minimap"
-        onClick={() => setMinimapOpen(!minimapOpen)}
-      >
-        <MapIcon />
-      </IconButton>
+      <div className="flex items-center gap-0.5 rounded-lg border bg-background/60 px-0.5" data-testid="canvas-tools">
+        <IconButton
+          size="icon-sm"
+          label={messages.canvas.selectMode}
+          hint={selectMode ? messages.canvas.selectModeOn : messages.canvas.selectModeOff}
+          hintSide="top"
+          aria-pressed={selectMode}
+          data-testid="toggle-select-mode"
+          onClick={() => setSelectMode(!selectMode)}
+        >
+          <SquareDashedMousePointer />
+        </IconButton>
+        <IconButton
+          size="icon-sm"
+          label={messages.editor.fit}
+          hintSide="top"
+          className="react-flow__controls-fitview"
+          onClick={() => void fitView(FIT_VIEW)}
+        >
+          <Maximize />
+        </IconButton>
+        <IconButton
+          size="icon-sm"
+          label={messages.canvas.minimap}
+          hint={minimapOpen ? messages.canvas.minimapHide : messages.canvas.minimapShow}
+          hintSide="top"
+          aria-pressed={minimapOpen}
+          data-testid="toggle-minimap"
+          onClick={() => setMinimapOpen(!minimapOpen)}
+        >
+          <MapIcon />
+        </IconButton>
+      </div>
       <div className="flex items-center border-l pl-1.5">
         <IconButton
           size="icon-sm"
@@ -89,15 +113,6 @@ export function CanvasControls() {
           onClick={() => void zoomIn({ duration: ZOOM_MS })}
         >
           <Plus />
-        </IconButton>
-        <IconButton
-          size="icon-sm"
-          label={messages.editor.fit}
-          hintSide="top"
-          className="react-flow__controls-fitview ml-1"
-          onClick={() => void fitView(FIT_VIEW)}
-        >
-          <Maximize />
         </IconButton>
       </div>
     </div>

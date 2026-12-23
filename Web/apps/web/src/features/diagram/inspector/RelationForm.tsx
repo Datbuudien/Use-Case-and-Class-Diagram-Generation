@@ -50,7 +50,7 @@ export function RelationForm({ edge }: { edge: EdgeSnapshot }) {
         <dd className="truncate font-medium">{nameOf(edge.to)}</dd>
       </dl>
       <SelectField
-        label="type"
+        label={messages.inspector.fields.relationType}
         value={edge.type}
         options={typeOptions}
         onChange={(value) => changeEdgeType(doc, diagramId, edge, value as RelationType, requestCondition)}

@@ -147,7 +147,7 @@ describe('DiagramEditor', () => {
     act(() => useEditorStore.getState().setSelection({ nodes: [key], edges: [] }))
 
     const inspector = screen.getByTestId('inspector')
-    const name = within(inspector).getByLabelText('name')
+    const name = within(inspector).getByLabelText(messages.inspector.fields.name)
     await userEvent.clear(name)
     await userEvent.type(name, 'Librarian{Enter}')
     expect(actors()[0]).toMatchObject({ name: 'Librarian' })
@@ -232,7 +232,9 @@ describe('DiagramEditor', () => {
 
     await userEvent.click(within(row).getByRole('button'))
     await waitFor(() => expect(useEditorStore.getState().selection).toEqual({ nodes: [useCase.key], edges: [] }))
-    expect(within(screen.getByTestId('inspector')).getByLabelText('description')).toBeInTheDocument()
+    expect(
+      within(screen.getByTestId('inspector')).getByLabelText(messages.inspector.fields.description),
+    ).toBeInTheDocument()
   })
 
   it('deletes a relation whose endpoint was deleted concurrently from the problems panel', async () => {

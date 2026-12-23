@@ -60,9 +60,9 @@ export function MethodList({ classKey, methods }: { classKey: string; methods: r
                 onChange={(visibility) => update(method.key, { visibility })}
               />
               <CommitField
-                label="name"
+                label={messages.inspector.fields.name}
                 hideLabel
-                placeholder="name"
+                placeholder={messages.inspector.fields.name}
                 startHere={method.key === added}
                 value={method.name}
                 hint={namingHint('method', method.name)}
@@ -138,9 +138,9 @@ function Params({
           <div key={`${index}-${param.name}`} className="border-l-2 pl-2">
             <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] items-start gap-1">
               <CommitField
-                label="name"
+                label={messages.inspector.fields.name}
                 hideLabel
-                placeholder="name"
+                placeholder={messages.inspector.fields.name}
                 value={param.name}
                 hint={namingHint('param', param.name)}
                 onCommit={(name) => replace({ name })}

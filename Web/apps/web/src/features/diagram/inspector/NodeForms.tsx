@@ -12,6 +12,7 @@ import {
   type SystemNodeSnapshot,
   type UseCaseNodeSnapshot,
 } from '@uml/diagram-core'
+import { messages } from '@/messages'
 import { runAction } from '../actions'
 import { useDiagramContext } from '../canvas/diagram-context'
 import { namingHint, type NameRole } from '../naming-hints'
@@ -24,7 +25,7 @@ function NameField({ nodeKey, value, role }: { nodeKey: string; value: string; r
   const { doc, diagramId } = useDiagramContext()
   return (
     <CommitField
-      label="name"
+      label={messages.inspector.fields.name}
       value={value}
       hint={namingHint(role, value)}
       onCommit={(name) => runAction(() => renameNode(doc, diagramId, nodeKey, name))}
@@ -53,7 +54,7 @@ export function UseCaseForm({ node }: { node: UseCaseNodeSnapshot }) {
     <div className="flex flex-col gap-3">
       <NameField nodeKey={node.key} value={node.name} role="free" />
       <CommitField
-        label="description"
+        label={messages.inspector.fields.description}
         multiline
         value={node.description}
         onCommit={(description) => runAction(() => updateUseCase(doc, diagramId, node.key, { description }))}

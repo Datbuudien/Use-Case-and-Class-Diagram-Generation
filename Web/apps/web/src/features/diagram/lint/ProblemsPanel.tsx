@@ -113,7 +113,7 @@ export function ProblemsPanel() {
         {count === 0 ? (
           <p className="text-muted-foreground flex items-center gap-1.5 px-1.5">
             <CircleCheck aria-hidden className="text-success size-3.5" />
-            {messages.lint.summary(0)}
+            <span className="max-sm:sr-only">{messages.lint.summary(0)}</span>
           </p>
         ) : (
           <Button
@@ -127,7 +127,10 @@ export function ProblemsPanel() {
             data-testid="problems-toggle"
             onClick={() => setOpen(!open)}
           >
-            <CircleAlert /> {messages.lint.summary(count)}
+            <CircleAlert /> <span className="max-sm:sr-only">{messages.lint.summary(count)}</span>
+            <span aria-hidden className="sm:hidden">
+              {count}
+            </span>
             {open ? <ChevronDown /> : <ChevronUp />}
           </Button>
         )}

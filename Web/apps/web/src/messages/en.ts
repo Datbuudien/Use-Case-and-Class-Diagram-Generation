@@ -16,6 +16,8 @@ export const en: Messages = {
     justNow: 'just now',
   },
   language: {
+    waitForSync: 'Wait for sync to finish before switching languages.',
+    reloadLocal: 'Switching languages reloads this page and clears the playground drawing. Continue?',
     label: 'Language',
     switchTo: 'Chuyển sang tiếng Việt',
     names: { vi: 'Tiếng Việt', en: 'English' },
@@ -599,6 +601,14 @@ export const en: Messages = {
     literals: 'Literals',
     params: 'Params',
     constraints: 'Constraints',
+    fields: {
+      name: 'name',
+      description: 'description',
+      relationType: 'type',
+      target: 'target',
+      category: 'category',
+      text: 'text',
+    },
     add: 'Add',
     addParam: 'Add param',
     moveUp: 'Up',

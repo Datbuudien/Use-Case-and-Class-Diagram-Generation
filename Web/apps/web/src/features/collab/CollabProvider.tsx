@@ -67,6 +67,14 @@ function openRemoteDocument(projectId: string, update: (patch: Partial<CollabSta
     onUnsyncedChanges: ({ number }) => update({ unsynced: number }),
   })
 
+  // The membership transaction has committed. Request a fresh ticket immediately,
+  // keeping the editor read-only until the server confirms the new scope.
+  provider.on('disconnect', ({ event }: { event: CloseEvent }) => {
+    if (event.code !== 4000 || event.reason !== 'Membership changed') return
+    update({ role: 'viewer' })
+    void provider.connect()
+  })
+
   return {
     state: {
       doc,

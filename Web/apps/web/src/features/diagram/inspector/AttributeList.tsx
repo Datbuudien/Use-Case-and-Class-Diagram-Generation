@@ -62,9 +62,9 @@ export function AttributeList({
                 onChange={(visibility) => update(attribute.key, { visibility })}
               />
               <CommitField
-                label="name"
+                label={messages.inspector.fields.name}
                 hideLabel
-                placeholder="name"
+                placeholder={messages.inspector.fields.name}
                 startHere={attribute.key === added}
                 value={attribute.name}
                 hint={namingHint(attribute.isStatic ? 'staticAttribute' : 'attribute', attribute.name)}
