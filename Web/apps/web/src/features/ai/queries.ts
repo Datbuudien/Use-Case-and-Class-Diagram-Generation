@@ -5,7 +5,7 @@ import { getJobDetail, listMyJobs, listMyProjectJobs, type JobSummary } from './
 /** How often a job that is still queued or running is asked about again. */
 export const ACTIVE_JOB_POLL_MS = 2000
 
-const isActive = (status: JobSummary['status']): boolean => status === 'queued' || status === 'running'
+export const isActive = (status: JobSummary['status']): boolean => status === 'queued' || status === 'running'
 
 export function useMyProjectJobs(projectId: string, size: number) {
   return useQuery({

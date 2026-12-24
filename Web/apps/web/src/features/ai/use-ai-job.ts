@@ -45,6 +45,8 @@ export type AiRun = {
    * strength of this run — above all, tabs made for it must stay: the job may still write into them.
    */
   final: boolean
+  /** Picked up from the history (see {@link AiJobControls.resume}): only the stored job knows its request. */
+  resumed: boolean
 }
 
 const IDLE: AiRun = {
@@ -60,6 +62,7 @@ const IDLE: AiRun = {
   warningCount: 0,
   proposal: null,
   final: false,
+  resumed: false,
 }
 
 /** The failure in a sentence; a split edit that failed in one step names the step first. */
@@ -121,6 +124,8 @@ export type AiJobControls = {
   run: AiRun
   /** Resolves with the state the run reached: `final` says whether the server has confirmed it. */
   start: (request: GenerateRequest | EditRequest) => Promise<AiRun>
+  /** Follows a job that already exists: one this page lost sight of in a reload, or sent from another tab. */
+  resume: (jobId: string) => Promise<AiRun>
   cancel: () => Promise<void>
   /** Write the proposal of a run waiting for review (only some diagrams of a generate, when named). */
   approve: (diagrams?: DiagramKind[]) => Promise<void>
@@ -140,22 +145,9 @@ export function useAiJob(): AiJobControls {
 
   useEffect(() => () => abort.current?.abort(), [])
 
-  const start = useCallback(async (request: GenerateRequest | EditRequest): Promise<AiRun> => {
-    abort.current?.abort()
-    const controller = new AbortController()
-    abort.current = controller
-    setRun({ ...IDLE, status: 'starting' })
-    let id: string
-    try {
-      id = await createJob(request)
-    } catch (error) {
-      // Refused: no job exists, so nothing will ever be written.
-      const failed: AiRun = { ...IDLE, status: 'failed', problem: requestProblem(error), final: true }
-      setRun(failed)
-      return failed
-    }
+  const follow = useCallback(async (id: string, controller: AbortController, resumed: boolean): Promise<AiRun> => {
     jobId.current = id
-    let current: AiRun = { ...IDLE, status: 'running', jobId: id, stage: 'queued' }
+    let current: AiRun = { ...IDLE, status: 'running', jobId: id, stage: 'queued', resumed }
     setRun(current)
     const update = (next: AiRun) => {
       current = next
@@ -224,6 +216,37 @@ export function useAiJob(): AiJobControls {
     return current
   }, [])
 
+  const start = useCallback(
+    async (request: GenerateRequest | EditRequest): Promise<AiRun> => {
+      abort.current?.abort()
+      const controller = new AbortController()
+      abort.current = controller
+      setRun({ ...IDLE, status: 'starting' })
+      let id: string
+      try {
+        id = await createJob(request)
+      } catch (error) {
+        // Refused: no job exists, so nothing will ever be written.
+        const failed: AiRun = { ...IDLE, status: 'failed', problem: requestProblem(error), final: true }
+        setRun(failed)
+        return failed
+      }
+      return follow(id, controller, false)
+    },
+    [follow],
+  )
+
+  const resume = useCallback(
+    (id: string): Promise<AiRun> => {
+      abort.current?.abort()
+      const controller = new AbortController()
+      abort.current = controller
+      // The service replays the job's events from the first, so the run catches up with where the job is.
+      return follow(id, controller, true)
+    },
+    [follow],
+  )
+
   const cancel = useCallback(async () => {
     if (!jobId.current) return
     try {
@@ -250,5 +273,5 @@ export function useAiJob(): AiJobControls {
     setRun(IDLE)
   }, [])
 
-  return { run, start, cancel, approve, discard: cancel, reset }
+  return { run, start, resume, cancel, approve, discard: cancel, reset }
 }

@@ -17,7 +17,7 @@ import { Spinner } from '@/shared/ui/spinner'
 import { EmptyState } from '@/shared/ui/state-view'
 import { AiComposer } from './AiComposer'
 import { AiThread } from './AiThread'
-import type { DiagramKind } from './api'
+import { getJobPrompt, type DiagramKind } from './api'
 import {
   chosenTargets,
   planNewTabs,
@@ -27,7 +27,7 @@ import {
   type GenerateTargets,
   type Placement,
 } from './generate-plan'
-import { useMyProjectJobs } from './queries'
+import { isActive, useMyProjectJobs } from './queries'
 import { RequirementsWriter } from './RequirementsWriter'
 import type { WriterLanguage } from './requirements-api'
 import { buildThread, type PendingTurn, type Task, type Turn } from './thread'
@@ -148,6 +148,30 @@ function ProjectAi({ projectId, activeDiagram, onShowDiagram, onGenerated, open 
   useEffect(() => {
     if (final) void queryClient.invalidateQueries({ queryKey: queryKeys.myQuota })
   }, [final, queryClient])
+
+  // A job of the user's that is still going but not followed here — the page was reloaded, or another tab sent it — is
+  // picked up again: only a followed run can be reviewed or cancelled. A refused request (no job) keeps its message.
+  const { resume } = job
+  const canResume = canEdit && (job.run.status === 'idle' || (final && jobId !== null))
+  const lost = canResume ? jobs.data?.items.find((item) => isActive(item.status) && item.id !== jobId) : undefined
+  const lostId = lost?.id
+  const lostTask = lost?.task
+  // The job whose proposal was applied from this panel: applied in another tab, it must not switch diagrams here.
+  const approvedHere = useRef<string | null>(null)
+  const showGenerated = useRef<(jobId: string, diagramIds: string[]) => void>(() => {})
+  useEffect(() => {
+    showGenerated.current = (id, diagramIds) => {
+      onGenerated?.({ jobId: id, diagramIds })
+      if (diagramIds[0]) onShowDiagram(diagramIds[0])
+    }
+  })
+  useEffect(() => {
+    if (lostId === undefined) return
+    void resume(lostId).then((result) => {
+      if (result.status !== 'succeeded' || lostTask !== 'generate' || approvedHere.current !== lostId) return
+      showGenerated.current(lostId, [...new Set(result.changeSet.map((change) => change.diagramId))])
+    })
+  }, [lostId, lostTask, resume])
 
   const items = useMemo(
     () => buildThread(jobs.data?.items ?? [], batches, job.run, pending),
@@ -279,9 +303,14 @@ function ProjectAi({ projectId, activeDiagram, onShowDiagram, onGenerated, open 
     setFocusRequest((count) => count + 1)
   }
 
-  const retry = (turn: Turn) => {
-    setText(turn.prompt)
-    setChosenTask(turn.task)
+  const retry = async (turn: Turn) => {
+    try {
+      // A run picked up from the history shows the shortened copy of its request; the composer needs all of it.
+      setText(turn.promptTruncated && turn.jobId ? await getJobPrompt(turn.jobId) : turn.prompt)
+      setChosenTask(turn.task)
+    } catch (error) {
+      toast.error(errorMessage(error))
+    }
   }
 
   const jobCancellable = busy && job.run.jobId !== null && job.run.stage !== 'applying'
@@ -336,8 +365,11 @@ function ProjectAi({ projectId, activeDiagram, onShowDiagram, onGenerated, open 
                 canUndo={canEdit && !busy}
                 undoing={restore.isPending}
                 onUndo={(batch) => void undo(batch)}
-                onRetry={retry}
-                onApprove={(diagrams) => void job.approve(diagrams)}
+                onRetry={(turn) => void retry(turn)}
+                onApprove={(diagrams) => {
+                  approvedHere.current = jobId
+                  void job.approve(diagrams)
+                }}
                 onDiscard={() => void job.discard()}
                 editKind={task === 'edit' ? activeDiagram?.type : undefined}
                 onStarter={

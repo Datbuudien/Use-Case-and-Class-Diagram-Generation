@@ -123,7 +123,7 @@ describe('AdminPage', () => {
     expect(screen.getByTestId('kpi-p95-value')).toHaveTextContent('177,6 giây')
     expect(screen.getByTestId('kpi-error-rate-value')).toHaveTextContent('10%')
     expect(screen.getByTestId('kpi-job-failures-value')).toHaveTextContent('20%')
-    expect(screen.getByTestId('kpi-job-failures')).toHaveTextContent('trên 5 lượt kết thúc')
+    expect(screen.getByTestId('kpi-job-failures')).toHaveTextContent('trong 5 yêu cầu đã kết thúc')
     expect(screen.getByTestId('kpi-cache-rate-value')).toHaveTextContent('—')
     expect(screen.getByTestId('nav-admin')).toBeInTheDocument()
   })

@@ -40,6 +40,7 @@ const run = (patch: Partial<AiRun>): AiRun => ({
   warningCount: 0,
   proposal: null,
   final: false,
+  resumed: false,
   ...patch,
 })
 const IDLE = run({ status: 'idle', stage: null })
@@ -73,6 +74,17 @@ describe('the AI conversation', () => {
     const thread = buildThread([job('j1', 2)], [], refused, { task: 'generate', prompt: 'p', at: at(20) })
     expect(thread.map((item) => item.id)).toEqual(['j1', 'pending'])
     expect(thread[1]).toMatchObject({ jobId: null, task: 'generate', live: refused, job: null })
+  })
+
+  it('follows a run picked up from the history on its stored request, not on what was sent last', () => {
+    const live = run({ jobId: 'j2', stage: 'review', status: 'review', resumed: true })
+    const thread = buildThread([{ ...job('j2', 10, 'running'), promptTruncated: true }], [], live, {
+      task: 'edit',
+      prompt: 'an earlier request',
+      at: at(1),
+    })
+    expect(thread).toHaveLength(1)
+    expect(thread[0]).toMatchObject({ prompt: 'stored j2', promptTruncated: true, live })
   })
 
   it('has no live turn before anything was sent', () => {

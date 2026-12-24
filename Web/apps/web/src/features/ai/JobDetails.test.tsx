@@ -18,7 +18,7 @@ describe('JobDetails', () => {
     )
     expect(details()).toHaveAttribute('data-status', 'running')
     expect(screen.getByTestId('job-running')).toHaveTextContent(messages.ai.stages.repairing(1))
-    expect(screen.getByTestId('job-attempt')).toHaveTextContent('Use case diagram: 1 lần gọi model')
+    expect(screen.getByTestId('job-attempt')).toHaveTextContent('Use case diagram: 1 lần gọi mô hình')
     expect(texts('job-repair-error')).toEqual(['orphan-usecase useCases[uc2] — orphan-usecase message'])
     expect(screen.queryByTestId('job-change-summary')).toBeNull()
     expect(screen.queryByTestId('job-error')).toBeNull()
@@ -62,8 +62,8 @@ describe('JobDetails', () => {
     expect(details()).toHaveAttribute('data-status', 'succeeded')
     expect(screen.queryByTestId('job-running')).toBeNull()
     expect(texts('job-attempt')).toEqual([
-      'Use case diagram: 1 lần gọi model',
-      'Class diagram: 2 lần gọi model, 1 vòng sửa lỗi',
+      'Use case diagram: 1 lần gọi mô hình',
+      'Class diagram: 2 lần gọi mô hình, 1 vòng sửa lỗi',
     ])
     expect(screen.getByTestId('job-latency')).toHaveTextContent('82,8 giây')
     expect(screen.getByTestId('job-tokens')).toHaveTextContent('6.000 vào · 2.550 ra')
@@ -129,7 +129,7 @@ describe('JobDetails', () => {
     expect(details()).toHaveAttribute('data-status', 'failed')
     expect(screen.getByTestId('job-error')).toHaveTextContent(messages.ai.errors['lint-unrecoverable'])
     expect(screen.getByTestId('job-error')).toHaveAttribute('data-code', 'lint-unrecoverable')
-    expect(texts('job-attempt')[1]).toBe('Class diagram: 3 lần gọi model, 2 vòng sửa lỗi')
+    expect(texts('job-attempt')[1]).toBe('Class diagram: 3 lần gọi mô hình, 2 vòng sửa lỗi')
     expect(screen.getAllByTestId('job-repair').map((round) => round.dataset.attempt)).toEqual(['0', '1', '2'])
     expect(screen.getAllByTestId('job-remaining-error').map((issue) => issue.dataset.code)).toEqual([
       'cycle',

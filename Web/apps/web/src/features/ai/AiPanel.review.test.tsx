@@ -76,7 +76,7 @@ function jobStream() {
 
 const LONG_PROMPT = Array.from({ length: 90 }, (_, i) => `word${i}`).join(' ')
 
-function setup({ content = false } = {}) {
+function setup({ content = false, role = 'editor' as CollabState['role'] } = {}) {
   const doc = new Y.Doc({ guid: PROJECT_ID })
   initDoc(doc, 'init')
   const usecase = createDiagram(doc, { type: 'usecase', name: 'Use Case' }, 'init')
@@ -84,7 +84,7 @@ function setup({ content = false } = {}) {
   const state: CollabState = {
     doc,
     provider: null,
-    role: 'editor',
+    role,
     status: 'connected',
     synced: true,
     unsynced: 0,
@@ -93,14 +93,15 @@ function setup({ content = false } = {}) {
   }
   const active: DiagramInfo = listDiagrams(doc)[0]!
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  const onShowDiagram = vi.fn()
   render(
     <QueryClientProvider client={queryClient}>
       <CollabContext.Provider value={state}>
-        <AiPanel projectId={PROJECT_ID} activeDiagram={active} onShowDiagram={vi.fn()} onClose={() => {}} />
+        <AiPanel projectId={PROJECT_ID} activeDiagram={active} onShowDiagram={onShowDiagram} onClose={() => {}} />
       </CollabContext.Provider>
     </QueryClientProvider>,
   )
-  return { user: userEvent.setup() }
+  return { user: userEvent.setup(), onShowDiagram }
 }
 
 /** A generate sent through the composer (long enough to skip the requirements writer). */
@@ -287,6 +288,97 @@ describe('reviewing what the AI proposes before it is written', () => {
     expect(screen.queryByTestId('ai-review-diagram-usecase')).toBeNull()
     // One instruction: no list of steps.
     expect(screen.queryByTestId('ai-review-steps')).toBeNull()
+  })
+})
+
+describe('a job the page lost sight of (a reload, or another tab)', () => {
+  const listed = (status: string, stage: string) => ({
+    id: 'j9',
+    projectId: PROJECT_ID,
+    task: 'generate',
+    status,
+    stage,
+    prompt: 'The first line of a long request',
+    promptTruncated: true,
+    createdAt: '2026-12-01T10:00:00Z',
+    finishedAt: null,
+  })
+  const page = (item: unknown) => json({ items: [item], page: 0, size: 10, total: 1 })
+  const stored = (status: string, stage: string) => ({
+    ...listed(status, stage),
+    snapshotId: null,
+    changeSet: null,
+    error: null,
+  })
+
+  it('is followed again, so its proposal can still be applied', async () => {
+    const stream = jobStream()
+    let approved: unknown
+    const api = fakeApi({
+      ...session,
+      [HISTORY]: () => page(listed('running', 'review')),
+      'GET /api/ai/jobs/j9/events': () => stream.response,
+      'POST /api/ai/jobs/j9/approve': ({ body }) => {
+        approved = body
+        stream.send({ stage: 'applying' })
+        stream.send({ stage: 'done', snapshotId: 's1', changeSet: PROPOSAL })
+        stream.close()
+        return json(stored('succeeded', 'done'))
+      },
+    })
+    const { user, onShowDiagram } = setup()
+    // The service replays the job's events from the start to whoever connects.
+    stream.send({ stage: 'queued' })
+    stream.send({ stage: 'review', changeSet: PROPOSAL, diagrams: DIAGRAMS, expiresAt: '2026-12-01T10:30:00Z' })
+
+    expect(await screen.findByTestId('ai-review')).toHaveTextContent(review.title(5))
+    expect(screen.getByTestId('ai-user-message')).toHaveTextContent('The first line of a long request…')
+    expect(screen.getByTestId('ai-input')).toBeDisabled()
+
+    await user.click(screen.getByTestId('ai-review-apply'))
+    await waitFor(() => expect(screen.getByTestId('ai-progress')).toHaveAttribute('data-status', 'succeeded'))
+    expect(approved).toEqual({})
+    await waitFor(() => expect(onShowDiagram).toHaveBeenCalledWith('d-usecase'))
+    // The history still lists it as running for a moment: that does not start following it a second time.
+    expect(api.calledWith('GET /api/ai/jobs/j9/events')).toBe(1)
+  })
+
+  it('stays on the open diagram when the proposal was applied elsewhere', async () => {
+    const stream = jobStream()
+    fakeApi({
+      ...session,
+      [HISTORY]: () => page(listed('running', 'review')),
+      'GET /api/ai/jobs/j9/events': () => stream.response,
+    })
+    const { onShowDiagram } = setup()
+    stream.send({ stage: 'review', changeSet: PROPOSAL, diagrams: DIAGRAMS, expiresAt: '2026-12-01T10:30:00Z' })
+    await screen.findByTestId('ai-review')
+    stream.send({ stage: 'done', snapshotId: 's1', changeSet: PROPOSAL })
+    stream.close()
+    await waitFor(() => expect(screen.getByTestId('ai-progress')).toHaveAttribute('data-status', 'succeeded'))
+    expect(onShowDiagram).not.toHaveBeenCalled()
+  })
+
+  it('gives back the whole request, not the shortened copy, when it ends without a result', async () => {
+    const stream = jobStream()
+    fakeApi({
+      ...session,
+      [HISTORY]: () => page(listed('running', 'generating_usecase')),
+      'GET /api/ai/jobs/j9/events': () => stream.response,
+      'GET /api/ai/jobs/j9': () => json({ ...stored('failed', 'failed'), prompt: LONG_PROMPT }),
+    })
+    const { user } = setup()
+    stream.send({ stage: 'failed', error: { code: 'model-error', message: 'x' } })
+    stream.close()
+    await user.click(await screen.findByTestId('ai-retry'))
+    await waitFor(() => expect(screen.getByTestId('ai-input')).toHaveValue(LONG_PROMPT))
+  })
+
+  it('is left alone in the panel of a viewer, who could not decide it', async () => {
+    const api = fakeApi({ ...session, [HISTORY]: () => page(listed('running', 'review')) })
+    setup({ role: 'viewer' })
+    expect(await screen.findByText(messages.ai.chat.running)).toBeInTheDocument()
+    expect(api.calledWith('GET /api/ai/jobs/j9/events')).toBe(0)
   })
 })
 

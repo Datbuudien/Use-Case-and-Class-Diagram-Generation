@@ -146,7 +146,7 @@ describe('the snapshot tree', () => {
     expect(node('C').dataset.parentId).toBe('A')
     expect(node('B').dataset.parentId).toBe('A')
     expect(node('C').dataset.lane).not.toBe(node('B').dataset.lane)
-    expect(screen.queryByText(/^Trước lượt AI /)).not.toBeInTheDocument()
+    expect(screen.queryByText(/^Trước khi AI chỉnh sửa /)).not.toBeInTheDocument()
     // The document stands after the hidden AI snapshot, so the mark goes to the saved snapshot it hangs under.
     expect(node('C')).toHaveAttribute('aria-current', 'step')
     expect(within(node('C')).getByText(messages.snapshots.current)).toBeInTheDocument()

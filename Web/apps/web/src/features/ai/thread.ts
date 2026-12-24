@@ -40,7 +40,9 @@ export function buildThread(
   pending: PendingTurn | null,
 ): ThreadItem[] {
   const batchOf = new Map(batches.flatMap((batch) => (batch.jobId ? [[batch.jobId, batch] as const] : [])))
-  const live = pending && run.status !== 'idle' ? run : null
+  // A run picked up from the history was not sent from here: its request is the stored one, whatever is pending.
+  const sent = run.resumed ? null : pending
+  const live = run.status !== 'idle' && (sent || run.resumed) ? run : null
   const turns: Turn[] = jobs.map((job) => {
     const following = live !== null && live.jobId === job.id
     return {
@@ -48,21 +50,21 @@ export function buildThread(
       id: job.id,
       at: Date.parse(job.createdAt),
       task: job.task,
-      prompt: following ? pending!.prompt : job.prompt,
-      promptTruncated: !following && job.promptTruncated === true,
+      prompt: following && sent ? sent.prompt : job.prompt,
+      promptTruncated: !(following && sent) && job.promptTruncated === true,
       jobId: job.id,
       job,
       batch: batchOf.get(job.id) ?? null,
       live: following ? live : null,
     }
   })
-  if (live && pending && !jobs.some((job) => job.id === live.jobId)) {
+  if (live && sent && !jobs.some((job) => job.id === live.jobId)) {
     turns.push({
       type: 'turn',
       id: live.jobId ?? 'pending',
-      at: pending.at,
-      task: pending.task,
-      prompt: pending.prompt,
+      at: sent.at,
+      task: sent.task,
+      prompt: sent.prompt,
       promptTruncated: false,
       jobId: live.jobId,
       job: null,
